@@ -21,7 +21,8 @@ rules a change must follow, and how to send it.
 ## Tests
 
 The tests run PinnoUI on top of Daylight UI in a fake copy of the game, with no
-WoW running. You need [LuaJIT](https://luajit.org), Python 3 and git.
+WoW running. You need [LuaJIT](https://luajit.org), Python 3 and git. On Ubuntu, build
+LuaJIT from source: the packaged one adds Lua 5.2 behavior, and a few tests fail on it.
 
 The fake game is Daylight UI's own test harness. It is not kept in this repository, so
 the tests load it from a Daylight UI checkout at the

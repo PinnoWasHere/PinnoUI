@@ -28,8 +28,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install LuaJIT
-        run: sudo apt-get update -q && sudo apt-get install -y -q luajit
+      # Ubuntu's own luajit package adds Lua 5.2 behavior that the game does not have.
+      - name: Build LuaJIT
+        run: |
+          git clone --quiet https://github.com/LuaJIT/LuaJIT "$RUNNER_TEMP/luajit"
+          git -C "$RUNNER_TEMP/luajit" checkout --quiet 04dca7911ea255f37be799c18d74c305b921c1a6
+          make -C "$RUNNER_TEMP/luajit" -j4 > /dev/null
+          sudo make -C "$RUNNER_TEMP/luajit" install > /dev/null
+          sudo ln -sf /usr/local/bin/luajit-2.1.* /usr/local/bin/luajit
+          sudo ldconfig
+          luajit -v
 
       - name: Clone Daylight UI at the pinned tag
         run: |
