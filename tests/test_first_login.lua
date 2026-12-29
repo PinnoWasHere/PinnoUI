@@ -82,7 +82,8 @@ for shape, screen in pairs(SCREENS) do
             T.truthy(ns.IsOn(k .. ".enabled"), k .. " is on")
         end
         local player = ns.mod.db.instances.player
-        T.eq(rawget(player, "auras.maxBuffs"), 0, "no buffs over the player frame")
+        T.eq(ns.Player.Settings()["auras.maxBuffs"], 5, "five buffs over the player frame")
+        T.eq(ns.Player.Settings()["auras.buffTimed"], true, "each with a timer, so no mount")
         T.eq(player.inherited, true, "the rest of the frame is set up as ever")
         local w, h = UIParent:GetWidth() / 2 + 1, UIParent:GetHeight() / 2 + 1
         local all = pieces(DUI)

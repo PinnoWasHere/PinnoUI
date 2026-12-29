@@ -1255,6 +1255,7 @@ do
     RANK_PROPS[#RANK_PROPS + 1] = { "auras", "auras", "auras.maxOtherDebuffs", 3, { lo = 0, hi = 40 } }
     RANK_PROPS[#RANK_PROPS + 1] = { "auras", "auras", "auras.debuffFilter", "all", { "all", "mine" } }
     RANK_PROPS[#RANK_PROPS + 1] = { "auras", "auras", "auras.buffFilter", "all", { "all", "purge", "mine" } }
+    RANK_PROPS[#RANK_PROPS + 1] = { "auras", "auras", "auras.buffTimed", false, SWITCH }
 end
 
 Player.UNITS.target = Player.Describe({

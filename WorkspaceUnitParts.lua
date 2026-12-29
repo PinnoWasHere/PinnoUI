@@ -103,7 +103,7 @@ local function assigned(c, g)
     local cand = g.cand or NONE
     for _, a in ipairs(c.auras(harmful)) do
         if passes(g.filter, a, harmful, c.foe) and (not g.heals or a.heal) and (cand.isBossAura == nil or (a.boss == true) == cand.isBossAura)
-            and not (cand.maxDuration and a.dur > cand.maxDuration) then
+            and not (cand.maxDuration and (a.dur > cand.maxDuration or a.dur == 0)) then
             out[#out + 1] = a
             if #out == most then break end
         end

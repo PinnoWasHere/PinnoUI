@@ -36,7 +36,7 @@ local CURATED = {
     buffs = true, buffSize = 22, maxBuffs = 5, buffPerRow = 0, buffRows = 1, buffSpacing = 6,
     buffSpot = "above", buffGrow = "right", buffX = 0, buffY = 0, buffFilter = "all", buffTimers = true,
     buffShortTimers = false, buffSwipe = false, buffTips = true, buffTimeSize = 9, buffCountSize = 10,
-    buffHide = "hidden", buffOnly = "none",
+    buffHide = "hidden", buffOnly = "none", buffTimed = true,
     borderPx = 2, borderDebuff = "dispel", borderNoType = "wine", borderBuff = "plain", borderColor = false,
 
     -- The buff border glow (Daylight UI's iconBorder glowPart and its colors; ShellGlow.lua v2.8.2):
@@ -75,7 +75,7 @@ local SPECS = {
     buffs = "switch", buffSize = SIZE, maxBuffs = COUNT, buffPerRow = { lo = 0, hi = 40 }, buffRows = { lo = 1, hi = 10 },
     buffSpacing = { lo = 0, hi = 30 }, buffSpot = { "above", "below" }, buffGrow = { "left", "right" }, buffX = OFF,
     buffY = OFF, buffFilter = { "all", "mine" }, buffTimers = "switch", buffShortTimers = "switch", buffSwipe = "switch",
-    buffTips = "switch", buffTimeSize = TEXT, buffCountSize = TEXT, buffHide = LIST, buffOnly = LIST,
+    buffTips = "switch", buffTimeSize = TEXT, buffCountSize = TEXT, buffHide = LIST, buffOnly = LIST, buffTimed = "switch",
     borderPx = { lo = 0, hi = 4 }, borderDebuff = { "dispel", "wine", "plain" }, borderNoType = { "wine", "plain" },
     borderBuff = { "plain", "accent", "class", "custom" }, borderColor = "color",
     glowPart = { "off", "soft", "neon", "general" }, glowColor = { "border", "accent", "class", "custom", "custom2" },
@@ -518,8 +518,8 @@ local function initButton(btn, c, g)
 end
 
 -- The candidate filters of a row (Daylight UI's AuraLists.Filters as behavior): the show-only
--- list (buffs only: on yourself the client matches spell ids only for buffs), the hide list, and
--- for debuffs boss only and the longest time shown. nil when there are none.
+-- list (buffs only: on yourself the client matches spell ids only for buffs), the hide list, only
+-- buffs with a timer, and for debuffs boss only and the longest time shown. nil when there are none.
 function PA.ListIds(id)
     if type(id) ~= "string" or id == "none" then return nil end
     local text = Daylight.Setting("UnitFrames", "auraLists." .. id .. ".spells")
@@ -544,6 +544,10 @@ function PA.Filters(st, kind)
         local only = opt(st, kind, "Only")
         local ids = listMode(only) == "only" and PA.ListIds(only) or nil
         if ids then cand.includeSpellIDs, any = ids, true end
+
+        -- The client's duration limit drops every aura that never runs out (a mount, a stance), so a limit nothing reaches drops only those.
+
+        if opt(st, kind, "Timed") then cand.maxDuration, any = math.huge, true end
     end
     local hide = opt(st, kind, "Hide")
     local ids = listMode(hide) == "hide" and PA.ListIds(hide) or nil

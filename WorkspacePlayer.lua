@@ -702,6 +702,7 @@ local function build(Player, WP)
             check("Buff timers", "auras.buffTimers"), check("Debuff timers", "auras.debuffTimers") },
         { check("Buff tooltips", "auras.buffTips"), check("Debuff tooltips", "auras.debuffTips"),
             check("Boss debuffs only", "auras.debuffBoss") },
+        { check("Only buffs with a timer", "auras.buffTimed") },
     }
 
     -- The Target's own content rows: its amount's switch and the others' debuffs.
