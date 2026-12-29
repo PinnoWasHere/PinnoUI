@@ -1,0 +1,12 @@
+local S = require("settings_off")
+
+S.walk("xp", 60)
+S.walk("threat", 60)
+S.walk("chat", 60)
+S.walk("chat", 60, "the header band look", function(ns) ns.ChatPanel.Set("look", "tonal") end)
+S.walk("meters", 100)
+S.walk("meters", 100, "the Panel style with a readout and a details look of its own", function(ns)
+    ns.Meter.Set("main", "windowStyle", "panel")
+    ns.Meter.Set("main", "headerStyle", "readout")
+    ns.MeterDetails.Set("look", "own")
+end)

@@ -1,0 +1,232 @@
+local stub = require("stub")
+local W = require("profiles_world")
+
+-- The rows of Daylight UI's options while PinnoUI draws what they rule (PinnoUI/HeldRows.lua): gray where they do
+-- nothing, with words that name where PinnoUI has the same setting, and as Daylight UI has them where they work.
+
+local function settle()
+    for _ = 1, 6 do stub.RunTimers() end
+    stub.RunDrivers()
+end
+
+local function world()
+    local DUI, ns = W.fresh()
+    DUI, ns = W.reload(DUI)
+    settle()
+    return DUI, ns
+end
+
+-- Row key of page id: "gray", "hidden" or "live", and its tooltip.
+local function row(DUI, id, key)
+    local O = DUI.Options
+    local page = O.GetPage(id)
+    for _, group in ipairs(page.groups) do
+        for _, item in ipairs(group.items) do
+            if item.key == key or item.ends and item.ends.on == key then
+                local state = O.IsHidden(page, item) and "hidden" or O.IsDisabled(page, item) and "gray" or "live"
+                return state, O.Desc(page, item) or ""
+            end
+        end
+    end
+    error(id .. " has no row " .. key)
+end
+
+-- Each key of list reads state, and its tooltip has words (or none of PinnoUI's when nil).
+local function all(DUI, id, state, words, list)
+    for key in list:gmatch("%S+") do
+        local got, tip = row(DUI, id, key)
+        T.eq(got, state, id .. ": " .. key)
+        if words then
+            T.truthy(tip:find(words, 1, true), key .. " says where: " .. tip)
+        else
+            T.falsy(tip:find("/pui", 1, true), key .. " has Daylight UI's words alone: " .. tip)
+        end
+    end
+end
+
+local METER_GONE = "win.rowHeight win.rowGap win.textSize win.rank win.showTotal win.showRate win.showShare win.showMe win.headerTotal"
+    .. " win.barColor win.angled win.angledLeft win.gradient win.trackAlpha win.inGroup win.inCombat win.inInstance win.clickThrough"
+local METER_LIVE = "win.mode win.session win.header win.classText win.nameColorBy win.nameColor meters.sameFight"
+    .. " meters.backToCurrent meter.onJoin meter.onInstance"
+
+T.test("held rows: the Meters page, for PinnoUI's meter and its threat window", function()
+    local DUI, ns = world()
+    local METERS = "InfoPanel.meter"
+    T.truthy(ns.Daylight.Holds("meter:main") and ns.Daylight.Holds("threat"))
+    all(DUI, METERS, "gray", "Info & Chat > Damage meters", METER_GONE .. " meter.ownFade media.meter media.meterFont")
+    all(DUI, METERS, "live", nil, METER_LIVE)
+    all(DUI, METERS, "live", "Unit frames > Portraits > General", "win.icons")
+    all(DUI, METERS, "live", "for reports", "meter.numbers")
+    all(DUI, METERS, "gray", "/pui unlock", "meter.detached map.meterSide")
+    all(DUI, METERS, "gray", "Info & Chat > Threat > Visibility", "threat.fade.mode")
+
+    -- The width sizes the chat too, while the chat matches the info panel.
+
+    all(DUI, METERS, "live", "sizes the chat", "win.width")
+    DUI:Set("Chat", "matchInfo", false)
+    all(DUI, METERS, "gray", "Damage meters > Layout", "win.width")
+
+    DUI:GetModule("InfoPanel").ns.MeterOptions.Pick("threat")
+    all(DUI, METERS, "gray", "Info & Chat > Threat", "win.rowHeight win.textSize win.rows win.at win.header win.barColor win.trackAlpha win.width")
+    all(DUI, METERS, "gray", "Info & Chat > Threat > Visibility", "win.auto")
+    all(DUI, METERS, "live", nil, "win.pullLine win.pullColor win.nameColorBy win.nameColor")
+end)
+
+T.test("held rows: a window of the player's own has its rows, and what Daylight UI still draws keeps its rows live", function()
+    local DUI, ns = world()
+    local METERS, MO = "InfoPanel.meter", DUI:GetModule("InfoPanel").ns.MeterOptions
+    local id = MO.New("healing")
+    settle()
+    T.truthy(ns.Daylight.Holds("meter:" .. id))
+    MO.Pick(id)
+    all(DUI, METERS, "live", nil, "win.mode win.session")
+    all(DUI, METERS, "gray", "Damage meters > Visibility", "win.inGroup win.inCombat")
+
+    -- A fight summary is Daylight UI's own window.
+
+    local summary = MO.New("summary")
+    settle()
+    T.truthy(summary)
+    MO.Pick(summary)
+    all(DUI, METERS, "live", nil, "win.session win.textSize meter.ownFade media.meter media.meterFont")
+    all(DUI, METERS, "gray", "Info & Chat > Threat", "threat.fade.mode")
+end)
+
+T.test("held rows: the Experience bar page", function()
+    local DUI = world()
+    local XP = "InfoPanel.xp"
+    T.eq(row(DUI, XP, "xp.gameBar"), "hidden", "the bar is on")
+    all(DUI, XP, "gray", "Info & Chat > Experience bar > Gains", "orbs.size orbs.flight orbs.color")
+    all(DUI, XP, "gray", "Info & Chat > Experience bar > Appearance", "xp.shell.glowPart")
+    all(DUI, XP, "live", nil, "xpGain xp.tipSide rep.enabled rep.shell.glowPart")
+end)
+
+T.test("held rows: the data texts' page, while PinnoUI's minimap has the strip", function()
+    local w = require("minimap_parity").load()
+    local DUI, ns = w.DUI, w.ns
+    local DATA, AT = "InfoPanel.data", "Info & Chat > Minimap > General"
+    local GONE = "data.enabled data.count data.labels data.textSize data.numberColor data.slot1 data.slot4"
+    T.truthy(ns.Daylight.Minimap.Held())
+    T.eq(ns.Workspace.Label("minimap") .. " > " .. ns.Workspace.TabLabels("minimap")[1], "Minimap > General", "the place the words name")
+    all(DUI, DATA, "gray", AT, GONE)
+    all(DUI, DATA, "gray", nil, "data.ownFade")
+    all(DUI, DATA, "live", nil, "data.goldChars data.soulBag")
+    all(DUI, DATA, "live", AT, "media.font")
+
+    ns.Daylight.SetOwn("minimap.enabled", false)
+    ns.Minimap.Apply()
+    settle()
+    all(DUI, DATA, "live", nil, GONE .. " data.ownFade media.font")
+end)
+
+T.test("held rows: the Cast Bars page, by the bars Daylight UI still draws", function()
+    local DUI, ns = world()
+    local CASTS = "UnitFrames.castbars"
+    if DUI:Get("UnitFrames", "party.enabled") == true then DUI:Set("UnitFrames", "partyCastbar.enabled", false) end
+    all(DUI, CASTS, "gray", "Unit frames > Player frame > Cast bar", "casts.fill casts.classColor")
+    all(DUI, CASTS, "gray", "Unit frames > Target frame > Cast bar", "targetCasts.classColor casts.kickStyle")
+    all(DUI, CASTS, "gray", "no such mark", "casts.kickMark")
+    all(DUI, CASTS, "gray", "on the bar itself", "casts.kickedByPos")
+    all(DUI, CASTS, "live", nil, "casts.flash casts.channelTicks casts.kickedBy")
+
+    -- Daylight UI's own focus frame has its cast bar.
+
+    ns.Daylight.SetOwn("focus.enabled", false)
+    settle()
+    all(DUI, CASTS, "live", nil, "casts.fill targetCasts.classColor casts.kickStyle casts.kickMark casts.kickedByPos")
+    all(DUI, CASTS, "gray", "Unit frames > Player frame > Cast bar", "casts.classColor")
+end)
+
+T.test("held rows: the Chat page", function()
+    local DUI, ns = world()
+    DUI:Set("Chat", "frameStyle.global", false)
+    settle()
+    T.eq(ns.ChatPanel.State(), "taken")
+    all(DUI, "Chat.chat", "gray", "Info & Chat > Chat > Appearance", "topLine frameStyle.glowPart frameStyle.borderColor frameStyle.shadowPx")
+    all(DUI, "Chat.chat", "live", nil, "frameStyle.global frameStyle.borderPx matchInfo tabDots")
+
+    -- Without PinnoUI's windows the whispers have Daylight UI's look, so its rows rule them.
+
+    ns.Daylight.SetOwn("windows.enabled", false)
+    settle()
+    all(DUI, "Chat.chat", "live", nil, "frameStyle.glowPart frameStyle.borderColor")
+end)
+
+T.test("held rows: the speech bubbles' rows, while PinnoUI draws the bubbles", function()
+    local DUI, ns = world()
+    all(DUI, "Chat.chat", "gray", "Windows > Windows > Shared look", "bubbleBand")
+    all(DUI, "Chat.chat", "live", nil, "bubbles bubbleSize bubbleAlpha bubbleCut")
+    DUI:Set("Chat", "bubbleBand", 0)
+    local state, tip = row(DUI, "Chat.chat", "bubbleColor")
+    T.eq(state, "live", "it colors the border, with no accent line too")
+    T.truthy(tip:find("whole border", 1, true), tip)
+    DUI:Set("Chat", "bubbles", false)
+    T.eq(row(DUI, "Chat.chat", "bubbleColor"), "gray", "no bubbles")
+    DUI:Set("Chat", "bubbles", true)
+
+    ns.Daylight.SetOwn("windows.otherOn", false)
+    settle()
+    all(DUI, "Chat.chat", "live", nil, "bubbleBand")
+    all(DUI, "Chat.chat", "gray", nil, "bubbleColor")
+end)
+
+T.test("held rows: the Nameplates pages", function()
+    local DUI, ns = world()
+    local BARS = "Nameplates.bars"
+    all(DUI, BARS, "gray", "Combat > Enemy nameplates > Body", "healthColor")
+    all(DUI, BARS, "gray", "Combat > Enemy nameplates > Rail", "eliteDragon")
+    all(DUI, BARS, "live", "for friendly plates", "nameColor levelSize media.levelFont")
+    all(DUI, "Nameplates.plates", "live", "for friendly plates", "media.nameFont media.health")
+    all(DUI, "Nameplates.target", "live", "Combat > Enemy nameplates > General", "targetStyle")
+    all(DUI, BARS, "live", nil, "bossBar rareBar casterBar questBar enemyPlayerBar percent reverseFill")
+
+    -- What PinnoUI's settings give back to Daylight UI.
+
+    ns.Daylight.SetOwn("plates.other", { crest = false, faceAlpha = 0 })
+    ns.Daylight.SetOwn("plates.target", { targetOutline = true })
+    all(DUI, BARS, "live", nil, "healthColor eliteDragon")
+    all(DUI, "Nameplates.target", "live", nil, "targetStyle")
+end)
+
+T.test("held rows: with PinnoUI off every row is as Daylight UI has it", function()
+    local DUI, ns = world()
+    ns.Daylight.SetOwn("enabled", false)
+    settle()
+    all(DUI, "InfoPanel.meter", "live", nil, METER_GONE .. " " .. METER_LIVE .. " meter.numbers meter.ownFade media.meter meter.detached win.width")
+    all(DUI, "InfoPanel.xp", "live", nil, "orbs.size xp.shell.glowPart xpGain xp.tipSide")
+    all(DUI, "UnitFrames.castbars", "live", nil, "casts.fill casts.kickMark casts.kickStyle casts.kickedByPos")
+    all(DUI, "Chat.chat", "live", nil, "topLine")
+    all(DUI, "Nameplates.bars", "live", nil, "healthColor eliteDragon nameColor levelSize")
+    T.eq(row(DUI, "InfoPanel.xp", "xp.gameBar"), "hidden")
+    DUI:Set("InfoPanel", "xp.enabled", false)
+    T.eq(row(DUI, "InfoPanel.xp", "xp.gameBar"), "live")
+end)
+
+T.test("held rows: every place the words name is a page and a section of PinnoUI's settings", function()
+    local DUI, ns = world()
+    local places = {}
+    for _, group in ipairs(ns.WorkspaceSpine.GROUPS) do
+        for _, id in ipairs(group.items) do
+            for _, tab in ipairs(ns.Workspace.TabLabels(id)) do
+                places[group.label .. " > " .. ns.Workspace.Label(id) .. " > " .. tab] = true
+            end
+        end
+    end
+    local seen = 0
+    for id in pairs(ns.HeldRows.PAGES) do
+        local page = DUI.Options.GetPage(id)
+        for _, pick in ipairs(id == "InfoPanel.meter" and { "main", "threat" } or { "main" }) do
+            DUI:GetModule("InfoPanel").ns.MeterOptions.Pick(pick)
+            for _, group in ipairs(page and page.groups or {}) do    -- AccentRows names pages of modules not loaded here
+                for _, item in ipairs(group.items) do
+                    local where = (DUI.Options.Desc(page, item) or ""):match("in /pui: (.-)%.%f[%s%z]")
+                    if where then
+                        seen = seen + 1
+                        for place in (where .. ", "):gmatch("(.-), ") do T.truthy(places[place], tostring(item.key) .. ": " .. place) end
+                    end
+                end
+            end
+        end
+    end
+    T.truthy(seen > 60, "rows with a place: " .. seen)
+end)

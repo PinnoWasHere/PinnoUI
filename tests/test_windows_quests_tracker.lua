@@ -1,0 +1,26 @@
+-- Daylight UI's own tracker checks (tests/test_quests.lua: clicks, the card, folding, sorting,
+-- filtering and the zone drag) with PinnoUI's quest surfaces dressed (docs/tasks/p3-quests.yaml).
+
+local N = require("quests_native")
+
+local KEEP = { "^quests clicks", "^quests details", "^zone order", "^sort:", "^quests filter row", "fold",
+    "^quests tracker: the box only when asked", "^quests: the details card" }
+
+N.run("test_quests", function(title)
+    for _, p in ipairs(KEEP) do
+        if title:find(p) then return true end
+    end
+    return false
+end, {
+
+    -- Daylight UI's own box and row wash, which PinnoUI holds hidden under its body and wash
+    -- while the tracker is dressed (test_windows_quests.lua checks both on PinnoUI's pieces).
+
+    ["quests tracker: the box only when asked"] = true,
+    ["quests clicks: a hovered quest wears the list row wash, eased in and out"] = true,
+
+    -- Fails the same with the windows off: PinnoUI's loaded meter changes the docked meter window
+    -- this check measures (not a quest surface).
+
+    ["quests tracker: with its box on, the box keeps clear of the fold tab and a docked meter window"] = true,
+})

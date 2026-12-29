@@ -1,0 +1,265 @@
+local stub = require("stub")
+
+-- Modules that are off (docs/tasks/p3-preview-c9.yaml; D15 Q4): every built module is listed
+-- whether PinnoUI or its own switch is on or off, its switch sits in the header, and while off
+-- its preview is dimmed with the off note under it. Edits made while off reach the store and
+-- the preview and never start the live frames.
+
+local ORDER = "general profiles player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars plates buffs minimap databar xp meters"
+    .. " threat chat tooltips banners afk windows"
+
+local function unit()
+    return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
+        maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
+end
+
+-- PinnoUI after login at 5120 x 1440, UI scale 0.64. o.master and o.player set the switches
+-- before anything opens (both default on).
+local function load(o)
+    o = o or {}
+    local DUI, ns = stub.LoadPlugin({ module = true, before = function()
+        stub.SetUnits({ player = unit() })
+        stub.SetScreen(5120, 1440, 0.64)
+    end })
+    ns.mod.db.enabled = o.master ~= false
+    ns.mod.db.player.enabled = o.player ~= false
+    ns.mod.db.target.enabled = o.player ~= false
+    ns.Player.Apply()
+    return DUI, ns
+end
+
+local function labelOf(c)
+    return c and ((c.label and T.label(c)) or (c.text and c.text:GetText())) or nil
+end
+
+local function find(ns, tab, label)
+    ns.Workspace.SelectTab(tab)
+    for _, row in ipairs(ns.Workspace.Window().page.rows) do
+        for _, c in ipairs(row.controls or {}) do
+            if type(c) == "table" and labelOf(c) == label then return c end
+        end
+    end
+end
+
+-- The registered module defs (Workspace's own table).
+local function modulesOf(ns)
+    local i = 1
+    while true do
+        local name, v = debug.getupvalue(ns.Workspace.Label, i)
+        if not name then return nil end
+        if name == "modules" then return v end
+        i = i + 1
+    end
+end
+
+local function click(c) c.hit:GetScript("OnClick")(c.hit, "LeftButton") end
+
+T.test("C9: every built module is listed with PinnoUI off, the Player off, and both on", function()
+    for _, case in ipairs({ { master = false }, { player = false }, { master = false, player = false }, {} }) do
+        local what = ("master %s, player %s"):format(tostring(case.master ~= false), tostring(case.player ~= false))
+        local _, ns = load(case)
+        T.eq(table.concat(ns.Workspace.Listed(), " "), ORDER, what)
+        ns.Workspace.Open("player")
+        local win = ns.Workspace.Window()
+        T.eq(#win.spine.items, 27, what .. ": the spine lists them all")
+        T.eq(win.title:GetText(), "Player frame", what .. ": the Player page opens")
+        T.truthy(win.page and #win.page.rows > 0, what .. ": with its controls")
+        ns.Workspace.Close()
+    end
+end)
+
+T.test("C9: turning a switch off keeps its page listed and shown", function()
+    local DUI, ns = load()
+    ns.Workspace.Open("target")
+    local win = ns.Workspace.Window()
+    DUI:Set("PinnoUI", "target.enabled", false)
+    T.eq(#win.spine.items, 27, "still listed")
+    T.eq(win.shown, "target", "the page stays")
+    DUI:Set("PinnoUI", "enabled", false)
+    T.eq(#win.spine.items, 27, "PinnoUI off lists them all too")
+    T.eq(win.shown, "target")
+    T.truthy(ns.Workspace.Pick("player"), "a module that is off can be picked")
+    T.eq(ns.mod.db.instances.workspace.module, "player", "and is saved")
+    ns.Workspace.Close()
+end)
+
+T.test("C9: the header switch shows the module's own and turns it on and off", function()
+    local _, ns = load({ player = false })
+    ns.Workspace.Open("player")
+    local win = ns.Workspace.Window()
+    local sw = win.switch
+    T.truthy(sw, "the Player has a header switch")
+    T.eq(labelOf(sw), "PinnoUI player frame")
+    T.truthy(sw.frame:IsShown())
+    T.falsy(sw.value, "it reads off")
+    T.isnil(ns.Player.Frame(), "no live frame while off")
+    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.off, "the off note")
+    T.eq(win.specimen:GetAlpha(), ns.Workspace.OFF.alpha, "the preview is dimmed")
+
+    click(sw)
+    T.eq(ns.mod.db.player.enabled, true, "the click saves the switch")
+    T.truthy(sw.value, "it reads on")
+    T.truthy(ns.Player.Frame(), "the live frame is built")
+    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.player, "the preview's own note again")
+    T.eq(win.specimen:GetAlpha(), 1, "drawn at full opacity")
+
+    click(sw)
+    T.eq(ns.mod.db.player.enabled, false)
+    T.falsy(ns.Player.StoodIn(), "Daylight UI's frame is back")
+    T.eq(win.specimen:GetAlpha(), ns.Workspace.OFF.alpha)
+
+    -- Another module shows its own switch; one with none shows no switch.
+    ns.Workspace.Pick("target")
+    T.eq(labelOf(win.switch), "PinnoUI target frame")
+    T.falsy(sw.frame:IsShown(), "the Player's switch steps aside")
+    ns.Workspace.Pick("general")
+    T.isnil(win.switch, "Global appearance has no switch of its own")
+    for _, c in pairs(win.switches) do T.falsy(c.frame:IsShown()) end
+    ns.Workspace.Close()
+end)
+
+T.test("C9: every module with a switch shows it in the header, reading its stored value", function()
+    local _, ns = load()
+    local defs = modulesOf(ns)
+    ns.Workspace.Open("general")
+    local win = ns.Workspace.Window()
+    local seen = 0
+    for _, id in ipairs(ns.Workspace.Listed()) do
+        local d = defs[id]
+        ns.Workspace.Pick(id)
+        if d.enabled then
+            seen = seen + 1
+            T.truthy(win.switch and win.switch.frame:IsShown(), id .. ": its switch")
+            T.eq(win.switch.value == true, ns.IsOn(d.enabled), id .. ": reads " .. d.enabled)
+            -- At the center's right, hung from the preview column's left edge, on the page title's line.
+            local c = win.switch.frame
+            local _, rel, _, x, y = c:GetPoint(1)
+            T.truthy(rel == win.column and x < 0, id .. ": left of the preview column")
+            local unit = ns.Geometry.Px(win.p.frame, 1)
+            local mid = ns.Layout.Px(ns.Style.SHELL.head.top, ns.Layout.Scale(win.p.frame)) + win.head.titleMid
+            T.near(-(y - c:GetHeight() / 2) / unit, mid, 1, id .. ": centered on the title")
+        elseif id ~= "databar" then                 -- its switch is Daylight UI's own (test_databar.lua)
+            T.isnil(win.switch, id .. ": no switch")
+        end
+    end
+    T.eq(seen, 24, "every module but Global appearance has one")
+    ns.Workspace.Close()
+end)
+
+T.test("C9: PinnoUI off dims every preview with its own note, and the header switch still works", function()
+    local _, ns = load({ master = false })
+    ns.Workspace.Open("general")
+    local win = ns.Workspace.Window()
+    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.master)
+    T.eq(win.specimen:GetAlpha(), ns.Workspace.OFF.alpha)
+    ns.Workspace.Pick("xp")
+    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.master)
+    T.truthy(win.switch.value, "the bar's own switch still reads on")
+    click(win.switch)
+    T.eq(ns.mod.db.xp.enabled, false, "and saves")
+    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.master, "PinnoUI off is the reason shown")
+    ns.mod.db.enabled = true
+    ns.Workspace.Refresh()
+    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.off, "the bar's own switch is the reason now")
+    click(win.switch)
+    T.eq(win.specimen:GetAlpha(), 1, "both on: full opacity")
+    T.truthy(win.inputs.note:GetText() ~= ns.WorkspacePreview.NOTE.off)
+    ns.Workspace.Close()
+end)
+
+T.test("C9: edits while the Player is off reach the store and the preview, never the live frames", function()
+    local _, ns = load({ player = false })
+    local took = 0
+    local take = ns.Daylight.Take
+    ns.Daylight.Take = function(...)
+        took = took + 1
+        return take(...)
+    end
+    ns.Workspace.Open("player")
+    local preview = ns.WorkspacePlayer.Preview()
+    T.truthy(preview, "the preview is drawn while off")
+    local layout = preview.Layout
+    local drew = 0
+    preview.Layout = function(...)
+        drew = drew + 1
+        return layout(...)
+    end
+
+    local width = find(ns, 2, "Width")
+    T.truthy(width, "the Width control")
+    local before = ns.Layout.Peek("player") and ns.Layout.Peek("player").w
+    width.o.set((before or 240) + 20)
+    T.eq(ns.Layout.Peek("player").w, (before or 240) + 20, "the store takes the edit")
+    T.truthy(drew > 0, "the preview draws it")
+
+    -- Every control of the first seven tabs writes its own value back; none builds the live frame.
+    for tab = 1, 7 do
+        ns.Workspace.SelectTab(tab)
+        for _, row in ipairs(ns.Workspace.Window().page.rows) do
+            for _, c in ipairs(row.controls or {}) do
+                if type(c) == "table" and c.o and c.o.set and c.o.get then
+                    pcall(c.o.set, c.o.get())
+                end
+            end
+        end
+    end
+    T.isnil(ns.Player.Frame(), "no live frame")
+    T.falsy(ns.Player.StoodIn(), "Daylight UI's frame stays")
+    T.eq(took, 0, "Daylight UI's frame was never taken")
+    T.eq(ns.mod.db.player.enabled, false, "the switch stays off")
+    ns.Workspace.Close()
+    ns.Daylight.Take = take
+end)
+
+-- One switch per module, bare in the header, clear of the title (docs/tasks/header-switch.yaml).
+T.test("header switch: one per module, no page-row copy, no label, a gap to the title", function()
+    local _, ns = load()
+    local W = ns.Workspace
+    local seen = 0
+    for _, id in ipairs(W.Listed()) do
+        W.Open(id)
+        local win = W.Window()
+        local sw = win.switch
+        if sw then
+            seen = seen + 1
+            local label = sw.o.label
+            T.truthy(sw.bare, id .. ": drawn without a label")
+            T.falsy(sw.label:IsShown(), id .. ": its label is hidden")
+            -- No page-row control reads the module's own switch value as a copy of it.
+            local count = 0
+            for t = 1, 12 do
+                if not W.SelectTab(t) then break end
+                for _, row in ipairs(W.Window().page.rows) do
+                    for _, c in ipairs(row.controls or {}) do
+                        if type(c) == "table" and c.o and c.o.label == label then count = count + 1 end
+                    end
+                end
+            end
+            T.eq(count, 0, id .. ": no page row repeats the header switch")
+            W.SelectTab(1)
+        end
+        W.Close()
+    end
+    T.eq(seen, 25, "twenty-five modules have a header switch")
+end)
+
+T.test("header switch: at the smallest window the title and switch keep the gap", function()
+    local _, ns = load()
+    local W = ns.Workspace
+    W.Open("player")
+    local win = W.Window()
+    local f = win.p.frame
+    local s = ns.Layout.Scale(f)
+    local st = ns.mod.db.instances.workspace
+    st.w, st.h = 100, 100
+    W.Layout()
+    local unit = ns.Geometry.Px(f, 1)
+    local cw = win.p.w - ns.Layout.Px(W.FRAME.spine, s) - ns.Layout.Px(W.FRAME.preview, s)
+        - 2 * ns.Layout.Px(W.FRAME.pad, s)
+    local swW = win.switch.frame:GetWidth() / unit
+    local gap = ns.Layout.Px(W.HEADER.gap, s)
+    T.truthy(win.headerNeed.title >= gap, "the gap is part of the title's need")
+    T.truthy(win.headerNeed.title + swW <= cw + 1e-6, "title, gap and switch fit the center")
+    T.truthy(swW < ns.Layout.Px(W.HEADER.switch, s), "the switch is only as wide as it needs")
+    W.Close()
+end)

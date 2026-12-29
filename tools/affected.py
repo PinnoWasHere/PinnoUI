@@ -1,0 +1,400 @@
+"""Run the tests for the files you changed: a quick selection while you work.
+
+From the repo root:
+    python tools/affected.py                         your uncommitted changes (needs git)
+    python tools/affected.py --since main            changed since a commit, plus uncommitted
+    python tools/affected.py --files PinnoUI.lua  these files only
+    python tools/affected.py --list ...              say which tests and why, run nothing
+    python tools/affected.py --all                   the whole suite
+
+The selection is quick feedback, not coverage. It comes from the tests themselves, as
+Daylight UI's does: a changed file runs the tests that name it, the tests that use its
+namespace (ns.Meter for Meter.lua), and the tests named after it (test_meter*), with the
+checks that read every shipped file. Nothing is registered anywhere: a new test is picked up
+by its name and by what it mentions. Every test loads the whole plugin, so only the whole
+suite proves a change. Run it once before you open a pull request (luajit tests/run.lua
+--par, or --all here); a change to a file others are built on says so.
+
+A mistyped option, a base git cannot read, a path that names nothing, and a run in which not
+every selected test file ran all end with an error, never with success.
+"""
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+# Read every shipped file: a few seconds together, so any shipped change runs them.
+EVERY_SHIPPED = ["test_load", "test_hygiene", "test_guards", "test_lag"]
+# The .toc decides what loads and what ships.
+TOC_TESTS = ["test_load", "test_hygiene", "test_guards"]
+# Files most others are built on: the whole suite is owed before a pull request.
+SHARED = {"PinnoUI.lua", "Media.lua", "Style.lua", "Geometry.lua", "Daylight.lua", "Construct.lua", "Render.lua",
+          "Panel.lua", "Layout.lua", "Shell.lua", "Controls.lua", "Workspace.lua", "Options.lua",
+          # Threat is built on the meter's weights, text colors and row styles.
+          "Meter.lua", "WorkspaceMeter.lua"}
+# A family of files that share their tests. The drag shards (test_lag_drag_*) are found by
+# name, so a new shard is never left out.
+DRAG_SHARD = "test_lag_drag_"
+FAMILIES = [
+    (re.compile(r"^(Player|WorkspacePlayer)"),
+     ["test_player", "test_player_appearance", "test_player_apply", "test_player_apply_steps", "test_player_v2",
+      "test_player_first_use", "test_player_timing", "test_player_swing", "test_workspace_player", "test_native_probes"],
+     True),
+    (re.compile(r"^(Meter|Threat|WorkspaceMeter|WorkspaceThreat)"),
+     ["test_meter", "test_threat", "test_threat_fixture"], False),
+    (re.compile(r"^(Junction|Styles|Compose)$"), ["test_junction", "test_junction_lab"], False),
+    (re.compile(r"^(Workspace|Controls)"), [], True),
+]
+# The harness itself: the load test proves it still loads Daylight UI and the plugin.
+HARNESS = {"tests/pu_harness.lua", "tests/run.lua", "tests/pin.lua"}
+IGNORED = (".github/", ".daylight/", "tests/blizzard/")
+DOCUMENT = (".md", ".csv", ".json", ".yaml", ".yml", ".txt")
+OPTIONS = {"--list": 0, "--all": 0, "--since": 1, "--files": None}
+
+
+class SelectionError(Exception):
+    """The selection cannot be trusted: a mistyped option, a failed git call, a base git does
+    not know, a path that names nothing."""
+
+
+def run_git(*args, root=None):
+    """git's output, or SelectionError: an empty answer after a failure would read as no change."""
+    try:
+        res = subprocess.run(["git", *args], cwd=root or ROOT, capture_output=True, text=True, encoding="utf-8",
+                             errors="replace")
+    except OSError as e:
+        raise SelectionError("git did not run: %s" % e)
+    if res.returncode != 0:
+        why = res.stderr.strip().splitlines()
+        raise SelectionError("git %s failed: %s" % (" ".join(args[:2]), why[-1] if why else "exit %d" % res.returncode))
+    return res.stdout
+
+
+def check_base(since, root=None):
+    """SelectionError unless since names one commit. git's own check also accepts ^HEAD (every
+    commit but HEAD), which names none: the answer must be a plain commit id."""
+    try:
+        found = run_git("rev-parse", "--verify", "--quiet", since + "^{commit}", root=root).strip()
+    except SelectionError:
+        found = ""
+    if since.startswith(("^", "-")) or not re.fullmatch(r"[0-9a-f]{40,64}", found):
+        raise SelectionError("--since %s is not a commit git knows" % since)
+
+
+def changed(since=None, root=None):
+    """Paths changed since a commit (default HEAD) plus untracked ones. NUL-delimited, so a path
+    with a space is one path; without rename detection, so a renamed file's old path is listed
+    too."""
+    if since:
+        check_base(since, root)
+    # --relative: paths as seen from the folder git runs in, as ls-files gives them, so the
+    # tool works in a repository of its own and in a folder of a larger one.
+    names = set(run_git("diff", "--name-only", "--no-renames", "--relative", "-z", since or "HEAD",
+                        root=root).split("\0"))
+    names |= set(run_git("ls-files", "--others", "--exclude-standard", "-z", root=root).split("\0"))
+    return sorted(n for n in names if n)
+
+
+def text_of(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            return handle.read()
+    except OSError:
+        return ""
+
+
+def requires_of(text):
+    return set(re.findall(r'require\("([\w_]+)"\)', text))
+
+
+def test_files(dirs):
+    """name -> { text, requires } for every test file in the given tests folders.
+    requires holds every helper a test reaches, through other helpers too."""
+    found, helpers = {}, {}
+    for d in dirs:
+        if os.path.isdir(d):
+            for f in os.listdir(d):
+                if f.endswith(".lua") and not f.startswith("test_"):
+                    helpers[f[:-4]] = requires_of(text_of(os.path.join(d, f)))
+    for d in dirs:
+        for sub, prefix in (("", ""), ("repro", "repro/")):
+            folder = os.path.join(d, sub)
+            if not os.path.isdir(folder):
+                continue
+            for f in sorted(os.listdir(folder), key=str.lower):
+                if not f.endswith(".lua") or (not prefix and not f.startswith("test_")):
+                    continue
+                text = text_of(os.path.join(folder, f))
+                reach, todo = set(), list(requires_of(text))
+                while todo:
+                    m = todo.pop()
+                    if m not in reach:
+                        reach.add(m)
+                        todo.extend(helpers.get(m, ()))
+                found[prefix + f[:-4]] = {"text": text, "requires": reach}
+    return found
+
+
+def shipped():
+    """The Lua files the plugin's .toc lists."""
+    files = set()
+    for line in text_of(os.path.join(ROOT, "PinnoUI.toc")).splitlines():
+        line = line.strip().replace("\\", "/")
+        if line.endswith(".lua") and not line.startswith("#"):
+            files.add(line)
+    return files
+
+
+def readers(path, tests):
+    """The tests that name a file: by its path, its file name, or the folder it is in when
+    that folder is deeper than one level."""
+    base = os.path.basename(path)
+    folder = os.path.dirname(path)
+    out = [n for n, t in tests.items() if path in t["text"] or base in t["text"]]
+    if "/" in folder:
+        out += [n for n, t in tests.items() if folder + "/" in t["text"]]
+    return out
+
+
+def users_of(f, tests):
+    """The tests that are about a shipped Lua file, read from the tests themselves: the ones
+    that name its path or file name, the ones that use its namespace (any x.Meter for
+    Meter.lua), and the ones named after it (test_meter, test_meter_*)."""
+    base = os.path.basename(f)
+    stem = base[:-4]
+    uses = re.compile(r"[\w)\]]\." + re.escape(stem) + r"\b")
+    # MeterHover names test_meterhover and test_meter_hover alike.
+    names = {"test_" + stem.lower(), "test_" + re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", stem).lower()}
+    out = []
+    for n, t in tests.items():
+        named = any(n == name or n.startswith(name + "_") for name in names)
+        if f in t["text"] or base in t["text"] or uses.search(t["text"]) or named:
+            out.append(n)
+    return out
+
+
+def pick(files, tests):
+    """(tests -> why, files the whole suite is owed for) for paths relative to the repo root."""
+    picked, wide = {}, []
+    ship = shipped()
+
+    def add(names, why):
+        for n in names:
+            if n in tests and n not in picked:
+                picked[n] = why
+
+    for f in files:
+        base = os.path.basename(f)
+        stem = base[:-4] if base.endswith(".lua") else base
+        if f.startswith(IGNORED):
+            continue
+        if f.endswith(DOCUMENT):
+            add(readers(f, tests), f)
+        elif f in HARNESS or f.startswith("tools/"):
+            add(["test_load"], f)
+            wide.append(f)
+        elif f.endswith(".toc"):
+            add(TOC_TESTS, f)
+            wide.append(f)
+        elif f.startswith("tests/"):
+            name = f[len("tests/"):-4] if f.endswith(".lua") else None
+            if name in tests:
+                # Itself, and the tests that load it by name (a wrapper around another test).
+                add([name], f)
+                add([n for n, t in tests.items() if stem in t["text"]], f + " (loaded by name)")
+            else:
+                users = [n for n, t in tests.items() if stem in t["requires"] or stem in t["text"]]
+                add(users, f)
+                if not users or not f.startswith("tests/data/"):
+                    wide.append(f)
+        elif f.endswith(".lua"):
+            add(EVERY_SHIPPED, "every shipped Lua change")
+            if f in SHARED or f not in ship:
+                wide.append(f)
+            for pattern, family, drags in FAMILIES:
+                if pattern.match(stem):
+                    add(family, f + " (its family's tests)")
+                    if drags:
+                        add([n for n in tests if n.startswith(DRAG_SHARD)], f + " (the drag sweeps)")
+            add(users_of(f, tests), f)
+        else:
+            wide.append(f)
+    return picked, wide
+
+
+def report_and_run(files, picked, wide, only_list, cwd, runner="tests/run.lua", every=None, run_all=False):
+    """Says what was selected and why, runs it, and checks that it ran. every lists the test
+    files of the whole suite. 0 only when every selected test file ran and passed, or when
+    nothing in the change needs a test."""
+    if run_all:
+        print("The whole suite.")
+        cmd = ["luajit", runner, "--par"]
+        expected = sorted(every) if every is not None else None
+    elif picked:
+        print("Quick selection, %d test file(s) for %d changed file(s):" % (len(picked), len(files)))
+        for name in sorted(picked):
+            print("  %-28s %s" % (name, picked[name]))
+        cmd = ["luajit", runner, "--par", "--only"] + sorted(picked)
+        expected = sorted(picked)
+    else:
+        cmd, expected = None, None
+        print("No test is selected for these changes (%s)." % ", ".join(files[:6]))
+    if wide and not run_all:
+        print("The whole suite is owed before review (%s%s): run with --all, or `luajit %s --par`."
+              % (", ".join(wide[:6]), " ..." if len(wide) > 6 else "", runner))
+    if cmd is None:
+        return 0
+    print("$ " + " ".join(cmd))
+    if only_list:
+        return 0
+    sys.stdout.flush()
+    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    out = (res.stdout + res.stderr).strip()
+    print("\n".join(out.splitlines()[-30:]))
+    # The runner's last lines say what ran: the files that returned a result, then the count.
+    # A selection that did not all run is not a pass, whatever the exit code.
+    counts = re.findall(r"(\d+) passed, (\d+) failed \((\d+) files", out)
+    if not counts:
+        print("FAIL: the runner printed no count, so nothing is known to have run.")
+        return res.returncode or 3
+    passed, failed, count = (int(n) for n in counts[-1])
+    listed = re.findall(r"^ran:(.*)$", out, re.M)
+    if not listed:
+        print("FAIL: the runner did not list the test files that ran.")
+        return res.returncode or 3
+    ran = sorted(listed[-1].split())
+    if expected is not None and ran != expected:
+        missing = sorted(set(expected) - set(ran))
+        print("FAIL: %d test file(s) selected, %d ran. No result from: %s."
+              % (len(expected), len(ran), ", ".join(missing) or "(others ran instead)"))
+        return res.returncode or 3
+    if count == 0 or (expected is not None and count != len(expected)):
+        print("FAIL: %s test file(s) selected, %d ran." % ("every" if expected is None else len(expected), count))
+        return res.returncode or 3
+    if failed > 0:
+        print("FAIL: %d failed." % failed)
+        return res.returncode or 1
+    if passed == 0:
+        print("FAIL: the test files that ran registered no test.")
+        return res.returncode or 3
+    print("Ran %d test file(s): %s. %d tests passed, %d failed." % (count, ", ".join(ran), passed, failed))
+    return res.returncode
+
+
+def relative(path, root):
+    """The path from the repository root, with every . and .. folded away, so two spellings
+    of one file are one path. A path that leaves the repository keeps its leading ../."""
+    path = path.replace("\\", "/")
+    if os.path.isabs(path):
+        path = os.path.relpath(path, root).replace("\\", "/")
+    return os.path.normpath(path).replace("\\", "/")
+
+
+def parse(argv, root, options=None):
+    """{ files or None, since, list, all, ... } from the arguments, or SelectionError for an
+    option this tool does not have, an option given twice, or one without its value: a
+    mistyped option must not read as nothing changed."""
+    options = options or OPTIONS
+    out = {"files": None, "since": None}
+    seen, i = set(), 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg not in options:
+            raise SelectionError("unknown option %s (known: %s)" % (arg, ", ".join(sorted(options))))
+        if arg in seen:
+            raise SelectionError("%s is given twice" % arg)
+        seen.add(arg)
+        takes = options[arg]
+        if takes == 0:
+            out[arg[2:]] = True
+            i += 1
+        elif takes == 1:
+            if i + 1 >= len(argv) or argv[i + 1].startswith("--") or not argv[i + 1].strip():
+                raise SelectionError("%s needs a value" % arg)
+            out[arg[2:]] = argv[i + 1]
+            i += 2
+        else:
+            j = i + 1
+            while j < len(argv) and not argv[j].startswith("--"):
+                j += 1
+            values = [relative(a, root) for a in argv[i + 1:j]]
+            if not values:
+                raise SelectionError("%s names no file" % arg)
+            out[arg[2:]] = values
+            i = j
+    for name, takes in options.items():
+        if takes == 0:
+            out.setdefault(name[2:], False)
+    return out
+
+
+def true_case(top, f):
+    """A path as the disk spells it, folder by folder: on a disk that ignores case, a file git
+    does not list would otherwise keep whatever case was typed."""
+    at, parts = top, []
+    for part in f.split("/"):
+        try:
+            match = [name for name in os.listdir(at) if name.lower() == part.lower()]
+        except OSError:
+            match = []
+        part = part if part in match or not match else match[0]
+        parts.append(part)
+        at = os.path.join(at, part)
+    return "/".join(parts)
+
+
+def resolve(files, root=None):
+    """The named files as git spells them. SelectionError for a path outside the repository and
+    for one that is neither on disk nor known to git, now or in its history. A different upper
+    or lower case is the same file on this disk, and is spelled as git tracks it."""
+    top = root or ROOT
+    listed = run_git("ls-files", "--cached", "--others", "--exclude-standard", "-z", root=root).split("\0")
+    known = {n.lower(): n for n in listed if n}
+    gone = None
+    out = []
+    for f in files:
+        if f == ".." or f.startswith("../") or os.path.isabs(f):
+            raise SelectionError("%s is outside the repository" % f)
+        # Windows opens "name " and "name." as "name": such a spelling is a slip, not a file.
+        if any(part != part.strip() or part.endswith(".") for part in f.split("/")):
+            raise SelectionError("%r has a space or a dot at the end of a name" % f)
+        if f.lower() in known:
+            out.append(known[f.lower()])
+        elif os.path.isdir(os.path.join(top, f)):
+            raise SelectionError("%s is a folder: name the files in it" % f)
+        elif os.path.isfile(os.path.join(top, f)):
+            out.append(true_case(top, f))        # on disk and ignored by git
+        else:
+            if gone is None:
+                # Deleted in the index, or deleted by a commit: both name a file that was here.
+                gone = set(run_git("diff", "--name-only", "--no-renames", "--diff-filter=D", "-z", "HEAD",
+                                   root=root).split("\0"))
+                gone |= set(run_git("log", "--all", "--pretty=format:", "--name-only", "--diff-filter=D", "-z",
+                                    root=root).replace("\n", "\0").split("\0"))
+            if f not in gone:
+                raise SelectionError("%s is not a file here, now or in git's history" % f)
+            out.append(f)
+    return out
+
+
+def main(argv):
+    try:
+        args = parse(argv, ROOT)
+        if args["since"]:
+            check_base(args["since"])
+        files = changed(args["since"]) if args["files"] is None else resolve(args["files"])
+    except SelectionError as e:
+        print("FAIL: %s" % e)
+        return 2
+    tests = test_files([os.path.join(ROOT, "tests")])
+    if not files and not args["all"]:
+        print("Nothing changed.")
+        return 0
+    picked, wide = pick(files, tests)
+    return report_and_run(files, picked, wide, args["list"], ROOT, every=tests, run_all=args["all"])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

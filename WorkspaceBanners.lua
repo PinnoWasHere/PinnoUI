@@ -1,0 +1,215 @@
+-- The Text banners page (D21, docs/tasks/text-banners.yaml): the switch, what all share, then a section a banner, its controls made
+-- from its layers in Style.BANNERS. Fonts, colors and times Daylight UI has settings for are those settings (Workspace.Consumed). Every
+-- other control is one of PinnoUI's own banners settings, with its reset mark. Opening the page writes nothing.
+
+local _, ns = ...
+if not ns.ready then return end
+
+local Workspace, Controls, Daylight, Style, Media = ns.Workspace, ns.Controls, ns.Daylight, ns.Style, ns.Media
+local get, BP = ns.Banners.Get, ns.WorkspaceBannersPreview
+
+local function changed() Workspace.Refresh() end
+
+local function own(key)
+    local path, default = "banners." .. key, ns.DEFAULTS.banners[key]
+    local function set(v)
+        Daylight.SetOwn(path, v)
+        changed()
+    end
+    local function isDefault()
+        local v = get(key)
+        if type(v) ~= "table" then return v == default end
+        return v[1] == default[1] and v[2] == default[2] and v[3] == default[3]
+    end
+    local function reset() set(type(default) == "table" and { unpack(default) } or default) end
+    return set, { isDefault = isDefault, run = reset }, Workspace.OwnKeep(path, changed)
+end
+
+-- parts: the parts of the look the switch turns on (Daylight.Fit).
+local function check(key, label, desc, parts)
+    local function why() return ns.Compat.Why(unpack(parts)) end
+    return function(parent)
+        local set, reset = own(key)
+        return Controls.Check(parent, { label = label, desc = desc, disabled = function() return why() ~= nil end, reason = why, get = function() return get(key) end,
+            set = function(v) set(v == true) end, reset = reset })
+    end
+end
+
+local function slider(key, label, lo, hi, step, desc)
+    return function(parent)
+        local set, reset, keep = own(key)
+        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step or 1, desc = desc, get = function() return get(key) end,
+            set = set, keep = keep, reset = reset })
+    end
+end
+
+local function dropdown(key, label, choices, desc)
+    return function(parent)
+        local set, reset = own(key)
+        return Controls.Dropdown(parent, { label = label, choices = choices, desc = desc, get = function() return get(key) end, set = set, reset = reset })
+    end
+end
+
+-- == A layer's color ==
+
+local FOLLOWS = { class = "Follows your class until you pick a color.", daylight = "Daylight UI's until you pick a color." }
+
+-- The color banner b's layer l is drawn in now.
+local function shown(b, l)
+    local v = Style.BannerValues(get, b, ns.WorkspacePreview.OwnClass())[l[1]]
+    return v.theirs and Daylight.Banners.StandingColor() or v.color
+end
+
+-- Reads, picks and resets a layer's color, its source with it.
+local function tint(b, l)
+    local key = b[1] .. l[1]
+    local setColor, resetColor, keepColor = own(key .. "Color")
+    local setSource, resetSource, keepSource
+    if l.from then setSource, resetSource, keepSource = own(key .. "Source") end
+    return {
+        get = function() return { unpack(shown(b, l)) } end,
+        set = function(v)
+            setColor({ v[1], v[2], v[3] })
+            if setSource and get(key .. "Source") ~= "custom" then setSource("custom") end
+        end,
+        keep = function()
+            local c, s = keepColor(), keepSource and keepSource()
+            if not c or (keepSource and not s) then return nil end
+            return { undo = function()
+                local ok = c.undo()
+                if s then ok = s.undo() and ok end
+                return ok
+            end }
+        end,
+    }, {
+        isDefault = function() return (resetSource or resetColor).isDefault() end,
+        run = function()
+            resetColor.run()
+            if resetSource then resetSource.run() end
+        end,
+    }
+end
+
+-- One row: the color's square where the color is PinnoUI's, and the opacity where the layer has one.
+local function paint(b, l)
+    return function(parent)
+        local color, resetColor, desc
+        if not l.setting then
+            color, resetColor = tint(b, l)
+            desc = FOLLOWS[l.from]
+            if l[3] == "glow" then desc = desc .. " At 100% it is as strong as Daylight UI's own, which fades in and out." end
+        end
+        if not l[4] then
+            return Controls.Swatch(parent, { label = l[2] .. " color", desc = desc, get = color.get, set = color.set, keep = color.keep, reset = resetColor })
+        end
+        local key = b[1] .. l[1] .. "Alpha"
+        local set, resetAlpha, keep = own(key)
+        return Controls.Slider(parent, { label = l[2] .. " (%)", min = 0, max = 100, step = 1, desc = desc, tint = color,
+            get = function() return get(key) * 100 end, set = function(v) set(v / 100) end, keep = keep,
+            reset = not color and resetAlpha or {
+                isDefault = function() return resetAlpha.isDefault() and resetColor.isDefault() end,
+                run = function()
+                    resetAlpha.run()
+                    resetColor.run()
+                end,
+            } })
+    end
+end
+
+-- == The sections ==
+
+local function consumed(scope, path, label, kind, desc)
+    return Workspace.Consumed(scope, path, { label = label, kind = kind or "slider", fonts = path:find("Font$") ~= nil, desc = desc,
+        reason = function() return not Daylight.SettingInfo(scope, path) and "That module of Daylight UI's is off." or nil end })
+end
+
+local function layerRows(b, l)
+    local key, out = b[1] .. l[1], { paint(b, l) }
+    if l[3] == "bar" then out[2] = dropdown(key .. "Texture", "Bar texture", Media.BarChoices) end
+    if l[5] then
+        out[2] = slider(key .. "Size", l[2] .. " text size", 6, l[6])
+    elseif key == "pullLast" then
+        out[2] = slider(key, "Last seconds: how many", 0, 10)
+    end
+    return out
+end
+
+-- A zone title layer's color: which one, and the one picked.
+local function zoneColor(l)
+    local kept = l[1] == "Sub" and "One color shows as it is, and Same as the name shows the zone's PvP color when the name does."
+        or "The zone's PvP color and One color show as they are."
+    return { consumed("QoL", l.setting, l[2] .. " color", "dropdown", l[1] ~= "Pvp" and kept .. " The others are PinnoUI's." or nil), consumed("QoL", l.setting .. "Custom", "Custom " .. l[2]:lower() .. " color", "color") }
+end
+
+-- What Daylight UI has settings for beside the sizes and colors.
+local THEIRS = {
+    zone = { { "QoL", "zoneTitleFont", "Zone title font", "dropdown" }, { "QoL", "zoneTitleHold", "Zone title duration" } },
+    quest = { { "Quests", "progressHold", "How long a line stays" }, { "Quests", "progressScale", "Quest progress size" } },
+    flight = { { "QoL", "flightFont", "Flight timer font", "dropdown" } },
+}
+
+-- The crowd control alert's own sizes. Its text sizes change only its texts.
+local SIZES = { cc = { slider("ccIconSize", "Icon size", 8, 120), slider("ccBarHeight", "Bar height", 6, 80), slider("ccBarWidth", "Bar width", 60, 600) } }
+
+local function section(b)
+    local id = b[1]
+    local rows = { { check(id .. "On", "PinnoUI's look", "PinnoUI's font, cards and colors on this banner. Off gives Daylight UI's back at once.", { "banner." .. id }) } }
+    if SIZES[id] then
+        rows[#rows + 1] = "Size"
+        rows[#rows + 1] = SIZES[id]
+    end
+    for _, part in ipairs({ { "Words", { name = true, words = true } }, { "Card and colors", { card = true, tag = true, burst = true, bar = true, tint = true, glow = true } } }) do
+        rows[#rows + 1] = part[1]
+        for _, l in ipairs(b[3]) do
+            if part[2][l[3]] then
+                rows[#rows + 1] = layerRows(b, l)
+                if id == "zone" and l.setting then rows[#rows + 1] = zoneColor(l) end
+            end
+        end
+    end
+    if THEIRS[id] then
+        rows[#rows + 1] = "Daylight UI's banner"
+        local row = {}
+        for _, t in ipairs(THEIRS[id]) do row[#row + 1] = consumed(unpack(t)) end
+        rows[#rows + 1] = row
+    end
+    return rows
+end
+
+local shadow = { "", "", { { "shadow", "Shadow", "words", 1 } } }
+
+local function fonts() return Media.FontChoices() end
+local function headingFonts() return Media.FontChoices("heading") end
+local function outlines() return Style.OUTLINES end
+
+local shared = {
+    "Text",
+    { dropdown("font", "Names and numbers font", headingFonts), dropdown("words", "Words font", fonts) },
+    { dropdown("outline", "Outline", outlines), paint(shadow, shadow[3][1]) },
+}
+
+local function rows(list)
+    return Workspace.Binder({ store = function() return {} end, missing = function() return false end, changed = changed, set = function() end,
+        defaults = {} }).rows(list)
+end
+
+local IDS = {}
+for i, b in ipairs(Style.BANNERS.banners) do IDS[i] = "banner." .. b[1] end
+
+local NOTE = { note = "banner" }
+local draw, height = BP.Of("level")
+local tabs = { { id = "general", label = "All banners", rows = rows(shared), specimen = draw, specimenHeight = height, preview = NOTE } }
+for i, b in ipairs(Style.BANNERS.banners) do
+    draw, height = BP.Of(b[1])
+    tabs[i + 1] = { id = b[1], label = b[2], rows = rows(section(b)), specimen = draw, specimenHeight = height, preview = NOTE }
+end
+
+Workspace.AddModule({
+    id = "banners", label = "Text banners",
+    enabled = "banners.enabled",
+    switch = check("enabled", "PinnoUI text banners", "Daylight UI's level up, zone title, quest progress, pull timer, reputation, death and landing "
+        .. "banners and its crowd control alert on PinnoUI's cards, in its font and colors. When they show, where and how they move stay Daylight UI's. "
+        .. "Off gives Daylight UI's look back at once.", IDS),
+    subtitle = "Daylight UI's banners on PinnoUI's cards",
+    tabs = tabs,
+})

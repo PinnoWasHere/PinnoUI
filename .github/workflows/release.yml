@@ -1,0 +1,40 @@
+name: Release
+
+# ship.method nested: this workflow lives in the public addon repo. The public suite runs
+# on pull requests (test.yml); the full public and private runs happen before the tag
+# (skill release). Packaging rules live in .pkgmeta. A v* tag uploads to CurseForge when
+# the repo has the CF_API_KEY secret and the toc has "## X-Curse-Project-ID:". Without
+# either, the packager builds the zip and skips the upload. GITHUB_OAUTH makes a GitHub
+# Release with the zip.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Package
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -n "{package-name}-{project-version}"
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
+          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Keep the zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: PinnoUI-zip
+          path: .release/*.zip
+          include-hidden-files: true
+          if-no-files-found: error

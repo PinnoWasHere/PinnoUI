@@ -1,0 +1,8 @@
+local G = require("rail_grid")
+require("former_look").Use()
+
+-- The rule over the offset grid (rail_grid.lua) for the Player's rail at UI scale 0.64.
+
+T.test("rail grid: the Player's rail at UI scale 0.64, every offset and look: whole, the body in front", function()
+    T.eq(table.concat(G.player(0.64), "\n"), "")
+end)

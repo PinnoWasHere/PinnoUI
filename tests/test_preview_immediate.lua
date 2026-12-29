@@ -1,0 +1,297 @@
+local stub = require("stub")
+local clip = require("chat_clip")
+local drawn = require("drawn")
+
+-- Settings opens with its art, fonts and preview ready (docs/tasks/preview-immediate.yaml): files
+-- load once before the window opens and never in a fight, a preview is first seen at its measured
+-- scale and place, and the other pages' previews are made ahead while the window is open.
+
+local PLAYER = { name = "Pinno", class = "DRUID", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
+    maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
+
+-- Loads PinnoUI, noting each file a texture asks to block for.
+local function load(o)
+    o = o or {}
+    local asked = {}
+    local DUI, ns = stub.LoadPlugin({ module = true, before = function()
+        stub.SetUnits({ player = PLAYER })
+        stub.SetScreen(5120, 1440, 0.64)
+    end })
+    stub.FireEvent("PLAYER_LOGIN")
+    for _, unit in ipairs({ "player", "target", "focus", "pet" }) do ns.mod.db[unit].enabled = true end
+    if o.portraits then
+        ns.mod.db.portraits.enabled = true
+        ns.Portrait.Take()
+    end
+    local real = ns.Render.Preload
+    ns.Render.Preload = function(host, file)
+        asked[#asked + 1] = file
+        local make = host.CreateTexture
+        host.CreateTexture = function(...)
+            local t = make(...)
+            t.SetBlockingLoadsRequested = function(self, on) self.blocking = on end
+            return t
+        end
+        local t = real(host, file)
+        host.CreateTexture = nil
+        T.eq(t.blocking, true, "asked to block: " .. file)
+        return t
+    end
+    return DUI, ns, asked
+end
+
+-- The class portraits the loader adds: the player's (a Druid here) and the previews' five, the nine small ones
+-- of the meters' rows in their three sizes, the two pairs of eyes and the class's figure.
+local PORTRAITS = 6 + 9 * 3 + 2 + 1
+
+-- And the picture of a combo point (Daylight.Combo.File).
+local POINT = 1
+
+-- Runs fn with the client's edges on every widget, solved from anchors (as test_p3_preview_scale).
+local function measured(fn)
+    local W = stub.Widget
+    local keep = { W.GetLeft, W.GetRight, W.GetTop, W.GetBottom }
+    local function edge(key)
+        return function(self)
+            local s = drawn.own(self)
+            return s and s[key] / (self:GetEffectiveScale() or 1) or nil
+        end
+    end
+    W.GetLeft, W.GetRight, W.GetTop, W.GetBottom = edge("l"), edge("r"), edge("t"), edge("b")
+    local ok, err = pcall(fn)
+    W.GetLeft, W.GetRight, W.GetTop, W.GetBottom = keep[1], keep[2], keep[3], keep[4]
+    if not ok then error(err, 0) end
+end
+
+local function once(list)
+    local seen = {}
+    for _, f in ipairs(list) do
+        T.truthy(not seen[f], "loaded twice: " .. f)
+        seen[f] = true
+    end
+end
+
+-- The body's screen rect in the open preview, as text.
+local function where(ns)
+    local l, r, t, b = clip.Screen(ns.Workspace.PreviewOf().instance().Frame().frame)
+    return ("%.3f %.3f %.3f %.3f"):format(l, r, t, b)
+end
+
+T.test("immediate: files load once each, none in a fight, and an opening loads what is left", function()
+    local _, ns, asked = load()
+    stub.combat = true
+    ns.Workspace.Open("player")
+    T.eq(#asked, 0, "opened in a fight: nothing loads early")
+    ns.Workspace.Close()
+    stub.combat = false
+    ns.Workspace.Open("player")
+    local all = #ns.Media.SettingsFiles() + PORTRAITS + POINT + 1    -- the raid markers
+    T.truthy(all > 80, "files to load: " .. all)
+    T.eq(#asked, all, "all of them before the window shows")
+    once(asked)
+    local held = ns.Warm.State().held
+    for _, key in ipairs({ ns.Media.HeadingKey(), ns.Media.GENERAL, ns.Media.GENERAL_NUMBERS }) do
+        T.truthy(held[ns.Media.FontFile(key)], "the font " .. key)
+    end
+    ns.Workspace.Close()
+    ns.Workspace.Open("target")
+    T.eq(#asked, all, "never again")
+end)
+
+T.test("immediate: after login the loader works a step a frame, stops for a fight and comes to rest", function()
+    local _, ns, asked = load()
+    local driver = ns.Warm.driver
+    local function running() return driver:GetScript("OnUpdate") ~= nil end
+    local function run() driver:GetScript("OnUpdate")(driver, 0.01) end
+    ns.Warm.BUDGET = 0
+    local ok, err = pcall(function()
+        stub.FireEvent("PLAYER_ENTERING_WORLD")
+        T.truthy(running(), "a driver runs")
+        for _ = 1, 20 do run() end
+        local n = #asked
+        T.truthy(n > 0 and n <= 20, "one file a step: " .. n)
+        stub.combat = true
+        run()
+        T.eq(#asked, n, "none in a fight")
+        T.eq(running(), false, "and the driver stops")
+        stub.combat = false
+        stub.FireEvent("PLAYER_REGEN_ENABLED")
+        stub.RunTimers()
+        T.truthy(running(), "back after it")
+        for _ = 1, 600 do if running() then run() end end
+        T.eq(#asked, #ns.Media.SettingsFiles() + PORTRAITS + POINT + 1, "all loaded")
+        T.eq(running(), false, "at rest")
+        once(asked)
+    end)
+    stub.combat = false
+    if not ok then error(err, 0) end
+end)
+
+T.test("immediate: every file of ours that a page with a preview names was loaded first", function()
+    local _, ns = load({ portraits = true })
+    ns.Warm.Finish()
+    local held, missing, W = ns.Warm.State().held, {}, stub.Widget
+    local real = { SetTexture = W.SetTexture, SetStatusBarTexture = W.SetStatusBarTexture }
+    for name, fn in pairs(real) do
+        W[name] = function(self, file, ...)
+            if type(file) == "string" and file:find("PinnoUI", 1, true) and not held[file] then missing[file] = true end
+            return fn(self, file, ...)
+        end
+    end
+    local ok, err = pcall(function()
+        for _, id in ipairs(ns.Workspace.Listed()) do
+            ns.Workspace.Open(id)
+            local tab = ns.Workspace.Window().pageTab
+            if tab and tab.specimen then T.truthy(ns.Workspace.Window().world.frame:IsShown(), id) end
+        end
+        ns.Workspace.Open("general")
+        ns.Workspace.SelectTab(2)
+    end)
+    for name, fn in pairs(real) do W[name] = fn end
+    if not ok then error(err, 0) end
+    local list = {}
+    for f in pairs(missing) do list[#list + 1] = f end
+    table.sort(list)
+    T.eq(table.concat(list, "\n"), "", "named but not loaded")
+end)
+
+T.test("immediate: a first opening is seen once its preview is measured, and nothing moves after", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("player")
+        local win = W.Window()
+        T.eq(win.p.frame:GetAlpha(), W.HELD, "the window waits for the measure")
+        local n = 0
+        while win.p.frame:GetAlpha() ~= 1 do
+            n = n + 1
+            T.truthy(n <= 5, "frames held")
+            stub.RunTimersOnce()
+        end
+        T.eq(win.specimen:GetAlpha(), 1)
+        T.eq(win.scroll:GetAlpha(), 1)
+        local at = where(ns)
+        stub.RunTimers()
+        T.eq(where(ns), at, "in place from its first frame")
+
+        W.Pick("target")
+        T.eq(win.p.frame:GetAlpha(), 1, "an open window stays")
+        T.eq(win.scroll:GetAlpha(), W.HELD, "the page and")
+        T.eq(win.specimen:GetAlpha(), W.HELD, "its preview wait together")
+        stub.RunTimers()
+        T.eq(win.scroll:GetAlpha(), 1)
+        T.eq(win.specimen:GetAlpha(), 1)
+
+        W.Pick("player")
+        T.eq(win.specimen:GetAlpha(), 1, "a page seen before shows at once")
+        T.eq(win.scroll:GetAlpha(), 1)
+        T.eq(where(ns), at, "where it was")
+        W.Close()
+        W.Open("player")
+        T.eq(win.p.frame:GetAlpha(), 1, "and so does the window")
+        T.eq(where(ns), at)
+    end)
+end)
+
+T.test("immediate: a window closed before the measure is held again on its next opening", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("player")
+        W.Close()
+        stub.RunTimers()
+        W.Open("player")
+        T.eq(W.Window().p.frame:GetAlpha(), W.HELD)
+        stub.RunTimers()
+        T.eq(W.Window().p.frame:GetAlpha(), 1)
+    end)
+end)
+
+T.test("immediate: previews are made ahead, one a step, and their pages open whole", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("player")
+        stub.RunTimers()
+        local win = W.Window()
+        local function step(dt) win.aheadDriver:GetScript("OnUpdate")(win.aheadDriver, dt or 1) end
+        local function made()
+            local n = 0
+            for k, w in pairs(win.fits) do if type(k) == "function" and w.ready then n = n + 1 end end
+            return n
+        end
+        T.eq(made(), 1, "the page shown")
+        step(0.01)
+        T.eq(win.ahead, nil, "not every frame")
+        stub.combat = true
+        step()
+        T.eq(win.ahead, nil, "not in a fight")
+        stub.combat = false
+        local open = where(ns)
+        step()
+        T.truthy(win.ahead and win.ahead.frame:GetAlpha() == W.HELD, "one is drawn unseen")
+        T.eq(win.specimen:GetAlpha(), 1, "the open one stays")
+        stub.RunTimers()
+        T.eq(made(), 2)
+        T.eq(where(ns), open, "and does not move")
+        local n = 0
+        while win.aheadDriver:GetScript("OnUpdate") do
+            n = n + 1
+            T.truthy(n < 80, "comes to rest")
+            step()
+            stub.RunTimers()
+        end
+        local shown = 0
+        for _, w in pairs(win.fits) do
+            T.eq(w.failed, nil)
+            if w.frame:IsShown() then shown = shown + 1 end
+        end
+        T.eq(shown, 1, "one world shows")
+
+        for _, id in ipairs({ "target", "focus", "pet" }) do
+            local make, count = stub.Widget.CreateTexture, 0
+            stub.Widget.CreateTexture = function(self, ...)
+                local p = self
+                while p do
+                    if p == win.specimen then count = count + 1 end
+                    p = p.GetParent and p:GetParent()
+                end
+                return make(self, ...)
+            end
+            W.Pick(id)
+            stub.Widget.CreateTexture = make
+            T.eq(win.shown, id)
+            T.eq(count, 0, id .. ": nothing made")
+            T.eq(win.scroll:GetAlpha(), 1, id .. ": the page at once")
+            T.eq(win.specimen:GetAlpha(), 1, id .. ": the preview with it")
+            local at = where(ns)
+            stub.RunTimers()
+            T.eq(where(ns), at, id .. ": where it stays")
+        end
+    end)
+end)
+
+T.test("immediate: a preview drawn smaller keeps its scale each time its page opens", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        for _, width in ipairs({ 613, 700, 757, 811, 853, 900 }) do
+            T.truthy(ns.XPBar.Set("w", width))
+            W.Open("xp")
+            stub.RunTimers()
+            local world = W.Window().world
+            local f = world.scale
+            T.truthy(f < 1, width .. ": drawn smaller")
+            for _ = 1, 3 do
+                W.Pick("pet")
+                stub.RunTimers()
+                W.Pick("xp")
+                T.eq(world.scale, f, width .. ": at once")
+                stub.RunTimersOnce()
+                T.eq(world.scale, f, width .. ": a frame later")
+                stub.RunTimers()
+            end
+            W.Close()
+        end
+    end)
+end)

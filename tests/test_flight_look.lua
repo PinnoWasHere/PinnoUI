@@ -1,0 +1,87 @@
+local stub = require("stub")
+local W = require("banner_world")
+
+-- The flight timer in the windows' look (FlightLook.lua), on Daylight UI's real timer.
+
+local function load()
+    local w = W.load()
+    w.ns.Daylight.SetOwn("windows.enabled", true)
+    stub.RunTimers()
+    w.DUI.SetTestMode(true)
+    w:settle()
+    return w, _G.DaylightUIFlightTimer.f, w.ns.FlightLook
+end
+
+local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
+
+T.test("flight timer: the bar follows the flight, a tick at each stop, and none of Daylight UI's line in sight", function()
+    local w, f, Look = load()
+    local face = Look.Face()
+    T.truthy(Look.On() and face)
+    T.near(face.bar:GetValue(), f.bar:GetValue(), 1e-6)
+    f.bar:SetValue(0.7)
+    T.near(face.bar:GetValue(), 0.7, 1e-6)
+    T.eq(f.bar:GetAlpha(), 0)
+    for _, r in ipairs({ f.label, f.start, f.finish, f.spark, f.head, f.box.topLine, f.stops[1] }) do T.falsy(r:IsVisible()) end
+    T.truthy(face.ticks[1] and face.ticks[1]:IsShown())
+    w.DUI:Set("QoL", "flightStops", false)
+    w:settle()
+    T.falsy(face.ticks[1]:IsShown(), "stops off in Daylight UI")
+    noErrors()
+end)
+
+T.test("flight timer: each piece turned off in Daylight UI gives its room back", function()
+    local w, f, Look = load()
+    local face, tall = Look.Face(), f:GetHeight()
+    w.DUI:Set("QoL", "flightLine", false)
+    T.falsy(face.bar:IsShown())
+    T.truthy(f:GetHeight() < tall)
+    T.eq(f:GetParent():GetHeight(), f:GetHeight(), "its handle too")
+    w.DUI:Set("QoL", "flightLabel", false)
+    T.falsy(face.tag:IsShown())
+    T.eq(select(4, f.name:GetPoint(1)), 0, "the place takes the tag's room")
+    noErrors()
+end)
+
+T.test("flight timer: its color and the title tags' are the player's", function()
+    local w, _, Look = load()
+    w:set("flightTimerColor", { 0.2, 0.5, 0.9 })
+    local r, g, b = Look.Face().bar:GetStatusBarColor()
+    T.near(r + g + b, 1.6, 1e-3)
+    w.ns.Links.SetGlobal("panel.tagColor", { 1, 0, 0 })
+    w.ns.Links.Changed("panel.tagColor")
+    T.near(select(2, Look.Face().cell.fill:GetVertexColor()), 0, 1e-3)
+    noErrors()
+end)
+
+T.test("flight timer: off gives Daylight UI's back as it was", function()
+    local w, f, Look = load()
+    w.ns.Daylight.SetOwn("windows.enabled", false)
+    w:settle()
+    local function snap()
+        local out = { f:GetHeight(), f.bar:GetHeight(), f.bar:GetAlpha(), (select(2, f.name:GetFont())) }
+        for _, r in ipairs({ f.label, f.start, f.finish, f.head, f.stops[1], f.name, f.time }) do
+            out[#out + 1] = tostring(r:GetParent()) .. tostring(r:IsShown())
+        end
+        for _, fs in ipairs({ f.name, f.from, f.time }) do
+            local cr, cg, cb = fs:GetTextColor()
+            local _, _, _, x, y = fs:GetPoint(1)
+            out[#out + 1] = ("%.3f %.3f %.3f %.2f %.2f %s"):format(cr, cg, cb, x, y, tostring((fs:GetFont())))
+        end
+        return table.concat(out, "|")
+    end
+    local was = snap()
+    w.ns.Daylight.SetOwn("windows.enabled", true)
+    w:settle()
+    T.truthy(Look.On())
+    T.truthy(snap() ~= was)
+    for _, key in ipairs({ "windows.otherOn", "windows.enabled", "enabled" }) do
+        w.ns.Daylight.SetOwn(key, false)
+        w:settle()
+        T.falsy(Look.On(), key)
+        T.eq(snap(), was, key)
+        w.ns.Daylight.SetOwn(key, true)
+        w:settle()
+    end
+    noErrors()
+end)
