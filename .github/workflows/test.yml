@@ -13,7 +13,30 @@ permissions:
   contents: read
 
 jobs:
+  # One download of the game's UI code for all the test jobs: eight at once get refused.
+  game-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone Daylight UI at the pinned tag
+        run: |
+          tag=$(sed -n 's/^ *tag = "\(.*\)",.*/\1/p' tests/pin.lua)
+          git clone --quiet --depth 1 --branch "$tag" https://github.com/dayightt/DaylightUI .daylight/DaylightUI
+
+      - name: Fetch the game's UI code
+        run: python3 tools/fetch_blizzard.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-code
+          path: tests/blizzard
+          retention-days: 1
+          if-no-files-found: error
+
   test:
+    needs: game-code
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # The whole suite is about four hours of CPU time, so each job runs every eighth file.
@@ -44,8 +67,10 @@ jobs:
           tag=$(luajit -e 'io.write(dofile("tests/pin.lua").tag)')
           git clone --quiet --depth 1 --branch "$tag" https://github.com/dayightt/DaylightUI .daylight/DaylightUI
 
-      - name: Fetch the game's UI code
-        run: python3 tools/fetch_blizzard.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-code
+          path: tests/blizzard
 
       - name: Run the suite
         run: |

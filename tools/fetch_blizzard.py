@@ -12,6 +12,8 @@ committed (.gitignore).
 import importlib.util
 import os
 import sys
+import time
+from urllib import error as urlerror
 from urllib import request as urlrequest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -34,8 +36,15 @@ def daylight_root():
 
 def get(url):
     req = urlrequest.Request(url, headers={"User-Agent": "wow-addon-tests"})
-    with urlrequest.urlopen(req, timeout=90) as resp:
-        return resp.read()
+    for wait in (5, 15, 45, 90, None):
+        try:
+            with urlrequest.urlopen(req, timeout=90) as resp:
+                return resp.read()
+        except urlerror.HTTPError as e:
+            # 429: GitHub asks for fewer requests for a while.
+            if e.code != 429 or wait is None:
+                raise
+            time.sleep(wait)
 
 
 def main():
