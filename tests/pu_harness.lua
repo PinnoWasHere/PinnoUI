@@ -286,6 +286,22 @@ local function holder(region)
     return p and rawget(p, "stands") or p
 end
 
+-- The parts a new player starts with that a test switches on for itself: without opts.asShipped they start off and the setup
+-- guide has no PinnoUI page (Preset.lua), so a test loads and measures only what it is about.
+local PARTS = { "actionbars", "arena", "buffs", "focus", "minimap", "party", "pet", "plates", "player", "raid", "target",
+    "targettarget", "tooltips", "totems", "windows" }
+
+local function partsOff(DUI, addon)
+    local register = DUI.RegisterModule
+    DUI.RegisterModule = function(self, name, spec, ...)
+        if name == addon then
+            for _, part in ipairs(PARTS) do spec.defaults[part].enabled = false end
+        end
+        return register(self, name, spec, ...)
+    end
+    return function() DUI.RegisterModule = register end
+end
+
 -- Daylight UI (opts as stub.Load), then PinnoUI from its .toc the way the
 -- client loads it: after Daylight UI, before login, Libs/ left out. Returns DUI,
 -- PinnoUI's namespace and UF.
@@ -297,7 +313,7 @@ local function loadPlugin(opts)
     local meta, listed = readToc(toc)
     local files = {}
     for _, f in ipairs(listed) do
-        if not f:find("^Libs/") then files[#files + 1] = f end
+        if not f:find("^Libs/") and (opts.asShipped or f ~= "Preset.lua") then files[#files + 1] = f end
     end
     local ns, load = {}, {}
     for k, v in pairs(opts) do load[k] = v end
@@ -305,7 +321,9 @@ local function loadPlugin(opts)
         if opts.after then opts.after(DUI) end
         stub.addonMeta[addon] = meta
         stub.installedAddOns[addon], stub.loadedAddOns[addon] = true, true
+        local back = not opts.asShipped and partsOff(DUI, addon)
         stub.LoadFiles(dir, files, addon, ns)
+        if back then back() end
         -- A fade ends at once unless the test times animations.
         if ns.Passage then
             local seconds = ns.Passage.Seconds

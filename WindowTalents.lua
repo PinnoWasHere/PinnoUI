@@ -56,7 +56,7 @@ local LOOKS = {
 }
 local STATES = { max = "full", part = "part", avail = "open", locked = "locked" }
 
--- What tile b looks like for its talent now.
+-- What tile b looks like for its talent now, its line a whole number of px thick.
 local function lookOf(b)
     local node = b.node
     local state = STATES[talents.StateOf(node)]
@@ -69,6 +69,7 @@ local function lookOf(b)
     end
     if b.hit then out.line = K.values.tab.color end
     if b.hit or b.over then out.alpha, out.wide = 1, S.line end
+    out.wide = math.max(1, round(out.wide * tiles[b].k))
     return out
 end
 
@@ -135,22 +136,32 @@ local function lay(b, o, unit)
     o.PW = round(o.PH * S.plate.wide)
 end
 
+-- Moves tile b's panel by under a px, so that its level sides lie on whole ones: Daylight UI places the tiles at any fraction of one.
+local function seat(b, o, unit)
+    local l, r, t, foot = Geometry.ScreenRect(b)
+    if not l then return end
+    local x, y = (l + r - o.W) / 2, (t + foot + o.H) / 2
+    o.box:SetPoint("CENTER", b, "CENTER", (round(x) - x) * unit, (round(y) - y) * unit)
+end
+
 local function paint(b, o, v)
     local unit, k = px(b, 1), o.k
     o.now = v
     local function slab(t, out, x, c, a)
         t:SetShown(a > 0)
         if a <= 0 then return end
-        Render.SlabOut(t, o.box, o.W, o.H, o.lean, out, x, x, unit)
+        Render.SlabOut(t, o.box, o.W, o.H, o.lean, round(out), round(x), round(x), unit)
         Render.Paint(t, c, a)
     end
     slab(o.halo, S.halo * k, 0, C.ink, v.halo)
     slab(o.underInk, S.ink * k, S.drop * o.H, C.ink, v.under)
     slab(o.under, 0, S.drop * o.H, K.values.tab.color, v.under)
-    slab(o.line, math.max(1, v.wide * k), 0, v.line, v.alpha)
+    Render.SlabOut(o.line, o.box, o.W, o.H, o.lean, v.wide, 0, 0, unit)
+    Render.Paint(o.line, v.line, v.alpha)
+    o.line:SetShown(v.alpha > 0)
     o.dots:SetShown(v.dots > 0)
     if v.dots > 0 then Render.Paint(o.dots, C.ink, S.dots * v.dots) end
-    local w = math.max(1, S.ink * k)
+    local w = math.max(1, round(S.ink * k))
     local x = o.lean
     Render.InkPaint(o.ink, o.box, o.W, o.H, { { o.W, 0 }, { o.W - x, o.H }, { 0, o.H }, { x, 0 } }, -w, w, C.ink, 1)
     Render.CellPaint(o.plate, o.PW, o.PH, o.PH * C.button.lean, "plate", { color = v.plate, alpha = 1 },
@@ -166,6 +177,7 @@ local function draw(b)
     local unit = px(b, 1)
     local size = b.side .. ":" .. unit
     if o.size ~= size then lay(b, o, unit) end
+    seat(b, o, unit)
     b.badge:SetSize(o.PW * unit, o.PH * unit)
     b.badge:Show()
     local want = lookOf(b)
@@ -250,10 +262,10 @@ local function dressTile(b)
         K.Mark(b, "talent", ROUTE)
     end
     o.on = true
-    local tall = b.side * S.size
+    local tall, unit = b.side * S.size, px(b, 1)
     K.KeepSpot(b.badge, ROUTE)
     b.badge:ClearAllPoints()
-    b.badge:SetPoint("BOTTOMRIGHT", o.box, "BOTTOMRIGHT", tall * S.plate.x, -tall * S.plate.y)
+    b.badge:SetPoint("BOTTOMRIGHT", o.box, "BOTTOMRIGHT", round(tall * S.plate.x / unit) * unit, -round(tall * S.plate.y / unit) * unit)
     Sheet.Face(b.rank, ROUTE, math.max(S.plate.least, round(tall * S.plate.word / REF)))
     draw(b)
 end
@@ -385,6 +397,23 @@ local function treePieces(box)
     o = { ring = Render.Outline(box, "BACKGROUND", -2), ink = Render.Outline(box, "BACKGROUND", -1), dots = Render.Solid(box, "BACKGROUND", 2),
         band = Render.Unsnapped(Render.Solid(box, "BACKGROUND", 3)), rule = Render.Ink(box, "BACKGROUND", 4), step = {} }
     trees[box] = o
+
+    -- The window slides in and is dragged to any fraction of a px. Once the tree has moved and stands still, its tiles take their whole px.
+
+    local f, x, y, moving = CreateFrame("Frame", nil, box), nil, nil, false
+    f:SetScript("OnUpdate", function()
+        local l, _, t = Geometry.ScreenRect(box)
+        if l ~= x or t ~= y then
+            x, y, moving = l, t, true
+        elseif moving then
+            moving = false
+            for _, b in ipairs(box.tiles) do
+                local p = tiles[b]
+                if p and p.on and p.size then seat(b, p, px(b, 1)) end
+            end
+        end
+    end)
+    o.watch = f
     return o
 end
 
@@ -423,6 +452,7 @@ end
 local function treeAway(box, o)
     Passage.Forget(o.step)
     o.share, o.to = nil, nil
+    o.watch:Hide()
     Render.OutlineAway(o.ring)
     Render.OutlineAway(o.ink)
     Render.InkAway(o.rule)
@@ -434,6 +464,7 @@ end
 
 local function dressTree(box)
     local o = treePieces(box)
+    o.watch:Show()
     K.Mark(box, "tree", ROUTE, function() treeAway(box, o) end)
     K.Hide(box.glow, ROUTE)
     K.Hide(box.icon, ROUTE)

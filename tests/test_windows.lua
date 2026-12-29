@@ -144,9 +144,9 @@ local function plated(ns, C, what)
     T.eq(tab.line:IsShown(), false, what .. ": Daylight UI's line under it hidden")
 end
 
-T.test("windows: ships off; off dresses nothing", function()
+T.test("windows: off dresses nothing", function()
     local DUI, ns, C = load()
-    T.eq(ns.DEFAULTS.windows.enabled, false)
+    T.eq(ns.DEFAULTS.windows.enabled, true, "on for a new player")
     openPage(C, "PaperDollFrame")
     ns.Windows.Apply()
     stub.RunTimers()
@@ -313,6 +313,19 @@ T.test("windows: gear slots wear a 2 px edge in their quality color; an empty sl
     T.truthy(s.foot:IsShown() and s.footLine:IsShown() and s.stage:IsShown(), "the foot strip, its line and the dots")
     T.eq(page.foot.line:IsShown(), false, "Daylight UI's footer rule hidden")
     near(vc(s.stage), warrior(ns)[1], "the dots in the class color")
+    noErrors()
+end)
+
+T.test("windows: the footer's words are in the font of the button beside them, and a gear slot's stay in the window font", function()
+    local _, ns, C = load()
+    set(ns, "enabled", true)
+    local page = openPage(C, "PaperDollFrame")
+    local title = ns.Media.FontFile("pinlineDisplay")
+    T.eq((page.foot.sets.text:GetFont()), title, "fixture: the button's words")
+    for _, key in ipairs({ "level", "dura", "ammo" }) do T.eq((page.foot[key]:GetFont()), title, key) end
+    T.eq((C.Slots.frames.Head.name:GetFont()), ns.Media.WindowFile("strong"), "an item's name")
+    set(ns, "enabled", false)
+    T.truthy(page.foot.level:GetFont() ~= title, "Daylight UI's own font again")
     noErrors()
 end)
 
@@ -2369,6 +2382,16 @@ local function openPet(C)
     stub.RunTimers()
     return C.window.pages.pet
 end
+
+T.test("windows: the Pet page's footer is in the title font, each word as wide as its own", function()
+    local _, ns, C = load(nil, { class = "HUNTER", pet = HUNTER_PET })
+    set(ns, "enabled", true)
+    local foot = openPet(C).foot
+    local title = ns.Media.FontFile("pinlineDisplay")
+    for _, key in ipairs({ "moodText", "loyaltyText", "dietText", "xpText" }) do T.eq((foot[key]:GetFont()), title, key) end
+    T.near(foot.loyaltyText:GetWidth(), math.ceil(foot.loyaltyText:GetStringWidth()), 1e-6, "the loyalty's room")
+    noErrors()
+end)
 
 T.test("windows review4: the hunter's Pet XP bar takes the track and fill layers, and goes back as its page paints it", function()
     local _, ns, C = load(nil, { class = "HUNTER", pet = HUNTER_PET })

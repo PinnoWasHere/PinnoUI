@@ -51,6 +51,7 @@ ActionBars.lua
 Minimap.lua
 Frames.lua
 Options.lua
+Preset.lua
 XPBar.lua
 XPComic.lua
 XPFeedback.lua

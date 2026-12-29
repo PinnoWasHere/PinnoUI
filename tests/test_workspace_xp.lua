@@ -351,13 +351,14 @@ T.test("xp page: a followed key's reset removes its value; Width and Height rese
     ns.XPBar.Reset("borderColor")
     T.falsy(off(find(ns, 4, "Custom border color")), "and is live again")
     local s = ns.Layout.Scale(b.frame)
-    for _, v in ipairs({ { "Width", "w", 700, 440 }, { "Height", "h", 30, 20 } }) do
+    local wide = ns.XPBar.DEFAULTS.w
+    for _, v in ipairs({ { "Width", "w", 700, wide }, { "Height", "h", 30, 20 } }) do
         local c = find(ns, 2, v[1])
         ns.Controls.Set(c, v[3])
         c.o.reset.run()
         T.eq(rawget(st, v[2]), v[4], v[1] .. " back to the reset size, and stored")
     end
-    T.eq(b.w .. "x" .. b.h, ns.Layout.Px(440, s) .. "x" .. ns.Layout.Px(20, s), "the bar at the reset size")
+    T.eq(b.w .. "x" .. b.h, ns.Layout.Px(wide, s) .. "x" .. ns.Layout.Px(20, s), "the bar at the reset size")
     ns.Workspace.Close()
 end)
 
@@ -631,7 +632,7 @@ T.test("xp page: Scale %, Reset position and Reset scale work before the bar is 
     ns.Controls.Set(find(ns, 2, "Width"), 700)
     local size = find(ns, 2, "Reset size")
     size.hit:GetScript("OnClick")(size.hit)
-    T.eq(rawget(st, "w") .. "x" .. rawget(st, "h"), "440x20", "Reset size")
+    T.eq(rawget(st, "w") .. "x" .. rawget(st, "h"), ns.XPBar.DEFAULTS.w .. "x20", "Reset size")
     ns.Workspace.Close()
 end)
 

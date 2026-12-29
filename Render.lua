@@ -1425,6 +1425,14 @@ function Render.Unsnapped(t)
     return t
 end
 
+-- Gives texture t the picture of a line thick px thick, which has a soft px past each of its edges (Media.SHAPES.line).
+function Render.LineArt(t, thick)
+    local file, n = Media.Nearest(Media.SHAPES.line, thick)
+    if t.wide == n then return end
+    t.wide = n
+    t:SetTexture(file, "CLAMP", "CLAMP")
+end
+
 -- An outline on frame host, in layer at sublevel sub (its class color at the next one; Render.InkPaint).
 function Render.Ink(host, layer, sub)
     return { host = host, layer = layer or "ARTWORK", sub = sub or 2, quads = {} }
@@ -1475,7 +1483,7 @@ end
 
 -- Gives texture t two soft ends, w px apart once its corners stand a px past them on each side.
 function softEnds(t, w)
-    local file, n = Media.Nearest(Media.SHAPES.soft, w + 2, 16, 512)
+    local file, n = Media.Nearest(Media.SHAPES.soft, w + 2)
     if t.softEnds ~= n then
         t.softEnds = n
         t:SetTexture(file, "CLAMP", "CLAMP")
@@ -1506,7 +1514,8 @@ local ring = {}
 -- px), from inner to outer px outside it, in color c at alpha a. A hidden class's color object draws
 -- in the game's class color. Marked as the start of the class's pair (Style.ClassStart), it draws that
 -- color over it (o.core), from art with no soft edge: the line under it smooths the slanted sides. The two
--- would add up below full strength, where the class's own draws alone.
+-- would add up below full strength, where the class's own draws alone. pts.from and pts.to: only the sides between those points are shown,
+-- their corners still mitered with the next ones.
 function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     local alone = false
     if c.start and type(c.id) ~= "nil" and not o.flat then
@@ -1522,14 +1531,13 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     local thick = outer - inner
     if thick <= 0 or a <= 0 or #pts < 3 then return Render.InkAway(o) end
     local unit = Geometry.Px(o.host, 1)
-    local n = math.max(1, math.min(8, math.floor(thick + 0.5)))
     local key = { W, H, inner, outer, unit }
     for _, p in ipairs(pts) do key[#key + 1], key[#key + 2] = p[1], p[2] end
     key[#key + 1] = pts.open
     key = table.concat(key, ":")
     if o.key ~= key or o.at ~= at then
         o.key, o.at = key, at
-        local soft = o.flat and 0 or thick / n
+        local soft = o.flat and 0 or 1
         if ring.key ~= key or ring.soft ~= soft then
             ring.key, ring.soft, ring.quads = key, soft, Construct.InkRing(pts, inner - soft, outer + soft)
         end
@@ -1541,9 +1549,11 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
                 for _, mk in ipairs(o.masks or {}) do t:AddMaskTexture(mk) end
                 o.quads[i] = t
             end
-            if t.wide ~= n then
-                t:SetTexture(o.flat and Media.CLASS_LINES.file or Media.SHAPES.line[n], "CLAMP", "CLAMP", o.flat and "NEAREST" or nil)
-                t.wide = n
+            if not o.flat then
+                Render.LineArt(t, thick)
+            elseif not t.wide then
+                t.wide = true
+                t:SetTexture(Media.CLASS_LINES.file, "CLAMP", "CLAMP", "NEAREST")
             end
             inkQuad(t, at, W, H, q, unit)
         end
@@ -1552,7 +1562,7 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     local r, g, b = channels(c)
     for i, t in ipairs(o.quads) do
         if o.flat then o.celled = classCell(t, c.id, a) else t:SetVertexColor(r, g, b, a) end
-        t:SetShown(i < (pts.open or #pts + 1) and not alone and (not o.flat or o.celled))
+        t:SetShown(i >= (pts.from or 1) and i < (pts.to or pts.open or #pts + 1) and not alone and (not o.flat or o.celled))
     end
 end
 
@@ -1671,21 +1681,29 @@ local OPEN = { corner = 3, tab = 4 }                -- a cell's first side with 
 
 -- Paints cell o over its box, W by H px: its right end leans lean px in to the bottom. shape "corner" stands in a box's top left corner
 -- with a line under it and along its end, its foot rising to that end, "tab" leans at both ends and has none on top, "plate" has all four, "end"
--- too, its right end upright. look { color, alpha },
+-- too, its right end upright, "last" stands upright at the end of a box whose border goes round it, with one line at its left. look { color, alpha },
 -- ink { color, alpha, size } in px, the line inside the cell. The fill ends under the middle of its line: the line's edge is soft, and a
 -- fill that reached it would show through as a stepped rim.
 function Render.CellPaint(o, W, H, lean, shape, look, ink)
     local px = Geometry.Px(o.host, 1)
-    local lead, low = shape == "corner" and 0 or lean, shape == "corner" and H * (1 - Style.COMIC.tag.lift) or H
+    local last = shape == "last"
+    local lead, low = (last or shape == "corner") and 0 or lean, shape == "corner" and H * (1 - Style.COMIC.tag.lift) or H
     local pts = { { W, 0 }, { shape == "end" and W or W - lean, low }, { 0, H }, { lead, 0 }, open = OPEN[shape] }
     local key = table.concat({ W, H, lean, shape, px, ink.size }, ":")
     if o.key ~= key then
         o.key = key
-        local q = Construct.Grow(pts, -ink.size / 2)
+        local q = last and { pts[1], pts[2], { ink.size / 2, H }, { ink.size / 2, 0 } } or Construct.Grow(pts, -ink.size / 2)
         inkQuad(o.fill, o.box, W, H, { q[4], q[1], q[2], q[3] }, px)
     end
     Render.Paint(o.fill, look.color, look.alpha)
     o.fill:SetShown(look.alpha > 0)
+
+    -- The line at the end of a box runs to the outer edges of the border over it.
+
+    if last then
+        local far = ink.size / 2
+        pts = { { 0, H + far }, { 0, -far }, { W, -far }, { W, H + far }, to = 2 }
+    end
     Render.InkPaint(o.ink, o.box, W, H, pts, -ink.size, 0, ink.color, look.alpha > 0 and ink.alpha or 0)
 end
 
@@ -1693,6 +1711,83 @@ function Render.CellAway(o)
     if not o then return end
     o.fill:Hide()
     Render.InkAway(o.ink)
+end
+
+-- One line round a body and the rail that stands over it, drawn on frame host (Render.RoundPaint). body, rail: their frames.
+function Render.Round(host, body, rail)
+    local function ink() return Render.Ink(host, "BORDER") end
+    return { host = host, body = body, rail = rail, inks = { body = ink(), rail = ink(), gap = ink() }, key = {}, parts = {},
+        railSpan = Render.Area(host, "BORDER"), gapSpan = Render.Area(host, "BORDER") }
+end
+
+-- The parts of line o, each an ink with its region and corners: one line while the two touch (Construct.Joined), else one round each. A
+-- rail whose end the client keeps secret takes its part of the line along: that part hangs on the rail, and the body's top right of it
+-- runs from the rail's end to the body's.
+local function roundParts(o, b, r, unit, out)
+    local parts, W, H = {}, b.w, b.h
+    local function part(key, at, w, h, pts, x, y, from, to)
+        local moved = { from = from, to = to }
+        for i, p in ipairs(pts) do moved[i] = { p[1] - x, p[2] - y } end
+        parts[key] = { at = at, w = w, h = h, pts = moved }
+    end
+    local body = Construct.Grow({ { b.cut, 0 }, { W, 0 }, { W - b.cut, H }, { 0, H } }, b.rim)
+    if not r then
+        part("body", o.body, W, H, body, 0, 0)
+        return parts
+    end
+    local x0, x1, y0, y1 = r.x, r.x + r.w, r.foot - r.h, r.foot
+    local rail = Construct.Grow({ { x0, y0 }, { x1, y0 }, { x1 - r.cut, y1 }, { x0 + r.lead, y1 } }, r.rim)
+    local whole, turn = Construct.Joined(rail, body, out)
+    if whole and not r.elastic then
+        part("body", o.body, W, H, whole, 0, 0)
+        return parts
+    end
+    o.railSpan:ClearAllPoints()
+    o.railSpan:SetPoint("TOPLEFT", r.from, "TOPLEFT")
+    o.railSpan:SetPoint("BOTTOMRIGHT", o.rail, "BOTTOMRIGHT")
+    if not turn then
+        part("rail", o.railSpan, r.w, r.h, rail, x0, y0)
+        part("body", o.body, W, H, body, 0, 0)
+        return parts
+    end
+    o.gapSpan:ClearAllPoints()
+    o.gapSpan:SetPoint("BOTTOMLEFT", o.rail, "BOTTOMRIGHT")
+    o.gapSpan:SetPoint("TOPRIGHT", o.body, "TOPRIGHT", 0, -y0 * unit)
+    part("rail", o.railSpan, r.w, r.h, whole, x0, y0, 1, turn)
+    part("gap", o.gapSpan, W - x1, r.h, whole, x1, y0, turn, turn + 1)
+    part("body", o.body, W, H, whole, 0, 0, turn + 1)
+    return parts
+end
+
+-- Whether any value differs from the last ones kept in key.
+local function moved(key, ...)
+    local any = false
+    for i = 1, select("#", ...) do
+        local v = select(i, ...)
+        if key[i] ~= v then key[i], any = v, true end
+    end
+    return any
+end
+
+-- Paints line o, out px wide in color c at alpha a. b: the body { w, h, cut, rim }; r: the rail over it, or nil { x, w, h, foot, lead, cut,
+-- rim, elastic, from }, in px from the body's top left, y down. rim: how far its border reaches past it; lead and cut: the lean of its left and
+-- right ends; elastic: its end is secret; from: the region its left edge is on. unit: a px in the frames' units.
+function Render.RoundPaint(o, b, r, unit, out, c, a)
+    local z = r or b
+    if moved(o.key, r ~= nil, unit, out, b.w, b.h, b.cut, b.rim, z.x, z.w, z.h, z.foot, z.lead, z.cut, z.rim, z.elastic, z.from) then
+        o.parts = roundParts(o, b, r, unit, out)
+    end
+    o.on = true
+    for key, ink in pairs(o.inks) do
+        local p = o.parts[key]
+        if p then Render.InkPaint(ink, p.at, p.w, p.h, p.pts, 0, out, c, a) else Render.InkAway(ink) end
+    end
+end
+
+function Render.RoundAway(o)
+    if not o.on then return end
+    o.on = false
+    for _, ink in pairs(o.inks) do Render.InkAway(ink) end
 end
 
 -- A placard on frame host, in layer from sublevel sub: a leaning slab in an ink and a white line with a flat shadow, which can fill like a
@@ -1823,14 +1918,13 @@ end
 -- Paints shell s's outlines on its chassis: border { color, alpha, size }, centered on it; and from
 -- c, keyline { color, alpha, size } outside the border, plate { color, alpha, x, y }: a print out
 -- of register, the chassis itself moved x right and y down, under everything. Only its edge is drawn.
--- s.lineHost: a frame of its owner's that holds the keyline instead, under what covers part of it.
 -- Sizes are reference px through k.
 function Ink.Paint(s, W, H, cut, k, border, c)
     local o = s.ink
     if not o then
         local host = s.view.layer
         o = { border = Render.Ink(host, "ARTWORK", 3),
-            keyline = s.lineHost and Render.Ink(s.lineHost, "BORDER") or Render.Ink(host, "ARTWORK", 2),
+            keyline = Render.Ink(host, "ARTWORK", 2),
             plate = Render.Ink(s.plateHost or s.bar or s.host, "BACKGROUND", -8) }
         s.ink = o
     end
@@ -3464,13 +3558,11 @@ end
 -- default), so a layered rail can stand between the body and its bloom. opts.on: the frame whose
 -- own textures the well and border are (a parent of frame, which then only places them), under
 -- everything else on it: the well at the lowest background sublevel, the border in the border
--- layer. opts.line: the frame that holds its comic keyline (Ink.Paint). Render.HousingPaint lays it
--- out and colors it.
+-- layer. Render.HousingPaint lays it out and colors it.
 function Render.Housing(frame, opts)
     if frame.housing then return frame.housing end
     opts = opts or {}
-    local h = { host = frame, on = opts.on, masks = {}, mirror = false, prefix = "housing", underLevel = opts.under,
-        lineHost = opts.line }
+    local h = { host = frame, on = opts.on, masks = {}, mirror = false, prefix = "housing", underLevel = opts.under }
     h.view = Render.NewView(frame, { id = opts.id or "housing", on = opts.on })
     if opts.on then h.strokeLayer, h.wellSub = "BORDER", Render.GROUND.well end
     frame.housing = h
@@ -6033,8 +6125,10 @@ function Render.TintedIcon(parent)
 end
 
 -- Paints t with icon key for n physical px, its fill in color c, all at alpha a. exact: n is a size it has a file for, drawn texel for pixel.
-function Render.TintedIconPaint(t, key, n, c, a, exact)
-    local file, px, canvas, fill = Media.Icon(key, n)
+-- bare: without the white line round it.
+function Render.TintedIconPaint(t, key, n, c, a, exact, bare)
+    local file, px, canvas, fill, _, lines = Media.Icon(key, n)
+    file = bare and lines or file
     if t.file ~= file then
         t.file = file
         for part, name in pairs({ fill = fill, lines = file }) do
@@ -7815,21 +7909,17 @@ end
 -- right, the same at each call for t. up0, up1: that end is cut upright, else level.
 function Render.Angled(t, at, thick, lean, inside, p0, x0, y0, up0, p1, x1, y1, up1)
     local px = Geometry.Px(t:GetParent(), 1)
-    local n = math.max(1, math.min(8, math.ceil(thick / px - 1e-6)))
-    if t.wide ~= n then
-        t.wide = n
-        t:SetTexture(Media.SHAPES.line[n], "CLAMP", "CLAMP")
-        t:SetTexCoord(1, 0, 0, 0, 1, 1, 0, 1)
-    end
+    if not t.wide then t:SetTexCoord(1, 0, 0, 0, 1, 1, 0, 1) end
+    Render.LineArt(t, thick / px)
     local l = math.min(x0, x1)
     local r = math.max(x0, x1, l + px)
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", at, p1, l, y1)
     t:SetPoint("BOTTOMRIGHT", at, p0, r, y0)
 
-    -- The image has a soft row outside the line on both edges.
+    -- The picture has a soft px outside the line on both edges.
 
-    local soft, level = thick / n, math.sqrt(1 + lean * lean)
+    local soft, level = px, math.sqrt(1 + lean * lean)
     local rise = lean ~= 0 and -inside * level / lean or 0
     local function corner(i, x, up, base, depth)
         t:SetVertexOffset(i, x - base + (up and 0 or inside * depth * level), up and depth * rise or 0)

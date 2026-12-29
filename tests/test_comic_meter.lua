@@ -12,7 +12,7 @@ T.test("comic meter: its rows are tall enough for the dots, its title is dark on
     ns.Meter.Apply()
     local inst = ns.Meter.Instance("main")
     T.eq(inst.store.rowHeight .. "/" .. inst.store.textSize .. "/" .. inst.store.titleSize, "26/16/19")
-    T.eq(ns.Meter.DEFAULTS.w .. "x" .. ns.Meter.DEFAULTS.h, "370x270")
+    T.eq(ns.Meter.DEFAULTS.w .. "x" .. ns.Meter.DEFAULTS.h, ns.Geometry.ScreenPx(400) .. "x" .. ns.Geometry.ScreenPx(275), "the screen's share")
     local p = inst.p
     T.truthy(p.tag.cell.fill:IsShown(), "the tag")
     T.eq((select(3, p.title:GetFont())), "", "the title")

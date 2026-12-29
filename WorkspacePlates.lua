@@ -333,7 +333,8 @@ local rail = B.rows({
     { pct("Level opacity (%)", "levelAlpha"), B.slider("Level size (px)", "levelSize", 6, 32, 0.5) },
     { hardness },
     "Crest",
-    { B.check("Crest", "crest"), B.slider("Crest size (px)", "crestSize", 6, 40, 1), pct("Crest opacity (%)", "crestAlpha", "At 0% the plate has Daylight UI's own mark.") },
+    { B.check("Crest", "crest"), B.slider("Crest size (px)", "crestSize", 6, 40, 1), pct("Crest opacity (%)", "crestAlpha", "The crest and its box. At 0% the plate has Daylight UI's own mark.") },
+    { swatch("Crest box color", "crestWellColor"), pct("Crest box opacity (%)", "crestWellAlpha") },
 })
 
 local draw = ns.WorkspacePlatePreview.Draw

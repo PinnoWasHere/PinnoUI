@@ -27,7 +27,7 @@ local function plain(P)
 end
 
 -- The rows an ink outline's level line covers at column x, nearest row at: its middle and its thickness, in px. An ink
--- line's texture reaches half a soft row past each side.
+-- line's texture reaches a soft px past each side.
 local function inkLine(ink, x, at)
     local best, middle, thick
     for _, t in ipairs(ink.quads) do
@@ -39,7 +39,7 @@ local function inkLine(ink, x, at)
             if math.abs(top0 - top1) < 0.01 and math.abs(low0 - low1) < 0.01 and l <= x and x < r then
                 local m = (top0 + low0) / 2
                 if not best or math.abs(m - at) < best then
-                    best, middle, thick = math.abs(m - at), m, (low0 - top0) * t.wide / (t.wide + 2)
+                    best, middle, thick = math.abs(m - at), m, low0 - top0 - 2
                 end
             end
         end

@@ -48,8 +48,9 @@ T.test("cooldown keys: an icon has the action bars' shape, line, ink and sweep",
     local item, st = placed(AB, REND)
     T.truthy(st.shape, "shaped")
     local wide = item:GetWidth() * ns.Style.KEYS.lean.wide
-    local art = ns.Media.Nearest(ns.Media.KEYS.lean, (item:GetWidth() + 2 * wide) / ns.Geometry.Px(item, 1), 32, 128)
-    T.eq(st.shapeOuter:GetTexture(), art.file)
+    local across = (item:GetWidth() + 2 * wide) / ns.Geometry.Px(item, 1)
+    local art = ns.Media.Nearest(ns.Media.KEYS.lean, across - 8)
+    T.eq(st.shapeOuter:GetTexture(), ns.Media.Nearest(ns.Media.KEYS.lean, across).file)
     near(st.shapeOuter, ns.Style.COMIC.white, "line")
     near(st.shapeBand, ns.Style.COMIC.ink, "ink")
     T.near(offset(item.Icon, 1)[1], -wide, 1e-6, "the picture is as wide as the shape")

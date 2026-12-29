@@ -99,7 +99,7 @@ local function line(ring, shell)
     assert(select(2, l:GetPoint(1)) == shell, "parity: the cut's line hangs from its shell")
     for _, k in ipairs({ "low", "high" }) do out[#out + 1] = ("%s %.3f %.3f"):format(k, at[k][1], at[k][2]) end
     local r, g, b, a = l:GetVertexColor()
-    out[#out + 1] = ("%.3f thick, %.3f %.3f %.3f %.3f"):format(at.thick, r, g, b, a or 1)
+    out[#out + 1] = ("%.3f thick, %.3f %.3f %.3f %.3f"):format(at.across, r, g, b, a or 1)
     return table.concat(out, "; ")
 end
 

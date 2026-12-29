@@ -248,7 +248,10 @@ for _, set in ipairs({ "other", "target" }) do
             local rail = math.max(lastColumn(s.railHousing.strokes, dx), dx + W.OutlineRight(s.railHousing, s.railSpec.w * s.u) / s.u)
             T.truthy(rail <= body + 1e-9,
                 "bevel " .. cut .. ": the rail's last column " .. rail .. " within the body's " .. body)
-            T.truthy(rail >= body - 3, "bevel " .. cut .. ": the rail still reaches the corner (" .. rail .. ")")
+
+            -- The body's outline is a picture with a soft px past its edge, which a square rail's strokes have not.
+
+            T.truthy(rail >= body - 1 - 2.5, "bevel " .. cut .. ": the rail still reaches the corner (" .. rail .. " of " .. body .. ")")
         end
 
         -- A rail past the body's right keeps its whole outline.

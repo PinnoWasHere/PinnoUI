@@ -335,13 +335,12 @@ T.test("speech bubble: the outline runs round box and tail with no gap, and none
                 -- The bottom stops at the tail on the left and goes on where its slope comes up.
 
                 if line.low:IsShown() then near(ns, s, line.low, 4, tip, h, what .. ": the bottom, left of the tail") end
-                local n = math.ceil(size)
 
-                -- The line's image has a px to spare on each side of its n.
+                -- The line's image has a soft px on each side.
 
                 local lx, ly = corner(ns, s, slope, 2)
                 local ox, oy = corner(ns, s, slope, 4)
-                T.near(((oy - ly) + (ox - lx)) / math.sqrt(2), (n + 2) * size / n, 0.02, what .. ": the slope is as thick as the sides")
+                T.near(((oy - ly) + (ox - lx)) / math.sqrt(2), size + 2, 0.02, what .. ": the slope is as thick as the sides")
                 if line.under:IsShown() then
                     local x = corner(ns, s, line.under, 1)
                     T.truthy(x <= tip + tail and x > tip + size, what .. ": the bottom, right of the tail")
@@ -356,7 +355,7 @@ T.test("speech bubble: the outline runs round box and tail with no gap, and none
                 if cut then
                     local ax, ay = corner(ns, s, o.ends.corner, 2)
                     local bx, by = corner(ns, s, o.ends.corner, 4)
-                    T.near((by - ay + bx - ax) / math.sqrt(2), (n + 2) * size / n, 0.02, what .. ": as thick")
+                    T.near((by - ay + bx - ax) / math.sqrt(2), size + 2, 0.02, what .. ": as thick")
                     local rx, ry = corner(ns, s, line.right, 4)
                     T.near(rx, w, 0.02, what)
                     T.truthy(h - ry > 0 and h - ry <= tail, what .. ": no bigger than the tail")

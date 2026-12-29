@@ -11,7 +11,7 @@ local OWNERS = {
     ["Render.lua"] = true, ["Style.lua"] = true, ["Media.lua"] = true,
     ["Former.lua"] = true,          -- former defaults, compared with saved values and never drawn
 }
-local DATA = { "^Recipes/" }
+local DATA = { "^Recipes/", "^Preset%.lua$" }
 
 -- == Color literals ==
 

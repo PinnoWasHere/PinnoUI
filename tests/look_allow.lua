@@ -8,6 +8,8 @@
 
 return {
     colorCall = {
+        ["Daylight.lua|fs:SetShadowColor(0, 0, 0, 0)"] =
+            "no shadow at all on Daylight UI's own text (the channel's name), not a color",
         ["Construct.lua|Construct.HorizonEase = Construct.Bezier(0.2, 0.85, 0.25, 1)"] =
             "an easing curve's control points (Chromatic Horizon), not a color",
         ["Construct.lua|Construct.ControlEase = Construct.Bezier(0.22, 0.7, 0.2, 1)"] =

@@ -29,7 +29,7 @@ local function offset(t, i) return ((rawget(t, "__vertexOffsets") or {})[i] or {
 T.test("action keys: leaning keys is the default, on every bar, and not on the Cooldown Manager", function()
     local _, ns, AB = load()
     T.eq(ns.DEFAULTS.actionbars.style, "lean")
-    local function art(btn) return ns.Media.Nearest(ns.Media.KEYS.lean, 1.2 * btn:GetWidth() / ns.Geometry.Px(btn, 1), 32, 128) end
+    local function art(btn) return ns.Media.Nearest(ns.Media.KEYS.lean, 1.2 * btn:GetWidth() / ns.Geometry.Px(btn, 1)) end
     for _, key in ipairs({ "main", "bar2", "pet", "stance" }) do
         local btn, st = first(AB, key)
         if btn and st then

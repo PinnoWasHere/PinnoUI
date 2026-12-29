@@ -46,7 +46,7 @@ local function line(l)
     if not (l and l:IsShown()) then return "none" end
     local r, g, b, a = l:GetVertexColor()
     local at = A.Read(l)
-    local out = { ("%.3f thick, %.3f %.3f %.3f %.3f"):format(at.thick, r, g, b, a) }
+    local out = { ("%.3f thick, %.3f %.3f %.3f %.3f"):format(at.across, r, g, b, a) }
     for _, k in ipairs({ "low", "high" }) do out[#out + 1] = ("%s %.2f %.2f"):format(k, at[k][1], at[k][2]) end
     return table.concat(out, "; ")
 end

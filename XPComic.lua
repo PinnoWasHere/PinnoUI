@@ -67,13 +67,9 @@ local function line(face, t, x, size, color, alpha)
     local on = size > 0 and alpha > 0 and x > 0 and x < face.comic.span
     t:SetShown(on)
     if not on then return end
-    local n = max(1, min(8, math.floor(size + 0.5)))
-    if t.wide ~= n then
-        t.wide = n
-        t:SetTexture(Media.SHAPES.line[n], "CLAMP", "CLAMP")
-    end
+    Render.LineArt(t, size)
     local top, foot = edge(face, x)
-    local half = (size / 2 + size / n) * math.sqrt(1 + ((top - foot) / face.h) ^ 2)
+    local half = (size / 2 + 1) * math.sqrt(1 + ((top - foot) / face.h) ^ 2)
     Render.Quad(t, face.frame, { { top - half, 0 }, { foot - half, face.h }, { top + half, 0 }, { foot + half, face.h } },
         Geometry.Px(face.frame, 1))
     Render.Paint(t, color, alpha)

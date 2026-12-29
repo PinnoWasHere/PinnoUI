@@ -24,7 +24,7 @@ jobs:
     env:
       PINNOUI_PROCESSES: "4"
       # A hosted runner is slower than a desktop; the per-file CPU limit is for local runs.
-      PINNOUI_FILE_BUDGET: "180"
+      PINNOUI_FILE_BUDGET: "600"
     steps:
       - uses: actions/checkout@v4
 

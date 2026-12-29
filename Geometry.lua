@@ -123,6 +123,14 @@ function Geometry.Snap(v) return floor(v + 0.5) end
 -- The size, whole and even, that holds v px.
 function Geometry.Even(v) return 2 * floor((floor(v + 0.5) + 1) / 2) end
 
+-- Sizes set on a screen 1440 px high at UI scale 0.64, as the same share of this screen's height, read as the addon loads
+-- so a default follows the screen: px in physical px, whole and even, and units in UIParent's units.
+local MADE_ON = { height = 1440, scale = 0.64 }
+
+function Geometry.ScreenPx(px) return Geometry.Even(px * 768 / Pixel.perfect / MADE_ON.height) end
+
+function Geometry.ScreenUnits(units) return floor(units * MADE_ON.scale / (Pixel.UIScale() or UIParent:GetScale() or 1) + 0.5) end
+
 -- Physical pixels per logical unit: 1.2 at 0.64 on 1440, 1.0 at 0.5333.
 function Geometry.PxPerUnit(scale, screenH) return screenH * scale / 768 end
 

@@ -96,7 +96,7 @@ T.test("hygiene: the plugin's tests load each shipped file in .toc order", funct
         return original(file, ...)
     end)
     stub.ForgetCompiled()
-    local fine, problem = pcall(stub.LoadPlugin)
+    local fine, problem = pcall(stub.LoadPlugin, { asShipped = true })
     rawset(_G, "loadfile", original)
     stub.ForgetCompiled()
     assert(fine, problem)

@@ -228,7 +228,7 @@ T.test("minimap round1: with Daylight UI's meter docked under the map, the strip
     T.eq(strip.__points[1][2], P.meterArea, "under the meter's area")
     T.eq(strip.__points[1][3], "BOTTOMLEFT")
     T.eq(strip.__points[2][2], P.meterArea)
-    T.truthy(math.abs(strip.__points[1][5] + 6 * ns.Geometry.Px(strip, 1)) < 1e-6, "at the gap")
+    T.truthy(math.abs(strip.__points[1][5] + ns.DEFAULTS.minimap.gap * ns.Geometry.Px(strip, 1)) < 1e-6, "at the gap")
 
     -- The meter moved to the side: back under the map at the next layout.
 

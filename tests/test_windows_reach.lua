@@ -31,7 +31,7 @@ T.test("windows reach: every new window has a switch, on by default", function()
     local _, ns = loadNpc()
     local d = ns.DEFAULTS.windows
     for _, w in ipairs(ns.Style.WINDOW.windows) do T.eq(d[w[1] .. "On"], true, w[1]) end
-    T.eq(d.enabled, false, "the windows ship off")
+    T.eq(d.enabled, true, "the windows are on for a new player")
     R.near(d.bodyColor, ns.Style.Hex("161819"), "body #161819")
     T.eq(d.borderSource, "class")
     for name, id in pairs(ns.Style.WINDOW.hosts) do

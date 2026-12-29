@@ -46,7 +46,10 @@ end
 -- The tag's parts, made with an icon's first tag: a raid's icons, eight hundred at a login, wear none by default.
 local function addTag(btn, m, o)
     local under = levelOf(o.cd or btn)
-    m.back = Render.Solid(btn, "ARTWORK", 7)
+
+    -- An aura without a time has an empty text, so its strip is 0 wide. Snapped to the pixel grid, the client would draw that a px wide.
+
+    m.back = Render.Unsnapped(Render.Solid(btn, "ARTWORK", 7))
     m.tag = frame(o.cd or btn, under and under + 1)
     m.fill = Render.Unsnapped(Render.Solid(m.tag, "ARTWORK", 1))
     m.typed = Render.Unsnapped(Render.Solid(m.tag, "ARTWORK", 2))

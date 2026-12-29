@@ -197,22 +197,22 @@ end)
 
 -- == 4. and 5. Rounding and the max ==
 
-T.test("review1 fuse: typing, keys and drag round a decimal midpoint the same way", function()
+T.test("review1 fuse: a drag rounds a decimal midpoint up, and typing keeps it", function()
     local ns, parent = load()
     local b = bound(1)
     local o = { label = "Ghost wait", min = 0.2, max = 3, step = 0.1, get = b.get, set = b.set }
     local g = fuse(ns, parent, o)
     g.type("0.25")
-    T.eq(b.v, 0.3, "typed 0.25 rounds up to 0.3")
+    T.eq(b.v, 0.25, "typed 0.25 is kept")
     -- Every midpoint and grid value of the range, typed and dragged.
     for i = 0, 55 do
         local v = 0.2 + i * 0.05
         if v < 3 then
             g.type(tostring(v))
-            local typed = b.v
+            T.near(b.v, v, 1e-9, ("%.2f: typed"):format(v))
             b.v = 1
             g.drag((1 - 0.2) / 2.8, (v - 0.2) / 2.8)
-            T.eq(b.v, typed, ("%.2f: the drag gives what typing gives"):format(v))
+            T.near(b.v, 0.2 + math.floor((i + 1) / 2) * 0.1, 1e-9, ("%.2f: dragged"):format(v))
         end
     end
     g.type("0.3")

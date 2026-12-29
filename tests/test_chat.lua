@@ -270,15 +270,15 @@ T.test("chat: the window is drawn round Daylight UI's lines frame, which it neve
     local unit = ns.Geometry.Px(win.frame, 1)
     local g = win.geo
     -- At local scale 1 the reference: header 36, the 2 px ledge and 2 px separation (chat contract
-    -- 8.6), messages 7 at the sides and top, 8 below, then the field's strip (24 high, 7 from the
+    -- 8.6), messages 7 at the sides and top, 8 below, then the field's strip (36 high for its text, 7 from the
     -- bottom; ledger 1.9ah).
     T.eq(g.header, 36)
     T.eq(g.top, 36 + 2 + 2 + 7)
     T.eq(g.left, 7)
-    T.eq(g.strip, 24 + 7)
-    T.eq(g.bottom, 8 + 24 + 7)
+    T.eq(g.strip, 36 + 7)
+    T.eq(g.bottom, 8 + 36 + 7)
     T.eq(win.w, math.floor(400 / unit + 0.5) + 14, "the lines' width and the padding each side")
-    T.eq(win.h, 47 + math.floor(180 / unit + 0.5) + 8 + 31)
+    T.eq(win.h, 47 + math.floor(180 / unit + 0.5) + 8 + 43)
     local _, rel, _, x, y = win.frame:GetPoint(1)
     T.eq(rel, fx.lines, "placed by the lines frame")
     T.eq(x, -ns.Geometry.Px(win.frame, 7))
@@ -310,9 +310,9 @@ T.test("chat: the construction at the contract's 360 x 210 fixture (chat contrac
     T.eq(rect("chat:pLeg"), "0,2,2,8", "the leg below the run: 10 px in all")
     T.eq(rect("chat:sRun"), "274,208,86,2", "secondary run 24%, 2 px (ledger 1.9ae)")
     T.eq(rect("chat:sLeg"), "358,201,2,7", "the leg above the run: 9 px in all")
-    -- The field at its open place: 7 from the left, right and bottom, 24 tall.
+    -- The field at its open place: 7 from the left, right and bottom, 36 tall for its text of 20.
     local fg = ns.ChatPanel.FieldGeometry(360, 210, 1)
-    T.eq(table.concat({ fg.x, fg.y, fg.w, fg.h }, ","), "7,179,346,24")
+    T.eq(table.concat({ fg.x, fg.y, fg.w, fg.h }, ","), "7,167,346,36")
     -- A tab row's contents taller than 24 grow the header; smaller ones never shrink it.
     T.eq(C.ChatFrame({ pad = 6, tabRow = 24, need = 30, padX = 7, msgTop = 7, msgBottom = 8 }).header, 42)
     T.eq(C.ChatFrame({ pad = 6, tabRow = 24, need = 13, padX = 7, msgTop = 7, msgBottom = 8 }).header, 36)
@@ -1123,17 +1123,17 @@ T.test("chat field: always present; the game's focus callbacks turn it active an
     T.isnil(F.view.jk["field:on"], "dormant when no box has focus")
     T.truthy(F.holder:IsShown(), "and still present")
     T.eq(ns.ChatField.Report().focused, 0, "no box holds focus")
-    -- The field sits above the lines frame, inset 7 at the window's bottom, 24 tall.
+    -- The field sits above the lines frame, inset 7 at the window's bottom, 36 tall for its text of 20.
     T.eq(F.holder:GetFrameStrata(), "LOW")
     T.eq(F.holder:GetFrameLevel(), fx.lines:GetFrameLevel() + 2)
     local win = ns.ChatPanel.Panel()
     local _, rel, _, x, y = F.slot:GetPoint(1)
     T.eq(rel, win.frame)
     T.eq(x, ns.Geometry.Px(win.frame, 7 + 7), "the game's box 7 inside the field art (inner padding)")
-    T.eq(y, -ns.Geometry.Px(win.frame, win.h - 7 - 24), "the box's top at the field's")
+    T.eq(y, -ns.Geometry.Px(win.frame, win.h - 7 - 36), "the box's top at the field's")
     local _, _, _, x2, y2 = F.slot:GetPoint(2)
     T.eq(x2, ns.Geometry.Px(win.frame, win.w - 7 - 7), "and 7 inside at the right")
-    T.eq(y2, -ns.Geometry.Px(win.frame, win.h - 7), "down to the field's bottom edge")
+    T.eq(y2, -ns.Geometry.Px(win.frame, win.h - 7), "and as high as the field")
     -- With motion on it steps on its own frame only while it moves.
     ns.API.MotionOn = function() return true end
     fx.reg:Fire(ns.ChatField.GAINED, a)
@@ -1202,6 +1202,66 @@ T.test("chat field: the channel's name stands dark on a tag of its color with th
     ns.ChatPanel.Set("field.tag", 0)
     fx.reg:Fire(ns.ChatField.GAINED, box)
     T.rgb(color(), { 1, 0.5, 1 }, "no tag: the game's own color")
+end)
+
+T.test("chat field: the channel's name can be read on every channel's color, with no outline or shadow to fill it in", function()
+    local ns, fx = load()
+    ns.API.MotionOn = function() return false end
+    ns.ChatPanel.Request(); stub.RunTimers()
+    local F, S = ns.ChatField.Frames(), ns.Style
+    local box = named(40)
+    F.holder.GetLeft, F.holder.GetRight, F.holder.GetTop, F.holder.GetBottom = function() return 93 end, function() return 407 end, function() return 124 end,
+        function() return 100 end
+    box.header:SetFont("Fonts\\FRIZQT__.TTF", 14, "OUTLINE")
+    box.header:SetShadowColor(0, 0, 0, 0.9)
+    box.header:SetShadowOffset(1, -1)
+    function box.header:GetShadowColor() return unpack(self.__shadowColor) end
+    function box.header:GetShadowOffset() return unpack(self.__shadowOffset) end
+    fx.reg:Fire(ns.ChatField.GAINED, box)
+    for name, c in pairs({ say = { 1, 1, 1 }, guild = { 0.25, 1, 0.25 }, officer = { 0.25, 0.75, 0.25 }, party = { 0.67, 0.67, 1 }, raid = { 1, 0.5, 0 },
+        warning = { 1, 0.28, 0 }, yell = { 1, 0.25, 0.25 }, whisper = { 1, 0.5, 1 }, battlenet = { 0, 1, 0.96 }, channel = { 1, 0.75, 0.75 },
+        blue = { 0.1, 0.1, 0.8 }, brown = { 0.3, 0.15, 0 }, black = { 0, 0, 0 } }) do
+        box.header:SetTextColor(unpack(c))
+        F.tagger:GetScript("OnUpdate")(F.tagger, 0.01)
+        T.rgb({ F.placard.fill:GetVertexColor() }, c, name .. ": the tag")
+        local a, b = S.Light({ box.header:GetTextColor() }), S.Light(c)
+        T.truthy(math.max(a, b) / math.min(a, b) >= 4.3, name .. ": letters on tag " .. math.max(a, b) / math.min(a, b))
+        T.eq(select(3, box.header:GetFont()), "", name .. ": no outline")
+        T.eq(select(4, box.header:GetShadowColor()), 0, name .. ": no shadow")
+        T.eq((box.header:GetFont()), ns.Media.FontFile(S.TYPE.title.font), name .. ": in the other tags' letters")
+    end
+    fx.reg:Fire(ns.ChatField.LOST, box)
+    T.eq(select(3, box.header:GetFont()), "OUTLINE", "closed: its outline back")
+    T.eq((box.header:GetFont()), "Fonts\\FRIZQT__.TTF", "its own letters")
+    T.eq(select(4, box.header:GetShadowColor()), 0.9, "and its shadow")
+end)
+
+T.test("chat field: it is high enough for the text typed in it, and the text stands in its middle", function()
+    local ns, fx = load()
+    local P = ns.ChatPanel
+    for _, size in ipairs({ 8, 14, 20, 32 }) do
+        fx.settings.textSize = size
+        local text, g = P.InputText(1), P.FieldGeometry(500, 300, 1)
+        local _, y, _, h = ns.ChatField.SlotAt(g)
+
+        -- Asap Condensed's letters reach 0.753 over and 0.212 under the line they stand on, in a line 0.934 up and 0.212 down.
+
+        local line = y + h / 2 + text * (0.934 - 0.212) / 2
+        local inner = ns.Style.CHAT.fieldLineSize + 1
+        T.near(line - text * 0.702 / 2, g.y + g.h / 2, 0.02 * text, size .. ": its capitals in the middle")
+        T.truthy(line - 0.753 * text >= g.y + inner, size .. ": the top of a d inside")
+        T.truthy(line + 0.212 * text <= g.y + g.h - inner, size .. ": the foot of a j inside")
+        T.eq(P.RailGeometry(P.Store(), 1).strip, g.h + 7, size .. ": the window makes room for it")
+    end
+
+    -- With no size set in Daylight UI the box keeps the game's own, whatever the lines have.
+
+    fx.settings.textSize = 0
+    local was = rawget(_G, "ChatFrame1EditBox")
+    _G.ChatFrame1EditBox = { GetFont = function() return "Fonts\\FRIZQT__.TTF", 26, "" end }
+    local own = P.InputText(1)
+    _G.ChatFrame1EditBox = was
+    T.eq(own, math.floor(26 * ns.Layout.PxPerUnit() + 0.5), "the box's own size")
 end)
 
 -- Every point of a frame as one string.
@@ -1414,20 +1474,14 @@ local function labelShown(boxW, labelW) return labelW <= boxW / 2 end
 
 -- The game's box centers its text vertically in its own height (ChatFrameEditBox.xml: the label's
 -- anchor is LEFT, y 0; text insets top and bottom 0, ChatFrameEditBox.lua:727).
-T.test("chat field: the game's box is as tall as the field, so its text sits centered in it", function()
+T.test("chat field: the game's box is as tall as the field and in its middle", function()
     local ns = load()
     for _, s in ipairs({ 1, 0.83328125, 1.5 }) do
         local g = ns.ChatPanel.FieldGeometry(500, 300, s)
         local x, y, w, h = ns.ChatField.SlotAt(g, 0, 0)
-        T.eq(y, g.y, s .. ": the box's top at the field's")
-        T.eq(y + h, g.y + g.h, s .. ": its bottom at the field's bottom edge")
+        T.eq(y, g.y, s .. ": the box's top on the field's")
+        T.eq(h, g.h, s .. ": as high as the field")
         T.eq(table.concat({ x, w }, ","), table.concat({ g.x + g.pad, g.w - 2 * g.pad }, ","), s .. ": side padding kept")
-        for _, text in ipairs({ 12, 13, 17 }) do
-            local top = y + (h - text) / 2
-            local above, below = top - g.y, (g.y + g.h) - (top + text)
-            T.eq(above, below, s .. ", " .. text .. " px text: equal space above and below")
-            T.truthy(math.abs(math.floor(above + 0.5) - math.floor(below + 0.5)) <= 1, "within 1 physical px once snapped")
-        end
     end
 end)
 

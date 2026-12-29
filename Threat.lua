@@ -57,13 +57,13 @@ Threat.ROW_STYLES = {
 -- the row count the window is sized for; it is PinnoUI's own, never Daylight UI's threat.rows.
 local CHROMATIC = Threat.ROW_STYLES.chromatic
 Threat.DEFAULTS = {
-    w = 280, rows = Threat.ROWS, header = 18, pad = 12, primaryV = 15, secondaryV = 10,
+    w = 280, rows = Threat.ROWS, header = 18, pad = 6, primaryV = 15, secondaryV = 10,
     -- The window: "rail" (the meter's outlined body; the stored name is the meter's) or "panel".
     windowStyle = "rail",
     rowStyle = "chromatic", rowHeight = CHROMATIC.rowHeight, rowGap = CHROMATIC.rowGap,
     trackHeight = Panel.ROW_STYLES.thin.trackHeight, textSize = CHROMATIC.textSize, valueSize = CHROMATIC.valueSize,
     font = Style.TYPE.body.font, titleFont = Style.TYPE.title.font, titleSize = Style.TYPE.title.size,
-    numberFont = Style.TYPE.numbers.font, outline = "OUTLINE", shadow = true, titleCase = Style.TYPE.title.case,
+    numberFont = Style.TYPE.numbers.font, outline = "", shadow = true, titleCase = "upper",
     shown = true,
     material = CHROMATIC.material, edge = 0, overall = 1, background = 0.8, support = 0.8, architecture = 1,
     reach = 0.4, secondaryReach = 0.192,

@@ -1,6 +1,7 @@
 # PinnoUI 0.1.0
 
 - First scaffold.
+- New here? PinnoUI's whole look is ready to use: Daylight UI's setup guide opens with it picked, and one button starts it. It is added as a new profile, so a setup you already have stays as it is.
 - PinnoUI is the new name (formerly PinlineUI). Your settings, profiles and frame places come along, and profiles shared under the old name still import.
 - On the target of target, focus and pet, a Gradient power value now draws its gradient, and its start and end colors can be changed and reset.
 - A color you pick for a text's gradient shows at once, on every frame. The preview on the Focus, Target of target and Pet pages stays in sight after another window was in front, and their power bar can be 1 px high.

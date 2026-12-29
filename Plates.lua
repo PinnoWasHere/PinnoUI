@@ -711,10 +711,12 @@ local function build(p, parts, unit, fix)
         nameWidth = {}, fontStyle = { outline = "", shadow = true, unit = 1 },
         bodySpec = { w = 0, h = 0, scale = 1, cut = 0, side = "right", lean = "bottom", tail = { lean = "top" },
             border = {}, glow = { spread = 0 }, shadow = { spread = 0, x = 0, y = -S.shadow.y },
-            comic = { keyline = { color = Style.COMIC.keyline.color, alpha = 0, size = 0 } } },
+            comic = {} },
+        keyline = { color = Style.COMIC.keyline.color, alpha = 0, size = 0 },
         levelSpec = { scale = 1, cut = 0, lean = "bottom", well = {}, border = {}, comic = {} },
         railSpec = { scale = 1, cut = 0, side = "right", lean = "bottom", well = {}, border = {}, comic = {} },
         comic = { tone = {}, shine = {}, slant = {}, fade = {} },
+        bodyAt = {}, railBox = {}, crestLook = {}, crestInk = {},
         railGeo = { w = 0, h = 0, side = "right" },
         paintSpec = { top = 0, well = {}, face = {} },
         hatchSpec = {}, ghostSpec = {}, questPair = {}, set = setOf(p) }
@@ -727,13 +729,13 @@ local function build(p, parts, unit, fix)
     s.body:EnableMouse(false)
     s.tex = Render.PlatePieces(bar, s.body)
 
-    -- The white line round the body: under the rail, which stands in front of it, and faded by itself.
+    -- The white line round the whole plate (outline), under all of it and faded by itself.
 
     s.line = CreateFrame("Frame", nil, s.root)
     s.line:SetAllPoints(bar)
     s.line:EnableMouse(false)
     s.line:Hide()
-    s.housing = Render.Housing(s.body, { id = "plateBody", under = BODY_UNDER, line = s.line })
+    s.housing = Render.Housing(s.body, { id = "plateBody", under = BODY_UNDER })
 
     -- The ghost's helper: a hidden bar on the health bar's box that keeps the health from before
     -- a drop (the ghost section below).
@@ -749,6 +751,8 @@ local function build(p, parts, unit, fix)
     s.rail = CreateFrame("Frame", nil, s.root)
     s.rail:EnableMouse(false)
     s.railHousing = Render.Housing(s.rail, { id = "plateRail" })
+    s.crestBox = Render.Cell(s.rail, "ARTWORK", 0)
+    s.round = Render.Round(s.line, s.body, s.rail)
     s.housings = { s.housing, s.levelHousing, s.railHousing }
     s.words = CreateFrame("Frame", nil, s.root)
     s.words:SetAllPoints(hp)
@@ -840,7 +844,7 @@ end
 -- Frame levels from the bar's, B (D10's layered rail, as on the Player and Target): the body's
 -- edge at B + 1 over Daylight UI's fill and prediction, the body's well, face and hatch on the
 -- bar at B; the rail and the level compartment RAIL_DEPTH under it, their strokes at B - 1, so
--- the body draws over the rail's foot and its top line stays whole; the body's white line, bloom
+-- the body draws over the rail's foot and its top line stays whole; the white line, the body's bloom
 -- and shadow under the rails (BODY_UNDER). The texts and crest stand over all of it.
 local function levels(s)
     local L = s.pieces.hp:GetFrameLevel() or 0
@@ -889,6 +893,8 @@ local function railAway(s, why)
     s.nameText:Hide()
     s.levelText:Hide()
     s.crest:Hide()
+    Render.CellAway(s.crestBox)
+    s.railAt = nil
     s.railBase, s.railTop, s.nameTop, s.railFoot, s.railFit = nil, nil, nil, nil, nil
     let(s, s.name)
     local copies = s.pieces.copies
@@ -911,10 +917,20 @@ local function kids(s, r)
         return out
     end
     if r == s.words then return { s.nameText, s.levelText, s.crest } end
-    if r == s.line then return s.housing.ink and s.housing.ink.keyline.quads or {} end
+    if r == s.line then
+        local out = {}
+        for _, ink in pairs(s.round.inks) do for _, t in ipairs(ink.quads) do out[#out + 1] = t end end
+        return out
+    end
     for _, h in ipairs(s.housings) do
         local out = Render.HousingKids(h, r)
-        if out then return out end
+        if out then
+            if r == s.rail then
+                out[#out + 1] = s.crestBox.fill
+                for _, t in ipairs(s.crestBox.ink.quads) do out[#out + 1] = t end
+            end
+            return out
+        end
     end
     return nil
 end
@@ -1145,6 +1161,11 @@ local OWN = { "root", "body", "line", "levelBox", "rail", "words", "ghostBar", "
     "dragon", "guild" }
 local PIECES = { "hp", "holder", "shell", "outline", "faction" }
 
+local function inkRefused(ink)
+    for _, t in ipairs(ink.quads) do if refusedOwn(t) then return true end end
+    return false
+end
+
 local function reachable(s)
     for _, key in ipairs(OWN) do if refused(s[key]) then return false end end
     for _, key in ipairs(TEX) do if refused(s.tex[key]) then return false end end
@@ -1165,6 +1186,8 @@ local function reachable(s)
     for _, h in ipairs(s.housings) do
         if Render.HousingAny(h, refusedOwn) then return false end
     end
+    if refusedOwn(s.crestBox.fill) or inkRefused(s.crestBox.ink) then return false end
+    for _, ink in pairs(s.round.inks) do if inkRefused(ink) then return false end end
     return true
 end
 
@@ -1333,6 +1356,20 @@ local function slab(g, cut, foot)
     return whole, g.h > 0 and cut * (g.h + foot) / g.h or cut
 end
 
+-- The white line round drawn skin s (Render.RoundPaint).
+local function outline(s)
+    if not s.on or s.refused then return end
+    local kl, b, k, r, at = s.keyline, s.bodySpec, s.k, s.railAt, s.bodyAt
+    if kl.alpha <= 0 or kl.size <= 0 then return Render.RoundAway(s.round) end
+    local function rim(alpha, size) return alpha > 0 and math.floor(size * k / 2 + 0.5) or 0 end
+    at.w, at.h, at.cut, at.rim = b.w, b.h, b.cut * k, rim(b.border.alpha, b.border.size)
+    if r then
+        r.rim = rim(get(s, "railEdgeAlpha"), get(s, "railEdgeSize"))
+        r.from = s.levelBox:IsShown() and s.levelBox or s.rail
+    end
+    Render.RoundPaint(s.round, at, r, s.u, kl.size * k, kl.color, kl.alpha)
+end
+
 -- The rail, the level compartment and the crest (040-R2 I), laid out from the plate's current
 -- name, level, rank and size. The whole rail is decided before any Daylight UI text is held. The
 -- rail's height, the name's, the level's and the crest's sizes are drawn as set (D14): a rail
@@ -1350,7 +1387,7 @@ end
 -- Past the body's ends it stands flush. Its width is the name's fit, the body's, or a length;
 -- it overhangs the body's ends by its own amounts and moves by its offsets. Rail X and Rail Y
 -- move it and change nothing else; the width rules run at X 0.
-layoutRail = function(s)
+local function placeRail(s)
     if not s.on then return end
     s.rank = rankOf(s)
     if not DP.Pieces(s.p, s.pieces) then return release(s) end
@@ -1371,7 +1408,12 @@ layoutRail = function(s)
     local namePx, levelPx = get(s, "nameSize") * k, get(s, "levelSize") * k
     local rank = s.rank
     local cs = (rank and get(s, "crest") ~= false) and math.floor(get(s, "crestSize") * k + 0.5) or 0
-    local reserve = cs > 0 and cs + math.floor(S.crest.gap * k + 0.5) or 0
+    local edgeA, edgeSize = get(s, "railEdgeAlpha"), get(s, "railEdgeSize")
+
+    -- The crest's box at the rail's end: the crest with room on both sides, its line, half the rail's own, and half the slant.
+
+    local line = edgeA > 0 and edgeSize * k or 0
+    local box = cs > 0 and math.floor(cs + (2 * S.crest.pad + get(s, "railCut") / 2) * k + 1.5 * line + 0.5) or 0
 
     -- The rail's span in px from the body's left: from its left overhang to the name's fit, the
     -- body's right end or its length, with the right overhang past the first two.
@@ -1379,26 +1421,25 @@ layoutRail = function(s)
     local left = -px(s, "railOverhangLeft")
     local mode = get(s, "railWidth")
     local cut, pad = get(s, "railCut") * k, S.rail.pad * k
-    local avail = W - reserve - S.rail.room * k - left
+    local avail = W - S.rail.room * k - left
     local text = s.name:GetText()
     local ohR, gap = px(s, "railOverhangRight"), S.rail.gap * k
     local right, shortest
     if mode == "full" then
         right = W + ohR
     elseif mode == "length" then
-        right = left + math.max(lw, px(s, "railLength"))
+        right = left + math.max(lw + box, px(s, "railLength"))
     else
         local tw, least = measured(s.nameWidth, font, namePx, text), S.rail.min * k
         if tw then
-            tw = math.max(least, tw + gap)
+            tw = math.max(least, tw + gap) + box
         else
             tw = avail
-            if secret(text) and lw + least < avail then shortest = math.floor(lw + least + 0.5) - lw + ohR end
+            if secret(text) and lw + least + box < avail then shortest = math.floor(lw + least + box + 0.5) - lw + ohR end
         end
         right = left + math.floor(math.min(avail, lw + tw) + 0.5) + ohR
     end
     local nw = right - left - lw
-    local edgeA, edgeSize = get(s, "railEdgeAlpha"), get(s, "railEdgeSize")
 
     -- The foot lies behind the body, so a rail has one only while it stands wholly over the body's
     -- span: the compartment's left to the housing's right.
@@ -1424,8 +1465,7 @@ layoutRail = function(s)
         local bodyEdge = get(s, "edgeAlpha") > 0 and get(s, "edgeSize") * k or 0
         local _, bodyEnd = Construct.Settle(math.floor(W + 0.5), bodyEdge)
         bodyEnd = math.ceil(bodyEnd - 1e-9)
-        local size = edgeA > 0 and edgeSize * k or 0
-        local over = math.ceil(x0 + lw + railReach(g, rcut * k, size) - bodyEnd - 1e-9)
+        local over = math.ceil(x0 + lw + railReach(g, rcut * k, line) - bodyEnd - 1e-9)
         if over > 0 then
             nw = nw - over
             geo.w = nw
@@ -1433,9 +1473,9 @@ layoutRail = function(s)
         end
     end
 
-    -- The name keeps clear of the crest's reserve at the body's right and of the rail's slant.
+    -- The name ends short of the crest's box, or at the rail's slant, and before the body's right.
 
-    local nameEnd = math.max(1, math.min(nw - cut, W - reserve - left - lw) - pad)
+    local nameEnd = math.max(1, math.min(nw - (box > 0 and box + pad or cut), W - left - lw) - pad)
 
     local lv
     if levelOn then lv = s.level:GetText() end
@@ -1449,8 +1489,7 @@ layoutRail = function(s)
         s.railGeoShort = short
         short.w, short.h, short.side = shortest, H, "right"
         lo = slab(short, railCut, foot)
-        local size = edgeA > 0 and edgeSize * k or 0
-        pin = math.floor(lo.w - rcut * k - size - 2)
+        pin = math.floor(lo.w - rcut * k - line - 2)
         if pin <= 0 then lo, pin = nil, nil end
     end
     s.railWhy = nil
@@ -1503,13 +1542,13 @@ layoutRail = function(s)
     local spec = s.railSpec
     if lo then
 
-        -- The housing is the name's width plus rest: the gap after it, the right overhang and the
-        -- foot's growth. The bar spans the housing's shortest to its longest, and its range is
+        -- The housing is the name's width plus rest: the gap after it, the crest's box, the right
+        -- overhang and the foot's growth. The bar spans the housing's shortest to its longest, and its range is
         -- the name's width over that span, in the measurer's units, so the fill ends where the
         -- housing should.
 
         local v, mu = secretWidth(font, namePx, text)
-        local rest = g.w - nw + ohR + gap
+        local rest = g.w - nw + ohR + gap + box
         local fb = s.fitBar
         if not fb then
 
@@ -1542,6 +1581,10 @@ layoutRail = function(s)
     spec.well.color, spec.well.alpha = color(s, "railWellColor"), get(s, "railWellAlpha")
     spec.border.color, spec.border.alpha, spec.border.size = edge, edgeA, edgeSize
     Render.HousingPaint(s.railHousing, spec)
+    local at = s.railBox
+    at.x, at.w, at.h, at.foot = x0, lw + (lo or g).w, g.h, foot - dy - base / unit
+    at.lead, at.cut, at.elastic = lw > 0 and rcut * k or 0, rcut * k, lo ~= nil
+    s.railAt = at
     local t = s.nameText
     setFont(s, t, font, namePx)
     t:SetText(legible(s, text))
@@ -1556,18 +1599,28 @@ layoutRail = function(s)
     Render.TextColor(t, color(s, "nameColor"), get(s, "nameAlpha"))
     t:SetShown(get(s, "nameAlpha") > 0)
 
-    -- The crest in its reserve at the body's right, centered on the rail's face.
+    -- The crest in its box at the rail's end, centered on the rail's face between the box's line and the slant.
 
     if cs > 0 then
-        local c = s.crest
-        c:ClearAllPoints()
-        c:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", dx * unit, base + (dy + math.floor((H - cs) / 2 + 0.5)) * unit)
-        c:SetSize(cs * unit, cs * unit)
+        local c, o = s.crest, s.crestBox
+        o.box:ClearAllPoints()
+        o.box:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT")
+        o.box:SetSize(box * unit, g.h * unit)
         local alpha = get(s, "crestAlpha")
-        Render.TintedIconPaint(c, rank, cs, Style.RANKS[rank].ink, alpha)
+        local boxed = get(s, "crestWellAlpha") * alpha
+        local look, ink = s.crestLook, s.crestInk
+        look.color, look.alpha = color(s, "crestWellColor"), boxed
+        ink.color, ink.alpha, ink.size = edge, edgeA * boxed, line
+        Render.CellPaint(o, box, g.h, rcut * k, "last", look, ink)
+        c:ClearAllPoints()
+        c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -math.floor((box - 1.5 * line - cs) / 2 + line / 2 + cut / 4 + 0.5) * unit,
+            (foot + math.floor((H - cs) / 2 + 0.5)) * unit)
+        c:SetSize(cs * unit, cs * unit)
+        Render.TintedIconPaint(c, rank, cs, Style.RANKS[rank].ink, alpha, nil, true)
         c:SetShown(alpha > 0)
     else
         s.crest:Hide()
+        Render.CellAway(s.crestBox)
     end
 
     -- Daylight UI's guild line, while the set shows it: whole, its left on the rail's left edge,
@@ -1608,6 +1661,11 @@ layoutRail = function(s)
         if subs then for _, fs in pairs(subs) do hold(s, fs) end end
     end
     if s.refused then undo(s) end
+end
+
+layoutRail = function(s)
+    placeRail(s)
+    outline(s)
 end
 
 -- == The ghost (D11: plates show the ghost health drain, Daylight UI's way, as on the Player) ==
@@ -1854,7 +1912,7 @@ local function draw(s)
 
     -- A white line on its way out keeps the look it had until it is gone.
 
-    local kl = body.comic.keyline
+    local kl = s.keyline
     local lined = get(s, "keylineAlpha") > 0 and get(s, "keylineSize") > 0
     if lined then kl.color, kl.alpha, kl.size = color(s, "keylineColor"), get(s, "keylineAlpha"), get(s, "keylineSize") end
     ns.Passage.Frame(s.line, lined)
@@ -2223,7 +2281,7 @@ function Plates.Border(s, above)
     local u, k = s.u, b.scale
     local cut = b.cut * k
     local slope = cut / b.h
-    local line, white = b.border, b.comic.keyline
+    local line, white = b.border, s.keyline
     local far = line.alpha > 0 and math.floor(line.size * k / 2 + 0.5) or 0
     local side = far * math.sqrt(1 + slope * slope)
     local out = far + (white.alpha > 0 and white.size * k or 0)

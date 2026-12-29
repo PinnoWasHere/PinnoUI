@@ -255,6 +255,14 @@ local function exact(c, v)
     return max(o.min or v, min(o.max or v, v))
 end
 
+-- A typed value: held to the range and to what the field can show, whole numbers where the steps are whole and
+-- two decimals elsewhere. The step grid is the drag's and the keys'.
+local function entry(c, v)
+    v = exact(c, v)
+    if (c.o.step or 1) % 1 == 0 then return round(v) end
+    return clean(floor(v * 100 + 0.5) / 100)
+end
+
 -- Shows text in a numeric field and keeps it, so leaving the field unedited writes nothing.
 local function showText(field, text)
     field.shown = text
@@ -311,13 +319,14 @@ local function same(a, b)
 end
 
 -- Stores v as the gesture's next value through the binding the gesture began with. A new input is
--- stored even when the control already shows it. True when it wrote (and the control redrew).
-local function gestureSet(c, g, v)
+-- stored even when the control already shows it. typed: v comes from the number field (entry).
+-- True when it wrote (and the control redrew).
+local function gestureSet(c, g, v, typed)
     if not live(c) then return false end
-    if c.kind == "slider" or c.kind == "stepper" then v = clamp(c, v) end
+    if typed then v = entry(c, v) elseif c.kind == "slider" or c.kind == "stepper" then v = clamp(c, v) end
     local new = not same(v, g.input)
     g.input = v
-    if Controls.Set(c, v, g.held, new) then
+    if Controls.Set(c, v, g.held, new, typed) then
         g.wrote = true
         return true
     end
@@ -597,8 +606,8 @@ function Controls.Edit(parent, justify)
     return e
 end
 
--- An embedded numeric field: each keystroke whose text reads as a number stores it, held to the
--- range and the step grid, so the live frame follows the typing. Enter or a click away lets it go;
+-- An embedded numeric field: each keystroke whose text reads as a number stores it as typed, held to
+-- the range (entry), so the live frame follows the typing. Enter or a click away lets it go;
 -- Escape puts the value it began on back, lets it go, then runs its window's Escape
 -- (Controls.OnEscape).
 local function numberBox(c)
@@ -616,7 +625,7 @@ local function numberBox(c)
         local g = c.typing
         if not (user and g) then return end
         local v = tonumber(self:GetText())
-        if v then gestureSet(c, g, v) end
+        if v then gestureSet(c, g, v, true) end
     end)
     e:SetScript("OnEditFocusGained", function(self)
         editing = self
@@ -692,11 +701,11 @@ end
 
 -- Sets a value through the binding, or through held ({ get, set } from o.hold), and redraws
 -- the control. A slider or stepper set to the value it already shows writes nothing: each write
--- may cost a redraw of what the setting drives. force writes it all the same. True when it wrote.
-function Controls.Set(c, v, held, force)
+-- may cost a redraw of what the setting drives. force writes it all the same. typed: v is taken off the step grid too. True when it wrote.
+function Controls.Set(c, v, held, force, typed)
     local b = held or c.o
     if c.kind == "slider" or c.kind == "stepper" then
-        v = clamp(c, v)
+        v = typed and entry(c, v) or clamp(c, v)
         local now = b.get and b.get()
         if not force and type(now) == "number" and math.abs(now - v) < 1e-9 then return false end
     end

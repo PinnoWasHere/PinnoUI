@@ -245,10 +245,9 @@ end
 
 local function tagsOf(item) return item.tags or item.kind == "tags" and item.list or {} end
 
--- A finishing move's cost comes from the game as one line with its own break in it ("25
--- Energy|n1-5 Combo Points"), read whole by Daylight UI into one tile. Split on that break so each
--- half becomes its own tag instead of one tag carrying a line Panel.Tags can't wrap (Codex
--- review, 2026-12-29: Rupture's combo points were going missing under the old one-tile read).
+-- A joined cost whose halves are the game's own separate facts, folded into one line with a
+-- break between them (below). Split it back apart so each half becomes its own tag instead of
+-- one tag carrying a line Panel.Tags can't wrap.
 local function splitLines(word)
     if not word:find("|n", 1, true) and not word:find("\n", 1, true) then return { word } end
     local out = {}
@@ -256,6 +255,53 @@ local function splitLines(word)
         if line ~= "" then out[#out + 1] = line end
     end
     return out
+end
+
+-- A finishing move's combo-point requirement comes from the game as its own tooltip line
+-- ("1-5 Combo Points"), never joined to its energy cost. Daylight UI's own cost reader (Tips.
+-- PowerIn) only recognizes Energy, Mana, Rage and Focus, so that line never becomes a cost: it
+-- sits as a plain fact under the description instead, missing as a tag even when energy is also
+-- paid (Rupture), and the only sign of the cost at all when it isn't (Eviscerate at 0 Energy:
+-- owner, 2026-12-29). Pull it out of the facts and fold it into the cost, joined by the same
+-- break splitLines (above) pulls back apart. Matched by the game's own COMBO_POINTS global, not
+-- the English word, so another locale still finds it.
+--
+-- Only a bare requirement line counts ("1-5 Combo Points", "1 to 5 Combo Points", "2 Combo
+-- Points"), never a sentence that happens to mention it, such as a builder's "Awards 2 combo
+-- points" (Coordinator review, 2026-12-29): the word must be the whole line past its leading
+-- number, nothing else before or after it.
+local function comboWord()
+    local w = rawget(_G, "COMBO_POINTS")
+    return type(w) == "string" and w ~= "" and w or nil
+end
+
+local function comboFact(r)
+    local word = comboWord()
+    if not word then return nil end
+    local w = word:lower()
+    for i, f in ipairs(r.facts) do
+        local t = f[1]
+        if type(t) == "string" then
+            local lt = t:lower()
+            local pos = lt:find(w, 1, true)
+            if pos then
+                local lead, trail = lt:sub(1, pos - 1), lt:sub(pos + #w)
+                local bareNumber = lead:match("^%d+%-?%d*%s*$") or lead:match("^%d+%s+to%s+%d+%s*$")
+                if bareNumber and trail:match("^[%s%p]*$") then return i, t end
+            end
+        end
+    end
+end
+
+local hookedSpells, originalRead
+local function readWithCombo(n, lines, own)
+    local r = originalRead(n, lines, own)
+    local i, text = comboFact(r)
+    if i then
+        table.remove(r.facts, i)
+        if r.cost then r.cost = r.cost .. "|n" .. text else r.cost, r.power = text, "COMBO_POINTS" end
+    end
+    return r
 end
 
 -- A spell card's cast/cost/range/cooldown as tags of their own, sized to their words and
@@ -290,12 +336,21 @@ function Look.Hook()
     if not P then return end
     hookedPanel, originalTiles = P, P.Tiles
     P.Tiles = tilesAsTags
+    local S = Daylight.Tooltips.RichSpells()
+    if S then
+        hookedSpells, originalRead = S, S.Read
+        S.Read = readWithCombo
+    end
 end
 
 function Look.Unhook()
     if not originalTiles then return end
     hookedPanel.Tiles = originalTiles
     hookedPanel, originalTiles = nil, nil
+    if hookedSpells then
+        hookedSpells.Read = originalRead
+        hookedSpells, originalRead = nil, nil
+    end
 end
 
 -- A unit's health bar in the unit's color, after each of Daylight UI's paints of it.

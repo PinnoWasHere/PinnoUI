@@ -117,7 +117,7 @@ local function tag()
         f.named, f.tagged = box, key
         f.words = l + ChatField.PaintTag(f.placard, f.geo, at.left - l, at.right - l, c, f.look.tag) + Layout.Px(Style.CHAT_TAG.gap, f.geo.scale or 1)
     end
-    labels.Write(box, Style.CHAT_TAG.text, f.words)
+    labels.Write(box, Style.ChatTagText(c), f.words, ns.Media.FontFile(Style.TYPE.title.font))
 end
 
 local function stop() f.driver:SetScript("OnUpdate", nil) end

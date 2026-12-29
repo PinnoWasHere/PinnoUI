@@ -219,6 +219,7 @@ local PLAIN = set("party raid raid10 raid20 " .. ns.Media.GENERAL_KEY)
 -- A copy of held's settings, its stores brought up to date by the modules' own steps.
 local function upgrade(held)
     local settings = copy(held.settings)
+    ns.Former.Keep(settings)
     ns.Former.Bring(settings)
     local whole = { modules = { PinnoUI = settings } }
     ns.Windows.Upgrade(whole)
@@ -245,7 +246,7 @@ end
 -- up to date, without what only a filled default put there, so what is left is what the player set.
 local function touched(held)
     local settings = upgrade(held)
-    settings.comic = nil
+    settings.comic, settings.start = nil, nil
     local function bare(t, defaults, kept)
         for k, d in pairs(defaults) do
             if not kept(k) and ns.Layout.Alike(t[k], d) then t[k] = nil end

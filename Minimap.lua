@@ -95,14 +95,13 @@ function MM.QuestsRefused() return questRefused end
 function MM.Frames() return frames end
 
 -- The held map size: the page's setting, in Daylight UI's units, on Daylight UI's own map size
--- row's range and step (DaylightUI_InfoPanel/Options.lua 283).
+-- row's range (DaylightUI_InfoPanel/Options.lua 283). step is its drag's: a typed size is held as typed.
 MM.SIZE = { min = 120, max = 2800, step = 2 }
 
 function MM.MapSize()
     local v = num("size", MM.MAP_SIZE)
     if v ~= v then return MM.MAP_SIZE end
-    v = math.max(MM.SIZE.min, math.min(MM.SIZE.max, v))
-    return math.floor(v / MM.SIZE.step + 0.5) * MM.SIZE.step
+    return math.max(MM.SIZE.min, math.min(MM.SIZE.max, v))
 end
 
 function MM.Values()
@@ -173,6 +172,11 @@ local function wanted() return ns.ModuleOn("minimap") end
 -- Whether the quest list is held to the map (minimap.questList, on by default; missing, secret
 -- or malformed reads as on).
 local function questsWanted() return ns.Switch("minimap.questList", true) end
+
+-- The player turned the switch on: a list moved by hand hangs under the map again at the next Apply, since its own spot
+-- would keep it beside the map at the map's width.
+local hang = false
+function MM.HangQuests() hang = true end
 
 -- == The box round the map, hidden by drawing ==
 
@@ -1385,6 +1389,8 @@ function MM.Apply()
     keeper()
     hookQuests()
     Daylight.Minimap.QuestsClear(stripFoot)
+    if hang and quests and not questRefused then Daylight.Minimap.HangQuests() end
+    hang = false
     Daylight.Minimap.PlaceQuests()
     state = "on"
     ns.Shells.Stale("minimap")

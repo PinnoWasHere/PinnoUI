@@ -27,8 +27,9 @@ local MODULES = { "meter", "threat", "chat", "xp", "party", "raid", "minimap", "
 
 function W.settle() for _ = 1, 3 do stub.RunTimers() end end
 
+-- W.asShipped: with the parts a new player starts with.
 local function opts(file)
-    return { module = true, infopanel = true, chat = true, nameplates = true, buffs = true, actionbars = true,
+    return { asShipped = W.asShipped, module = true, infopanel = true, chat = true, nameplates = true, buffs = true, actionbars = true,
         before = function()
             local clock = _G.GetTime
             ABW.world()

@@ -356,6 +356,42 @@ T.test("minimap quests: a list moved by hand stays on its spot, as wide as Dayli
     T.truthy(DUI.DB.Positions()["quests.tracker"] ~= nil, "off: the player's spot kept")
 end)
 
+-- What put the list beside the map in the owner's game (2026-12-29): he set Daylight UI's width by hand, which turns the
+-- switch off, and moved the list next to the map. Turning the switch on takes both back.
+T.test("minimap quests: the page's switch turned on lines a list up again that was sized and moved by hand", function()
+    local DUI, ns = load()
+    on(ns, 326)
+    lined(DUI, "at first")
+    DUI.WithSource("options", function() DUI:Set("Quests", "width", 310) end)
+    DUI.DB.Positions()["quests.tracker"] = { 2004.17, 138.33 }
+    DUI.Movers.Apply("quests.tracker")
+    stub.RunTimers()
+    T.eq(ns.mod.db.minimap.questList, false, "fixture: his width turned the switch off")
+    local holder = stub.quests.Tracker.holder
+    T.eq((select(2, holder:GetPoint(1))), UIParent, "fixture: on his spot")
+
+    ns.Workspace.Open("minimap")
+    local switch
+    for _, row in ipairs(ns.Workspace.Window().page.rows) do
+        for _, c in ipairs(row.controls or {}) do
+            if c and c.o.label == "Match the quest list to the map" then switch = c end
+        end
+    end
+    switch.o.set(true)
+    stub.RunTimers()
+    local _, rel = holder:GetPoint(1)
+    T.truthy(rel == _G.DaylightUITrackerAnchor or rel == "DaylightUITrackerAnchor", "it hangs under the map")
+    T.eq(DUI:Get("Quests", "matchMap"), false)
+    lined(DUI, "switched on")
+
+    for _, size in ipairs({ 325, 340 }) do
+        ns.Daylight.SetOwn("minimap.size", size)
+        stub.RunTimers()
+        lined(DUI, "then a map of " .. size)
+    end
+    ns.Workspace.Close()
+end)
+
 -- The filled columns at the ends of a border size px wide on a box from l to r, in UIParent units.
 local function ends(ns, l, r, size)
     local one = DaylightUI.Pixel.Px(UIParent, 1)

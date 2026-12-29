@@ -160,7 +160,8 @@ function Sheet.Page(f)
         K.KeepSpot(scroll, "page")
         scroll:SetPoint(at, to, on, x, y + AT.stats)
     end
-    if type(p and p.foot) == "table" and type(p.foot.sets) == "table" then Sheet.Foot(p.foot) end
+    if type(p and p.foot) ~= "table" then return end
+    if type(p.foot.sets) == "table" then Sheet.Foot(p.foot) elseif p.foot.loyaltyText then Sheet.PetFoot(p) end
 end
 
 -- The footer's words. A count that rolls writes its color codes at each step.
@@ -178,6 +179,15 @@ function Sheet.Foot(foot)
     K.HookOnce(foot.level, "SetText", footText)
     footText(foot.level, foot.level:GetText())
     titleFace(foot.sets.text, "page", HEAD.words)
+end
+
+-- The Pet page's footer: its mood, loyalty, diet and experience, laid again at their new widths.
+function Sheet.PetFoot(p)
+    local roles = {}
+    for _, key in ipairs({ "moodText", "loyaltyText", "dietText", "xpText" }) do
+        if type(p.foot[key]) == "table" then roles[p.foot[key]] = "foot" end
+    end
+    if Text.Roles(roles) then K.Quietly(Char.FillPetFoot, p) end
 end
 
 -- == Tabs ==

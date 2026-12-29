@@ -41,7 +41,7 @@ XPBar.KEY = "xp"
 -- (Style.XP_B). look "classic" is the Material C construction; its untouched keys take
 -- XPBar.CLASSIC. Border, bloom, shadow and tick sizes are px at local scale 1.
 local XB = Style.XP_B
-XPBar.DEFAULTS = { w = 440, h = 20, font = Style.TYPE.numbers.font, home = { x = 0, y = -330 },
+XPBar.DEFAULTS = { w = ns.Geometry.ScreenPx(471), h = 20, font = Style.TYPE.numbers.font, home = { x = 0, y = -330 },
     look = "comic", barTexture = "Flat", lanes = "full", tagRight = "banked", labels = true, glide = Construct.XP_MOTION.glide,
     edge = false, intensity = 100, tagSize = 9, color = "blue", restedColor = XB.rested, bankedColor = XB.banked,
     banked = true, trackColor = XB.well, trackAlpha = 1,

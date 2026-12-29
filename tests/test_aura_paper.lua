@@ -44,6 +44,12 @@ T.test("paper tags: a live time stands on paper of its own, inside the tag, for 
         local _, at = m.back:GetPoint(1)
         T.eq(at, parts.time, "as wide as the time")
     end
+    local snapped = {}
+    ns.Render.Unsnapped = (function(was) return function(t) snapped[t] = false return was(t) end end)(ns.Render.Unsnapped)
+    local m = {}
+    ns.AuraPaper.Dress(CreateFrame("Button"), m, { icon = UIParent:CreateTexture(), time = UIParent:CreateFontString(), w = 30, h = 22 },
+        rows(ns).buff.look.paper)
+    T.eq(snapped[m.paper.back], false, "an empty time's paper, 0 wide, is not rounded up to a px")
     ns.Player.Set("auras.buffTimers", false)
     local c = rows(ns).buff
     T.falsy(c.buttons[c.__groups.all.button].paper.back:IsShown(), "no time, no paper")

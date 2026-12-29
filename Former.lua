@@ -429,9 +429,65 @@ local function keepAmount(t)
     rawset(t, "amount.y", (y or 0) + (now.base - AMOUNT.base) / ns.Player.REF)
 end
 
+-- == Defaults only a new player gets ==
+--
+-- What PinnoUI starts with changed, and Daylight UI saves no value that equals its default. So a profile from
+-- before the change gets the earlier default written down where it holds nothing, and looks as it did. The mark,
+-- settings.start, is saved with the settings.
+
+local START, EARLIER = 1, 0       -- settings.start: a new player's, and one from before
+local PL, OFF = ns.Style.PLATES, { enabled = false }
+local BEFORE = {
+    actionbars = OFF, arena = OFF, buffs = OFF, focus = OFF, party = OFF, pet = OFF,
+    player = OFF, raid = OFF, target = OFF, targettarget = OFF, tooltips = OFF, totems = OFF, windows = OFF,
+    minimap = { enabled = false, gap = 6, size = 250, textSize = 12 },
+    plates = { enabled = false, target = { ghostAlpha = PL.ghost.alpha, ghostColor = PL.ghost.color,
+        questColor = PL.quest, questSource = "daylight" } },
+}
+
+-- Whether t holds anything but the schema marks a profile gets when Daylight UI builds it.
+local function used(t)
+    for k, v in next, t do
+        if k ~= "schema" and (type(v) ~= "table" or secret(v) or used(v)) then return true end
+    end
+    return false
+end
+
+-- under: the settings t's missing ones read, if any.
+local function keep(t, was, under)
+    for k, v in next, was do
+        local have = rawget(t, k)
+        if type(v) == "table" and v[1] == nil then
+            if type(have) == "nil" then
+                have = {}
+                rawset(t, k, have)
+            end
+            if type(have) == "table" and not secret(have) then keep(have, v, t) end
+        elseif type(have) == "nil" and not (under and type(rawget(under, k)) ~= "nil") then
+            rawset(t, k, copy(v))
+        end
+    end
+end
+
+-- settings: PinnoUI's in one profile, as saved, before any default is filled in.
+function Former.Keep(settings)
+    if type(settings) ~= "table" or secret(settings) or rawget(settings, "start") ~= nil or not used(settings) then return end
+    for family, was in next, BEFORE do
+        local t = rawget(settings, family)
+        if type(t) == "nil" then
+            t = {}
+            rawset(settings, family, t)
+        end
+        if type(t) == "table" and not secret(t) then keep(t, was) end
+    end
+    rawset(settings, "start", EARLIER)
+end
+
 -- settings: PinnoUI's in one profile. The mark, settings.comic, is saved with them.
 function Former.Bring(settings)
-    if type(settings) ~= "table" or secret(settings) or rawget(settings, "comic") == 1 then return end
+    if type(settings) ~= "table" or secret(settings) then return end
+    if rawget(settings, "start") == nil then rawset(settings, "start", START) end
+    if rawget(settings, "comic") == 1 then return end
 
     -- A nameplate set reads the plates' own source, so it goes first.
 
@@ -460,13 +516,28 @@ function Former.Bring(settings)
     rawset(settings, "comic", 1)
 end
 
+local function part(p)
+    local mods = type(p) == "table" and not secret(p) and rawget(p, "modules")
+    return type(mods) == "table" and not secret(mods) and rawget(mods, "PinnoUI") or nil
+end
+
 -- A profile Daylight UI builds, before it fills the defaults (Daylight.OnProfileBuilt).
 function Former.Upgrade(p)
-    local mods = type(p) == "table" and not secret(p) and rawget(p, "modules")
-    Former.Bring(type(mods) == "table" and not secret(mods) and rawget(mods, "PinnoUI") or nil)
+    local settings = part(p)
+    Former.Keep(settings)
+    Former.Bring(settings)
 end
 
 -- A profile saved under the addon's old name gets the new one before anything here or later reads it.
 
 ns.Renamed.Upgrading = ns.Daylight.OnProfileBuilt(ns.Renamed.Bring)
 Former.Upgrading = ns.Daylight.OnProfileBuilt(Former.Upgrade)
+
+-- Every saved profile, before Options.lua registers the defaults Daylight UI fills them with.
+-- Former.earlier: whether any of them is from before, so this account's player is not new.
+local saved = rawget(_G, "DaylightUIDB")
+for _, p in next, type(saved) == "table" and type(saved.profileData) == "table" and saved.profileData or {} do
+    local settings = part(p)
+    Former.Keep(settings)
+    if type(settings) == "table" and rawget(settings, "start") == EARLIER then Former.earlier = true end
+end

@@ -211,22 +211,23 @@ T.test("tooltip tiles: a card with more facts than fit on one row grows for the 
 end)
 
 -- owner, 2026-12-29: "why are some of my tooltips saying 5 energy... but others don't have the
--- ...". The game gives a finishing move's cost as one line with its own break in it ("25
--- Energy|n1-5 Combo Points"), which Daylight UI's own chamfered boxes (Panel.Tiles, place.tiles)
--- read as one tile and squeezed to share the row's width, truncating "25 Energy" and dropping
--- the combo-point half outright. Through Panel.Tags (drawing B) that line is split at its break
--- into one tag per half, each keeping its own natural width and wrapping to a new row instead of
--- shrinking, so neither half is ever squeezed or lost (Codex review, 2026-12-29: the first pass
--- read the whole two-line text into a single tag and the combo points went missing).
+-- ...". The game gives a finisher's combo-point requirement as its own line ("1-5 Combo
+-- Points"), never joined to its energy cost; Daylight UI's cost reader doesn't know the word
+-- and files it as a plain fact instead. Pulled into the cost (TipLook.lua comboFact) and split
+-- back into its own tag (splitLines), each half keeps its own natural width through Panel.Tags
+-- instead of being squeezed or lost (Codex review, 2026-12-29, on the fix after this: Rupture's
+-- combo points were still going missing when the game's two lines were read as one).
 T.test("tooltip tiles: Rupture's own cast, cost (both halves) and range show in full (the '5 Energy...' cause)", function()
     -- The game's own power-name globals, which this fake client doesn't define (Tips.POWERS
     -- has no fallback for a missing one, unlike the cast/range/cooldown patterns).
     _G.ENERGY, _G.MANA, _G.RAGE, _G.FOCUS = "Energy", "Mana", "Rage", "Focus"
+    _G.COMBO_POINTS = "Combo Points"
     local _, ns, TT = load()
     GameTooltip:Hide()
     local tip = W.fill(1, {
         { "Rupture", "Rank 2" },
-        { "25 Energy|n1-5 Combo Points" },
+        { "25 Energy" },
+        { "1-5 Combo Points" },
         { "Melee Range" },
         { "Instant" },
         { "Finishing move that poisons the target, causing damage over time. Lasts longer per combo point:" },
@@ -255,6 +256,93 @@ T.test("tooltip tiles: Rupture's own cast, cost (both halves) and range show in 
     local er, eg, eb = energy.text:GetTextColor()
     local cr, cg, cb = combo.text:GetTextColor()
     T.deq({ er, eg, eb }, { cr, cg, cb }, "both halves of the cost keep the same power color")
+    -- The old gray fact line is gone, not kept alongside the new tag. A fact reads through
+    -- Panel.Text (item.fs), the same piece a description sentence uses, so this also proves no
+    -- leftover fact line survived the hook.
+    for i = 1, p.count do
+        local it = p.items[i]
+        if it ~= item and it.fs and it.fs.GetText then
+            T.truthy(not (it.fs:GetText() or ""):find("Combo", 1, true), "the combo line isn't drawn a second time as a plain fact")
+        end
+    end
+    noErrors()
+end)
+
+-- Coordinator review, 2026-12-29: an ability that awards combo points, not spends them, says so
+-- as its own short line ("Awards 2 Combo Points"), the same shape as a finisher's bare requirement
+-- line ("1-5 Combo Points") except for the leading word. comboFact must leave it as a plain fact;
+-- folding it into a cost would make a builder read as if it cost combo points, and the line would
+-- vanish from the card entirely.
+T.test("tooltip tiles: an ability that awards combo points keeps that line as a plain fact", function()
+    _G.ENERGY, _G.MANA, _G.RAGE, _G.FOCUS = "Energy", "Mana", "Rage", "Focus"
+    _G.COMBO_POINTS = "Combo Points"
+    local _, ns, TT = load()
+    GameTooltip:Hide()
+    local tip = W.fill(1, {
+        { "Sinister Strike", "Rank 1" },
+        { "45 Energy" },
+        { "Melee Range" },
+        { "Instant" },
+        { "Awards 2 Combo Points" },
+        { "An instant strike that deals damage." },
+    }, nil, { type = 1, id = 1752 })
+    W.update(tip)
+    stub.RunTimers()
+    local p = TT.RichPanel.Get(tip)
+    local item, fact
+    for i = 1, p.count do
+        local it = p.items[i]
+        if it.kind == "tags" and it.pinnoFacts then item = it end
+        if it.fs and it.fs.GetText and (it.fs:GetText() or ""):find("Combo", 1, true) then fact = it end
+    end
+    T.truthy(item, "fixture: Sinister Strike's facts went through Panel.Tags")
+    T.truthy(fact, "the awards-a-combo-point line is still drawn, as a plain fact")
+    for _, t in ipairs(item.list) do
+        T.truthy(not t.text:GetText():find("COMBO"), "no combo tag: this ability spends no combo points")
+    end
+    noErrors()
+end)
+
+-- owner, 2026-12-29: a finisher at 0 Energy (a proc, or a talent that refunds the cost) sends
+-- no energy line at all, so the combo-point line was the tooltip's only sign of its cost, and it
+-- still read as a plain gray fact, not a tag (Eviscerate, reported missing its combo-point tag
+-- entirely). With no energy fact to join, the combo line becomes the cost on its own.
+T.test("tooltip tiles: Eviscerate at 0 Energy still tags its combo-point cost", function()
+    _G.ENERGY, _G.MANA, _G.RAGE, _G.FOCUS = "Energy", "Mana", "Rage", "Focus"
+    _G.COMBO_POINTS = "Combo Points"
+    local DUI, ns, TT = load()
+    -- The stub's own PowerBarColor (set up for the fake client's other power types) has no entry
+    -- for combo points; the game's own does (r=1, g=0.96, b=0.41), so the tag still gets a power's
+    -- color instead of falling back to the plain gray a fact would have had.
+    _G.PowerBarColor.COMBO_POINTS = { r = 1.00, g = 0.96, b = 0.41 }
+    GameTooltip:Hide()
+    local tip = W.fill(1, {
+        { "Eviscerate", "Rank 7" },
+        { "1-5 Combo Points" },
+        { "Melee Range" },
+        { "Instant" },
+        { "Finishing move that causes damage per combo point." },
+    }, nil, { type = 1, id = 2098 })
+    W.update(tip)
+    stub.RunTimers()
+    local p = TT.RichPanel.Get(tip)
+    local item
+    for i = 1, p.count do
+        if p.items[i].kind == "tags" and p.items[i].pinnoFacts then item = p.items[i] end
+    end
+    T.truthy(item, "fixture: Eviscerate's facts went through Panel.Tags")
+    local combo
+    for _, t in ipairs(item.list) do
+        if t.text:GetText():find("COMBO") then combo = t end
+    end
+    T.truthy(combo, "fixture: a combo-point tag, with no energy cost to join it to")
+    T.eq(combo.text:GetText(), "1-5 COMBO POINTS", "the only cost the spell has still reads in full")
+    local r, g, b = combo.text:GetTextColor()
+    local want = _G.PowerBarColor.COMBO_POINTS
+    local wr, wg, wb = DUI.Style.Soften(want.r, want.g, want.b)
+    T.near(r, wr, 1e-6, "the tag reads combo points' own color, not plain gray, even at 0 Energy")
+    T.near(g, wg, 1e-6)
+    T.near(b, wb, 1e-6)
     noErrors()
 end)
 

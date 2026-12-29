@@ -466,15 +466,16 @@ local function drawSpecimen(frame, w, h, s)
 
     -- The channel's name on its tag, as ChatField lays it under the game's, and words typed after it.
 
-    local name, typed = specimen.name, specimen.typed
+    local name, typed, typedPx = specimen.name, specimen.typed, math.max(4, ChatPanel.InputText(s))
     for i, fs in ipairs({ name, typed }) do
-        Render.Font(fs, text.font, size, { outline = text.outline })
+        local tagged = i == 1 and look.tag > 0
+        Render.Font(fs, tagged and Style.TYPE.title.font or text.font, typedPx, { outline = tagged and "" or text.outline })
         fs:SetText(WC.TYPED[i])
     end
     local left = fg.pad + Layout.Px(15, s)
     local right = left + math.ceil((name:GetStringWidth() or 0) / Geometry.Px(box, 1))
     local past = ns.ChatField.PaintTag(specimen.tag, fg, left, right, Style.CHAT_SAMPLE.guild, look.tag)
-    Render.TextColor(name, look.tag > 0 and Style.CHAT_TAG.text or Style.CHAT_SAMPLE.guild)
+    Render.TextColor(name, look.tag > 0 and Style.ChatTagText(Style.CHAT_SAMPLE.guild) or Style.CHAT_SAMPLE.guild)
     Render.TextColor(typed, Style.CHAT_SAMPLE.guild)
     name:SetPoint("LEFT", box, "LEFT", Geometry.Px(box, left), 0)
     typed:SetPoint("LEFT", box, "LEFT", Geometry.Px(box, look.tag > 0 and past + Layout.Px(Style.CHAT_TAG.gap, s) or right), 0)

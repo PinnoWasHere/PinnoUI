@@ -30,7 +30,7 @@ local DEFAULTS = {
     -- The experience bar: on means PinnoUI's bar stands in for Daylight UI's (XPBar.lua).
     xp = { enabled = true },
     -- The action button border: on means Daylight UI's action bar look is held at a flat
-    -- edge (ActionBars.lua). It ships off. border is "ink", "graphite", "class" or "custom" (borderCustom),
+    -- edge (ActionBars.lua). border is "ink", "graphite", "class" or "custom" (borderCustom),
     -- borderSize whole px. style is the bars' own look (Study 071): "lean" (Leaning keys), "page" (Comic page), "cut" (Cut corners)
     -- or "plain", that border alone. lineColor and lineSize (px) are the white line round a key or a page, inkSize the ink inside
     -- a key's line, litColor the line of a spell that lights up, tagText the key on its tag; tagColor, unset, is gold.
@@ -42,7 +42,7 @@ local DEFAULTS = {
     -- the player's own Daylight UI fill stands. panelBorder draws PinnoUI's border round each
     -- panel: panelBorderColor "ink", "graphite", "class" or "custom" (panelBorderCustom), its opacity
     -- (0-1) and size (px).
-    actionbars = { enabled = false, style = "lean", lineColor = copy(Style.COMIC.white), lineSize = 2, inkSize = 2,
+    actionbars = { enabled = true, style = "lean", lineColor = copy(Style.COMIC.white), lineSize = 2, inkSize = 2,
         litColor = copy(Style.COMIC.gold), tagText = copy(Style.COMIC.ink), border = "ink", borderCustom = copy(Style.COMIC.ink), borderSize = Style.COMIC.slot,
         panelBorder = false, panelBorderColor = "ink", panelBorderCustom = copy(Style.COMIC.ink),
         panelBorderAlpha = 1, panelBorderSize = BORDER,
@@ -50,37 +50,36 @@ local DEFAULTS = {
         buffSweep = false, raySize = 1, rayAlpha = 1, rayTime = 500, flashColor = copy(Style.COMIC.white), flashAlpha = 0.6, flashTime = 300,
         leftColor = copy(Style.COMIC.gold), leftSize = 4 },
     -- The player frame: on means PinnoUI's frame stands in for Daylight UI's (Player.lua). It
-    -- ships off and has no row here; its switch is in the Player frame page's header in
-    -- PinnoUI's settings (D15 Q4).
-    player = { enabled = false },
+    -- has no row here; its switch is in the Player frame page's header in PinnoUI's settings (D15 Q4).
+    player = { enabled = true },
     -- The target frame: on means PinnoUI's target frame stands in for Daylight UI's (Player.lua,
-    -- docs/tasks/p1-target.yaml). It ships off; its switch is in the Target frame page's header.
-    target = { enabled = false },
+    -- docs/tasks/p1-target.yaml). Its switch is in the Target frame page's header.
+    target = { enabled = true },
     -- The target of target: on means PinnoUI's stands in for Daylight UI's (TargetTarget.lua,
-    -- docs/tasks/p1-tot.yaml). It ships off; its page owns the switch.
-    targettarget = { enabled = false },
+    -- docs/tasks/p1-tot.yaml). Its page owns the switch.
+    targettarget = { enabled = true },
     -- The focus: on means PinnoUI's stands in for Daylight UI's (Focus.lua,
-    -- docs/tasks/p2-secondary.yaml). It ships off; its page owns the switch.
-    focus = { enabled = false },
+    -- docs/tasks/p2-secondary.yaml). Its page owns the switch.
+    focus = { enabled = true },
     -- The focus's target: on means PinnoUI's stands in for Daylight UI's Focus Target (FocusTarget.lua,
     -- docs/tasks/lane-look-focustarget.yaml). It ships off; its page owns the switch.
     focustarget = { enabled = false },
     -- The pet: on means PinnoUI's stands in for Daylight UI's (Pet.lua,
-    -- docs/tasks/p2-secondary.yaml). It ships off; its page owns the switch.
-    pet = { enabled = false },
+    -- docs/tasks/p2-secondary.yaml). Its page owns the switch.
+    pet = { enabled = true },
     -- The flag and orb carriers: on means PinnoUI's stand in for Daylight UI's PvP frames (Carriers.lua,
-    -- docs/tasks/lane-look-pvp.yaml). They ship off; their page owns the switch.
-    arena = { enabled = false },
+    -- docs/tasks/lane-look-pvp.yaml). Their page owns the switch.
+    arena = { enabled = true },
     -- The Party page owns this switch. The secure header is built on first use.
-    party = { enabled = false },
+    party = { enabled = true },
     -- The Raid page owns this switch. The secure headers are built on first use. size is the
     -- raid size the page edits and /dui test shows: 10, 20 or 40.
-    raid = { enabled = false, size = 20 },
-    -- Enemy nameplates (Plates.lua, docs/tasks/p2-plates.yaml). They ship off; their page owns the
+    raid = { enabled = true, size = 20 },
+    -- Enemy nameplates (Plates.lua, docs/tasks/p2-plates.yaml). Their page owns the
     -- switch. body "D" (Quiet Current) or "C" (Chromatic Tile); colors { r, g, b }, alphas 0-1,
     -- sizes reference px on the study's 16 px body.
     plates = {
-        enabled = false, body = "C", bodyCut = PL.comic.cut, threatLook = "off", targetOutline = false,
+        enabled = true, body = "C", bodyCut = PL.comic.cut, threatLook = "off", targetOutline = false,
         wellColor = PL.well.color, wellAlpha = PL.well.alpha, faceAlpha = PL.face.alpha, faceTexture = "Flat",
         threatAlpha = PL.face.alpha, track = PL.face.track,
         hatch = false, hatchColor = PL.hatch.color, hatchAlpha = PL.hatch.alpha,
@@ -99,6 +98,7 @@ local DEFAULTS = {
         levelOn = "box", levelInk = PL.level.text, levelSource = "daylight", levelColor = PL.level.ink, levelAlpha = PL.level.alpha, levelSize = PL.level.size,
         nameColor = PL.name.ink, nameAlpha = PL.name.alpha, nameSize = PL.name.size,
         crest = true, crestSize = PL.crest.size, crestAlpha = PL.crest.alpha,
+        crestWellColor = PL.crest.well.color, crestWellAlpha = PL.crest.well.alpha,
         bloomSource = "edge", bloomColor = PL.bloom.custom, bloomSpread = 0,
         railWidth = "fit", railLength = PL.rail.length, railOverhangLeft = 0, railOverhangRight = 0,
         railX = 0, railY = 0, showGuild = false,
@@ -108,25 +108,25 @@ local DEFAULTS = {
     },
     -- The minimap (Study 035, Minimap.lua): on means PinnoUI holds Daylight UI's map size,
     -- square shape and built-in data strip off, and draws the map's border and its own strip.
-    -- questList holds Daylight UI's quest list as wide as the drawn map while the minimap is on.
-    -- It ships off. Look defaults come from Style.MINIMAP. Colors are { r, g, b }, alphas 0-1, sizes, gap and height physical px. A
+    -- questList holds Daylight UI's quest list as wide as the drawn map while the minimap is on. size is in
+    -- Daylight UI's units. Look defaults come from Style.MINIMAP. Colors are { r, g, b }, alphas 0-1, sizes, gap and height physical px. A
     -- border's color is "class" or "custom" (its Custom color).
-    minimap = { enabled = false, size = 250, questList = true,
+    minimap = { enabled = true, size = ns.Geometry.ScreenUnits(326), questList = true,
         mapBorderColor = "custom", mapBorderCustom = copy(Style.COMIC.ink), mapBorderAlpha = 1, mapBorderSize = BORDER,
         stripBorderColor = "custom", stripBorderCustom = copy(Style.COMIC.ink), stripBorderAlpha = 1,
         stripBorderSize = BORDER,
         wellColor = copy(MINIMAP.well), wellAlpha = 1,
         shadowColor = copy(MINIMAP.shadow), shadowAlpha = Style.COMIC.drop.alpha, shadowSize = 0,
         dividerColor = copy(MINIMAP.divider), dividerAlpha = 0.8, dividerSize = 1, dividerInset = 5,
-        textColor = copy(MINIMAP.text), textAlpha = 1, textSize = 12, textFont = MINIMAP.font,
-        gap = 6, height = 24, mailSize = 30, mailColor = copy(MINIMAP.mail), mailAlpha = 1 },
+        textColor = copy(MINIMAP.text), textAlpha = 1, textSize = 16, textFont = MINIMAP.font,
+        gap = 10, height = 24, mailSize = 30, mailColor = copy(MINIMAP.mail), mailAlpha = 1 },
     -- The standalone buff and debuff bars (Study 041-A B; Buffs.lua): on means PinnoUI paints
-    -- Daylight UI's bars through me.Paint("aura"). It ships off. Look defaults come from
+    -- Daylight UI's bars through me.Paint("aura"). Look defaults come from
     -- Style.BUFFS. Colors are { r, g, b }, alphas 0-1. timeSize and stacksSize are logical units
     -- in the buttons' scale; shadowSpread and shadowDrop are physical px. edgeSource is "category"
     -- (Daylight UI's own color) or "custom" (edgeColor over it, buffs only); neither claims. look "paper" (Study 071 B, as the
     -- unit frames' auras) draws the paper values, sizes in shares of the icon, and "daylight" the rest.
-    buffs = { enabled = false, look = "paper", paperInk = copy(PAPER.ink), paperLine = PAPER.line, paperRim = PAPER.rim,
+    buffs = { enabled = true, look = "paper", paperInk = copy(PAPER.ink), paperLine = PAPER.line, paperRim = PAPER.rim,
         paperColor = copy(PAPER.color), paperAlpha = PAPER.alpha, paperTag = PAPER.tag, paperText = copy(PAPER.text),
         paperCountColor = copy(PAPER.countColor), paperCount = PAPER.count, paperDrain = copy(PAPER.drain),
         paperDrainAlpha = PAPER.drainAlpha, edgeSource = "custom", edgeColor = copy(Style.COMIC.ink), edgeAlpha = 1,
@@ -136,11 +136,11 @@ local DEFAULTS = {
         font = BUFFS.font, outline = BUFFS.outline, timeSize = BUFFS.timeSize,
         stacksSize = BUFFS.stacksSize, stacksColor = copy(BUFFS.stacks), stacksAlpha = 1 },
     -- The totem timers (Study 042-B B; Totems.lua): on means PinnoUI draws a graphite housing
-    -- round Daylight UI's timers, on layers of its own. It ships off. Look defaults come from
+    -- round Daylight UI's timers, on layers of its own. Look defaults come from
     -- Style.TOTEMS. Colors are { r, g, b }, alphas 0-1, sizes physical px. Each element's
     -- pigment is a pair, <element> to <element>End, and its glow <element>Glow; the elements'
     -- colors are filled in below.
-    totems = { enabled = false, edgeColor = copy(TOTEMS.edge), edgeAlpha = 1, edgeSize = TOTEMS.edgeSize,
+    totems = { enabled = true, edgeColor = copy(TOTEMS.edge), edgeAlpha = 1, edgeSize = TOTEMS.edgeSize,
         pigment = true, pigmentAlpha = 1, pigmentSize = TOTEMS.pigmentSize,
         glowAlpha = TOTEMS.glowAlpha, glowSize = TOTEMS.glowSize,
         shadowColor = copy(TOTEMS.shadow), shadowAlpha = TOTEMS.shadowAlpha, shadowSpread = TOTEMS.shadowSpread,
@@ -210,21 +210,21 @@ local DEFAULTS = {
         arena = true, arenaSide = "right", arenaAlign = "center", arenaSize = PORTRAIT.size,
         arenaGap = PORTRAIT.gap, arenaAlpha = PORTRAIT.alpha, arenaTint = copy(PORTRAIT.tint), arenaX = 0, arenaY = 0 },
     -- The Chromatic window (Study 044-045 B; Windows.lua): on means PinnoUI dresses the Daylight UI
-    -- windows Style.WINDOW.hosts names. It ships off. One shared look (D18): each layer of Style.WINDOW.layers has
+    -- windows Style.WINDOW.hosts names. One shared look (D18): each layer of Style.WINDOW.layers has
     -- <key>Alpha (0-1), <key>Color ({ r, g, b }), <key>Size (physical px) where it has a size control, and
     -- <key>Source ("class" or "custom") on an accent layer; the quest tracker's rows (Style.WINDOW.tracker) an
     -- <key>Alpha; each window of Style.WINDOW.windows its switch <id>On (Style.WindowDefaults).
     windows = (function()
         local d = Style.WindowDefaults()
-        d.enabled = false
+        d.enabled = true
         return d
     end)(),
     -- The tooltips' border (Tooltips.lua): on means every tooltip Daylight UI draws takes the
-    -- shared window border, while the windows are on too. It ships off. The border's settings
+    -- shared window border, while the windows are on too. The border's settings
     -- are the windows' border tokens under the same names (Style.WINDOW's "border" row).
     tooltips = (function()
         local w = Style.WindowDefaults()
-        return { enabled = false, borderSource = w.borderSource, borderColor = w.borderColor,
+        return { enabled = true, borderSource = w.borderSource, borderColor = w.borderColor,
             borderAlpha = w.borderAlpha, borderSize = w.borderSize }
     end)(),
     -- Daylight UI's text banners (Banners.lua, D21): on means they take PinnoUI's cards, font and colors. On, as the owner
@@ -328,6 +328,10 @@ DUI:RegisterModule("PinnoUI", {
     OnEnable = function(mod)
         ns.mod = mod
         ns.Former.Bring(mod.db)
+        if not ns.Former.earlier then
+            ns.Daylight.OfferPage("PinnoUI", "The PinnoUI look", "PinnoUI's own setup dresses all of Daylight UI and places every "
+                .. "frame to match. It's added as a new profile, so yours stays exactly as it is.", "Use the PinnoUI look")
+        end
         ns.Daylight.WatchImports()
         if ns.Portrait then ns.Portrait.Take() end
         ns.ApplyAll()

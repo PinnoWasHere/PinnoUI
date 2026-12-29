@@ -39,13 +39,13 @@ Meter.ROW_STYLES = {
 }
 
 Meter.DEFAULTS = {
-    w = 370, h = 270, header = 18, pad = 12, primaryV = 15, secondaryV = 10,
+    w = ns.Geometry.ScreenPx(400), h = ns.Geometry.ScreenPx(275), header = 18, pad = 6, primaryV = 15, secondaryV = 10,
     -- The window: "rail" (the outlined body: class perimeter, shadow and its own header band, drawn
     -- through Render.Housing; the stored name stays) or "panel" (the 009 panel).
     windowStyle = "rail",
     rowStyle = "chromatic", rowHeight = 26, rowGap = 4, trackHeight = 5,
     textSize = 16, valueSize = 15, font = Style.TYPE.body.font, titleFont = Style.TYPE.title.font, titleSize = Style.TYPE.title.size,
-    numberFont = Style.TYPE.numbers.font, outline = "OUTLINE", shadow = true, titleCase = Style.TYPE.title.case,
+    numberFont = Style.TYPE.numbers.font, outline = "OUTLINE", shadow = true, titleCase = "upper",
     shown = true,
     rank = true, showTotal = true, showRate = false, showShare = true, showMe = true, numbers = "short",
     inGroup = false, inCombat = false, inInstance = false, clickThrough = "off", wheel = true,
@@ -305,10 +305,12 @@ local function inherit(id, store)
         local v = Daylight.Meter.Setting(id, key)
         return type(v) == "number" and v or fallback
     end
+    local function changed(key) return Daylight.IsDefault("InfoPanel", Daylight.Meter.Path(id) .. "." .. key) == false end
     local d = Meter.DEFAULTS
-    local top = Construct.PanelTop(nil, d)
-    store.w = math.floor(n("width", 207) * k + 0.5) + 2 * d.pad
-    store.h = math.floor(n("height", 196) * k + 0.5) + top + d.pad
+    if changed("width") or changed("height") then
+        store.w = math.floor(n("width", 207) * k + 0.5) + 2 * d.pad
+        store.h = math.floor(n("height", 196) * k + 0.5) + Construct.PanelTop(nil, d) + d.pad
+    end
     store.inherited = SIZED
 end
 

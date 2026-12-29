@@ -21,18 +21,19 @@ end
 
 local function mid(a, b) return { (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 } end
 
--- Line t: { thick, low, high, inner, outer }: how thick it is without its soft edges, the middle of each end, and for each of its two edges
+-- Line t: { across, thick, low, high, inner, outer }: how thick it is with its soft edges and without, the middle of each end, and for each of its two edges
 -- (left and right) how far right it lies at height y, as a function.
 function A.Read(t)
     local c = A.Corners(t)
-    local n = tonumber(t:GetTexture():match("Line%-(%d)%.tga$"))
+    assert(t:GetTexture():find("Line%-%d+%.tga$"), "not a line")
+    local px = _G.DaylightUI.Pixel.Unit(t:GetParent())
     local dx, dy = c[1][1] - c[2][1], c[1][2] - c[2][2]
     local long = math.sqrt(dx * dx + dy * dy)
     local across = math.abs((c[4][1] - c[2][1]) * dy - (c[4][2] - c[2][2]) * dx) / long
-    local thick = across * n / (n + 2)
-    local soft = thick / n * long / math.abs(dy)
+    local thick = across - 2 * px            -- a soft px past each edge
+    local soft = px * long / math.abs(dy)
     local function edge(at, by) return function(y) return at[1] + (y - at[2]) * dx / dy + by end end
-    return { thick = thick, low = mid(c[2], c[4]), high = mid(c[1], c[3]), left = edge(c[2], soft), right = edge(c[4], -soft), corners = c }
+    return { across = across, thick = thick, low = mid(c[2], c[4]), high = mid(c[1], c[3]), left = edge(c[2], soft), right = edge(c[4], -soft), corners = c }
 end
 
 return A

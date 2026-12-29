@@ -37,6 +37,31 @@ T.test("controls: a slider sets through its binding, clamped to range and step",
     T.falsy(s.hit:IsMouseWheelEnabled(), "the wheel passes to the page")
 end)
 
+T.test("controls: a number typed between a slider's steps is kept, and a drag or a key still goes by the steps", function()
+    local ns, parent = load()
+    local function typed(step, text)
+        local b = bound(10)
+        local s = ns.Controls.Slider(parent, { label = "Size", min = 0, max = 100, step = step, get = b.get, set = b.set })
+        s.font = "general"
+        s:Layout(0, 0, 180, 1)
+        s.field:SetFocus()
+        s.field:SetText(text)
+        s.field:GetScript("OnTextChanged")(s.field, true)
+        s.field:ClearFocus()
+        return b, s
+    end
+    local b, s = typed(5, "43")
+    T.eq(b.v, 43)
+    T.eq(s.field:GetText(), "43")
+    s:Key("RIGHT")
+    T.eq(b.v, 45, "a key goes to the next step")
+    ns.Controls.Set(s, 43)
+    T.eq(b.v, 45, "a drag's value is on the steps")
+    T.eq(typed(2, "101").v, 100, "held to the range")
+    T.eq(typed(5, "12.4").v, 12, "whole numbers where the steps are whole")
+    T.near(typed(0.25, "1.3").v, 1.3, 1e-9, "two decimals where they are not")
+end)
+
 -- A 0-100 slider 200 px wide holding v, with its track's left at 100 px (the fake game resolves
 -- no anchors). at(frac) puts the pointer on the track, frame() runs one held frame, up(false)
 -- lifts the button without a mouse up. o adds to the slider's options. done() puts the

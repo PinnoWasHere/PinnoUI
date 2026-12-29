@@ -179,6 +179,25 @@ T.test("parts book: a talent's panel follows its points, eased, and a search dim
     error("fixture: a talent of more than one rank to buy")
 end)
 
+T.test("parts book: a talent's panel lies on whole px wherever the window comes to rest", function()
+    local _, ns = load(true, {})
+    local p = page("talents")
+    local G, Trees, box = ns.Geometry, ns.Windows.Kit.Trees, p.trees[1]
+    local window = stub.book.Window.frame
+    local watch = Trees.Of(box).watch
+    for _, by in ipairs({ 0.3, 7.45, -2.8 }) do
+        window:ClearAllPoints()
+        window:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 200 + by, -100 - by)
+        for _ = 1, 2 do stub.RunOnUpdate(watch, 1 / 60) end
+        for _, b in ipairs(box.tiles) do
+            if b:IsShown() then
+                for _, edge in ipairs({ G.ScreenRect(Trees.Tile(b).box) }) do T.near(edge, math.floor(edge + 0.5), 1e-3, by .. " px off") end
+            end
+        end
+    end
+    R.noErrors()
+end)
+
 T.test("parts book: the last point plays a burst under the links and the talents, once, and a full talent rests with none", function()
     local _, ns = load(true, { tree = { ranks = {}, left = 5 } })
     ns.Passage.Seconds = function() return 0.2 end      -- 0 in the fake game

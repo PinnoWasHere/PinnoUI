@@ -313,7 +313,7 @@ return {
         ["minimap / General / Divider inset (px)"] = 92100, -- measured 87700
         ["minimap / General / Divider opacity (%)"] = 89700, -- measured 85400
         ["minimap / General / Divider width (px)"] = 154500, -- measured 147100
-        ["minimap / General / Gap under the map (px)"] = 81900, -- measured 78000
+        ["minimap / General / Gap under the map (px)"] = 148100, -- measured 145200 from the default gap of 10, where the drag also places what hangs below; 76200 from the former 6
         ["minimap / General / Mail icon opacity (%)"] = 89800, -- measured 85500
         ["minimap / General / Strip fill opacity (%)"] = 93800, -- measured 89300
         ["minimap / General / Text opacity (%)"] = 89700, -- measured 85400

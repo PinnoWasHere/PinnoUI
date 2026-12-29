@@ -969,7 +969,10 @@ Construct.CHAT = {
     pad = 6, tabRow = 24, tabOffset = 1, padX = 7, msgTop = 7, msgBottom = 8, primaryLeg = 10, secondaryLeg = 9,
     reach = 0.40, secondaryReach = 0.24, primary = 2, secondary = 2, border = 1, rule = 1, indicator = 1,
     tabPad = 10, unread = 8, unreadGap = 3,
-    field = { inset = 7, height = 24, pad = 7, edge = 3 },
+
+    -- room is a share of the typed text's size: the field's inside is at least that high, so the foot of a j stays off its line.
+
+    field = { inset = 7, height = 24, pad = 7, edge = 3, room = 1.6 },
 }
 -- The unread superscript's raise has no value yet (chat contract U-C2; QUESTIONS Q-018).
 Construct.CHAT.unreadRaise = nil
@@ -2632,6 +2635,35 @@ function Construct.InkRing(pts, inner, outer)
         end
     end
     return out
+end
+
+-- The one outline round a rail standing over its body, each given by its corners clockwise from the top left, y down (upright sides lean, level
+-- sides are level). Clockwise from the body's bottom left, then the number of the point where the rail meets the body's top at its right, or
+-- nil when its end reaches the body's. A step at a corner shorter than least px is left out. nil when the two do not overlap.
+function Construct.Joined(rail, body, least)
+    local top, foot = body[1][2], rail[4][2]
+    if rail[1][2] >= top or foot < top or foot > body[4][2] then return nil end
+    local function at(a, b, y) return a[1] + (b[1] - a[1]) * (y - a[2]) / (b[2] - a[2]) end
+
+    -- What lies between the rail's top corner and the body's bottom one on one side. way: 1 right, -1 left.
+
+    local function side(rt, rb, bt, bb, way)
+        local past, step = way * (rb[1] - at(bt, bb, foot)), way * (bt[1] - at(rt, rb, top))
+        if past > least then return { rb, { at(bt, bb, foot), foot } } end
+        if step > least then return { { at(rt, rb, top), top }, bt }, true end
+        if past > 0 then return { { at(bt, bb, foot), foot } } end
+        if step >= 0 then return { { at(rt, rb, top), top } } end
+        local y = top + (foot - top) * step / (step + past)
+        return { { at(bt, bb, y), y } }
+    end
+    local left, right, stepped = side(rail[1], rail[4], body[1], body[4], -1), side(rail[2], rail[3], body[2], body[3], 1)
+    local out = { body[4] }
+    for i = #left, 1, -1 do out[#out + 1] = left[i] end
+    out[#out + 1], out[#out + 2] = rail[1], rail[2]
+    local turn = stepped and #out + 1 or nil
+    for _, p in ipairs(right) do out[#out + 1] = p end
+    out[#out + 1] = body[3]
+    return out, turn
 end
 
 -- A name tag W by H px: a slab whose ends lean in to the bottom, its top falling toward the free

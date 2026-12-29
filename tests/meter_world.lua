@@ -33,6 +33,7 @@ local function load(o)
         if scope == "InfoPanel" then return read(path) end
         if scope == "general" and path == "fontScale" then return 1 end
     end
+    ns.Daylight.IsDefault = function(_, path) return path ~= "meter.width" and path ~= "meter.height" end
     API.MeterWindows = function()
         local out = {}
         for i, w in ipairs(fx.windows) do out[i] = { id = w.id, kind = w.kind, mode = fx.modes[w.id] } end

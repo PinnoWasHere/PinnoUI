@@ -2044,9 +2044,12 @@ Style.CHAT = {
 }
 
 -- The tag round the channel's name in the typing field (ChatField.lua): its lean as a share of its height, the room beside the name and
--- before the words in reference px, and its ink line in px.
-Style.CHAT_TAG = { lean = 0.28, pad = 5, gap = 6, inset = 4, text = Style.Hex("111111"),
+-- before the words in reference px, and its ink line in px. Its letters are text, or light on a color whose Style.Light is under dark,
+-- where the two are equally easy to read.
+Style.CHAT_TAG = { lean = 0.28, pad = 5, gap = 6, inset = 4, text = Style.Hex("111111"), light = Style.Hex("f7f7f7"), dark = 0.24,
     lines = setmetatable({ ink = 2, white = 0, x = 0, y = 0, shadowAlpha = 0 }, { __index = Style.PLACARD }) }
+
+function Style.ChatTagText(c) return Style.Light(c) > Style.CHAT_TAG.dark and Style.CHAT_TAG.text or Style.CHAT_TAG.light end
 
 -- The Settings Preview's sample chat line colors (guild, party, say).
 Style.CHAT_SAMPLE = { guild = { 0.25, 1, 0.25 }, party = { 0.67, 0.67, 1 }, say = { 1, 1, 1 } }
@@ -2200,11 +2203,13 @@ Style.TYPE = {
 }
 
 -- The words in Daylight UI's windows (WindowText.lua; Study 071): each role's face (Media.WindowFile) and size in reference px. A
--- text with no role is "body" at the size Daylight UI gives it.
+-- text with no role is "body" at the size Daylight UI gives it. foot: the words on a window's foot strip, in the font of the buttons beside
+-- them; footCount: the talent points left before them.
 Style.WINDOW_TEXT = {
     body = { face = "body" }, name = { face = "strong", size = 17 }, line = { face = "body", size = 15 },
     enchant = { face = "body", size = 14 }, stat = { face = "body", size = 16 }, value = { face = "numbers", size = 16 },
-    level = { font = "pinlineDisplay", size = 16 }, foot = { face = "body", size = 16 }, tab = { font = "AsapCondensed700", size = 17 },
+    level = { font = "pinlineDisplay", size = 16 }, foot = { font = "pinlineDisplay", size = 17 },
+    footCount = { font = "pinlineDisplay", size = 24 }, tab = { font = "AsapCondensed700", size = 17 },
 }
 
 -- The Character window's header (Study 071), in reference px: the strip's foot, the page's top, the middle its words stand on, the
@@ -3086,7 +3091,8 @@ for _, p in ipairs(Style.PrintProps(RA.print)) do table.insert(Style.RAID_PROPS,
 -- rail is the name tag: a level box and a paper slab with ink text. The bloom's own color is
 -- Daylight UI's target glow color, for a bloom that stands in for it.
 Style.PLATES = {
-    body = 16, comic = Style.ComicSmall(16), target = { keylineAlpha = 1 },
+    body = 16, comic = Style.ComicSmall(16),
+    target = { keylineAlpha = 1, ghostAlpha = 1, ghostColor = Style.Hex("ffd500"), questSource = "custom", questColor = Style.Hex("6fd2c8") },
     well = { color = Style.M028.well, alpha = 1 },
     face = { alpha = 1, track = 0.36, light = Style.COMIC.reactions.HOSTILE[1],
         dark = Style.COMIC.reactions.HOSTILE[2] },
@@ -3102,7 +3108,8 @@ Style.PLATES = {
     level = { width = 25, well = { color = Style.COMIC.gold, alpha = 1 }, size = 11,
         ink = Style.COMIC.gold, text = Style.COMIC.ink, skull = { 1, 0.15, 0.15 }, alpha = 1 },
     name = { size = 12, ink = Style.COMIC.ink, alpha = 1, font = "AsapCondensed700" },
-    crest = { size = 18, gap = 7, alpha = 1 },
+    -- The rank crest in its box at the rail's end. pad: the least room on each side of it.
+    crest = { size = 14, pad = 2, alpha = 1, well = { color = Style.Hex("342c1e"), alpha = 1 } },
     -- Daylight UI's faction crest, moved left of the rail: the gap between them.
     faction = { gap = 3 },
     tapped = { Style.Hex("9a9a9a"), Style.Hex("5c5c5c") },

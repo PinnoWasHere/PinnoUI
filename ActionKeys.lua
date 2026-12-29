@@ -37,6 +37,9 @@ local function widen(t, wide)
     for i = 1, 4 do t:SetVertexOffset(i, i <= 2 and -wide or wide, 0) end
 end
 
+-- The art of the shape in w for a box d px inside the button's sides.
+local function artOf(w, d) return (Media.Nearest(Media.KEYS[w.shape], w.across - 2 * d)) end
+
 -- Text fs in the comic face at its own size, which it returns. outlined: its outline and shadow stay.
 local function face(fs, outlined)
     if type(fs) ~= "table" or not fs.GetFont then return end
@@ -105,7 +108,7 @@ local function dressTag(btn, key, w, K, H)
         K.inkColor[1], K.inkColor[2], K.inkColor[3] }
     if drawn(w.tag, now) then return tagShown(w, key) end
     w.tag.drawn = now
-    w.tag.mask:SetTexture(w.art.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    w.tag.mask:SetTexture(artOf(w, K.line).file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     place(w.tag.mask, btn, wide, K.line)
     local fill, ink = w.tag.fill, w.tag.ink
     fill:ClearAllPoints()
@@ -138,17 +141,22 @@ end
 
 -- == A button ==
 
--- Daylight UI's shape pieces st on btn, W x H units, in look K: PinnoUI's art and places. w gets the art and its room on each side.
+-- Daylight UI's shape pieces st on btn, W x H units, in look K: PinnoUI's art and places. w gets the
+-- shape, its box's width in px (across), its room on each side and the art inside the line.
 local function dressShape(btn, st, w, K, W, H)
     local wide, edge = W * Style.KEYS[K.shape].wide, K.line + K.ink
-    local art = Media.Nearest(Media.KEYS[K.shape], (W + 2 * wide) / Geometry.Px(btn, 1), 32, 128)
-    w.wide, w.art = wide, art
+    w.wide, w.shape, w.across = wide, K.shape, (W + 2 * wide) / Geometry.Px(btn, 1)
+    local art, outer = artOf(w, edge), artOf(w, 0)
+    w.art = art
 
     -- The line, the ink inside it, and the background, the first two open in the middle.
 
     st.shapeMask:SetTexture(art.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     st.shapeHole:SetTexture(art.hole, "CLAMPTOWHITE", "CLAMPTOWHITE")
-    for _, key in ipairs({ "shapeShadow", "shapeOuter", "shapeBand", "shapeBg" }) do st[key]:SetTexture(art.file) end
+    st.shapeShadow:SetTexture(outer.file)
+    st.shapeOuter:SetTexture(outer.file)
+    st.shapeBand:SetTexture(artOf(w, K.line).file)
+    st.shapeBg:SetTexture(art.file)
     place(st.shapeMask, btn, wide, edge)
     place(st.shapeHole, btn, wide, edge)
     place(st.shapeOuter, btn, wide, 0)
@@ -164,7 +172,7 @@ local function dressShape(btn, st, w, K, W, H)
 end
 
 -- For the Cooldown Manager's icons (CooldownKeys.lua).
-ActionKeys.Place, ActionKeys.Face, ActionKeys.Shape, ActionKeys.Tag, ActionKeys.TagShown = place, face, dressShape, dressTag, tagShown
+ActionKeys.Art, ActionKeys.Place, ActionKeys.Face, ActionKeys.Shape, ActionKeys.Tag, ActionKeys.TagShown = artOf, place, face, dressShape, dressTag, tagShown
 
 -- Daylight UI just drew button btn in look K. o: st its pieces, icon, overlays the washes over it, cds its cooldowns, count, and
 -- crop(aspect) the icon's crop.

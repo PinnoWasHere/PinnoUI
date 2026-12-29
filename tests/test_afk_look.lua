@@ -166,3 +166,19 @@ T.test("afk page: moved in unlock mode, its words follow", function()
     end
     noErrors()
 end)
+
+T.test("afk page: the strip's picture has a leaning line at each end that is not the screen's side", function()
+    local w, L = load({ class = "ROGUE" })
+    w.ns.Daylight.SetOwn("afk.form", "strip")
+    local v = L.New(CreateFrame("Frame", nil, UIParent))
+    local said = { name = "Pinno", sub = "", rows = {}, hint = "", away = "0:00", clock = "1:00", shown = 1 }
+    for _, c in ipairs({ { 2560, false }, { 5120, true }, { 3440, false }, { 5120, true } }) do
+        v:Draw(said, "ROGUE", c[1], 1440, 0, 0)
+        local art = v.form.art
+        T.truthy(art.bar:IsShown() and art.barEdge:IsShown())
+        for _, key in ipairs({ "start", "startEdge" }) do
+            T.eq(art[key] ~= nil and art[key]:IsShown(), c[2], key .. " at " .. c[1])
+        end
+    end
+    noErrors()
+end)

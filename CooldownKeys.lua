@@ -45,8 +45,8 @@ local function newRing(f, layer, sub)
     return { t = t, hole = Render.Cutter(f, { t }) }
 end
 local function layRing(r, w, size)
-    r.t:SetTexture(w.art.file)
-    r.hole:SetTexture(w.art.hole, "CLAMPTOWHITE", "CLAMPTOWHITE")
+    r.t:SetTexture(Keys.Art(w, 0).file)
+    r.hole:SetTexture(Keys.Art(w, size).hole, "CLAMPTOWHITE", "CLAMPTOWHITE")
     Keys.Place(r.t, w.host, w.wide, 0)
     Keys.Place(r.hole, w.host, w.wide, size)
 end
@@ -94,7 +94,7 @@ local function dressTab(w)
     local unit = Geometry.Px(w.host, 1)
     local slope = 2 * w.wide / w.H
     local h = math.max(1, math.floor(w.H * K.tabSize / unit + 0.5))
-    local over, inset, lean = w.H * S.over, w.W * S.inset, slope * h
+    local over, inset, lean = math.floor(w.H * S.over / unit + 0.5) * unit, w.W * S.inset, slope * h
     local across = math.max(1, math.floor((w.W - 2 * inset) / unit + 0.5))
     local x = slope * over - w.wide + inset - lean * unit
     local wide = across + lean
@@ -174,13 +174,17 @@ function CooldownKeys.Count(fs, icon, spot)
     if spot == nil or spot == "br" then placeCount(w, fs) end
 end
 
+-- Gives tag q the shape of the icon in w.
+local function fit(q, w) q.art, q.wide, q.shape, q.across = w.art, w.wide, w.shape, w.across end
+
 -- Daylight UI dressed key fs of the icon frame belongs to.
 function CooldownKeys.Key(fs, frame)
     local w = hosts[frame]
     if not w then return end
     w.keyTag = w.keyTag or {}
     local q = w.keyTag
-    q.fs, q.art, q.wide = fs, w.art, w.wide
+    q.fs = fs
+    fit(q, w)
     Keys.Tag(w.host, fs, q, w.K, w.H)
 end
 
@@ -213,7 +217,7 @@ local function dressHand(w, o)
         q = { frame = f, fs = Render.Text(f) }
         w.handTag = q
     end
-    q.art, q.wide = w.art, w.wide
+    fit(q, w)
     Render.FontFace(q.fs, Media.FontFile(Style.KEYS.font), w.look.key)
     q.fs:SetText(o.hand)
     Keys.Tag(w.host, q.fs, q, w.K, w.H)
@@ -274,7 +278,7 @@ function CooldownKeys.Glow(item, g, c)
         G.rays:SetPoint("CENTER", w.host, "CENTER", 0, 0)
         G.rays:SetSize(math.max(1, side), math.max(1, side))
         G.rays:SetShown(side > 0)
-        local file = Media.Nearest(Media.RAYS, side / Geometry.Px(w.host, 1), 64, 256)
+        local file = Media.Nearest(Media.RAYS, side / Geometry.Px(w.host, 1))
         G.ink:SetTexture(file)
         G.ink:SetTexCoord(unpack(Media.RAYS.ink))
         G.light:SetTexture(file)
@@ -296,7 +300,7 @@ function CooldownKeys.Flash(item)
         w.flash = { frame = f, t = Render.Solid(f, "OVERLAY", 0) }
     end
     local F = w.flash
-    F.t:SetTexture(w.art.file)
+    F.t:SetTexture(Keys.Art(w, 0).file)
     Keys.Place(F.t, w.host, w.wide, 0)
     Render.Paint(F.t, K.flash)
     F.frame:Show()
@@ -342,8 +346,8 @@ end
 local function layRun(R, w)
     local K, unit, pts, px = w.K, Geometry.Px(w.host, 1), {}, 0
     local size = math.max(1, K.leftSize)
-    R.mask:SetTexture(w.art.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    R.hole:SetTexture(w.art.hole, "CLAMPTOWHITE", "CLAMPTOWHITE")
+    R.mask:SetTexture(Keys.Art(w, 0).file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    R.hole:SetTexture(Keys.Art(w, size).hole, "CLAMPTOWHITE", "CLAMPTOWHITE")
     Keys.Place(R.mask, w.host, w.wide, 0)
     Keys.Place(R.hole, w.host, w.wide, size)
     for i, p in ipairs(Style.KEYS[K.shape].corners) do

@@ -62,6 +62,7 @@ local function real(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, infopanel = true, login = false })
     stub.FireEvent("PLAYER_LOGIN")
+    DUI:Set("InfoPanel", "meter.width", 208)       -- the player's own size, so the meter takes it over: tall enough to give a window below room
     DUI:Set("InfoPanel", "meter.enabled", true)
     stub.RunTimers()
     if o.before then o.before(DUI, ns) end

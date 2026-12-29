@@ -194,3 +194,26 @@ timed("window titles: a first line in a window that is open already eases in", f
     T.truthy(o.fs:IsShown() and o.cell.fill:IsShown(), "there")
     R.noErrors()
 end)
+
+-- The words on the foot strips.
+local function face(fs) return (fs:GetFont()) end
+
+T.test("window titles: the words on a foot strip are in the title font, as the buttons beside them, and go back", function()
+    local ns, f = book()
+    local title = ns.Media.FontFile("pinlineDisplay")
+    local spells = f.pages.spells
+    BW.Open(BW.TALENTS)
+    L.frame(30)
+    local talents = f.pages.talents
+    local foot, button = talents.foot, talents.actions.buttons[1]
+    local _, size = foot.label:GetFont()
+    T.eq(face(button.text), title, "fixture: a button's words")
+    T.near(size, select(2, button.text:GetFont()), 1e-6, "as tall as a button's")
+    T.truthy(select(2, foot.left:GetFont()) > size, "the points left stand out")
+    local words = { foot.left, foot.label, foot.split, spells.switch.text, spells.passives.text }
+    for i, fs in ipairs(words) do T.eq(face(fs), title, "text " .. i) end
+    T.eq(face(talents.note), ns.Media.WindowFile("body"), "a page's own words stay in the window font")
+    R.set(ns, "enabled", false)
+    for i, fs in ipairs(words) do T.truthy(face(fs) ~= title, "Daylight UI's own font on text " .. i) end
+    R.noErrors()
+end)

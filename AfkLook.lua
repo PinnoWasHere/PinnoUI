@@ -73,10 +73,10 @@ function View:texture(key, piece, sub, file, across, down)
     return t
 end
 
--- lines (Style.AFK) at the page's scale, in the player's two line colors.
+-- lines (Style.AFK) at the page's scale, in the player's two line colors. A line is whole px thick, so that no gray row shows between the two.
 function View:lines(lines)
     local k = self.k
-    return { ink = lines.ink * k, white = lines.white * k, x = lines.x * k, y = lines.y * k, inkColor = self:color("Line"),
+    return { ink = math.max(1, round(lines.ink * k)), white = math.max(1, round(lines.white * k)), x = lines.x * k, y = lines.y * k, inkColor = self:color("Line"),
         whiteColor = self:color("Edge"), shadow = lines.shadow, shadowAlpha = lines.shadowAlpha }
 end
 
@@ -224,14 +224,14 @@ function View:splash()
 
     local tall = get("NameSize")
     local nh = N(150 * tall)
-    self:card("Name", "Name", X(315), Y(1050) - nh, N(890), nh, N(30 * tall), S.lines)
-    self:text("name", F.Name, "NameText", said.name, 124 * k * tall, "CENTER", X(760), Y(1050) - nh / 2 + 124 * k * tall * 0.35,
+    self:card("Name", "Name", X(285), Y(1050) - nh, N(920), nh, N(30 * tall), S.lines)
+    self:text("name", F.Name, "NameText", said.name, 124 * k * tall, "CENTER", X(745), Y(1050) - nh / 2 + 124 * k * tall * 0.35,
         { font = Media.DISPLAY, room = N(790) })
     local sub = self:text("sub", F.Level, "LevelText", said.sub, 32 * k * size, "CENTER", X(700), Y(1093) + 11 * k * size, { font = Media.DISPLAY })
     local lw = math.max(N(572), Geometry.Even(wide(sub, F.Level) + 90 * k))
     self:card("Level", "Level", X(700) - round(lw / 2), Y(1062), lw, N(62 * size), N(12), S.lines)
     sub:SetPoint("CENTER", F.Level, "TOPLEFT", Geometry.Px(F.Level, X(700)), -Geometry.Px(F.Level, Y(1062) + N(62 * size) / 2))
-    self.tagAt = { x = X(346), y = Y(1050) - nh - 48 * k, px = 40 * k }
+    self.tagAt = { x = X(366), y = Y(1050) - nh - 48 * k, px = 40 * k }
     self:tag()
 
     -- The right side: the clock, the details and the fact.
@@ -256,9 +256,10 @@ end
 
 -- == Page strip ==
 
--- Texture t as picture art (Style.EYES.art), covering a box w by h px whose right end leans lean px in to the bottom, at x, y on f.
-local function cover(t, f, art, x, y, w, h, lean)
-    Render.Quad(t, f, { { x, y }, { x, y + h }, { x + w, y }, { x + w - lean, y + h } }, Geometry.Px(f, 1))
+-- Texture t as picture art (Style.EYES.art), covering a box w by h px at x, y on f. Its left end leans l px in to the top, its right end lean px
+-- in to the bottom.
+local function cover(t, f, art, x, y, w, h, l, lean)
+    Render.Quad(t, f, { { x + l, y }, { x, y + h }, { x + w, y }, { x + w - lean, y + h } }, Geometry.Px(f, 1))
     if not art then return end
     local high = math.max(h, w / art.aspect) * 1.02
     local long = high * art.aspect
@@ -266,7 +267,26 @@ local function cover(t, f, art, x, y, w, h, lean)
     local top = math.max(h - high, math.min(0, h / 2 - art.y * high))
     local function u(at) return (at - left) / long end
     local v0, v1 = -top / high, (h - top) / high
-    t:SetTexCoord(u(0), v0, u(0), v1, u(w), v0, u(w - lean), v1)
+    t:SetTexCoord(u(l), v0, u(0), v1, u(w), v0, u(w - lean), v1)
+end
+
+-- The strip's leaning line key, an ink bar with a white line in it, its middle at x on the strip's foot. The white line meets the one along
+-- the strip's top, up px over y.
+function View:bar(key, x, y, h, lean, up)
+    local F, art = self.form.frames.Panel, self.form.art
+    for i, r in ipairs({ { key, 20, "Line", 0 }, { key .. "Edge", 6, "Edge", up } }) do
+        local t, box = self:texture(r[1], "Panel", 4 + i), art[r[1] .. "Box"]
+        if not box then
+            box = Render.Area(F, "ARTWORK", 0)
+            art[r[1] .. "Box"] = box
+        end
+        local thick, high = round(r[2] * self.k), h + r[4]
+        local over = round(lean * high / h)
+        put(box, F, x - round(thick / 2), y - r[4], over + thick, high)
+        Render.Slab(t, F, box, over + thick, high, over, 0)
+        Render.Paint(t, self:color(r[3]), 1)
+        t:Show()
+    end
 end
 
 function View:strip()
@@ -277,7 +297,8 @@ function View:strip()
     local function Y(v) return round(self.h - (S.page[2] - v) * k) end
     local function N(v) return round(v * k) end
 
-    -- The strip over the whole width, and the class's eyes at its left in a panel with a leaning end.
+    -- The strip over the whole width, and the class's eyes at its left in a panel with a leaning end. Where the panel starts short of
+    -- the screen's side, that end leans too.
 
     local y, h = Y(1140), self.h - Y(1140)
     local ground, seen = self:color("Card")
@@ -288,24 +309,22 @@ function View:strip()
         Render.Paint(t, r[4], r[5])
     end
     local w, lean = N(1037), N(54)
+    local begin = L > 0 and lean or 0
     local color, alpha, light = self:color("Panel")
     local under = self:texture("under", "Panel", 3)
-    cover(under, F.Panel, nil, L, y, w, h, lean)
+    cover(under, F.Panel, nil, L, y, w, h, begin, lean)
     Render.Paint(under, color, alpha)
     local key = Style.EYES.art[self.token] and self.token or "HUMANOID"
     local tint, shown = self:color("Figure")
     local eyes = self:texture("eyes", "Panel", 4, Media.EYES .. key .. ".tga")
-    cover(eyes, F.Panel, Style.EYES.art[key], L, y, w, h, lean)
+    cover(eyes, F.Panel, Style.EYES.art[key], L, y, w, h, begin, lean)
     Render.Paint(eyes, { light[1] * tint[1], light[2] * tint[2], light[3] * tint[3] }, shown)
-    for i, r in ipairs({ { "bar", N(20), ink }, { "barEdge", N(6), white } }) do
-        local t, box = self:texture(r[1], "Panel", 4 + i), form.art[r[1] .. "Box"]
-        if not box then
-            box = Render.Area(F.Panel, "ARTWORK", 0)
-            form.art[r[1] .. "Box"] = box
-        end
-        put(box, F.Panel, L + w - lean - round(r[2] / 2), y, lean + r[2], h)
-        Render.Slab(t, F.Panel, box, lean + r[2], h, lean, 0)
-        Render.Paint(t, r[3], 1)
+    self:bar("bar", L + w - lean, y, h, lean, N(9))
+    if L > 0 then
+        self:bar("start", L, y, h, lean, N(9))
+    elseif form.art.start then
+        form.art.start:Hide()
+        form.art.startEdge:Hide()
     end
 
     local tall = get("NameSize")

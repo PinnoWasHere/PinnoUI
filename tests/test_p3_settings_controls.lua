@@ -83,7 +83,7 @@ end
 
 -- == Fuse and Engraved entry ==
 
-T.test("controls fuse: drag, keys and typing give the same clamped, rounded value; both ends are reachable", function()
+T.test("controls fuse: a drag and the keys go by the steps, typing keeps the number; both ends are reachable", function()
     local ns, parent = load()
     local b = bound(5)
     local g = fuse(ns, parent, { label = "Spread", min = 0, max = 10, step = 0.25, get = b.get, set = b.set })
@@ -91,7 +91,8 @@ T.test("controls fuse: drag, keys and typing give the same clamped, rounded valu
     g.drag(0.5, 0.613)
     T.eq(b.v, 6.25, "a drag rounds to the step (6.13 to 6.25)")
     g.type("6.13")
-    T.eq(b.v, 6.25, "typing the same number rounds the same way")
+    T.eq(b.v, 6.13, "the same number typed is kept")
+    g.drag(0.5, 0.613)
     T.eq(ns.Controls.Focused(), c, "the click gave the Fuse the keys")
     key(ns, "LEFT")
     T.eq(b.v, 6, "Left steps down")

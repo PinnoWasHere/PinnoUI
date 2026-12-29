@@ -76,12 +76,12 @@ local function bordered(s, c, a, what)
     T.eq(e.band, 0, (what or "") .. ": the heavy band clear")
 end
 
--- == Ships off; the switch, the windows ==
+-- == The switch, the windows ==
 
-T.test("tooltips: ship off; their border settings are the windows' border tokens", function()
+T.test("tooltips: off, they are Daylight UI's own; their border settings are the windows' border tokens", function()
     local DUI, ns = W.load()
     local d = ns.DEFAULTS.tooltips
-    T.eq(d.enabled, false)
+    T.eq(d.enabled, true, "on for a new player")
     local w = ns.DEFAULTS.windows
     T.eq(d.borderSource, "class")
     T.eq(d.borderAlpha, w.borderAlpha)

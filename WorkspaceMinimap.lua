@@ -71,11 +71,17 @@ local function questSwitch(parent)
         end
         return "While PinnoUI minimap is on, Daylight UI's quest list is held as wide as the map: its "
             .. "\"Match the minimap's width\" off and its width set to the map's. "
-            .. "Changing either in Daylight UI turns this off and keeps yours; the map stays on."
+            .. "Changing either in Daylight UI turns this off and keeps yours; the map stays on. "
+            .. "Turning this on also puts a list you moved back under the map."
     end
     return Controls.Check(parent, { label = "Match the quest list to the map", desc = desc,
-        get = function() return get() ~= false end, set = function(v) set(v == true) end,
-        disabled = unavailable, reason = reason, reset = reset })
+        get = function() return get() ~= false end,
+        set = function(v)
+            if v == true then MM.HangQuests() end
+            set(v == true)
+        end,
+        disabled = unavailable, reason = reason,
+        reset = { isDefault = reset.isDefault, run = function() MM.HangQuests(); reset.run() end } })
 end
 
 local function swatch(label, key, fallback, off)

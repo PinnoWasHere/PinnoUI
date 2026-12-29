@@ -99,6 +99,13 @@ function Text.Role(fs, name)
     return true
 end
 
+-- Gives each text of list its role (text -> name). True when one is new.
+function Text.Roles(list)
+    local fresh = false
+    for fs, name in pairs(list) do fresh = Text.Role(fs, name) or fresh end
+    return fresh
+end
+
 local was = {}                                      -- window id -> the font file its words had at the last Sync, or false
 
 -- Every text of a window that went on or off, or whose font changed, written again.

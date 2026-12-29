@@ -133,10 +133,42 @@ Media.SHAPES = {
     emberGlow = ROOT .. "Media\\Controls\\EmberGlow-32.tga",
     line = {}, soft = {},
 }
--- An angled line with soft edges, by its thickness in px (tools/control_assets.py; Render.Angled).
-for px = 1, 8 do Media.SHAPES.line[px] = ROOT .. "Media\\Controls\\Line-" .. px .. ".tga" end
--- A fill with two soft ends, by its image's width in texels (tools/control_assets.py; Render.Slab).
-for _, n in ipairs({ 16, 32, 64, 128, 256, 512 }) do Media.SHAPES.soft[n] = ROOT .. "Media\\Controls\\Soft-" .. n .. ".tga" end
+
+-- == Art by its size on screen ==
+--
+-- The client smooths no slanted edge, so the art has soft ones, one screen px wide at the size it is made for. Art drawn smaller than that
+-- looks rough and larger blurry, so each list has sizes so close that the nearest is a few hundredths off.
+
+-- The sizes from lo to hi, each about by times the one before (tools/materials.py's steps).
+local function steps(lo, hi, by)
+    local out = { lo }
+    while out[#out] < hi do
+        local v = out[#out]
+        out[#out + 1] = math.min(hi, math.max(v + 1, math.floor(v * by + 0.5)))
+    end
+    return out
+end
+
+-- Of art list by size (list.sizes, rising), the one nearest px screen px, and its size.
+function Media.Nearest(list, px)
+    local sizes = list.sizes
+    local lo, hi = 1, #sizes
+    while lo < hi do
+        local i = math.floor((lo + hi) / 2)
+        if px * px > sizes[i] * sizes[i + 1] then lo = i + 1 else hi = i end
+    end
+    return list[sizes[lo]], sizes[lo]
+end
+
+-- An angled line, by its thickness in px (tools/control_assets.py; Render.Angled).
+Media.SHAPES.line.sizes = { 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32 }
+for i = 8, 1, -1 do table.insert(Media.SHAPES.line.sizes, 1, 4 + i / 2) end
+for i = 16, 1, -1 do table.insert(Media.SHAPES.line.sizes, 1, i / 4) end
+for _, px in ipairs(Media.SHAPES.line.sizes) do Media.SHAPES.line[px] = ROOT .. "Media\\Controls\\Line-" .. px * 100 .. ".tga" end
+
+-- A fill with two soft ends one px in, by the px it covers with them (tools/control_assets.py; Render.Slab).
+Media.SHAPES.soft.sizes = steps(8, 1024, 1.08)
+for _, px in ipairs(Media.SHAPES.soft.sizes) do Media.SHAPES.soft[px] = ROOT .. "Media\\Controls\\Soft-" .. px .. ".tga" end
 
 -- The comic look's textures (tools/comic_assets.py): white, tinted at run time. tone[n] is n rows of
 -- printed dots over a bar's height, tiled across, toneAspect[n] its width over its height; toneWedge[n] the same inside the wedge at a slanted
@@ -193,28 +225,22 @@ for i, name in ipairs({ "gold", "durability", "bags", "social", "friends", "guil
 end
 for _, n in ipairs(Media.DATA_ICONS.sizes) do Media.DATA_ICONS.file[n] = ROOT .. "Media\\Comic\\DataIcons-" .. n .. ".tga" end
 
--- An action button's shapes (tools/comic_assets.py; ActionKeys.lua) by the image's width in texels: file its inside, hole its outside.
+-- An action button's shapes (tools/comic_assets.py; ActionKeys.lua) by their box's width in px: file its inside, hole its outside, sweep a
+-- cooldown's dots over it.
 Media.KEYS = { lean = {}, cut = {} }
 for shape, name in pairs({ lean = "KeyLean", cut = "KeyCut" }) do
-    for _, n in ipairs({ 32, 64, 128 }) do
+    Media.KEYS[shape].sizes = steps(24, 128, 1.08)
+    for _, n in ipairs(Media.KEYS[shape].sizes) do
         Media.KEYS[shape][n] = { file = ROOT .. "Media\\Comic\\" .. name .. "-" .. n .. ".tga",
             hole = ROOT .. "Media\\Comic\\" .. name .. "Hole-" .. n .. ".tga",
             sweep = ROOT .. "Media\\Comic\\" .. name .. "Sweep-" .. n .. ".tga" }
     end
 end
 
--- The rays round a Cooldown Manager icon that lights up, by height in texels: rays in the left half, their ink in the right. box: from the
+-- The rays round a Cooldown Manager icon that lights up, by height in px: rays in the left half, their ink in the right. box: from the
 -- middle to a side, in icons.
-Media.RAYS = { box = 1.05, light = { 0, 0.5, 0, 1 }, ink = { 0.5, 1, 0, 1 } }
-for _, n in ipairs({ 64, 128, 256 }) do Media.RAYS[n] = ROOT .. "Media\\Comic\\Rays-" .. n .. ".tga" end
-
--- Of images list by their width in texels, from lo to hi doubling, the one nearest w px wide. A soft edge is a texel wide, and stays about
--- a px on screen.
-function Media.Nearest(list, w, lo, hi)
-    local n = lo
-    while n < hi and w > n * 1.414 do n = 2 * n end
-    return list[n], n
-end
+Media.RAYS = { box = 1.05, light = { 0, 0.5, 0, 1 }, ink = { 0.5, 1, 0, 1 }, sizes = steps(64, 256, 1.19) }
+for _, n in ipairs(Media.RAYS.sizes) do Media.RAYS[n] = ROOT .. "Media\\Comic\\Rays-" .. n .. ".tga" end
 
 -- The eye panels' pictures (Style.EYES.art), <key>.tga: gray, 1024 x 512, tinted at run time.
 Media.EYES = ROOT .. "Media\\Eyes\\"
@@ -564,6 +590,9 @@ Media.ICON_TINTED = { Search = true, Addons = true, Puzzle = true, Kill = true, 
 -- The minimap's icons: <name>Shade-<n>.tga is their whole shape, white, for their shadow.
 Media.ICON_SHADED = { Search = true, Addons = true, Puzzle = true }
 
+-- The icons a nameplate shows in a box of its own: <name>Bare-<n>.tga is their lines without the white one round them.
+Media.ICON_BARE = { Helm = true, Boss = true }
+
 local SMALL = { 16, 20, 24, 28, 32 }
 
 -- The size of icon nearest n px.
@@ -574,7 +603,7 @@ function Media.IconSize(n)
 end
 
 -- Icon key drawn n px: the smallest file that is not drawn larger than it is (the master past them all), its px within the
--- file, the file's canvas, a tinted icon's fill and a shaded icon's shape.
+-- file, the file's canvas, a tinted icon's fill, a shaded icon's shape and a bare icon's lines.
 function Media.Icon(key, n)
     local name = Media.ICONS[key]
     if not name then return nil end
@@ -587,7 +616,8 @@ function Media.Icon(key, n)
     end
     local path = ROOT .. "Media\\Icons\\" .. name
     return path .. "-" .. size .. ".tga", size, Media.ICON_SIZES[size], Media.ICON_TINTED[name] and path .. "Fill-" .. size .. ".tga" or nil,
-        Media.ICON_SHADED[name] and path .. "Shade-" .. size .. ".tga" or nil
+        Media.ICON_SHADED[name] and path .. "Shade-" .. size .. ".tga" or nil,
+        Media.ICON_BARE[name] and path .. "Bare-" .. size .. ".tga" or nil
 end
 
 -- The minimap's new mail envelope (tools/mail_icon.py): MailFill-<n>.tga holds its paper, Mail-<n>.tga its lines and MailShade-<n>.tga

@@ -213,6 +213,18 @@ function ChatPanel.InkUnread(fs, st, showing)
     Render.TextColor(fs, c, a)
 end
 
+-- The px Daylight UI's typing box draws its text at, at local scale s: Daylight.Chat.InputSize, else the lines'.
+function ChatPanel.InputText(s)
+    local size = Daylight.Chat.InputSize()
+    return Layout.Px(size and px(size) or ChatPanel.LineText().size, s)
+end
+
+-- The typing field's height in px at local scale s: its own, or more where the text needs it.
+function ChatPanel.FieldHeight(s)
+    local F = Construct.CHAT.field
+    return math.max(Layout.Px(F.height, s), math.ceil(ChatPanel.InputText(s) * F.room) + 2 * Style.CHAT.fieldLineSize)
+end
+
 local inst                  -- { store, win, side, area, paint, claimsInputs, hooks, art, input, fieldOn, strip }
 
 -- == Settings ==
@@ -441,7 +453,7 @@ function ChatPanel.Geometry(st, s, strip)
     g.primaryW = math.max(1, math.floor((st.cornerWeight or C.primary) + 0.5))
     g.secondaryW = math.max(1, math.floor((st.cornerWeight2 or C.secondary) + 0.5))
     g.tabPad, g.unreadGap = P(st.tabPad or C.tabPad), P(C.unreadGap)
-    g.strip = strip ~= false and P(C.field.height) + P(C.field.inset) or 0
+    g.strip = strip ~= false and ChatPanel.FieldHeight(s) + P(C.field.inset) or 0
     g.bottom = g.bottom + g.strip
     return g
 end
@@ -568,7 +580,7 @@ function ChatPanel.RailGeometry(st, s, strip, v, room)
     local g = { look = "rail", values = v, tab = tab, gap = gap, pad = pad, left = pad, right = pad, tabTop = 0,
         tabRow = tab, tabLeft = 0, tabRight = 0, header = tab, unreadGap = P(C.unreadGap), room = room,
         limits = limits }
-    g.strip = strip ~= false and P(C.field.height) + P(C.field.inset) or 0
+    g.strip = strip ~= false and ChatPanel.FieldHeight(s) + P(C.field.inset) or 0
     g.top = tab + gap + pad
     g.bottom = g.strip + pad
     return g
@@ -577,7 +589,7 @@ end
 -- The field's place in px from the window's top left: inset from its left, right and bottom.
 function ChatPanel.FieldGeometry(W, H, s)
     local F = Construct.CHAT.field
-    local inset, h = Layout.Px(F.inset, s), Layout.Px(F.height, s)
+    local inset, h = Layout.Px(F.inset, s), ChatPanel.FieldHeight(s)
     return { x = inset, y = H - inset - h, w = math.max(1, W - 2 * inset), h = h, pad = Layout.Px(F.pad, s),
         edge = math.min(Layout.Px(F.edge, s), inset), scale = s }
 end

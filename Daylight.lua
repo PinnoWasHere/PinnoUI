@@ -1867,6 +1867,60 @@ function Daylight.OnProfileBuilt(f)
     return (DUI.SafeReturn(DB.RegisterUpgrade, f)) == true
 end
 
+-- Offers profile data as a ready-made one called name, in Daylight UI's setup guide and on its Profiles page (public
+-- API.RegisterPack). It becomes a saved profile only when the player picks it, and is theirs from then on. shapes: { screen,
+-- positions, chat }, the places by the screen's shape and the chat's size there. Daylight UI fits the nearest one.
+function Daylight.OfferProfile(name, data, shapes)
+    local ratio, best, off = UIParent:GetWidth() / UIParent:GetHeight(), nil, math.huge
+    for _, s in ipairs(shapes) do
+        local d = math.abs(s.screen[1] / s.screen[2] - ratio)
+        if d < off then best, off = s, d end
+    end
+    data.screen, data.positions = best.screen, best.positions
+    for k, v in pairs(best.chat or {}) do data.modules.Chat[k] = v end
+    return call(fn(API, "RegisterPack"), addon, { label = name, author = "PinnoWasHere",
+        desc = "The comic look, with Daylight UI set up and every frame placed to match.",
+        profiles = { { name = name, data = data, sub = "The comic look, set up and placed." } } }) ~= nil
+end
+
+-- A setting held for a while is not the player's change, so it does not mark a new character as set up, which would keep the
+-- setup guide from opening (internal DB.Keep, which DUI.Set calls for every change, and APIReport.Source).
+function Daylight.HoldsKeepNothing()
+    quietly(ns.me.Wrap, DUI.DB, "Keep", function(original)
+        if call(fn(DUI.APIReport, "Source")) ~= "hold" then return original() end
+    end)
+end
+
+-- On an account with no profile yet, the setup guide opens with PinnoUI's card picked, so its one button starts the look
+-- (internal InstallerSteps.builders.welcome, and the page's defs, picked, Pick and Reset). The other cards are a click away.
+function Daylight.LeadGuide()
+    local key, steps = "pack:" .. addon, DUI.InstallerSteps
+    quietly(ns.me.Wrap, type(steps) == "table" and steps.builders, "welcome", function(original, ...)
+        local page = original(...)
+        local reset = fn(page, "Reset")
+        local function lead()
+            local defs = page.defs
+            if page.picked == nil and type(defs) == "table" and defs[key] and not defs.keep then call(fn(page, "Pick"), key, false) end
+        end
+        if reset then
+            page.Reset = function() reset() lead() end
+            lead()
+        end
+        return page
+    end)
+end
+
+-- One page with one button that adds PinnoUI's ready-made profile and moves this character onto it (public me.AddInstaller
+-- and me.UsePack). Daylight UI shows it once an account, after its own guide, and asks before the reload.
+function Daylight.OfferPage(name, title, text, button)
+    local pack = call(fn(DUI.Profiles, "PackOf"), name)
+    local DB = DUI.DB
+    local active = call(fn(DB, "Active"))
+    if not pack or type(active) ~= "table" or type(active.fromPack) == "table" and active.fromPack.id == addon then return end
+    call(fn(ns.me, "AddInstaller"), { account = true, pages = { { title = title, text = text,
+        buttons = { { text = button, main = true, onClick = function() ns.me.UsePack(name) end } } } } })
+end
+
 -- Test mode's samples, and the checkboxes of its box, only for the parts shows(id) is true of (internal DUI.TestPartShown and TestBox.Layout,
 -- which reads TestBox.parts, both wrapped with public me.Wrap). False when Daylight UI has not what it takes.
 function Daylight.FilterTests(shows)
@@ -2939,6 +2993,12 @@ function Daylight.Minimap.PlaceQuests()
     local m = moduleNs("InfoPanel")
     local T = m and m.Tracker
     if fn(T, "PlaceAnchor") and not InCombatLockdown() then call(T.PlaceAnchor) end
+end
+
+-- Clears the spot the player moved the list to, so it hangs under the info panel (internal Quests ns.Tracker.MOVER).
+function Daylight.Minimap.HangQuests()
+    local Tr = questList()
+    if Tr and type(Tr.MOVER) == "string" then Daylight.Mover.ResetPosition(Tr.MOVER) end
 end
 
 -- The quest list's holder frame (internal Quests ns.Tracker.holder), or nil.
@@ -4966,6 +5026,18 @@ function Daylight.Chat.Hold(key, value)
     return fn(me, "Override") and call(me.Override, "Chat", key, value) or nil
 end
 
+-- The typing box's text size in units, as Daylight UI sets it (its Chat.lua, Chat.InputSize and inputFont): the box's own setting, else the
+-- chat text's, else the size the game gave the box, which can differ from the lines'. nil when none can be read.
+function Daylight.Chat.InputSize()
+    local own = Daylight.Chat.Setting("inputSizeOwn") == true and Daylight.Chat.Setting("inputSize")
+    local size = own or Daylight.Chat.Setting("textSize")
+    if type(size) == "number" and size > 0 then return size end
+    local box = rawget(_G, "ChatFrame1EditBox")
+    size = type(box) == "table" and fn(box, "GetFont") and select(2, box:GetFont()) or nil
+    if (issecretvalue and issecretvalue(size)) or type(size) ~= "number" or size <= 0 then return nil end
+    return size
+end
+
 -- The game's typing box over frame, sized to it (public me.ChatInput, API 1.26). Returns the
 -- handle for Daylight.Release, or nil (missing call, or another plugin has it).
 function Daylight.Chat.Input(frame)
@@ -5014,17 +5086,32 @@ do
         return { left = first.left, right = right, color = { r, g, b } }
     end
 
-    -- Colors the name and starts the words at screen px words.
-    function Label.Write(box, color, words)
-        local o = given[box] or {}
+    -- Sets a part in font file and takes its outline and shadow off: black round letters on a tag, they fill the letters in. True when it changed something.
+    local function bare(o, fs, file)
+        if o.stuck then return false end
+        local W = Daylight.Windows
+        local _, _, flags = fs:GetFont()
+        if W.HasPlainFace(fs) and ((issecretvalue and issecretvalue(flags)) or flags == "" or flags == nil) then return false end
+        local x, y = fs:GetShadowOffset()
+        local r, g, b, a = fs:GetShadowColor()
+        o.shadow[fs] = o.shadow[fs] or plain(x, y, r, g, b, a) and { x, y, r, g, b, a } or nil
+        o.stuck = not W.PlainFace(fs, true, file)
+        fs:SetShadowColor(0, 0, 0, 0)
+        return true
+    end
+
+    -- Colors the name, in plain letters of font file, and starts the words at screen px words.
+    function Label.Write(box, color, words, file)
+        local o = given[box] or { shadow = {} }
         given[box] = o
         for _, k in ipairs(PARTS) do
             local fs = box[k]
             if type(fs) == "table" and fn(fs, "SetTextColor") then
                 local r, g, b = fs:GetTextColor()
-                if plain(r, g, b) and not (o[fs] and ink(color, r, g, b)) then
-                    o[fs] = { r, g, b }
-                    ns.Render.TextColor(fs, color)
+                if plain(r, g, b) then
+                    local ours = o[fs] and ink(o.ink, r, g, b)
+                    if not ours then o[fs] = { r, g, b } end
+                    if bare(o, fs, file) or not (ours and ink(color, r, g, b)) then ns.Render.TextColor(fs, color) end
                 end
             end
         end
@@ -5048,7 +5135,14 @@ do
             local fs, was = box[k], type(box[k]) == "table" and o[box[k]]
             if was then
                 local r, g, b = fs:GetTextColor()
-                if plain(r, g, b) and ink(o.ink, r, g, b) then ns.Render.TextColor(fs, was) end
+                local ours = plain(r, g, b) and ink(o.ink, r, g, b)
+                if Daylight.Windows.HasPlainFace(fs) then Daylight.Windows.PlainFace(fs, false) end
+                local s = o.shadow[fs]
+                if s then
+                    fs:SetShadowOffset(s[1], s[2])
+                    fs:SetShadowColor(s[3], s[4], s[5], s[6])
+                end
+                if ours then ns.Render.TextColor(fs, was) end
             end
         end
         local left, right, top, bottom = box:GetTextInsets()
@@ -6987,7 +7081,7 @@ Fit.PARTS = {
 
     { "tooltips", "the tooltips' border", at = "Tooltip",
         own = { { "Tooltip", fn = "Shell HeaderShell Skin PaintLight", string = "LOOK" }, { "RichPanel", fn = "Get For Header Gap PaintWash PaintBar Tiles Tags" }, { "RichRead", fn = "Unit" },
-            { "RichPill", fn = "Frame" }, { "TipGhost", fn = "Of Take" } },
+            { "RichSpells", fn = "Read" }, { "RichPill", fn = "Frame" }, { "TipGhost", fn = "Of Take" } },
         core = { { "Style", fn = "Shells GetShell PaintShellColors ShellLook CutShell BackColor BackAlpha GetCut JoinEdge", string = "CUT_MASK",
             table = "BACKGROUND", number = "BACKGROUND_ALPHA" }, { "Style.SHELL_ART", string = "CORNER" } },
         ask = function(D) return shellAsked(D) and backAsked(D) end },
@@ -7505,6 +7599,15 @@ end
 function Character.FillStats(p)
     local c = characterNs()
     return c ~= nil and fn(c.CharacterPage, "RefreshStats") ~= nil and (guard(c.CharacterPage.RefreshStats, p))
+end
+
+-- Pet page p's footer filled again (internal PetPage.Read, PetPage.PaintFooter).
+function Character.FillPetFoot(p)
+    local c = characterNs()
+    local P = c and c.PetPage
+    if not (fn(P, "Read") and fn(P, "PaintFooter")) then return false end
+    local ok, d = guard(P.Read)
+    return ok and type(d) == "table" and (guard(P.PaintFooter, p, d))
 end
 
 -- The header's words and tabs filled and laid out again as Daylight UI does (internal Window.PaintHeader, Window.LayoutTabs).
@@ -10325,6 +10428,15 @@ function Tips.TagShell(t) return frameOf(call1(DUI.Style, "GetShell", t)) end
 function Tips.RichPanel()
     local t = tipNs()
     return t and t.RichPanel
+end
+
+-- The Tooltip module's RichSpells (Rich/Spells.lua), or nil off the fit check or without one.
+-- TipLook.lua reads a spell's facts for a finisher's combo-point requirement, which Daylight
+-- UI's own cost parsing doesn't recognize (it only knows Energy, Mana, Rage and Focus), so it
+-- would otherwise sit as a plain fact instead of a tag.
+function Tips.RichSpells()
+    local t = tipNs()
+    return t and t.RichSpells
 end
 
 -- A word Daylight UI's own localization gives for key, in the player's language, or key itself

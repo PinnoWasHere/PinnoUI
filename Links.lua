@@ -581,7 +581,7 @@ local function minimap()
         border("stripBorderColor", "stripBorderCustom", "stripBorderAlpha", "stripBorderSize"))
     return with(map, {
         textColor = "text.color",
-        textSize = { global = "text.body", calibrated = true },
+        textSize = "text.body",
         wellColor = "panel.ground",
         wellAlpha = { global = "panel.groundOpacity", calibrated = true },
         shadowColor = "panel.shadowColor",

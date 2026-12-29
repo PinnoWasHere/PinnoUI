@@ -26,7 +26,7 @@ T.test("chat edge: docked at each screen edge, PinnoUI's window and typing slot 
                     T.truthy(m.slot[side] < 1e-6, what .. ": the typing slot inside the " .. side .. ", " .. m.slot[side] .. " past")
                 end
                 local r = m.rects
-                T.truthy(r.window.b >= r.holder.b - 1e-6, what .. ": the window ends inside Daylight UI's holder")
+                T.truthy(r.window.b >= r.holder.b - 1e-6, what .. ": the window ends inside Daylight UI's holder, " .. r.holder.b - r.window.b .. " past")
                 if t ~= 4 then lines[#lines + 1] = ("%s: window %.2f, slot %.2f"):format(what, m.window[edge], m.slot[edge]) end
             end
         end

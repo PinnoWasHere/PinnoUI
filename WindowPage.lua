@@ -826,6 +826,41 @@ function STAND.bank(f, n) return { foot = n.Window.EDGE + n.Window.FOOTER + n.Wi
 STAND.viewer = STAND.bank
 function STAND.npc() return { foot = AT.foot } end
 
+-- The words on the foot strip: FEET[id](f, n) gives each its role, and what lays the strip again at their new widths. Button words have a face
+-- of their own.
+local FEET = {}
+
+function FEET.craft(_, n)
+    local row = n.Spells.row
+    return { [row and row.label or false] = "foot" }, n.Spells.Fill
+end
+
+function FEET.book(f, n)
+    local p = type(f.pages) == "table" and f.pages[f.current]
+    if type(p) ~= "table" then return {} end
+    if f.current == "spells" then
+        return { [p.switch and p.switch.text or false] = "foot", [p.passives and p.passives.text or false] = "foot" }
+    elseif f.current == "training" then
+        return { [p.totalLabel or false] = "foot", [p.total or false] = "foot" }
+    elseif f.current == "talents" and type(p.foot) == "table" then
+        return { [p.foot.left or false] = "footCount", [p.foot.label or false] = "foot", [p.foot.split or false] = "foot" },
+            function() n.Talents.FitFoot(p) end
+    end
+    return {}
+end
+
+function FEET.bank(f) return { [f.free or false] = "foot", [f.money or false] = "foot" } end
+FEET.viewer = FEET.bank
+
+-- The vendor's money and what its shelf costs besides stand side by side, on the strip or in the header.
+function FEET.npc(f) return { [f.money or false] = "foot", [f.wallet or false] = "foot" } end
+
+local function feet(f, id, n)
+    if not FEET[id] then return end
+    local roles, lay = FEET[id](f, n)
+    if Text.Roles(roles) and lay then K.Quietly(DW.Guard, lay) end
+end
+
 -- Daylight UI shows a page it filled before without filling it again, so each page of a window is heard as it shows.
 local function hear(f, o)
     for _, p in pairs(type(f.pages) == "table" and f.pages or {}) do
@@ -854,6 +889,7 @@ function Page.Stand(f, id, route, n)
         Page.Relay(f)
     end
     if id == "guild" then Page.Guild(f, n, route) end
+    feet(f, id, n)
     Page.Ground(f, route, STAND[id](f, n))
 end
 

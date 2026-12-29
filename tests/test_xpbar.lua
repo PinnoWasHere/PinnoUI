@@ -504,11 +504,11 @@ T.test("xp bar B: at the level cap the watched faction draws on the same materia
     _G.C_Reputation, _G.FACTION_BAR_COLORS = nil, nil
 end)
 
-T.test("xp bar B: a first store takes the curated 440 x 20 unless the player changed Daylight UI's size", function()
+T.test("xp bar B: a first store takes the curated size unless the player changed Daylight UI's size", function()
     local DUI, ns = load()
     local st = {}
     ns.XPBar.Inherit(st)
-    T.eq(st.w .. "x" .. st.h, "440x20", "Daylight UI's size at its default: the curated size")
+    T.eq(st.w .. "x" .. st.h, ns.Geometry.ScreenPx(471) .. "x20", "Daylight UI's size at its default: the curated size")
     DUI:Set("InfoPanel", "xp.width", 300)
     st = {}
     ns.XPBar.Inherit(st)
@@ -1576,6 +1576,7 @@ T.test("xp bar settings read: with no saved store it reads the defaults, creates
     T.eq(inherits, 0, "no first size adoption")
     T.truthy(t ~= ns.XPBar.DEFAULTS, "a separate table")
     local D = ns.XPBar.DEFAULTS
+    local width = D.w
     for _, k in ipairs({ "w", "h", "font", "lanes", "tagRight", "labels", "glide", "edge", "intensity" }) do
         T.eq(t[k], D[k], k .. " reads its default")
     end
@@ -1583,7 +1584,7 @@ T.test("xp bar settings read: with no saved store it reads the defaults, creates
     rawset(t, "w", 999)
     rawset(t, "lanes", "split")
     t.home.x = 77
-    T.eq(D.w, 440, "the code's width is unchanged")
+    T.eq(D.w, width, "the code's width is unchanged")
     T.eq(D.lanes, "full", "the code's lanes are unchanged")
     T.eq(D.home.x, 0, "the code's spot is unchanged")
     T.isnil(rawget(ns.XPBar.Settings(), "lanes"), "the next read starts clean")
@@ -2094,7 +2095,7 @@ T.test("xp bar X5: a store saved before login with an older mark keeps its size 
     T.eq(st.inherited, 1, "the old mark stays as it was")
 end)
 
-T.test("xp bar X5: an older mark survives Set, Reset and ResetPart('size') gives 440 x 20", function()
+T.test("xp bar X5: an older mark survives Set, Reset and ResetPart('size') gives the default size", function()
     local _, ns = load({ xp = 600, max = 1000 })
     local saved = older(ns)
     saved.inherited = 1
@@ -2104,7 +2105,7 @@ T.test("xp bar X5: an older mark survives Set, Reset and ResetPart('size') gives
     ns.XPBar.Reset("lanes")
     T.eq(rawget(saved, "w") .. "x" .. rawget(saved, "h"), "300x12", "Reset leaves the size")
     ns.XPBar.ResetPart("size")
-    T.eq(rawget(saved, "w") .. "x" .. rawget(saved, "h"), "440x20", "Reset size")
+    T.eq(rawget(saved, "w") .. "x" .. rawget(saved, "h"), ns.XPBar.DEFAULTS.w .. "x20", "Reset size")
 end)
 
 -- == Whole physical pixels and the float-all switch (X8) ==

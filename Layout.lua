@@ -43,7 +43,14 @@ function Layout.Store(id)
     end
     local s = all[id]
     if secret(s) then return nil end
-    if type(s) == "table" then return s, false end
+    if type(s) == "table" then
+
+        -- One the ready-made profile began (Preset.lua) holds a value or two, and is still to be set up.
+
+        local begun = rawget(s, "begun") == true
+        if begun then rawset(s, "begun", nil) end
+        return s, begun
+    end
     s = {}
     db.instances[id] = s
     return s, true
@@ -78,7 +85,9 @@ function Layout.Drafts(fill)
         local d = kept[id]
         if not (d and d.saved == s and d.db == db and d.changes == changes and d.unit == unit) then
             local view = s and copy(s) or {}
-            fill(view, s == nil, ...)
+            local begun = view.begun == true     -- as Layout.Store
+            view.begun = nil
+            fill(view, s == nil or begun, ...)
             d = { saved = s, db = db, changes = changes, unit = unit, view = view }
             kept[id] = d
         end
