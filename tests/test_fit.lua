@@ -29,7 +29,7 @@ local function drawn(ns, o, what)
     for _, id in ipairs({ "level", "zone", "quest" }) do T.eq(ns.Banners.State(id), "on", what .. ": banner " .. id) end
 end
 
-for _, version in ipairs({ "3.4", "3.4.9" }) do
+for _, version in ipairs({ "3.4", "3.4.9", "3.5" }) do
     T.test("fit: " .. version .. " has every part and nothing is said", function()
         local DUI, ns = F.load({ version = version })
         drawn(ns, F.play(DUI, ns), version)
@@ -39,7 +39,7 @@ for _, version in ipairs({ "3.4", "3.4.9" }) do
     end)
 end
 
-for _, version in ipairs({ "3.5.0", "4.0.0" }) do
+for _, version in ipairs({ "3.6.0", "4.0.0" }) do
     T.test("fit: " .. version .. " with nothing changed keeps the look; the secure bag slots alone wait, and one line says so", function()
         local DUI, ns = F.load({ version = version })
         drawn(ns, F.play(DUI, ns), version)
@@ -77,8 +77,8 @@ T.test("fit: a login on the same version is silent, one on the next version is n
         F.load({ version = version, db = db, on = false })
         return #F.said()
     end
-    T.eq(again("3.5.0"), 0, "the same version")
-    T.eq(again("3.6.0"), 1, "the next version")
+    T.eq(again("3.6.0"), 0, "the same version")
+    T.eq(again("3.7.0"), 1, "the next version")
 end)
 
 -- == Errors in play ==
@@ -118,7 +118,7 @@ for _, r in ipairs(RAISE) do
             end
             return ns, o, before, said
         end
-        local ns, o, before, said = run("3.5.0")
+        local ns, o, before, said = run("3.6.0")
         T.falsy(ns.Daylight.Fit.Ok(id), "off")
         T.falsy(r[4](ns, o), "not drawn")
         T.eq(#F.said(), said + 1, table.concat(F.said(), " | "))
@@ -157,7 +157,7 @@ T.test("fit: a button given back by its errors shows Daylight UI's pieces at onc
 end)
 
 T.test("fit: the tooltips' border given back by its errors is Daylight UI's at once, on the open tooltip", function()
-    local _, ns, TT = TW.load("simple", { version = "3.5.0" })
+    local _, ns, TT = TW.load("simple", { version = "3.6.0" })
     local tip = TW.fill(Enum.TooltipDataType.Unit, { "Jaina", "Level 60 Mage" })
     F.frames(2)
     local s = TT.Tooltip.Shell(tip)
@@ -219,7 +219,7 @@ T.test("fit: the switch of a part that is off rests with the reason; one that st
         F.hide(DUI:GetModule("Professions").ns.List, "Render", nil)
     end })
     TipText = ns.Controls.TipText
-    local WHY = "This PinnoUI was not made for Daylight UI 3.5.0. Daylight UI draws this until an update of PinnoUI brings it back."
+    local WHY = "This PinnoUI was not made for Daylight UI 3.6.0. Daylight UI draws this until an update of PinnoUI brings it back."
     local function rests(o, what)
         T.truthy(o.disabled(), what .. " rests")
         T.eq(TipText(o), WHY, what)
@@ -236,7 +236,7 @@ T.test("fit: the switch of a part that is off rests with the reason; one that st
     T.truthy(TipText(bags):find("which draws bag and bank slots itself until an update.", 1, true), TipText(bags))
     T.truthy(TipText(control(ns, "windows", "Professions")):find("some of the insides of the Professions window", 1, true))
     local guild = control(ns, "windows", "Guild")
-    T.falsy(TipText(guild):find("3.5.0", 1, true), "nothing is missing there")
+    T.falsy(TipText(guild):find("3.6.0", 1, true), "nothing is missing there")
     noErrors()
 end)
 
@@ -248,7 +248,7 @@ T.test("fit: an API of another major version is told of by Daylight UI, and Pinn
 end)
 
 T.test("fit: while PinnoUI is off for a reload its fit is not told, and the reason is said once", function()
-    local _, ns = F.load({ version = "3.5.0" })
+    local _, ns = F.load({ version = "3.6.0" })
     F.frames(3)
     local fits = #F.said()
     local function reasons()

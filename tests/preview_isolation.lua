@@ -67,6 +67,10 @@ local COUNTS = { "layoutCount", "LayoutCount", "Body.Layout.layouts", "Skin.loca
 
     "^rec.firing: nil -> 0",
 
+    -- What Daylight UI's tooltip worked out for its texts, forgotten after any setting.
+
+    "sellMemo.gen", "shortGood.gen", "shortMemo.gen",
+
     -- Which fade group each area is in, listed again after any setting.
 
     "groupsNow^groupIndex", "slantNow", "DUI.Gradients.Invalidate^", "DUI.Gradients.RGB^rgbCache" }

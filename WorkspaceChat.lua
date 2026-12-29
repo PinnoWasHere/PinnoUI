@@ -3,14 +3,14 @@
 -- construction are PinnoUI's; the chat's size, font, text size, outline, tab text size, line
 -- spacing and alignment are Daylight UI's, presented here through its public setting calls and
 -- never copied (ledger 1.9ah item 4; owner, 2026-12-08); when the chat shows and fades stays Daylight
--- UI's, bound here; messages, links, whispers and filters stay in
--- Daylight UI's own options. Moving a control never renames its key or rewrites its value.
+-- UI's, bound here; messages, links, whispers and filters are Daylight UI's own cards
+-- (WorkspaceTheirs.lua). Moving a control never renames its key or rewrites its value.
 
 local _, ns = ...
 if not ns.ready then return end
 
-local Workspace, Controls, ChatPanel, Panel, Style, Layout, Media, Daylight, Render, Geometry =
-    ns.Workspace, ns.Controls, ns.ChatPanel, ns.Panel, ns.Style, ns.Layout, ns.Media, ns.Daylight, ns.Render, ns.Geometry
+local Workspace, Theirs, Controls, ChatPanel, Panel, Style, Layout, Media, Daylight, Render, Geometry =
+    ns.Workspace, ns.WorkspaceTheirs, ns.Controls, ns.ChatPanel, ns.Panel, ns.Style, ns.Layout, ns.Media, ns.Daylight, ns.Render, ns.Geometry
 
 local WC = {}
 ns.WorkspaceChat = WC
@@ -296,6 +296,8 @@ local layout = rows({
 -- Its own row writes through DUI:Set (DaylightUI_Chat/Options.lua:349-351); the adapter's
 -- registered setter does the same, with the row's 8-24 px range. 0 means the game's own size.
 
+Workspace.Presented["Chat.textSize"] = true
+
 local function chatTextSize(parent)
     return Controls.Slider(parent, { label = "Chat text size", min = 8, max = 24, step = 1,
         get = function() return ChatPanel.TextSize() or ChatPanel.FIXTURE_TEXT end,
@@ -536,12 +538,24 @@ WC.PARTS = {
     { to = { page = "chat", section = "appearance", row = "Typing field" }, at = function(add) add(specimen and specimen.fieldBox) end },
 }
 
+local function section(id, label, own, cards, actions)
+    return { id = id, label = label, rows = Theirs.Rows(own, cards), specimen = drawSpecimen, actions = actions }
+end
+
+local CHAT = "Chat.chat"
+
 Workspace.AddModule({
     id = "chat", label = "Chat", subtitle = "PinnoUI's window and text on Daylight UI's chat",
     enabled = "chat.enabled", switch = switch, preview = { note = "native", parts = WC.PARTS },
     tabs = {
-        { id = "layout", label = "Layout", rows = layout, specimen = drawSpecimen },
-        { id = "appearance", label = "Appearance", rows = appearance, specimen = drawSpecimen, actions = RB.actions() },
-        { id = "visibility", label = "Visibility", rows = visibility, specimen = drawSpecimen },
+        section("layout", "Layout", layout, { { CHAT, "Panel" } }),
+        section("appearance", "Appearance", appearance, { { CHAT, "Borders and background", "Daylight look" } }, RB.actions()),
+        section("visibility", "Visibility", visibility, { { CHAT, "Opacity & fade" } }),
+        section("messages", "Messages", nil, { { CHAT, "Messages", "Text", "Link tooltips", Theirs.REST } }),
+        section("filters", "Filters and alerts", nil, { { CHAT, "Filters and alerts", "Words and phrases to hide" } }),
+        section("colors", "Message colors", nil, { { CHAT, "Message colors" } }),
+        section("whispers", "Whispers", nil, { { CHAT, "Whispers" } }),
+        section("history", "History and bubbles", nil, { { CHAT, "Chat history", "Chat bubbles" } }),
+        section("second", "Second panel", nil, { { CHAT, "Second panel", "Buttons" } }),
     },
 })

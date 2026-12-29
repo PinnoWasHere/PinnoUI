@@ -315,7 +315,7 @@ test("a row made in a fight keeps Daylight UI's fill until its end", function()
 end)
 
 test("on a Daylight UI not tested on, the slots are Daylight UI's and nothing of PinnoUI's touches one in a fight", function()
-    local _, ns = load("list", true, "3.5.0")
+    local _, ns = load("list", true, "3.6.0")
     R.set(ns, "enabled", true)
     BW.OpenBags()
     L.frame(30)

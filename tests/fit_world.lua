@@ -50,7 +50,7 @@ function F.load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, actionbars = true, skins = true, bags = true, tooltip = true, qol = true, infopanel = true,
         quests = true, before = function()
-            stub.addonMeta.DaylightUI = { Version = o.version or "3.5.0" }
+            stub.addonMeta.DaylightUI = { Version = o.version or "3.6.0" }
             for _, name in ipairs(WORLDS) do
                 local w = require(name)
                 if name == "panelworld" then w.world() else w.world({})() end

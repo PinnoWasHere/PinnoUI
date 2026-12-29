@@ -776,7 +776,7 @@ end
 -- A group of rows: a header plate with a cut right end and the heading in bold italic, over a
 -- graded ground with rounded right corners, a line at its left and fine dots at its right. o.title
 -- is the heading, or a function whose answer it shows at each layout and refresh (its note under the
--- plate, Controls.SplitTitle); none draws no plate. o.framed draws a rim all the way round with the accent on the left (059-J
+-- plate, Controls.SplitTitle, or o.note); none draws no plate. o.framed draws a rim all the way round with the accent on the left (059-J
 -- #previewControls). o.right() (px) is the room parent keeps right of the card.
 --
 -- Layout places the card's top and returns the height of its plate and note; its rows go from there, in from
@@ -792,7 +792,8 @@ function Controls.Section(parent, o)
     local function title()
         local text = o.title
         if type(text) == "function" then text = text() end
-        return Controls.SplitTitle(text or "")
+        local head, note = Controls.SplitTitle(text or "")
+        return head, note or o.note
     end
 
     -- Shows the title as it is now; true when its note came or went.
@@ -2143,12 +2144,13 @@ end
 -- off. o.weight (px, default Construct.RESPONSE.weight), o.selected(), o.state (a fixed state,
 -- for Lab specimens). o.primary: a primary action shows its junctions at rest; any other is
 -- quiet (Selective) and shows them from hover on. o.response = "edge" draws the earlier
--- Structural Edge (Lab comparison). In a card its body takes the shell's button color. o.desc and o.reason() give its tooltip, live and disabled.
+-- Structural Edge (Lab comparison). o.text: the button's text, with o.label beside it as any row's. In a card its body takes the shell's button color. o.desc and o.reason() give its tooltip, live and disabled.
 function Controls.Action(parent, o)
-    local c = base(parent, { disabled = o.disabled, hidden = o.hidden, desc = o.desc, reason = o.reason }, "action")
+    local c = base(parent, { label = o.text and o.label, disabled = o.disabled, hidden = o.hidden, desc = o.desc, reason = o.reason }, "action")
     c.o.run = o.run
     c.text = Render.Text(c.frame, "GameFontHighlightSmall", Style.PANEL.text)
-    c.text:SetText(o.label or "")
+    c.text:SetText(o.text or o.label or "")
+    if c.label then c.label:SetText(o.label) end
     c.hit = CreateFrame("Button", nil, c.frame)
     c.hit:SetScript("OnClick", function() if live(c) then o.run() end end)
     c.hit:SetScript("OnMouseDown", function() c.pressed = true; c:Refresh() end)
@@ -2161,10 +2163,11 @@ function Controls.Action(parent, o)
         local tp, cp = k(self, "text"), k(self, "control")
         -- In a row it takes the control column; stacked, o.alignBelowLabel lines it up with
         -- the fields of labelled controls beside it.
-        local ax, aw, top = 0, w, o.alignBelowLabel and (tp + k(self, "gap")) or 0
+        local ax, aw, top = 0, w, (o.alignBelowLabel or self.label) and (tp + k(self, "gap")) or 0
         if self.split then ax, aw, top = self.split, max(1, w - self.split), 0 end
         f:ClearAllPoints()
         Geometry.At(f, parent, x, y, w, top + cp)
+        if self.label then placeLabel(self, w, tp, cp) end
         self.rect = { x = ax, y = top, w = aw, h = cp }
         Render.Font(self.text, self.font, tp)
         self.text:ClearAllPoints()
@@ -2196,6 +2199,7 @@ function Controls.Action(parent, o)
         local r = self.rect
         local a = strength(self)
         inkText(self.text, Style.PANEL.text, a)
+        if self.label then relabel(self, a) end
         if o.response == "edge" then
             local lit = self.hover and live(self)
             local edge = lit and 1 or Style.KIT.actionLine
@@ -2979,6 +2983,60 @@ function Controls.List(parent, o)
     return c
 end
 
+-- == Ask ==
+
+-- Asks under button c before what cannot be undone: yes is the words of the choice that runs run(), and Cancel stands under it.
+function Controls.Ask(c, yes, run)
+    Controls.Menu(c.frame, { hit = c.hit, x = 0, y = c.rect and (c.rect.y + c.rect.h) or 0, w = c.rect and c.rect.w or 160, s = c.s, font = c.font,
+        choices = function() return { { "yes", yes }, { "no", "Cancel" } } end,
+        set = function(v) if v == "yes" then run() end end })
+end
+
+-- == Host: a row drawn by someone else ==
+
+-- o: build(frame) fills the frame once, when it first has its width, and fit(frame, control) draws it as it is now and returns
+-- its height in the frame's units. o.label names it for the search; o.titled draws that name over it.
+function Controls.Host(parent, o)
+    local c = base(parent, { label = o.titled and o.label, disabled = o.disabled, hidden = o.hidden }, "host")
+    c.o.label = o.label
+    c.body = CreateFrame("Frame", nil, c.frame)
+    if c.label then c.label:SetText(o.label) end
+    function c:Layout(x, y, w, s)
+        self.s = s
+        local f, tp = self.frame, k(self, "text")
+        local top = self.label and tp + k(self, "gap") or 0
+        f:ClearAllPoints()
+        Geometry.At(f, parent, x, y, w, 1)
+        self.body:ClearAllPoints()
+        self.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -Geometry.Px(f, top))
+        self.body:SetWidth(Geometry.Px(f, w))
+        if self.label then
+            Render.Font(self.label, self.font, tp)
+            placeText(self, self.label, 0, 0, tp, Style.SHELL.text)
+        end
+        if not self.built then
+            self.built = true
+            o.build(self.body)
+        end
+        self.w = w
+        self.fit = o.fit(self.body, self)
+        self.body:SetHeight(self.fit)
+        local h = top + math.ceil(self.fit / Geometry.Px(f, 1))
+        f:SetHeight(Geometry.Px(f, h))
+        return h
+    end
+
+    -- "grown" when it needs another height, so its page is laid out again (Controls.RefreshAll).
+    function c:Refresh()
+        if not self.built then return end
+        local a = strength(self)
+        self.body:SetAlpha(a)
+        if self.label then relabel(self, a) end
+        if o.fit(self.body, self) ~= self.fit then return "grown" end
+    end
+    return c
+end
+
 -- == Described ==
 
 -- Runs fn(...) with each maker giving a row's description, { kind, o }, in place of a control, and
@@ -2997,7 +3055,7 @@ end
 local function still() end
 for kind, name in pairs({ slider = "Slider", check = "Check", dropdown = "Dropdown", seal = "Seal", action = "Action",
     stepper = "Stepper", swatch = "Swatch", field = "Field", list = "List", section = "Section",
-    note = "Note" }) do
+    note = "Note", host = "Host" }) do
     local make = Controls[name]
     Controls[name] = function(parent, o)
         if not describing then return make(parent, o) end
@@ -3163,7 +3221,7 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live)
 end
 
 -- Redraws every control in rows (after a setting changed elsewhere).
--- Returns true when a control was shown or hidden, so the rows need laying out again (Grid).
+-- Returns true when a control was shown, hidden or grown, so the rows need laying out again (Grid).
 function Controls.RefreshAll(rows)
     local moved = false
     for _, row in ipairs(rows) do
@@ -3173,7 +3231,7 @@ function Controls.RefreshAll(rows)
                 local shown = shownOf(c)
                 if c.shown ~= nil and shown ~= c.shown then moved = true end
                 c.frame:SetShown(shown)
-                if shown then c:Refresh() end
+                if shown and c:Refresh() == "grown" then moved = true end
             end
         end
     end

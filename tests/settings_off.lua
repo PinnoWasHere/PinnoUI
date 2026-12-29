@@ -11,6 +11,11 @@ local ALL = { "module", "actionbars", "buffs", "nameplates", "tooltip", "qol", "
 M.RESTS = {
     target = { ["Visibility / Friendly range spell"] = "the test's character has one spell to pick" },
     profiles = { ["Profiles / ?"] = "the list of setups has the test's one" },
+    minimap = { ["Buttons and tracking / Minimap icon size"] = "Edit Mode keeps it, and the test has none",
+        ["Buttons and tracking / Rotate as you turn"] = "the game keeps it, and the test has no such setting" },
+    tooltips = { ["What cards show / Settings for"] = "it picks which rows show", ["What cards show / Settings for #2"] = "it picks which rows show" },
+    xp = { ["Appearance / Settings for"] = "it picks which bar's rows show" },
+    chat = { ["Second panel / Second chat panel"] = "Daylight UI's own switch, which names no default" },
     raid = { ["General / Copy from"] = "a pick runs the copy and shows no value of its own" },
 }
 
@@ -20,11 +25,21 @@ local function mob(name, class, player)
         guid = (player and "Player-1-0000" or "Creature-0-1-1-1-1-0000") .. name:upper() }
 end
 
+-- The game's chat colors, kept as it keeps them.
+local function chatColors()
+    ChatTypeInfo = setmetatable({}, { __index = function(t, kind)
+        t[kind] = { r = 1, g = 1, b = 1 }
+        return t[kind]
+    end })
+    ChangeChatColor = function(kind, r, g, b) ChatTypeInfo[kind] = { r = r, g = g, b = b } end
+end
+
 -- PinnoUI after a login. path: the page's switch, saved on or off before it. master false: PinnoUI's own
 -- is saved off.
 function M.world(path, on, master)
     local spec = { login = false, before = function()
         stub.SetScreen(2560, 1440, 0.64)
+        chatColors()
         stub.units.player = mob("Pinno", "SHAMAN", true)
         stub.units.target = mob("Sapper", "WARRIOR", false)
         stub.units.targettarget = mob("Briscol", "SHAMAN", true)
@@ -66,11 +81,12 @@ M.Hides = hides
 function M.Mine(ns, c)
     if not (c.o.get and c.o.set) or c.kind == "field" then return false end
     local D, DUI, theirs = ns.Daylight, ns.DUI, false
-    local set, put = D.SetSetting, DUI.Set
+    local set, put, row = D.SetSetting, DUI.Set, D.Rows.Set
     D.SetSetting = function() theirs = true return false end
+    D.Rows.Set = D.SetSetting
     DUI.Set = function() theirs = true return false end
     c.o.set(c.o.get())
-    D.SetSetting, DUI.Set = set, put
+    D.SetSetting, DUI.Set, D.Rows.Set = set, put, row
     return not theirs
 end
 
@@ -132,17 +148,24 @@ function M.edit(ns, c)
     was = type(was) == "table" and { was[1], was[2], was[3] } or was
     local reset = c.o.reset
     local plain = reset ~= nil and reset.isDefault() == true
+    local change, theGames = ChangeChatColor, false
+    ChangeChatColor = function(...) theGames = true return change(...) end
     ns.Controls.Set(c, to)
+    ChangeChatColor = change
     local now = c.o.get()
     if M.text(now) == M.text(was) then return "an edit to " .. M.text(to) .. " left " .. M.text(was) end
     if not plain then c.o.set(was) return end
+
+    -- The game keeps a message color itself and tells no default of it.
+
+    if theGames then c.o.set(was) return end
     if reset.isDefault() then return "no reset mark after the edit" end
     reset.run()
     if M.text(c.o.get()) ~= M.text(was) then return "its reset gave " .. M.text(c.o.get()) .. ", not " .. M.text(was) end
 end
 
 -- Every page and its module's switch. false: it has none, and is walked with PinnoUI off.
-M.PAGES = { general = false, profiles = false, databar = false, player = "player.enabled", target = "target.enabled",
+M.PAGES = { general = false, profiles = false, databar = false, datatexts = false, loot = false, flight = false, player = "player.enabled", target = "target.enabled",
     targettarget = "targettarget.enabled", focus = "focus.enabled", focustarget = "focustarget.enabled", pet = "pet.enabled", arena = "arena.enabled", party = "party.enabled", raid = "raid.enabled",
     portraits = "portraits.enabled", totems = "totems.enabled", druidbars = "druidBars.enabled", plates = "plates.enabled",
     actionbars = "actionbars.enabled", buffs = "buffs.enabled", minimap = "minimap.enabled", xp = "xp.enabled", meters = "meter.enabled", threat = "threat.enabled",

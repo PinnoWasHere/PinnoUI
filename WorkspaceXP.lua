@@ -422,15 +422,27 @@ local function drawReputation(frame, w, h, s)
     specimen.play = nil
 end
 
+local Theirs, BAR = ns.WorkspaceTheirs, "InfoPanel.xp"
+
+-- The card has the experience bar's animation and the reputation bar's, one at a time. With PinnoUI's experience bar drawn
+-- the reputation bar's is all there is to set.
+local function animated(row)
+    if not Daylight.Holds("xpbar") then return true end
+    for _, other in ipairs(row.rows) do
+        if other.item.label == "Settings for" and other.item.get() ~= "rep" then other.item.set("rep") end
+    end
+    return row.item.label ~= "Settings for"
+end
+
 Workspace.AddModule({
     id = "xp", label = "Experience bar", subtitle = "PinnoUI's bar in place of Daylight UI's experience bar",
     enabled = "xp.enabled", switch = switch,
     tabs = {
-        { id = "layout", label = "Layout", rows = layout, specimen = drawSpecimen },
-        { id = "content", label = "Content", rows = content, specimen = drawSpecimen },
-        { id = "appearance", label = "Appearance", rows = appearance, specimen = drawSpecimen, actions = B.actions() },
-        { id = "gains", label = "Gains", rows = gains, specimen = drawGains },
-        { id = "visibility", label = "Visibility", rows = visibility, specimen = drawSpecimen },
-        { id = "reputation", label = "Reputation", rows = reputation, specimen = drawReputation },
+        { id = "layout", label = "Layout", rows = Theirs.Rows(layout, { { BAR, "Experience bar size" } }), specimen = drawSpecimen },
+        { id = "content", label = "Content", rows = Theirs.Rows(content, { { BAR, "Experience bar" } }), specimen = drawSpecimen },
+        { id = "appearance", label = "Appearance", rows = Theirs.Rows(appearance, { { BAR, "Experience bar look", "Experience bar border and shadow" }, { BAR, "Bar animation", shown = animated } }), specimen = drawSpecimen, actions = B.actions() },
+        { id = "gains", label = "Gains", rows = Theirs.Rows(gains, { { BAR, "XP orbs" } }), specimen = drawGains },
+        { id = "visibility", label = "Visibility", rows = Theirs.Rows(visibility, { { BAR, "Experience bar fade", Theirs.REST } }), specimen = drawSpecimen },
+        { id = "reputation", label = "Reputation", rows = Theirs.Rows(reputation, { { BAR, "Reputation bar", "Reputation bar border and shadow" } }), specimen = drawReputation },
     },
 })

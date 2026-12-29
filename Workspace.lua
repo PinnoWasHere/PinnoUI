@@ -2724,6 +2724,109 @@ local function theirBar(key)
     return pick and ns.Media.BarFile(pick) or nil
 end
 
+-- "scope.path" of each setting a page of PinnoUI's own presents, so the cards of Daylight UI's pages leave it out (WorkspaceTheirs.lua).
+Workspace.Presented = {}
+
+-- The control of src, a source of one of Daylight UI's settings, as Workspace.Consumed describes it: name(), info() (a row as
+-- public API.SettingInfo gives it), set(v), keep() (its undo), default() and reset (a reset mark). o.tips: Daylight UI's own
+-- words are its tooltip, at rest too.
+local function presented(src, o)
+
+    -- Inside one refresh of the control the row is read once.
+
+    local memo, refreshing = nil, false
+    local function info()
+        if refreshing and memo ~= nil then return memo or nil end
+        local v = src.info()
+        if refreshing then memo = v or false end
+        return v
+    end
+    local function get() local i = info(); return i and i.value end
+    local function set(v)
+        writeOnce(src.set, v)
+    end
+    local function off()
+        local i = info()
+        return i == nil or i.disabled == true or i.locked == true or (o.disabled ~= nil and o.disabled())
+    end
+    local function hidden()
+        local i = info()
+        return i ~= nil and i.hidden == true
+    end
+    local reset = src.reset
+    local desc, reason = o.desc, o.reason
+    if o.tips then
+        desc = function() return (info() or {}).desc end
+        reason = desc
+    end
+    local function keep()
+        local back = src.keep()
+        return undoing(back and function() return writeOnce(back) end)
+    end
+
+    local function make(parent)
+        local i = info() or {}
+        local kind = i.type or o.kind
+        local fonts, bars = o.fonts or i.shows == "font", o.bars or i.shows == "bar"
+        local label = (o.name or i.label or o.label or src.name()) .. (o.mark or "")
+        if kind == "toggle" then
+            return Controls.Check(parent, { label = label, get = function() return get() == true end, set = set,
+                disabled = off, hidden = hidden, reset = reset, reason = reason, desc = desc })
+        elseif kind == "dropdown" or kind == "ends" then     -- "ends": which way a bar's end leans
+            return Controls.Dropdown(parent, { label = label, get = get, set = set, disabled = off, hidden = hidden,
+                reset = reset, reason = reason, desc = desc,
+                choices = function()
+                    local out = {}
+                    for _, c in ipairs((info() or {}).choices or {}) do
+                        out[#out + 1] = { c.key, c.text, bars and theirBar(c.key) or nil, fonts and c.key ~= "general" and c.key or nil }
+                    end
+                    return out
+                end })
+        elseif kind == "color" then
+            return Controls.Swatch(parent, { label = label, get = function() return get() or Style.SWATCH_FALLBACK end,
+                set = function(v) set({ v[1], v[2], v[3], i.alpha and (get() or v)[4] or nil }) end, disabled = off, hidden = hidden, reset = reset,
+                keep = keep, reason = reason, desc = desc })
+        end
+        local scale = i.unit == "%" and 100 or 1
+        if o.range then
+            local function ends()
+                local now = info() or i
+                return o.range(now.min or 0, now.max or 1)
+            end
+            local function shown()
+                local lo, hi = ends()
+                return math.max(lo, math.min(hi, get() or 0))
+            end
+            local isDefault = reset.isDefault
+            reset.isDefault = function() return isDefault() or shown() == src.default() end
+            local lo, hi = ends()
+            local c = Controls.Slider(parent, { label = label, min = lo * scale, max = hi * scale, step = (i.step or 1) * scale, unit = i.unit,
+                disabled = off, hidden = hidden, reset = reset, reason = reason, desc = desc, keep = keep,
+                get = function() return shown() * scale end, set = function(v) set(v / scale) end })
+            local refresh = c.Refresh
+            function c:Refresh(...)
+                local from, to = ends()
+                self.o.min, self.o.max = from * scale, to * scale
+                refresh(self, ...)
+            end
+            return c
+        end
+        return Controls.Slider(parent, { label = label, min = (i.min or 0) * scale, max = (i.max or 1) * scale,
+            step = (i.step or 1) * scale, unit = i.unit, disabled = off, hidden = hidden, reset = reset, reason = reason, desc = desc,
+            keep = keep, get = function() return (get() or 0) * scale end, set = function(v) set(v / scale) end })
+    end
+    return function(parent)
+        local c = make(parent)
+        local refresh = c.Refresh
+        function c:Refresh(...)
+            refreshing, memo = true, nil
+            refresh(self, ...)
+            refreshing, memo = false, nil
+        end
+        return c
+    end
+end
+
 -- A control for one of Daylight UI's settings in the kit: its options row (public
 -- API.SettingInfo) is read as the control draws, so the label, range, choices and the hidden,
 -- disabled and locked states are Daylight UI's own. A change the player makes saves it as theirs
@@ -2737,96 +2840,27 @@ end
 -- its label (a shared Daylight UI setting whose reach goes past the page); range(lo, hi), the part of a slider's range that moves
 -- something now. A value saved past it shows at its end, and stays saved until the player moves the slider.
 function Workspace.Consumed(scope, path, o)
-    o = o or {}
     local function where() return type(path) == "function" and path() or path end
+    if type(path) == "string" then Workspace.Presented[scope .. "." .. path] = true end
+    return presented({ name = where,
+        info = function() return Daylight.SettingInfo(scope, where()) end,
+        set = function(v) return Daylight.SetSetting(scope, where(), v) end,
+        keep = function() return Daylight.KeepSetting(scope, where()) end,
+        default = function() return Daylight.DefaultOf(scope, where()) end,
+        reset = Workspace.DaylightReset(scope, path) }, o or {})
+end
 
-    -- Inside one refresh of the control the row is read once.
-
-    local memo, refreshing = nil, false
-    local function info()
-        if refreshing and memo ~= nil then return memo or nil end
-        local v = Daylight.SettingInfo(scope, where())
-        if refreshing then memo = v or false end
-        return v
-    end
-    local function get() local i = info(); return i and i.value end
-    local function set(v)
-        writeOnce(Daylight.SetSetting, scope, where(), v)
-    end
-    local function off()
-        local i = info()
-        return i == nil or i.disabled == true or i.locked == true or (o.disabled ~= nil and o.disabled())
-    end
-    local function hidden()
-        local i = info()
-        return i ~= nil and i.hidden == true
-    end
-    local reset = Workspace.DaylightReset(scope, path)
-    local function keep()
-        local back = Daylight.KeepSetting(scope, where())
-        return undoing(back and function() return writeOnce(back) end)
-    end
-
-    local function make(parent)
-        local i = info() or {}
-        local kind = i.type or o.kind
-        local label = (o.name or i.label or o.label or where()) .. (o.mark or "")
-        if kind == "toggle" then
-            return Controls.Check(parent, { label = label, get = function() return get() == true end, set = set,
-                disabled = off, hidden = hidden, reset = reset, reason = o.reason, desc = o.desc })
-        elseif kind == "dropdown" or kind == "ends" then     -- "ends": which way a bar's end leans
-            return Controls.Dropdown(parent, { label = label, get = get, set = set, disabled = off, hidden = hidden,
-                reset = reset, reason = o.reason, desc = o.desc,
-                choices = function()
-                    local out = {}
-                    for _, c in ipairs((info() or {}).choices or {}) do
-                        out[#out + 1] = { c.key, c.text, o.bars and theirBar(c.key) or nil, o.fonts and c.key ~= "general" and c.key or nil }
-                    end
-                    return out
-                end })
-        elseif kind == "color" then
-            return Controls.Swatch(parent, { label = label, get = function() return get() or Style.SWATCH_FALLBACK end,
-                set = function(v) set({ v[1], v[2], v[3] }) end, disabled = off, hidden = hidden, reset = reset,
-                keep = keep, reason = o.reason, desc = o.desc })
-        end
-        local scale = i.unit == "%" and 100 or 1
-        if o.range then
-            local function ends()
-                local now = info() or i
-                return o.range(now.min or 0, now.max or 1)
-            end
-            local function shown()
-                local lo, hi = ends()
-                return math.max(lo, math.min(hi, get() or 0))
-            end
-            local isDefault = reset.isDefault
-            reset.isDefault = function() return isDefault() or shown() == Daylight.DefaultOf(scope, where()) end
-            local lo, hi = ends()
-            local c = Controls.Slider(parent, { label = label, min = lo * scale, max = hi * scale, step = (i.step or 1) * scale, unit = i.unit,
-                disabled = off, hidden = hidden, reset = reset, reason = o.reason, desc = o.desc, keep = keep,
-                get = function() return shown() * scale end, set = function(v) set(v / scale) end })
-            local refresh = c.Refresh
-            function c:Refresh(...)
-                local from, to = ends()
-                self.o.min, self.o.max = from * scale, to * scale
-                refresh(self, ...)
-            end
-            return c
-        end
-        return Controls.Slider(parent, { label = label, min = (i.min or 0) * scale, max = (i.max or 1) * scale,
-            step = (i.step or 1) * scale, unit = i.unit, disabled = off, hidden = hidden, reset = reset, reason = o.reason, desc = o.desc,
-            keep = keep, get = function() return (get() or 0) * scale end, set = function(v) set(v / scale) end })
-    end
-    return function(parent)
-        local c = make(parent)
-        local refresh = c.Refresh
-        function c:Refresh(...)
-            refreshing, memo = true, nil
-            refresh(self, ...)
-            refreshing, memo = false, nil
-        end
-        return c
-    end
+-- The same control for a row of Daylight UI's pages (Daylight.Rows). Its tooltip is Daylight UI's own.
+function Workspace.Row(row)
+    local Rows = Daylight.Rows
+    return presented({ name = function() return select(2, Rows.Setting(row)) end,
+        info = function() return Rows.Read(row) end,
+        set = function(v) return Rows.Set(row, v) end,
+        keep = function() return Rows.Keep(row) end,
+        reset = { isDefault = function()
+            local info = Rows.Read(row)
+            return info == nil or info.isDefault
+        end, run = function() writeOnce(Rows.Reset, row) end } }, { tips = true })
 end
 
 -- X, Y and Reset position for the piece on Daylight UI's mover key: three controls' makers. X and Y are its center from the

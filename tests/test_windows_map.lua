@@ -102,12 +102,12 @@ T.test("windows map: one switch, on by default, schema 4; an old profile with th
     T.eq(ns.Style.WindowSince("map"), 4)
     T.eq(ns.Style.WindowKind("map"), "gamewindow")
     T.eq(ns.Style.WINDOW.hosts.WorldMapFrame, "map")
-    T.eq(ns.Windows.SCHEMA, 7)
+    T.eq(ns.Windows.SCHEMA, 8)
 
     for _, schema in ipairs({ 3, 2 }) do
         local DUI, n = load({ saved = saved({ enabled = true, schema = schema, journalOn = false }) })
         local w = n.mod.db.windows
-        T.eq(w.schema, 7, "schema " .. schema .. ": marked")
+        T.eq(w.schema, 8, "schema " .. schema .. ": marked")
         T.eq(w.mapOn, false, "schema " .. schema .. ": the map kept off")
         T.eq(w.journalOn, false, "the player's own switch kept")
         T.eq(n.Windows.State(), "on")
@@ -120,7 +120,7 @@ T.test("windows map: one switch, on by default, schema 4; an old profile with th
     T.eq(n1.mod.db.windows.characterOn, true, "the Character window kept")
 
     local DUI, n2 = load({ saved = saved({ enabled = false, schema = 3 }) })
-    T.eq(n2.mod.db.windows.schema, 7)
+    T.eq(n2.mod.db.windows.schema, 8)
     T.eq(n2.mod.db.windows.mapOn, true, "off: the shipped switch")
     open()
     R.set(n2, "enabled", true)

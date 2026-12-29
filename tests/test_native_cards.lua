@@ -15,7 +15,13 @@ end
 
 -- Settings pages with nothing left to Daylight UI.
 local NOTHING = { portraits = "PinnoUI's class art takes the place of Daylight UI's portraits",
-    afk = "Daylight UI has one setting for its AFK screen, whether it shows, and PinnoUI's page has that row" }
+    afk = "Daylight UI has one setting for its AFK screen, whether it shows, and PinnoUI's page has that row",
+    databar = "its texts' settings are on Data texts", threat = "Daylight UI's threat windows are on Damage meters" }
+
+-- Pages with every setting of Daylight UI's own (test_all_settings.lua).
+for _, id in ipairs({ "chat", "minimap", "datatexts", "xp", "meters", "tooltips", "banners", "loot", "flight" }) do
+    NOTHING[id] = "every setting of its page is on PinnoUI's"
+end
 
 -- What each line promises: settings of the page it opens, by key, or by label for one with no key.
 local SHOWS = {
@@ -58,30 +64,6 @@ local SHOWS = {
     ["Buff size, spacing, order, icons per row and missing buff reminders"] = { "Icon size", "Spacing", "Buff order", "Icons per row", "Show missing buffs" },
     ["Debuff size, spacing, order, icons per row and filter"] = { "Icon size", "Spacing", "Debuff order", "Icons per row", "Debuff filter" },
     ["The categories and the buffs in each"] = { "Categories", "Assign a buff" },
-    ["Map icon size, the calendar and tracking buttons, and the drawer for addon buttons"] = { "map.iconScale", "map.buttons", "map.drawer" },
-    ["The clock's 24 hours, seconds and server time"] = { "map.clock.twentyFour", "map.clock.seconds", "map.clock.useServer" },
-    ["Your target and focus on the map"] = { "map.target", "map.focus" },
-    ["Whose gold the gold text's tooltip lists, and the soul bag's size"] = { "data.goldChars", "data.soulBag" },
-    ["The reputation bar's animation"] = { "rep.barFx.style" },
-    ["Windows that show the same fight, and going back to the current one on a pull"] = { "meters.sameFight", "meters.backToCurrent" },
-    ["What the meters do when you join a group or enter a new instance"] = { "meter.onJoin", "meter.onInstance" },
-    ["Threat windows of your own, and whose threat each lists"] = { "New window", "win.unit" },
-    ["Channel tags, timestamps, levels and links in messages, and their colors"] = { "shortTags", "timestamps", "levels", "links", "Say color" },
-    ["Whispers: their tab, previews, sounds and away message"] = { "whisperTabs", "whisperPreview", "whisperSound", "awayOn" },
-    ["Hiding repeated messages, adverts and words you pick"] = { "spamRepeats", "spamAds", "Words and phrases to hide" },
-    ["The second panel, chat history and chat bubbles"] = { "Second chat panel", "history", "bubbles" },
-    ["The tooltips' style, position, scale and fonts"] = { "style", "anchor", "scale", "media.font" },
-    ["What player, creature, item and spell tooltips show"] = { "pieces.player.guild", "pieces.mob.quests", "itemLevel", "showIDs" },
-    ["Hiding unit tooltips in combat"] = { "hideInCombat" },
-    ["Showing the level-up animation at all"] = { "levelUp" },
-    ["The zone title's animation and scale, or none"] = { "zoneTitle", "Zone title scale" },
-    ["When the subzone and the PvP status show"] = { "zoneTitleSub", "zoneTitlePvP" },
-    ["Showing the quest progress pop-up at all"] = { "progress" },
-    ["Showing the pull timer at all"] = { "pull.enabled" },
-    ["Showing the reputation banner at all"] = { "repBanner" },
-    ["Showing Last light, the death screen, at all"] = { "lastLight" },
-    ["Showing the welcome on landing, and its scale"] = { "flightWelcome", "Landing welcome scale" },
-    ["The flight timer"] = { "flightTimer" },
     ["Spellbook, inspect, professions, group finder, mailbox, social, guild and Legacy: on or off, and their scale"] = {
         "Spellbook scale", "Inspect window scale", "Profession window scale", "Group finder scale", "Mailbox scale", "Social window scale", "Guild window scale", "Legacy window scale" },
     ["The character window's scale, item details and stat groups"] = { "Character window scale", "Item level line", "Open stat groups" },
@@ -216,16 +198,16 @@ T.test("native cards: search finds a card by what it lists and lands on its butt
     local win = ns.Workspace.Window()
     local S = win.search
     S.edit:SetFocus()
-    S.edit:SetText("away message whispers")
+    S.edit:SetText("spellbook mailbox legacy")
     for _ = 1, 3000 do
         local step = S.driver:GetScript("OnUpdate")
         if not step then break end
         step(S.driver, 1 / 60)
     end
     T.eq(#S.results, 1)
-    T.eq(ns.WorkspaceSearch.Where(S.results[1]), "Chat / Layout / Managed in Daylight")
+    T.eq(ns.WorkspaceSearch.Where(S.results[1]), "Windows / Shared look / Managed in Daylight")
     S:Pick(S.results[1])
-    T.eq(win.shown, "chat")
+    T.eq(win.shown, "windows")
     local _, buttons = cardIn(ns, win.page.rows)
     T.truthy(S.mark:IsShown(), "marked")
     T.near(select(5, S.mark:GetPoint(1)), -buttons[1].rowTop * ns.Geometry.Px(win.page.child, 1), 0.01, "on the button's row")

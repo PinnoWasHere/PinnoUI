@@ -101,6 +101,33 @@ local function switch(parent)
         reset = Workspace.DaylightReset("PinnoUI", "meter.enabled") })
 end
 
+-- The name of the window picked() gives, for the player's own windows. off() rests it.
+local function nameField(picked, off)
+    return function(parent)
+        return Controls.Field(parent, { label = "Window name",
+            disabled = function() return off() or WM.BUILTIN[picked()] == true end,
+            get = function() return WM.WindowName(picked()) end,
+            set = function(v) Daylight.Meter.RenameWindow(picked(), v); changed() end })
+    end
+end
+
+-- Takes that window away, then runs gone(id). It asks first: Daylight UI removes the window and its settings for good.
+local function removeButton(picked, off, gone)
+    return function(parent)
+        local c
+        c = Controls.Action(parent, { label = "Remove window", alignBelowLabel = true,
+            disabled = function() return off() or WM.BUILTIN[picked()] == true end,
+            run = function()
+                Controls.Ask(c, "Remove this window", function()
+                    local id = picked()
+                    if Daylight.Meter.RemoveWindow(id) then gone(id) end
+                    changed()
+                end)
+            end })
+        return c
+    end
+end
+
 local windows = rows({
     "Window",
     {
@@ -119,12 +146,7 @@ local windows = rows({
     },
     {
         B.primaryAction("Show every window", function() Meter.ShowAll() end),
-        function(parent)
-            return Controls.Field(parent, { label = "Window name",
-                disabled = function() return missing() or WM.BUILTIN[WM.selected] == true end,
-                get = function() return WM.WindowName(WM.selected) end,
-                set = function(v) Daylight.Meter.RenameWindow(WM.selected, v); changed() end })
-        end,
+        nameField(function() return WM.selected end, missing),
     },
     "Add and arrange",
     {
@@ -146,27 +168,10 @@ local windows = rows({
     {
         action("Move up", function() Daylight.Meter.MoveWindow(WM.selected, -1) end),
         action("Move down", function() Daylight.Meter.MoveWindow(WM.selected, 1) end),
-        function(parent)
-            local c
-            c = Controls.Action(parent, { label = "Remove window", alignBelowLabel = true,
-                disabled = function() return missing() or WM.BUILTIN[WM.selected] == true end,
-                run = function()
-                    -- Asks first: Daylight UI removes the window and its settings for good.
-                    Controls.Menu(c.frame, { hit = c.hit, x = 0, y = c.rect and (c.rect.y + c.rect.h) or 0,
-                        w = c.rect and c.rect.w or 160, s = c.s, font = c.font,
-                        choices = function() return { { "yes", "Remove this window" }, { "no", "Cancel" } } end,
-                        set = function(v)
-                            if v ~= "yes" then return end
-                            local id = WM.selected
-                            if Daylight.Meter.RemoveWindow(id) then
-                                Meter.Removed(id)
-                                WM.selected = "main"
-                            end
-                            changed()
-                        end })
-                end })
-            return c
-        end,
+        removeButton(function() return WM.selected end, missing, function(id)
+            Meter.Removed(id)
+            WM.selected = "main"
+        end),
     },
 })
 
@@ -776,16 +781,60 @@ end
 WM.DrawDetails = drawDetails
 function WM.DetailView() return detailView end
 
+local Theirs, METERS = ns.WorkspaceTheirs, "InfoPanel.meter"
+
+-- The windows Daylight UI draws: which of them the rows under it are for, and what the player does with it.
+local function picked(page)
+    local parent = page.child
+    local function none() return Daylight.Meter.Picked() == nil end
+    local function choices()
+        local out = {}
+        for i, w in ipairs(Daylight.Meter.Left()) do out[i] = { w.id, w.name or w.id } end
+        return out
+    end
+    local function whileOne(c)
+        c.o.hidden = none
+        return c
+    end
+    local function move(label, by)
+        return Controls.Action(parent, { label = label, alignBelowLabel = true,
+            disabled = function() return none() or WM.BUILTIN[Daylight.Meter.Picked()] == true end,
+            run = function() Daylight.Meter.MoveWindow(Daylight.Meter.Picked(), by); changed() end })
+    end
+    local controls = {
+        whileOne(Controls.Dropdown(parent, { label = "Settings for", choices = choices, get = Daylight.Meter.Picked,
+            set = function(id) Daylight.Meter.Pick(id); changed() end })),
+        whileOne(nameField(Daylight.Meter.Picked, none)(parent)),
+    }
+    for _, p in ipairs(Daylight.Meter.Presets(true)) do
+        controls[#controls + 1] = Controls.Action(parent, { label = "New window", text = p[2], primary = true,
+            disabled = function() return not WM.CanAdd() end,
+            run = function()
+                local id = Daylight.Meter.AddWindow(p[1])
+                if id then Daylight.Meter.Pick(id) end
+                changed()
+            end })
+    end
+    controls[#controls + 1] = whileOne(move("Move up", -1))
+    controls[#controls + 1] = whileOne(move("Move down", 1))
+    controls[#controls + 1] = whileOne(removeButton(Daylight.Meter.Picked, none, function() end)(parent))
+    return { { section = Controls.Section(parent, { title = "Windows" }) }, { controls = controls } }
+end
+
 Workspace.AddModule({
     id = "meters", label = "Damage meters", subtitle = "PinnoUI meter windows on Daylight UI's data",
     enabled = "meter.enabled", switch = switch, preview = { note = "native", parts = WM.Parts("meters", WM.Specimen) },
     tabs = {
-        { id = "windows", label = "Windows", rows = windows, specimen = drawSpecimen, specimenHeight = specimenHeight },
+        { id = "windows", label = "Windows", rows = Theirs.Rows(windows, { { METERS, "All meters" } }), specimen = drawSpecimen, specimenHeight = specimenHeight },
         { id = "layout", label = "Layout", rows = layout, specimen = drawSpecimen, specimenHeight = specimenHeight },
         { id = "content", label = "Content", rows = content, specimen = drawSpecimen, specimenHeight = specimenHeight },
         { id = "appearance", label = "Appearance", rows = appearance, specimen = drawSpecimen, specimenHeight = specimenHeight, actions = B.actions() },
         { id = "visibility", label = "Visibility", rows = visibility, specimen = drawSpecimen, specimenHeight = specimenHeight },
         { id = "details", label = "Details window", words = "report breakdown spells targets death", rows = details,
             specimen = drawDetails, specimenHeight = detailsHeight, preview = { note = "details" } },
+        { id = "more", label = "Summary and threat windows", rows = Theirs.Rows(picked, {
+            { METERS, "Your windows", "When it shows", "Bars", "Window", "Damage meter fade", "Threat meter fade", Theirs.REST,
+                shown = function() return Daylight.Meter.Picked() ~= nil end, without = { ["Settings for"] = true, ["Your windows"] = true, ["New window"] = true } } }),
+            specimen = drawSpecimen, specimenHeight = specimenHeight, preview = { note = "theirMeters" } },
     },
 })

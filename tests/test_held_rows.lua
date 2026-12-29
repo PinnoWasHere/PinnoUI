@@ -55,7 +55,7 @@ T.test("held rows: the Meters page, for PinnoUI's meter and its threat window", 
     T.truthy(ns.Daylight.Holds("meter:main") and ns.Daylight.Holds("threat"))
     all(DUI, METERS, "gray", "Info & Chat > Damage meters", METER_GONE .. " meter.ownFade media.meter media.meterFont")
     all(DUI, METERS, "live", nil, METER_LIVE)
-    all(DUI, METERS, "live", "Unit frames > Portraits > General", "win.icons")
+    all(DUI, METERS, "live", "class symbols", "win.icons")
     all(DUI, METERS, "live", "for reports", "meter.numbers")
     all(DUI, METERS, "gray", "/pui unlock", "meter.detached map.meterSide")
     all(DUI, METERS, "gray", "Info & Chat > Threat > Visibility", "threat.fade.mode")

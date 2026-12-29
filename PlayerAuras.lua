@@ -12,10 +12,11 @@
 --
 -- The client owns the buttons and locks them while auras are secret (combat and the client's
 -- addon restrictions), so every change to a built button waits for restrictions to lift. The
--- containers sit on the protected button, so a layout waits for the fight's end. A container is not protected itself
--- (Daylight UI moves its own in a fight, DaylightUI_Buffs/Bar.lua PlaceContainer), so the rows above the frame rise and
--- fall with its eye art in a fight too (PA.Lift); no frame of ours may stand between, for what a container hangs off
--- does lock. Room is reserved from the configured maxima, never from aura data.
+-- containers sit on the protected button, so a layout waits for the fight's end. The rows above the frame rise and fall
+-- with its eye art in a fight too (PA.Lift): there the client moves them, with an animation on the container (as Daylight
+-- UI slides its own, DaylightUI_ActionBars/CdmEffects.lua Fx.SlideUp), for it may refuse a new anchor. The buffs over the
+-- debuffs hang off the debuffs' container, so they stand on the art while there are none. Room is reserved from the
+-- configured maxima, never from aura data.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -237,7 +238,6 @@ end
 
 -- A saved Party switch can start the header before this frame gets PLAYER_LOGIN.
 readRestrictions()
-local settle
 local watcher = CreateFrame("Frame")
 watcher:SetScript("OnEvent", function(_, e, t, state)
     if e == "ADDON_RESTRICTION_STATE_CHANGED" then
@@ -253,7 +253,6 @@ watcher:SetScript("OnEvent", function(_, e, t, state)
             S.waiting = nil
             local apply = S == set and PA.Apply or S.api.Apply
             apply(S.frame, S.settings and S.settings() or S.st)
-            if S.held then settle(S) end
         end
     end
 end)
@@ -561,8 +560,19 @@ function PA.Filters(st, kind)
 end
 
 local function groupLayout(c, g)
-    return { layoutIndex = g and g.index or 1, elementWidth = c.dims[1], elementHeight = c.dims[2], elementSpacing = c.gap,
-        lineSpacing = c.gap + Style.AURA.lineExtra + (c.look.paper and AuraPaper.Drop(c.look.paper, c.dims[1]) or 0) }
+    local trail = c.trail or 0
+    return { layoutIndex = g and g.index or 1, elementWidth = c.dims[1], elementHeight = c.dims[2] + trail, elementSpacing = c.gap,
+        lineSpacing = c.gap + Style.AURA.lineExtra + (c.look.paper and AuraPaper.Drop(c.look.paper, c.dims[1]) or 0) - trail }
+end
+
+-- Keeps room units clear over the last line of a row's icons, and none in a row without icons: each line takes that much
+-- more and the space before the next gives it back.
+local function trail(c, room)
+    if (c.trail or 0) == room then return end
+    c.trail = room
+    for _, g in ipairs(groupsOf(c.set, c.kind)) do
+        if c.groups[g.key] then Daylight.Guarded(c.SetAuraGroupLayout, c, g.key, groupLayout(c, g)) end
+    end
 end
 
 -- Adds group g once; the client builds its first buttons here, after the row's settings.
@@ -592,6 +602,20 @@ local function prep(c, st)
     c.look = lookOf(st, kind, c.set.unit, c.set.sample and c.set.sample.classOf)
 end
 
+-- The animation that carries container c in a fight: out to where it is, on to where it goes, and there until it is stopped.
+local HOLD = 36000
+local function glideOf(c)
+    local g = c:CreateAnimationGroup()
+    for i, leg in ipairs({ "jump", "move", "still" }) do
+        g[leg] = g:CreateAnimation("Translation")
+        g[leg]:SetOrder(i)
+    end
+    g.jump:SetDuration(0)
+    g.still:SetOffset(0, 0)
+    g.still:SetDuration(HOLD)
+    return g
+end
+
 local function newContainer(S, frame, kind, st)
     local ok, c
     if S.sample then
@@ -610,6 +634,7 @@ local function newContainer(S, frame, kind, st)
     c.set, c.kind, c.groups, c.buttons = S, kind, {}, setmetatable({}, { __mode = "k" })
     prep(c, st)
     c.px, c.sig = S.px, {}
+    c.glide = glideOf(c)
     if not S.sample then PA.StyleCount() end
     addGroup(c, groupsOf(S, kind)[1])
     return c
@@ -876,14 +901,33 @@ function PA.Boxes(plan)
     return out
 end
 
--- Anchors a row's container: a row above stands over the eye art where that is higher than the texts (S.lift), or where it stood
--- when the client refused to move it (S.held).
+-- How far eye art h over the frame's top lifts the rows above it: by what it stands over the texts.
+local function rise(S, h) return math.max(0, (h or 0) - (S.head or 0)) end
+
+-- How the buffs of plan hang off the debuffs' container, or nil where each row has a place of its own: the room the
+-- debuffs keep over their icons, and the buffs' offset from there. The client sizes a container to its icons, and one
+-- without any is EMPTY tall.
+local EMPTY = 1
+local function hangOf(S, plan)
+    local b, d = plan.buff, plan.debuff
+    if S.sample or plan.paired or b.spot ~= "above" or d.spot ~= "above" or b.grow ~= d.grow or b.count == 0 or d.count == 0 then
+        return nil
+    end
+    return { room = d.rise + d.drop + 2 + Style.AURA.gap + EMPTY, x = b.x - d.x, y = b.drop + b.y - d.y - d.drop - EMPTY }
+end
+
+-- Anchors a row's container: a row above stands over the eye art where that is higher than the texts (S.lift).
 local function point(c, r, frame)
     local up, S = r.spot == "above", c.set
     local edge = r.grow == "right" and "LEFT" or "RIGHT"
-    local rise = up and math.max(0, (S.held or S.lift or 0) - (S.head or 0)) or 0
-    c:SetPoint((up and "BOTTOM" or "TOP") .. edge, frame, "TOPLEFT", r.left + (edge == "RIGHT" and r.line or 0),
-        rise - (r.top + (up and r.h or 0)))
+    c.at = up and rise(S, S.lift) or 0
+    if c.hang then
+        c:SetPoint("BOTTOM" .. edge, S.debuff, "TOP" .. edge, c.hang.x, c.hang.y)
+    else
+        c:SetPoint((up and "BOTTOM" or "TOP") .. edge, frame, "TOPLEFT", r.left + (edge == "RIGHT" and r.line or 0),
+            c.at - (r.top + (up and r.h or 0)))
+    end
+    c.glide:Stop()
 end
 
 -- Sets a row's flow and places its container (out of combat).
@@ -898,7 +942,10 @@ local function place(c, r, frame)
     Daylight.Guarded(c.SetFlowLayoutMaximumLineSize, c, r.line)
     c:ClearAllPoints()
     point(c, r, frame)
-    c:SetSize(r.line, r.h)
+
+    -- The buffs stand on the size the client gives a debuff row they hang off.
+
+    if (c.trail or 0) == 0 then c:SetSize(r.line, r.h) end
 end
 
 -- Each row's count on its groups: the picked one gets it, the others 0 (Daylight UI's pickedWant
@@ -973,7 +1020,8 @@ local function apply(S, frame, st)
     local fw, fh = frameSize(frame, st)
     local splits = S.splits
     local plan = PA.Plan(st, fw, fh + (S.below or 0), S.head, S)
-    S.plan = plan
+    S.plan, S.riding = plan, nil
+    local hang = hangOf(S, plan)
     for _, kind in ipairs({ "debuff", "buff" }) do
         local r = plan[kind]
         local c = S[kind]
@@ -986,6 +1034,7 @@ local function apply(S, frame, st)
         if c then
             limit(c, st, r.count)
             S.counts[kind] = r.count
+            if kind == "debuff" then trail(c, hang and hang.room or 0) else c.hang = S.debuff and hang end
             place(c, r, frame)
             c:SetShown(r.want > 0)
         end
@@ -1047,48 +1096,43 @@ local function below(S, h, fw, fh, px)
     return true
 end
 
--- Moves the rows above to where they stand now. False when the client refused one.
-local function move(S)
+-- Runs fn(c, r) on each row above the frame.
+local function above(S, fn)
     for _, kind in ipairs({ "debuff", "buff" }) do
         local c, r = S[kind], S.plan and S.plan[kind]
-        if c and r and r.spot == "above" then
-            if InCombatLockdown() and not S.sample and c:IsProtected() then return false end
-            if not Daylight.Guarded(point, c, r, S.frame) then return false end
-        end
+        if c and r and r.spot == "above" then fn(c, r) end
     end
-    return true
 end
 
--- After a fight the client kept the rows still in: they wait for the art to come to them, and ease to it where it stops elsewhere.
-local SETTLE = 0.1
-function settle(S)
-    if math.abs(S.lift - S.held) <= (S.px or 1) then
-        S.held = nil
-        move(S)
-        return
-    end
-    local lift = S.lift
-    C_Timer.After(SETTLE, function()
-        if not S.held or S.lift ~= lift or InCombatLockdown() then return end
-        S.easing = S.easing or {}
-        Daylight.ActionBars.Ease(S.easing, S.held, lift, false, function(v)
-            if not S.held or S.lift ~= lift or InCombatLockdown() then return end
-            S.held = v ~= lift and v or nil
-            move(S)
-        end)
+-- In a fight: the client carries each row from where the art is to where it goes, in secs seconds. An animation moves a
+-- container and its icons, never what hangs off it, so both rows play their own.
+local function ride(S, secs)
+    S.riding, S.waiting = true, true
+    above(S, function(c)
+        local from, to = rise(S, S.lift), rise(S, S.goal)
+        local g = c.glide
+        g:Stop()
+        g.jump:SetOffset(0, from - c.at)
+        g.move:SetOffset(0, to - from)
+        g.move:SetDuration(secs)
+        g:Play()
     end)
 end
 
--- The eye art over the frame reaches h over its top now, in its units: the rows above move with it, in a fight too. After one
--- refusal they stay where they are until the fight ends.
-local function lift(S, h)
-    if S.lift == h then return end
-    local was = S.lift or 0
-    S.lift = h
-    if S.held then
-        if not InCombatLockdown() then settle(S) end
-    elseif not move(S) then
-        S.held, S.waiting = was, true
+-- The eye art over the frame reaches h over its top now, in its units, and to in secs seconds: the rows above move with
+-- it. A fight takes one ride for each way, so it starts again only when the art turns or starts over, or when the client
+-- let the ride go (the whole interface was hidden for a moment).
+local function lift(S, h, to, secs)
+    local was, goal = S.lift or 0, S.goal
+    local c = S.debuff or S.buff
+    local lost = S.riding and c and not c.glide:IsPlaying()
+    if was == h and goal == to and not lost then return end
+    S.lift, S.goal = h, to
+    if S.sample or not InCombatLockdown() then
+        S.riding = nil
+        above(S, function(c, r) Daylight.Guarded(point, c, r, S.frame) end)
+    elseif not S.riding or lost or goal ~= to or math.abs(to - h) > math.abs(to - was) then
+        ride(S, secs or 0)
     end
 end
 
@@ -1120,7 +1164,7 @@ end
 -- The player frame's set, the module's own.
 function PA.Apply(frame, st) return apply(set, frame, st) end
 function PA.Head(h) return head(set, h) end
-function PA.Lift(h) return lift(set, h) end
+function PA.Lift(...) return lift(set, ...) end
 function PA.Below(...) return below(set, ...) end
 function PA.Hide() return hide(set) end
 function PA.Refresh() return refresh(set) end
@@ -1578,7 +1622,7 @@ local function calls(S)
     S.api = {
         Apply = function(frame, st) return apply(S, frame, st) end,
         Head = function(h) return head(S, h) end,
-        Lift = function(h) return lift(S, h) end,
+        Lift = function(...) return lift(S, ...) end,
         Below = function(...) return below(S, ...) end,
         Hide = function() return hide(S) end,
         Refresh = function() return refresh(S) end,

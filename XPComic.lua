@@ -67,7 +67,7 @@ local function line(face, t, x, size, color, alpha)
     local on = size > 0 and alpha > 0 and x > 0 and x < face.comic.span
     t:SetShown(on)
     if not on then return end
-    Render.LineArt(t, size)
+    Render.LineArt(t, Media.Nearest(Media.SHAPES.line, size))
     local top, foot = edge(face, x)
     local half = (size / 2 + 1) * math.sqrt(1 + ((top - foot) / face.h) ^ 2)
     Render.Quad(t, face.frame, { { top - half, 0 }, { foot - half, face.h }, { top + half, 0 }, { foot + half, face.h } },

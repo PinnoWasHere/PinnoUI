@@ -301,6 +301,11 @@ T.test("v2 bounds: aura rows above the frame sit above the name, amount and clas
             T.truthy(b, what .. ": the " .. kind .. " row")
             T.truthy(b.y + b.h <= -(head + G) + 1e-6, what .. ": the " .. kind .. " row above the room")
             local p, rel, rp, _, y = c:GetPoint(1)
+            if kind == "buff" and not set.plan.paired then
+                T.eq(p .. " " .. rp, "BOTTOMLEFT TOPLEFT", what .. ": the buffs over the debuffs")
+                T.eq(rel, set.debuff)
+                p, rel, rp, _, y = set.debuff:GetPoint(1)
+            end
             T.eq(p:sub(1, 6) .. " " .. rp, "BOTTOM TOPLEFT", what .. ": grows up from the frame's top")
             T.eq(rel, f.frame)
             T.truthy(stub.Plain(y) >= head + G - 1e-6, what .. ": the " .. kind .. " container's bottom over the room")

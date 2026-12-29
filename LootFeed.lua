@@ -24,8 +24,7 @@ function Feed.Of(row) return dressed[row] end
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 
-local function draw(row)
-    if not (on and row.entry) then return end
+local function paint(row)
     local w, h = Geometry.SizePx(row)
     local r, g, b = row.edge:GetVertexColor()
     if not (w and h) or secret(r) then return end
@@ -56,6 +55,13 @@ local function draw(row)
     if e.skill then Render.TextColor(row.name, C.text) end
     Render.TextColor(row.count, e.skill and Style.TRACKER.quiet or C.gold)
 end
+
+local function draw(row)
+    if on and row.entry then paint(row) end
+end
+
+-- A ribbon of the settings' sample (Daylight.LootFeed.DrawSample) in the same look.
+Feed.PaintSample = paint
 
 local function wanted()
     return ns.ModuleOn("windows") and ns.Switch("windows.otherOn", true) and ns.Windows.Values() ~= nil and DL.Available()

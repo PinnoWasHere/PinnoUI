@@ -111,10 +111,10 @@ T.test("target rails: a Normal unit draws the name rail only: level and name, ou
 end)
 
 local RANKS = {
-    { "elite", "ELITE", "e7c47c", "e7c47c", "elite" },
-    { "rare", "RARE", "d6e0e9", "d6e0e9", "rare" },
-    { "rareelite", "RARE ELITE", "d6e0e9", "e7c47c", "rareElite" },
-    { "worldboss", "BOSS", "ff9872", "ff9872", "boss" },
+    { "elite", "ELITE", "ffcf49", "e7c47c", "elite" },
+    { "rare", "RARE", "c3cfde", "d6e0e9", "rare" },
+    { "rareelite", "RARE ELITE", "c3cfde", "e7c47c", "rareElite" },
+    { "worldboss", "BOSS", "f0453f", "ff9872", "boss" },
 }
 
 for _, r in ipairs(RANKS) do
@@ -418,7 +418,7 @@ T.test("target rails: a secret classification draws no rank rail", function()
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
-T.test("target rails: every status icon ships at every size, a tinted one with its fill", function()
+T.test("target rails: every status icon ships at every size, a tinted one with its three tones", function()
     local _, ns = load({ on = false })
     local function side(file)
         local fh = io.open((file:gsub("^Interface\\AddOns\\PinnoUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
@@ -429,12 +429,14 @@ T.test("target rails: every status icon ships at every size, a tinted one with i
     end
     for key, name in pairs(ns.Media.ICONS) do
         for n, canvas in pairs(ns.Media.ICON_SIZES) do
-            local file, px, wide, fill = ns.Media.Icon(key, n)
-            T.eq(px, n, key)
-            T.eq(side(file), canvas, file)
-            T.eq(wide, canvas)
-            T.eq(fill ~= nil, ns.Media.ICON_TINTED[name] == true, key .. ": a fill")
-            if fill then T.eq(side(fill), canvas, fill) end
+            for _, bare in ipairs({ false, true }) do
+                local file, px, wide, tints = ns.Media.Icon(key, n, bare)
+                T.eq(px, n, key)
+                T.eq(side(file), canvas, file)
+                T.eq(wide, canvas)
+                T.eq(tints ~= nil, ns.Media.ICON_TINTED[name] == true, key .. ": its tones")
+                for _, part in ipairs(tints and { "fill", "light", "dark" } or {}) do T.eq(side(tints[part]), canvas, tints[part]) end
+            end
         end
     end
     T.eq(select(2, ns.Media.Icon("leader", 21)), 24, "never drawn larger than it is")

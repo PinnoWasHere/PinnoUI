@@ -2909,10 +2909,12 @@ function Player.New(o)
         return PA and PA.Set()
     end
 
-    -- The eye art reaches px over the frame's top now (Eyes.lua): the aura rows above ride on it.
-    function I.Lift(px)
+    -- The eye art reaches px over the frame's top now and to in secs seconds (Eyes.lua): the aura rows above ride on it.
+    function I.Lift(px, to, secs)
         local PA = auras()
-        if PA and PA.Lift and f and f.px then PA.Lift(Geometry.Px(f.frame, math.floor(px + 0.5))) end
+        if not (PA and PA.Lift and f and f.px) then return end
+        local function units(v) return Geometry.Px(f.frame, math.floor(v + 0.5)) end
+        PA.Lift(units(px), units(to), secs)
     end
 
     function I.AuraRoom()

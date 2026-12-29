@@ -1425,9 +1425,8 @@ function Render.Unsnapped(t)
     return t
 end
 
--- Gives texture t the picture of a line thick px thick, which has a soft px past each of its edges (Media.SHAPES.line).
-function Render.LineArt(t, thick)
-    local file, n = Media.Nearest(Media.SHAPES.line, thick)
+-- Gives texture t the picture of a line, file made for n px (Media.Nearest of Media.SHAPES.line). The picture has a soft px past each edge.
+function Render.LineArt(t, file, n)
     if t.wide == n then return end
     t.wide = n
     t:SetTexture(file, "CLAMP", "CLAMP")
@@ -1541,6 +1540,8 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
         if ring.key ~= key or ring.soft ~= soft then
             ring.key, ring.soft, ring.quads = key, soft, Construct.InkRing(pts, inner - soft, outer + soft)
         end
+        local file, n
+        if not o.flat then file, n = Media.Nearest(Media.SHAPES.line, thick) end
         for i, q in ipairs(ring.quads) do
             local t = o.quads[i]
             if not t then
@@ -1550,7 +1551,7 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
                 o.quads[i] = t
             end
             if not o.flat then
-                Render.LineArt(t, thick)
+                Render.LineArt(t, file, n)
             elseif not t.wide then
                 t.wide = true
                 t:SetTexture(Media.CLASS_LINES.file, "CLAMP", "CLAMP", "NEAREST")
@@ -1560,9 +1561,10 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     end
     o.on = true
     local r, g, b = channels(c)
+    local from, to = pts.from or 1, pts.to or pts.open or #pts + 1
     for i, t in ipairs(o.quads) do
         if o.flat then o.celled = classCell(t, c.id, a) else t:SetVertexColor(r, g, b, a) end
-        t:SetShown(i >= (pts.from or 1) and i < (pts.to or pts.open or #pts + 1) and not alone and (not o.flat or o.celled))
+        t:SetShown(i >= from and i < to and not alone and (not o.flat or o.celled))
     end
 end
 
@@ -6113,31 +6115,39 @@ function Render.SetStatusIcon(t, key, n)
     return true
 end
 
--- An icon in a color of its own (Media.ICON_TINTED) on parent, hidden: its fill under its lines.
+-- A color's three tones on an icon's textures t.fill, t.light and t.dark, at alpha a.
+function Render.Tones(t, c, a)
+    local light, dark = Style.IconTones(c)
+    Render.Paint(t.fill, c, a)
+    Render.Paint(t.light, light, a)
+    Render.Paint(t.dark, dark, a)
+end
+
+-- An icon in a color of its own (Media.ICON_TINTED) on parent, hidden: its tones under its lines.
 function Render.TintedIcon(parent)
     local t = CreateFrame("Frame", nil, parent)
     t:EnableMouse(false)
-    t.fill, t.lines = t:CreateTexture(nil, "ARTWORK", nil, 0), t:CreateTexture(nil, "ARTWORK", nil, 1)
-    t.fill:SetAllPoints(t)
-    t.lines:SetAllPoints(t)
+    for i, part in ipairs({ "fill", "light", "dark", "lines" }) do
+        t[part] = t:CreateTexture(nil, "ARTWORK", nil, i - 1)
+        t[part]:SetAllPoints(t)
+    end
     t:Hide()
     return t
 end
 
--- Paints t with icon key for n physical px, its fill in color c, all at alpha a. exact: n is a size it has a file for, drawn texel for pixel.
--- bare: without the white line round it.
+-- Paints t with icon key for n physical px, in color c, all at alpha a. exact: n is a size it has a file for, drawn texel for pixel.
+-- bare: with no line round it.
 function Render.TintedIconPaint(t, key, n, c, a, exact, bare)
-    local file, px, canvas, fill, _, lines = Media.Icon(key, n)
-    file = bare and lines or file
+    local file, px, canvas, tints = Media.Icon(key, n, bare)
     if t.file ~= file then
         t.file = file
-        for part, name in pairs({ fill = fill, lines = file }) do
+        for part, name in pairs({ fill = tints.fill, light = tints.light, dark = tints.dark, lines = file }) do
             t[part]:SetTexture(name, "CLAMP", "CLAMP", exact and "NEAREST" or "TRILINEAR")
             t[part]:SetTexCoord(0, px / canvas, 0, px / canvas)
         end
     end
     t.icon = key
-    t.fill:SetVertexColor(c[1], c[2], c[3], a)
+    Render.Tones(t, c, a)
     t.lines:SetVertexColor(1, 1, 1, a)    -- look-ok: the art's own colors
 end
 
@@ -7910,7 +7920,7 @@ end
 function Render.Angled(t, at, thick, lean, inside, p0, x0, y0, up0, p1, x1, y1, up1)
     local px = Geometry.Px(t:GetParent(), 1)
     if not t.wide then t:SetTexCoord(1, 0, 0, 0, 1, 1, 0, 1) end
-    Render.LineArt(t, thick / px)
+    Render.LineArt(t, Media.Nearest(Media.SHAPES.line, thick / px))
     local l = math.min(x0, x1)
     local r = math.max(x0, x1, l + px)
     t:ClearAllPoints()

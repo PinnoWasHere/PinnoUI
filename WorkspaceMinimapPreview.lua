@@ -106,7 +106,10 @@ local function lay()
     MM.PaintSample(set, map, down > 0 and meter or map, token, zone)
     local words, least = Daylight.Minimap.SampleTexts(MM.PANEL, MM.SPEC, token)
     if words then MM.DressSample(set, words, least, wide, set.strip:GetHeight()) end
-    local gap, tall = ns.Get("minimap.gap") or 6, ns.Get("minimap.height") or 24
+    local on = MM.StripOn()
+    set.strip:SetShown(on)
+    local gap, tall = MM.Joined() and MM.Joint() or ns.Get("minimap.gap") or 6, ns.Get("minimap.height") or 24
+    if not on then gap, tall = 0, 0 end
     return floor(side / Geometry.Px(map, 1) + 0.5), floor((side + down) / Geometry.Px(map, 1) + gap + tall + 0.5)
 end
 

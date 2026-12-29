@@ -55,6 +55,9 @@ function Eyes.New(I, o)
         return fight and 1 or 0, (mode == "always" or mode == "fight" and fight) and 1 or 0
     end
 
+    -- The seconds the art takes from its resting height to its open one.
+    local function pace() return ns.Daylight.MotionOn() and I.Store()["eyes.time"] or 0 end
+
     local function on()
         local f = I.Frame()
         return laid and f and f.px and f.arch == "v2" and I.Store()["eyes.on"] ~= false and I.Present()
@@ -79,8 +82,8 @@ function Eyes.New(I, o)
             alpha = st["eyes.figure.alpha"] * math.min(1, up * (E.rush or 1)), dead = dead and ES.figure.dead or nil })
     end
 
-    -- How far the art reaches over the body's top now, px: from its resting top to its open one, as far as it has opened.
-    local function top(how, k)
+    -- How far the art reaches over the body's top, px, when it has opened at (0 to 1): from its resting top to its open one.
+    local function top(how, k, at)
         local st = I.Store()
         local lines = ES.foot + st["eyes.border.size"] + st["eyes.keyline.size"]
         local low, high = st["eyes.rest"] + lines, st["eyes.open"] + lines
@@ -89,7 +92,7 @@ function Eyes.New(I, o)
             high = E.size * st["eyes.figure.scale"] - (E.sink or 0) + st["eyes.figure.y"] - (how == "splash" and I.Frame().px.H / k or 0)
             if how == "splash" then low = high end
         end
-        return math.max(0, low + (high - low) * open) * k
+        return math.max(0, low + (high - low) * at) * k
     end
 
     -- The word fades in over the body's inner foot as it lands, a little large, holds and fades.
@@ -113,7 +116,8 @@ function Eyes.New(I, o)
         local get = function(key) return st["eyes." .. key] end
         local key = Eyes.Key(I)
         local how = figured(key)
-        I.Lift(top(how, k))
+        local goal = wants()
+        I.Lift(top(how, k, open), top(how, k, goal), math.abs(goal - open) * pace())
         if how then paintFigure(key, how, k) else Render.FigureAway(figure) end
         local h = get("rest") + (get("open") - get("rest")) * open
         if how == "breakout" then h = get("rest") * (1 - math.min(1, open * ES.figure.breakout.away)) end
@@ -163,7 +167,7 @@ function Eyes.New(I, o)
             Render.EyePanelAway(panel)
             Render.FigureAway(figure)
             Render.ImpactAway(impact)
-            if I.Present() then I.Lift(0) end
+            if I.Present() then I.Lift(0, 0) end
             return rest()
         end
         paint()
@@ -173,11 +177,10 @@ function Eyes.New(I, o)
 
     -- Moves open, tint and cut toward where they belong, and stops once they are there.
     local function step(_, dt)
-        local st = I.Store()
-        local time = ns.Daylight.MotionOn() and st["eyes.time"] or 0
-        local pace = time > 0 and dt / time or 1
+        local st, time = I.Store(), pace()
+        local share = time > 0 and dt / time or 1
         local toOpen, toTint = wants()
-        local function toward(v, goal) return v < goal and math.min(goal, v + pace) or math.max(goal, v - pace) end
+        local function toward(v, goal) return v < goal and math.min(goal, v + share) or math.max(goal, v - share) end
         open, tint = toward(open, toOpen), toward(tint, toTint)
         if cutLeft then
             cutLeft = cutLeft - dt
@@ -231,6 +234,7 @@ function Eyes.New(I, o)
         panel, figure = Render.EyePanel(f.frame, f.health), Render.Figure(f.frame, f.health)
         impact = Render.Impact(f.text.layer, f.health)
         ticker = CreateFrame("Frame", nil, f.frame)
+        ticker:SetScript("OnShow", function() P.Refresh() end)
         if I.description.player then
             zs = {}
             for i = 1, 3 do zs[i] = Render.ComicLabel(f.text.layer, "Z") end

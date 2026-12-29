@@ -84,12 +84,14 @@ function M.Measure(f)
     f.GetLeft, f.GetRight, f.GetTop, f.GetBottom = edge(1), edge(2), edge(3), edge(4)
 end
 
--- Daylight UI's corner tab strip and the chat's lines' spot, measured.
+-- Daylight UI's corner tab strip, its holder and the chat's lines' spot, measured.
 function M.Lay(ns)
     local strip = ns.Daylight.Chat.Strip(false)
     local inst = ns.ChatPanel.Instance()
     local area = inst and (inst.area or ns.Daylight.Chat.Lines())
     if strip then M.Measure(strip) end
+    local holder = ns.Daylight.Chat.Holder()
+    if holder then M.Measure(holder) end
     if area then M.Measure(area) end
     return strip, area
 end

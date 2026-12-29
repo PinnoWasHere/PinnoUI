@@ -375,6 +375,20 @@ function Daylight.WatchRows(answers)
     end)
 end
 
+-- Whether an answer says item does nothing while PinnoUI draws its part.
+function Daylight.RowGone(item) return asks[item] ~= nil and asks[item]() == "gone" end
+
+-- Whether item, at rest now, goes by a switch PinnoUI holds.
+function Daylight.RowHeld(page, item)
+    if not fn(item, "disabled") then return false end
+    local read, held = DUI.Options.Getter(page), false
+    call(item.disabled, function(key)
+        held = held or heldOn(page, key)
+        return read(key)
+    end)
+    return held
+end
+
 end
 
 -- == The leader tools (internal: UnitFrames ns.Leader.Holder; core Options.GetPage "UnitFrames.leader";
@@ -1355,14 +1369,35 @@ function Daylight.Meter.HoverData(id, rank)
     return out
 end
 
+-- The windows Daylight UI draws itself, and the one its Meters page has the settings of (internal ns.MeterOptions picked and
+-- Pick), the first of them when that is another. Nil when PinnoUI draws every one.
+function Daylight.Meter.Left()
+    local out = {}
+    for _, w in ipairs(Daylight.Meter.Windows()) do
+        if not Daylight.Holds(w.id == "threat" and "threat" or "meter:" .. w.id) then out[#out + 1] = w end
+    end
+    return out
+end
+
+function Daylight.Meter.Picked()
+    local MO = (meterNs() or {}).MeterOptions
+    local left = Daylight.Meter.Left()
+    if not (left[1] and fn(MO, "Pick")) then return nil end
+    for _, w in ipairs(left) do if w.id == MO.picked then return w.id end end
+    MO.Pick(left[1].id)
+    return left[1].id
+end
+
+function Daylight.Meter.Pick(id) call(fn((meterNs() or {}).MeterOptions, "Pick"), id) end
+
 -- The kinds of meter window Daylight UI can make, in its order: { key, label } each (public
--- API.MeterPresets, 1.25). Fight summary and threat windows are other kinds; PinnoUI draws
--- meter windows only.
-function Daylight.Meter.Presets()
+-- API.MeterPresets, 1.25). other: those that are not meter windows (the fight summary), which
+-- PinnoUI does not draw.
+function Daylight.Meter.Presets(other)
     local out = {}
     local list = call(fn(API, "MeterPresets"))
     for _, p in ipairs(type(list) == "table" and list or {}) do
-        if p.kind == "meter" then out[#out + 1] = { p.key, p.label } end
+        if (p.kind == "meter") ~= (other == true) then out[#out + 1] = { p.key, p.label } end
     end
     return out
 end
@@ -1855,6 +1890,173 @@ end
 
 -- Daylight UI's default of a setting, or nil (public API.GetDefault).
 function Daylight.DefaultOf(scope, path) return call(fn(API, "GetDefault"), scope, path) end
+
+-- == The rows of its pages, for a settings page of PinnoUI's own (WorkspaceTheirs.lua) ==
+--
+-- A row is { page, item, rows }, Daylight UI's own tables, read and written as its options window does, and its card's rows.
+-- shown(row) on it is the caller's own reason to leave it out (WorkspaceTheirs.lua).
+
+do
+
+local Rows = {}
+Daylight.Rows = Rows
+
+-- Page id's cards in its order, { name, title, note, rows }, or nil without the page. name is the card's in English.
+function Rows.Cards(id)
+    local O = DUI.Options
+    local page = call(fn(O, "GetPage"), id)
+    if type(page) ~= "table" or type(page.groups) ~= "table" then return nil end
+    local out = {}
+    for i, group in ipairs(page.groups) do
+        local rows = {}
+        for k, item in ipairs(type(group.items) == "table" and group.items or {}) do
+            rows[k] = { page = page, item = item, rows = rows }
+        end
+        out[i] = { name = group.label, title = call(O.Text, group.label), note = group.desc and call(O.Text, group.desc) or nil, rows = rows }
+    end
+    return out
+end
+
+-- The setting row saves now, its scope and path: a page's rows can go by a thing picked on it (the meters' windows). Nil for
+-- one kept elsewhere, as the game's chat colors.
+function Rows.Setting(row)
+    local page, item = row.page, row.item
+    local scope, path = call(fn(DUI.Options, "Saves"), page, item)
+    if not path and type(item.key) == "string" then return page.scope, item.key end
+    return scope, path
+end
+
+local function choicesOf(item)
+    local values, order = item.values, item.order
+    if item.choices then values, order = item.choices() end
+    local out = {}
+    for _, key in ipairs(order or DUI.Widgets.SortedKeys(values)) do
+        if values[key] ~= nil then out[#out + 1] = { key = key, text = DUI.Options.Text(values[key]) } end
+    end
+    return out
+end
+
+local function mine(scope, path)
+    local who = call(fn(DUI.APIReport, "HeldBy"), scope, path)
+    local me = DUI.Plugins and DUI.Plugins.list and DUI.Plugins.list.PinnoUI
+    return who ~= nil and (who == "PinnoUI" or me ~= nil and who == me.title)
+end
+
+local function readRow(row)
+    local O, page, item = DUI.Options, row.page, row.item
+    local info = { type = item.type, label = O.Label(item), desc = O.Desc(page, item), hidden = O.IsHidden(page, item), disabled = O.IsDisabled(page, item) }
+
+    -- One that does nothing while PinnoUI draws its part, or rests for that alone, has no place among PinnoUI's settings, nor
+    -- has one PinnoUI holds (public me.Override): a change would take it back and leave PinnoUI's part without it.
+
+    local scope, path = Rows.Setting(row)
+    if row.shown and not row.shown(row) or Daylight.RowGone(item) or path and mine(scope, path) or info.disabled and Daylight.RowHeld(page, item) then
+        info.hidden = true
+    end
+
+    -- A sample of a setting (lockWith its key) goes with that setting's row.
+
+    for _, other in ipairs(not item.key and item.lockWith and row.rows or {}) do
+        if other.item.key == item.lockWith and Rows.Read(other).hidden then info.hidden = true end
+    end
+    if not O.VALUE[item.type] then
+        info.text = item.type == "button" and O.Text(type(item.text) == "function" and item.text() or item.text or item.label) or nil
+        return info
+    end
+    info.value, info.isDefault = O.Get(page, item), O.IsDefault(page, item)
+    info.min, info.max, info.step, info.unit, info.alpha = item.min, item.max, item.step, item.unit, item.alpha
+    if item.type == "dropdown" then
+        info.choices, info.shows = choicesOf(item), item.preview
+    end
+    return info
+end
+
+-- What a row shows now, as Daylight.SettingInfo gives it, with desc, a button's text, and shows ("font" or "bar", how its
+-- choices are drawn). Nil when it cannot be read.
+function Rows.Read(row) return call(readRow, row) end
+
+-- Whether the player may change row now.
+local function free(row)
+    local info = Rows.Read(row)
+    return info ~= nil and not info.hidden and not info.disabled
+end
+
+-- What has to stand before a change to a page's rows can save, by page id. The welcome on landing has no size to save until
+-- Daylight UI has made it, which is at the first landing of a session.
+local FIRST = {
+    ["QoL.flight"] = function()
+        local F = (moduleNs("QoL") or {}).Flight
+        if call(fn(DUI.Movers, "Scalable"), fn(F, "WelcomeSample") and F.WELCOME_MOVER) == false then
+            call(F.WelcomeSample, true)
+            call(F.WelcomeSample, false)
+        end
+    end,
+}
+
+local function through(f, ...)
+    forgetRows()
+    local ok = call(DUI.WithSource, "plugin:PinnoUI", f, ...)
+    forgetRows()
+    return ok
+end
+
+-- Saves v for row exactly as it is: true when it took.
+local function put(row, v)
+    if v == nil or not free(row) then return false end
+    if FIRST[row.page.id] then FIRST[row.page.id]() end
+    return through(DUI.Options.Set, row.page, row.item, v) == true
+end
+
+-- Saves v as the player's own, from a control the player used: true when it took.
+function Rows.Set(row, v)
+    if row.item.type == "slider" then v = call(DUI.Widgets.SnapValue, row.item, v) end
+    return put(row, v)
+end
+
+function Rows.Reset(row)
+    if not free(row) then return false end
+    through(DUI.Options.ResetItem, row.page, row.item)
+    return true
+end
+
+-- Notes what row holds now. The function it returns saves it again and says whether it is back (Daylight.KeepSetting).
+function Rows.Keep(row)
+    local scope, path = Rows.Setting(row)
+    if path and Daylight.Setting(scope, path) ~= nil then return Daylight.KeepSetting(scope, path) end
+    local info = Rows.Read(row)
+    local was = info and copied(info.value)
+    if was == nil then return nil end
+    return function() return put(row, copied(was)) end
+end
+
+-- The sample Daylight UI draws over page id's settings, made under parent: its frame, and lay(), which draws it as it is set
+-- now and gives its width and height in the frame's units. Nil for a page with none.
+function Rows.Sample(id, parent)
+    local page = call(fn(DUI.Options, "GetPage"), id)
+    local s = call(fn(page, "sample"), parent)
+    if type(s) ~= "table" or not (s.frame and fn(s, "Refresh")) then return nil end
+    return s.frame, function()
+        call(s.Refresh)
+        return s.frame:GetWidth(), s.frame:GetHeight()
+    end
+end
+
+-- Runs a button's action.
+function Rows.Press(row)
+    if free(row) then through(row.item.func) end
+end
+
+-- A row Daylight UI draws itself (a list, an editor): built once in frame, which is as wide as it will be.
+function Rows.Build(row, frame) call(row.item.build, frame) end
+
+-- Draws it as it is now and gives its height, in frame's units.
+function Rows.Fit(row, frame)
+    if row.item.update then call(row.item.update, frame) end
+    local h = row.item.height and call(row.item.height, frame)
+    return type(h) == "number" and h or DUI.Widgets.ROW_HEIGHT
+end
+
+end
 
 function Daylight.Unlocked() return call(fn(API, "IsUnlocked")) == true end
 
@@ -2799,6 +3001,7 @@ releaseQuests = function()
     map.busy = true
     Daylight.Release(q.match)
     Daylight.Release(q.width)
+    for _, h in pairs(q.more) do Daylight.Release(h) end
     map.busy = false
 end
 
@@ -2918,11 +3121,36 @@ end
 -- Called with no arguments when the quest list's box is turned on or off while held.
 function Daylight.Minimap.OnQuests(cb) map.onQuests = cb end
 
+function map.moreHeld(q, hold)
+    for path, v in pairs(hold) do if not sameValue(q.wants[path], v) then return false end end
+    for path in pairs(q.wants) do if hold[path] == nil then return false end end
+    return true
+end
+
+-- Holds the paths of hold, each on its own, and gives back those no longer in it. Returns the first path another plugin holds.
+function map.holdMore(q, hold)
+    for path, v in pairs(q.wants) do
+        if not sameValue(hold[path], v) then
+            Daylight.Release(q.more[path])
+            q.more[path], q.wants[path], q.paths[path] = nil, nil, nil
+        end
+    end
+    for path, v in pairs(hold) do
+        if q.wants[path] == nil then
+            q.more[path] = call(ns.me.Override, "Quests", path, v)
+            q.wants[path], q.paths[path] = v, true
+            if not holding(q.more[path], "Quests", path, v) then return path end
+        end
+    end
+end
+
 -- Holds the quest list to mapFrame's drawn width while the map is held, out.left and out.right px past its sides, for the list's box
 -- when Daylight UI or PinnoUI (out.box) draws one: matchMap off and the
 -- width, each a one-path me.Override, the width taken again when it changes. True when held or
 -- nothing is there to hold (no quest list, nothing measurable yet). Otherwise false, the path
 -- another plugin holds and "Quests", with only the quest-list part released.
+--
+-- out.hold: more of the list's settings held with them, path to value.
 --
 -- A layout that our own hold or release starts is skipped: the map is mid-change then, and the
 -- call that started it fits the list once it is done. So is one after Daylight UI put the holds
@@ -2938,9 +3166,9 @@ function Daylight.Minimap.FitQuests(mapFrame, out)
     if not fn(me, "Override") or not wrapFit() then return true end
     local q = map.q
     if q and q.frame == mapFrame and q.out.right == out.right and q.out.box == out.box and type(q.want) == "number"
-        and math.abs(q.want - w) < 1e-6 then return true end
+        and math.abs(q.want - w) < 1e-6 and map.moreHeld(q, out.hold or {}) then return true end
     if not q then
-        q = { paths = { matchMap = true, width = true } }
+        q = { paths = { matchMap = true, width = true }, more = {}, wants = {} }
         map.q = q
     end
     q.frame, q.out = mapFrame, out
@@ -2952,8 +3180,9 @@ function Daylight.Minimap.FitQuests(mapFrame, out)
     q.width = call(me.Override, "Quests", "width", w)
     q.want = w
     if not q.match then q.match = call(me.Override, "Quests", "matchMap", false) end
+    local taken = map.holdMore(q, out.hold or {})
     map.busy = false
-    local bad = (not holding(q.width, "Quests", "width", w) and "width")
+    local bad = taken or (not holding(q.width, "Quests", "width", w) and "width")
         or (not holding(q.match, "Quests", "matchMap", false) and "matchMap") or nil
     if bad then
         releaseQuests()
@@ -2973,7 +3202,8 @@ function Daylight.Minimap.QuestsHeld() return map.q ~= nil end
 --
 -- Daylight UI hangs its list under its own panel, and lower by DUI.QuestTrackerTop (public me.Wrap).
 
--- The lowest edge the list keeps clear of, in UIParent units: ask() answers it, or nil for none.
+-- The lowest edge the list keeps clear of, in UIParent units: ask() answers it, or nil for none. With a second answer true the list's
+-- top lies on that edge (internal InfoPanel ns.Tracker.Corner: the spot this is taken from).
 function Daylight.Minimap.QuestsClear(ask)
     map.clear = ask
     if map.topWrap or not (fn(ns.me, "Wrap") and fn(DUI, "QuestTrackerTop")) then return end
@@ -2981,7 +3211,12 @@ function Daylight.Minimap.QuestsClear(ask)
         local top = original(...)
         local m = moduleNs("InfoPanel")
         local panel = m and type(m.Panel) == "table" and m.Panel.panel
-        local low, bottom = map.clear(), fn(panel, "GetBottom") and panel:GetBottom()
+        local low, on = map.clear()
+        if on and m and fn(m.Tracker, "Corner") then
+            local _, y = call(m.Tracker.Corner)
+            if type(y) == "number" then return y - low end
+        end
+        local bottom = fn(panel, "GetBottom") and panel:GetBottom()
         local s = bottom and uiScale(panel)
         if not (low and s) or type(top) ~= "number" then return top end
         return top + math.max(0, bottom * s - low)
@@ -3006,6 +3241,75 @@ function Daylight.Minimap.QuestHolder()
     local Tr = questList()
     local h = Tr and Tr.holder
     return fn(h, "SetScale") and h or nil
+end
+
+-- The quest list as it stands (internal Quests ns.Tracker: holder, view, BOX_PAD, contentHeight, Folds), or nil: its frames, the box's
+-- padding { sides, top, bottom } and the height of all its rows in the list's units, and whether its header is folded. Nil too while the
+-- player has Questie's tracker in its place (Tracker.Wanted).
+function Daylight.Minimap.Quests()
+    local Tr = questList()
+    if not (Tr and fn(Tr.holder, "IsShown") and fn(Tr.view, "GetHeight")) then return nil end
+    if fn(Tr, "Wanted") and call(Tr.Wanted) == false then return nil end
+    local folds = fn(Tr, "Folds") and call(Tr.Folds)
+    return { holder = Tr.holder, view = Tr.view, pad = Tr.BOX_PAD, rows = tonumber(Tr.contentHeight) or 0,
+        folded = type(folds) == "table" and folds.quests == true }
+end
+
+-- How visible the quest list is, 0 to 1: Daylight UI fades its holder, and hides it at 0 where the player wants none.
+function Daylight.Minimap.QuestsAlpha()
+    local h = Daylight.Minimap.QuestHolder()
+    local a = h and h:IsShown() and h:GetAlpha() or 0
+    if isSecret(a) or type(a) ~= "number" then return 1 end
+    return a
+end
+
+-- Calls cb() whenever holder's opacity is set, or it shows or hides.
+function Daylight.Minimap.OnQuestsAlpha(holder, cb)
+    hooksecurefunc(holder, "SetAlpha", cb)
+    holder:HookScript("OnShow", cb)
+    holder:HookScript("OnHide", cb)
+end
+
+-- Whether the list takes the pointer. Off, every frame in it that did lets clicks and the wheel through; call it again after the list
+-- changes its rows. On puts back what off took. Its item buttons are not in it: they are secure, in a frame of their own.
+do
+local quiet = {}
+local function hushFrames(f)
+    for _, c in ipairs({ f:GetChildren() }) do
+        if c:IsMouseEnabled() and not c:IsProtected() then
+            quiet[c] = true
+            c:EnableMouse(false)
+        end
+        hushFrames(c)
+    end
+end
+
+function Daylight.Minimap.QuestsMouse(on)
+    local q = Daylight.Minimap.Quests()
+    if not on then
+        if not q then return end
+        hushFrames(q.holder)
+        q.view:EnableMouseWheel(false)
+        return
+    end
+    if not next(quiet) then return end
+    for f in pairs(quiet) do f:EnableMouse(true) end
+    wipe(quiet)
+    if q then q.view:EnableMouseWheel(q.rows > q.view:GetHeight() + 0.5) end
+end
+end
+
+-- Whether the player moved the list to a spot of its own.
+function Daylight.Minimap.QuestsMoved()
+    local Tr = questList()
+    return Tr ~= nil and type(Tr.MOVER) == "string" and Daylight.Mover.Saved(Tr.MOVER) ~= nil
+end
+
+-- Calls cb() after each change of the list's height (internal Quests ns.Tracker.SetHeight, public me.Hook). True once hooked.
+function Daylight.Minimap.OnQuestRows(cb)
+    local Tr = questList()
+    if not (Tr and fn(Tr, "SetHeight") and fn(ns.me, "Hook")) then return false end
+    return call(ns.me.Hook, Tr, "SetHeight", function() cb() end) ~= nil
 end
 
 -- The path held on its own, outside the batch.
@@ -3580,6 +3884,105 @@ function Loot.Space(v)
     F.GAP = v or gap
     local ok, mod = Daylight.Guarded(DUI.GetModule, DUI, "QoL")
     if ok and mod and mod.db then call(F.Refresh, mod) end
+end
+
+-- == Its sample, for the settings' preview ==
+
+Loot.MOVER = "qol.loot"
+
+local function setting(key) return Daylight.Setting("QoL", key) end
+
+local function sampleRow(host, F)
+    local row = CreateFrame("Frame", nil, host)
+    row.edge = row:CreateTexture(nil, "ARTWORK")
+    row.edge:SetTexture(DUI.Win.Parts.WHITE)
+    row.edge:SetSize(F.ICON + 2, F.ICON + 2)
+    row.icon = row:CreateTexture(nil, "OVERLAY")
+    row.icon:SetPoint("TOPLEFT", row.edge, "TOPLEFT", 1, -1)
+    row.icon:SetPoint("BOTTOMRIGHT", row.edge, "BOTTOMRIGHT", -1, 1)
+    DUI.Style.CropIcon(row.icon)
+    row.name = DUI.Style.Text(row, DUI.Style.SIZE.body, "LEFT", F.FONT)
+    row.name:SetWordWrap(false)
+    row.count = DUI.Style.Text(row, DUI.Style.SIZE.body, "LEFT", F.FONT)
+    return row
+end
+
+-- What a ribbon's cut takes from its contents, at the icon's end and at the other.
+local function cuts(F, flip)
+    local function cut(key)
+        if setting(key) == false then return 0 end
+        local k = setting("lootFeedAngle")
+        return F.ROW_H * (type(k) == "number" and k > 0 and k or F.SLANT)
+    end
+    local left, right = cut("lootFeedLeft"), cut("lootFeedRight")
+    if flip then return right, left end
+    return left, right
+end
+
+local function layRow(row, F)
+    local e, flip, S = row.entry, Loot.Flipped(), DUI.Style
+    local r, g, b = DUI.Win.Parts.QualityColor(e.quality or 1)
+    row.edge:SetVertexColor(r, g, b, 1)
+    row.icon:SetTexture(e.money and F.CoinIcon(e.money) or e.icon)
+    local size = setting("lootFeedTextSize")
+    size = type(size) == "number" and size > 0 and size or S.SIZE.body
+    S.SetTextSize(row.name, size)
+    S.SetTextSize(row.count, size - 1)
+    row.name:SetText(e.money and "+ " .. DUI.MoneyString(e.money) or e.name)
+    row.name:SetTextColor(r, g, b)
+    if setting("lootFeedNameColor") == "white" then S.InkText(row.name, "VALUE") end
+    local n = e.count or 1
+    local count = e.skill and e.rank .. " / " .. e.max or n > 1 and "x" .. n or ""
+    row.count:SetText(count)
+
+    local near, far = cuts(F, flip)
+    local left = near + F.PAD
+    row.edge:ClearAllPoints()
+    row.name:ClearAllPoints()
+    row.count:ClearAllPoints()
+    if flip then
+        row.edge:SetPoint("RIGHT", row, "RIGHT", -left, 0)
+        row.name:SetPoint("LEFT", row, "LEFT", far + F.PAD, 0)
+    else
+        row.edge:SetPoint("LEFT", row, "LEFT", left, 0)
+        row.name:SetPoint("LEFT", row.edge, "RIGHT", 8, 0)
+    end
+    row.count:SetPoint("LEFT", row.name, "RIGHT", 4, 0)
+    local counted = count ~= "" and row.count:GetStringWidth() + 4 or 0
+    row.name:SetWidth(0)
+    local name = math.min(row.name:GetStringWidth(), F.MAX_W - left - F.ICON - 10 - counted - F.PAD - far)
+    row.name:SetWidth(name)
+    row:SetSize(math.floor(left + F.ICON + 10 + name + counted + F.PAD + far + 0.5), F.ROW_H)
+end
+
+-- Lays Daylight UI's own made-up loot under host as its feed would, on frames of PinnoUI's; d is the caller's table for them, apart the room between two.
+-- Returns the ribbons, and how wide and high they are together. Nil when the feed cannot be read.
+function Loot.DrawSample(d, host, apart)
+    local F = feed()
+    if not (F and type(F.SAMPLE) == "table" and fn(F, "SampleEntry") and fn(F, "CoinIcon")) then return nil end
+    local shown, most, wide, y = {}, setting("lootFeedMax") or F.MAX, 1, 0
+    for i, given in ipairs(F.SAMPLE) do
+        local row = d[i] or sampleRow(host, F)
+        d[i] = row
+        row:SetShown(i <= most)
+        if i <= most then
+            row.entry = F.SampleEntry(given)
+            layRow(row, F)
+            shown[#shown + 1] = row
+            wide = math.max(wide, row:GetWidth())
+        end
+    end
+
+    -- The newest stands where the feed grows from.
+
+    local down, side = setting("lootFeedGrow") == "down", Loot.Flipped() and "TOPLEFT" or "TOPRIGHT"
+    for i = 1, #shown do
+        local row = shown[down and i or #shown + 1 - i]
+        row:ClearAllPoints()
+        row:SetPoint(side, host, side, 0, -y)
+        y = y + F.ROW_H + apart
+    end
+    return shown, wide, y - apart
 end
 end
 
@@ -7044,7 +7447,7 @@ Fit.PARTS = {
     -- A slot is a secure button and the item in it is used by clicking it. Its hidden shell and its row are found by private fields, so one
     -- that means something else could leave a slot blank or make the game refuse its clicks in a fight.
 
-    { "slots", "bag and bank slots", of = "windows", at = "Bags", locked = { ["3.4"] = true }, core = { { "Style", fn = "GetShell" } },
+    { "slots", "bag and bank slots", of = "windows", at = "Bags", locked = { ["3.4"] = true, ["3.5"] = true }, core = { { "Style", fn = "GetShell" } },
         own = { { "Items", fn = "Parts", table = "EMPTY" }, { "Layout", fn = "PaintRow" } }, pages = {} },
 
     { "boxes", "the boxes of everything else", of = "windows",
@@ -7958,12 +8361,12 @@ end
 
 -- How far Daylight UI's box reaches round the tracker's list (Tracker.BOX_PAD: sides, top,
 -- bottom), the top only while Daylight UI keeps that room clear: its own box on (Tracker.lua
--- 164-167, where the info panel hangs the list that much lower). Nil when the pad is not there.
-function Quests.BoxReach()
+-- 164-167, where the info panel hangs the list that much lower), or boxed. Nil when the pad is not there.
+function Quests.BoxReach(boxed)
     local q = questsNs()
     local pad = q and q.Tracker.BOX_PAD
     if type(pad) ~= "table" or not (plain(pad[1]) and plain(pad[2]) and plain(pad[3])) then return nil end
-    local top = Daylight.Setting("Quests", "box") == true and pad[2] or 0
+    local top = (boxed or Daylight.Setting("Quests", "box") == true) and pad[2] or 0
     return pad[1], top, pad[3]
 end
 
@@ -8896,50 +9299,50 @@ end
 -- public me.Wrap; docs/tasks/lane-look-classicons.yaml) ==
 --
 -- Every place but its own unit frames and their gallery asks DUI.ClassIcon(token, who, icon) for a class's file and coordinates. Held, it
--- answers PinnoUI's round portrait, since each of those icons is a circle by its art or by a mask. A friendly nameplate's icon
--- is too small for a portrait and gets the class's symbol. The picked set is neither read nor written.
+-- answers PinnoUI's round portrait, since each of those icons is a circle by its art or by a mask. A friendly nameplate's icon,
+-- a meter row's and a list's are too small for a portrait and get the symbol of the player's spec, or of the class while that is
+-- not known (ClassSpecs.lua). The picked set is neither read nor written.
 
 do
 
 local SIZE = 44                                     -- the largest place, in units
 local handles, stood = {}, nil
 local art                                           -- the Portraits page's collection while held
-local size                                          -- units high of the place being drawn, where it is small
-local plate, high                                   -- px and units high of the friendly plate's icon being drawn
+local plate, high                                   -- px high of the symbol being drawn, and units of a friendly plate's
+local unsure                                        -- whose icon is being drawn is a guess
 local bare = setmetatable({}, { __mode = "k" })     -- the plates whose icon has its halo hidden
 
 -- A symbol's size over that of Daylight UI's icon: its outline is outside the shape.
 local SYMBOL = 1.32
 
-local function icon(original, token, ...)
+local function icon(original, token, who, ...)
     if plate then
-        local file, l, r, t, b = ns.Media.ClassSymbol(token, plate)
+        local file, l, r, t, b = ns.Media.ClassSymbol(token, plate, not unsure and ns.ClassSpecs.Of(token, who) or nil)
         if file then return file, l, r, t, b end
     end
-    local file = ns.Media.RoundIcon(art, token, (size or SIZE) * ns.Layout.PxPerUnit())
-    if not file then return original and original(token, ...) end
+    local file = ns.Media.RoundIcon(art, token, SIZE * ns.Layout.PxPerUnit())
+    if not file then return original and original(token, who, ...) end
     return file, 0, 1, 0, 1
 end
 
 local function done(...)
-    size, plate, high = nil, nil, nil
+    plate, high, unsure = nil, nil, nil
     return ...
 end
 
--- A wrap that says how many units high its place draws the icon.
-local function place(units)
-    return function(original, ...)
-        size = units
-        return done(original(...))
-    end
-end
-
--- A wrap whose place draws the class's symbol, units high.
+-- A wrap whose place draws the symbol, units high.
 local function symbolAt(units)
     return function(original, ...)
         plate = units * ns.Layout.PxPerUnit()
         return done(original(...))
     end
+end
+
+-- Daylight UI's own meter rows. In a fight it can only guess whose a row is, so the class's symbol shows.
+local function meterSymbol(original, token, src)
+    plate = 18 * ns.Layout.PxPerUnit()
+    unsure = type(src) == "table" and src.isLocalPlayer ~= true and isSecret(src.sourceGUID)
+    return done(original(token, src))
 end
 
 local function space(name)
@@ -8968,7 +9371,12 @@ local function symbols(P)
     end)
     wrap(P, "ShowClassIcon", function(original, p, token, ...)
         if p.friendly and token then plate, high = measure(p, daylight(p, P.Cfg(p))) end
+        local was = p.friendly and p.classIconOn and p.classIcon:IsVisible()
         done(original(p, token, ...))
+        if p.friendly and p.classIconOn and token then
+            local tex = p.classIcon.icon
+            ns.ClassSpecs.Turn(tex, token, ns.ClassSpecs.Of(token, ... or p.unit), was, 1, tex:GetTexture(), Daylight.Corners(tex))
+        end
         local halo = p.friendly and type(p.classIcon) == "table" and p.classIcon.halo
         if halo and not bare[p] then
             bare[p] = true
@@ -8984,13 +9392,52 @@ local function symbols(P)
     end)
 end
 
+-- Texture t's left, right, top and bottom coordinates.
+function Daylight.Corners(t)
+    local l, top, _, b, r = t:GetTexCoord()
+    return l, r, top, b
+end
+
+-- The friendly plates' icons again: the player's with that guid, or everyone's for nil.
+function Daylight.RepaintPlateIcons(guid)
+    local N = space("Nameplates")
+    local P = N.Plate
+    if not (fn(P, "ShowClassIcon") and fn(P, "ClassIconToken") and fn(N.Manager, "Each")) then return end
+    local function again(p)
+        if guid then
+            local theirs = p.classIconOn and p.unit and UnitGUID(p.unit)
+            if isSecret(theirs) or theirs ~= guid then return end
+        end
+        P.ShowClassIcon(p, P.ClassIconToken(p))
+    end
+    call(N.Manager.Each, again)
+end
+
+-- The talent tree the player who has the most points in, 1 to 3, or nil while it is not known. who: a unit or a GUID.
+function Daylight.TopTree(who)
+    local S = type(DUI) == "table" and DUI.Specs
+    if isSecret(who) or type(who) ~= "string" then return nil end
+    local data = call(fn(S, who:find("^Player%-") and "ByGUID" or "Of"), who)
+    local top = type(data) == "table" and data.top
+    return not isSecret(top) and type(top) == "number" and top or nil
+end
+
+-- Asks Daylight UI to look up specs for PinnoUI while on.
+function Daylight.UseSpecs(on)
+    local S = type(DUI) == "table" and DUI.Specs
+    call(fn(S, "Use"), "PinnoUI", on == true)
+end
+
+-- Calls cb(guid) when a player's spec gets known or changes, the player's own too. Lasts the session.
+function Daylight.OnSpecKnown(cb)
+    call(fn(DUI, "On"), "SpecKnown", cb)
+    call(fn(DUI, "On"), "PlayerSpec", cb)
+end
+
 -- What no style change draws again: nameplates, the head of an open conversation and the spellbook's own icon.
 local function repaint()
-    local N, C, B = space("Nameplates"), space("Chat"), type(DUI.Book) == "table" and DUI.Book.Window
-    local P = N.Plate
-    if fn(P, "ShowClassIcon") and fn(P, "ClassIconToken") and fn(N.Manager, "Each") then
-        call(N.Manager.Each, function(p) P.ShowClassIcon(p, P.ClassIconToken(p)) end)
-    end
+    local C, B = space("Chat"), type(DUI.Book) == "table" and DUI.Book.Window
+    Daylight.RepaintPlateIcons()
     for _, at in ipairs({ "Convo", "Hub" }) do
         local t = call(fn(C[at], "Thread"))
         if type(t) == "table" and t.c and C.Thread then call(fn(C.Thread, "Head"), t) end
@@ -9029,16 +9476,17 @@ function Daylight.HoldClassIcons(collection)
         if fn(DUI, "ClassIcon") then
             wrap(DUI, "ClassIcon", icon)
         else
-            stood = function(token) return icon(nil, token) end
+            stood = function(token, who) return icon(nil, token, who) end
             DUI.ClassIcon = stood
         end
         symbols(space("Nameplates").Plate)
-        wrap(space("InfoPanel").Rows, "ClassIcon", place(18))
+        wrap(space("InfoPanel").Rows, "ClassIcon", meterSymbol)
         wrap(DUI.Style, "ClassIcon", symbolAt(18))
         local S = type(DUI.Social) == "table" and DUI.Social or {}
         wrap(S.Friends, "Spec", symbolAt(44))
         wrap(S.Allies, "Spec", symbolAt(44))
     end
+    ns.ClassSpecs.Watch(art ~= nil)
     repaint()
 
     -- Going on or off, the accent asks for the same repaint (HoldAccent).

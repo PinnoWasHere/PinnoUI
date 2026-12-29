@@ -137,65 +137,6 @@ Native.CARDS = {
             { page = "Buffs.categories", name = "Categories", "The categories and the buffs in each" },
         },
     },
-    minimap = {
-        first = {
-            { page = "InfoPanel.map", name = "Minimap", at = "map.iconScale",
-                "Map icon size, the calendar and tracking buttons, and the drawer for addon buttons",
-                "The clock's 24 hours, seconds and server time",
-                "Your target and focus on the map" },
-        },
-    },
-    databar = {
-        first = { { page = "InfoPanel.data", name = "Data texts", at = "data.goldChars", "Whose gold the gold text's tooltip lists, and the soul bag's size" } },
-    },
-    xp = {
-        reputation = {
-            { page = "InfoPanel.xp", name = "Experience bar", at = "rep.barFx.style", "The reputation bar's animation" },
-        },
-    },
-    meters = {
-        first = {
-            { page = "InfoPanel.meter", name = "Meters", at = "meters.sameFight",
-                "Windows that show the same fight, and going back to the current one on a pull",
-                "What the meters do when you join a group or enter a new instance" },
-        },
-    },
-    threat = {
-        first = { { page = "InfoPanel.meter", name = "Meters", "Threat windows of your own, and whose threat each lists" } },
-    },
-    chat = {
-        first = {
-            { page = "Chat.chat", name = "Chat", at = "shortTags",
-                "Channel tags, timestamps, levels and links in messages, and their colors",
-                "Whispers: their tab, previews, sounds and away message",
-                "Hiding repeated messages, adverts and words you pick",
-                "The second panel, chat history and chat bubbles" },
-        },
-    },
-    tooltips = {
-        first = {
-            { page = "Tooltip.tooltip", name = "Tooltips",
-                "The tooltips' style, position, scale and fonts",
-                "What player, creature, item and spell tooltips show",
-                "Hiding unit tooltips in combat" },
-        },
-    },
-    banners = {
-        level = { { page = "QoL.qol", name = "Quality of Life", at = "levelUp", "Showing the level-up animation at all" } },
-        zone = {
-            { page = "QoL.zone", name = "Zone title", at = "zoneTitle",
-                "The zone title's animation and scale, or none",
-                "When the subzone and the PvP status show" },
-        },
-        quest = { { page = "Quests.tracker", name = "Tracker", at = "progress", "Showing the quest progress pop-up at all" } },
-        pull = { { page = "UnitFrames.leader", name = "Leader tools", at = "pull.enabled", "Showing the pull timer at all" } },
-        rep = { { page = "QoL.qol", name = "Quality of Life", at = "repBanner", "Showing the reputation banner at all" } },
-        death = { { page = "QoL.qol", name = "Quality of Life", at = "lastLight", "Showing Last light, the death screen, at all" } },
-        flight = {
-            { page = "QoL.flight", name = "Flight timer", at = "flightWelcome",
-                "Showing the welcome on landing, and its scale", "The flight timer" },
-        },
-    },
     windows = {
         first = {
             { page = "windows", name = "More windows",

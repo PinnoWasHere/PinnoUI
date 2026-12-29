@@ -1129,6 +1129,7 @@ local PLATES_SLIDERS = {
     ["Rail / Level size (px)"] = 18000,
     ["Rail / Crest size (px)"] = 18000,
     ["Rail / Crest opacity (%)"] = 18000,
+    ["Rail / Crest box opacity (%)"] = 18000,
 }
 for key, budget in pairs(PLATES_SLIDERS) do SLIDERS["plates / " .. key] = { "pinno", budget, "" } end
 
@@ -1152,6 +1153,23 @@ for name, budget in pairs(MINIMAP_SLIDERS) do SLIDERS["minimap / General / " .. 
 -- rows, read again after each write, and its info panel's layout. Daylight UI 3.4 walks more option rows than 3.1 did (Options/Registry.lua).
 for _, name in ipairs({ "Zone name size", "Coordinates size", "Clock size" }) do
     SLIDERS["minimap / General / " .. name] = { "daylight", 1891400, "" }
+end
+
+-- Daylight UI's rows on PinnoUI's pages (docs/tasks/all-settings.yaml), the one each tab gives (slidersOf), at their measures plus 5
+-- percent.
+for name, budget in pairs({
+    ["chat / History and bubbles / Messages kept"] = 490900,
+    ["chat / Messages / Link tooltip delay"] = 488400,
+    ["chat / Whispers / Max whisper tiles"] = 490500,
+    ["datatexts / Panel / Opacity"] = 998300,
+    ["datatexts / Texts / Number of data texts"] = 988300,
+    ["flight / Flight timer / Flight timer scale"] = 83200,
+    ["loot / Loot feed / Loot feed line time"] = 142100,
+    ["loot / Loot rolls / Result time"] = 102100,
+    ["meters / Summary and threat windows / Threat meter rows"] = 1080300,
+    ["minimap / Buttons and tracking / Minimap size"] = 1447300,
+}) do
+    SLIDERS[name] = { "pinno", budget, "" }
 end
 
 -- The Buffs page's sliders (docs/tasks/p2-buffs.yaml). Each change saves, repaints the bars and
@@ -1442,10 +1460,13 @@ for name, budget in pairs({
 -- Added with the AFK screen page (209900), its measure plus 2 percent.
 -- Raised with the comic look rows and the page tab they add on the Data bar (1179700), the same way.
 -- Raised with the five Size rows on Enemy nameplates (404200, and 307300 without them), the same way.
+-- Added or measured again with Daylight UI's settings on PinnoUI's pages (docs/tasks/all-settings.yaml), their measures plus 5 percent:
+-- those pages and Damage meters.
 -- Lowered with one read of the pixel a placed piece (Geometry.At): Profiles (174500), to its measure plus 5 percent.
-local GRIP_BUDGET = { general = 342900, actionbars = 479000, profiles = 183300, meters = 237000, threat = 73000, chat = 622000, xp = 213000, player = 173000, target = 119000,
+local GRIP_BUDGET = { general = 342900, actionbars = 479000, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 173000, target = 119000,
     targettarget = 235000, focus = 139000, focustarget = 255400, pet = 125700, arena = 204800, party = 304600, raid = 485000, plates = 412300, minimap = 2108400,
-    buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, databar = 1203300, druidbars = 2903000 }
+    buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, datatexts = 615900, loot = 616200,
+    flight = 402000, databar = 1203300, druidbars = 2903000 }
 
 -- A budget check: problems when ticks is over budget, or under half of it.
 -- Lowered 2026-12-19 (p3-settings-controls). The Fuse draws its ash as one tiled texture and its
@@ -1879,7 +1900,7 @@ local function departures(key, module, tried, found, what, problems)
 end
 
 local PAGES = { "general", "profiles", "meters", "threat", "chat", "xp", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena",
-    "party", "portraits", "raid", "actionbars", "plates", "minimap", "databar", "buffs", "totems", "druidbars", "tooltips", "banners", "afk", "windows" }
+    "party", "portraits", "raid", "actionbars", "plates", "minimap", "databar", "datatexts", "buffs", "totems", "druidbars", "tooltips", "banners", "loot", "flight", "afk", "windows" }
 
 -- Whether this file's world turns the Target on: only a file that sweeps its page (register).
 local targetOn = false
@@ -1926,9 +1947,11 @@ end
 -- PinnoUI's own is listed in n.dui, and the value it replaced, on its first write since
 -- begin(n), is kept in n.prior.
 local function world(module)
+    local needs = ({ loot = { qol = true, skins = true }, flight = { qol = true } })[module] or {}
     local dressed = windowsOn and module == "windows"
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, infopanel = true, login = false,
-        character = dressed or nil, actionbars = module == "totems" or nil, before = function()
+        qol = needs.qol, skins = needs.skins, character = dressed or nil,
+        actionbars = module == "totems" or nil, before = function()
         _G.CHAT_FRAMES = { "ChatFrame1" }
         local cf = CreateFrame("ScrollingMessageFrame", "ChatFrame1", UIParent)
         cf.editBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
@@ -1968,6 +1991,19 @@ local function world(module)
         end
     end })
     stub.FireEvent("PLAYER_LOGIN")
+
+    -- A slider for one of Daylight UI's rows is marked: one path saves them all (slidersOf).
+
+    local kinds = ns.WorkspaceTheirs.KINDS
+    local slider = kinds.slider
+    kinds.slider = function(row, card)
+        local make = slider(row, card)
+        return function(parent)
+            local c = make(parent)
+            c.theirs = true
+            return c
+        end
+    end
     DUI:Set("InfoPanel", "meter.enabled", true)
     DUI:Set("InfoPanel", "threat.enabled", true)
     if module == "druidbars" then
@@ -2205,6 +2241,8 @@ end
 
 -- Every slider on a module's pages: { tab, row, col, name }. only: the tab numbers to read (a set),
 -- or nil for every tab. steppers: the steppers too (they have a number box and no track).
+-- Of Daylight UI's rows (Workspace.Row) a tab gives the first that takes input: one path saves and draws them all, and
+-- all_settings_save.lua sets every one.
 local function slidersOf(ns, module, only, steppers)
     local out = {}
     ns.Workspace.Open(module)
@@ -2212,9 +2250,12 @@ local function slidersOf(ns, module, only, steppers)
     local function read(tab)
         openTab(ns, module, tab)
         local tabName = tabs[tab].text and tabs[tab].text:GetText() or tostring(tab)
+        local sampled = false
         for r, row in ipairs(ns.Workspace.Window().page.rows or {}) do
             for col, c in ipairs(row.controls or {}) do
-                if type(c) == "table" and ((c.kind == "slider" and c.hit) or (steppers and c.kind == "stepper")) then
+                local skip = type(c) == "table" and c.theirs and (sampled or c.o.hidden() or c.o.disabled())
+                if type(c) == "table" and c.theirs and not skip then sampled = true end
+                if type(c) == "table" and not skip and ((c.kind == "slider" and c.hit) or (steppers and c.kind == "stepper")) then
                     out[#out + 1] = { tab = tab, row = r, col = col,
                         name = ("%s / %s / %s"):format(module, tabName, c.label and T.label(c) or "?") }
                 end
@@ -3271,8 +3312,8 @@ local FILES = {
     aw = {},
     ax = {},
     ay = {},
-    az = { "banners", "afk" },
-    bb = { "databar" },
+    az = { "banners", "flight", "afk" },
+    bb = { "databar", "datatexts", "loot" },
     bf = { "druidbars" },
     bj = { "arena" },
     bk = {},

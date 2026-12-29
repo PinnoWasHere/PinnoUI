@@ -36,7 +36,7 @@ end
 local ART = "Their Art style is in /pui: " .. UNITS .. "Portraits > General."
 local ICONS = "PinnoUI's class portraits show here, not the icons picked under Portrait Icons. " .. ART
 
-local SYMBOLS = "PinnoUI's class symbols show here, one for each class, not the icons picked under Portrait Icons."
+local SYMBOLS = "PinnoUI's class symbols show here, not the icons picked under Portrait Icons: the player's spec once it is known, their class until then."
 
 local function icons()
     if Daylight.ClassIconsHeld() then return "live", ICONS end
@@ -109,7 +109,10 @@ local function meters(key, path)
         if THREAT_LIVE[name] then return "live" end
         return set(THREAT .. " > " .. (SECTION[name] or "Appearance"))
     end
-    if name == "icons" then return icons() end
+    if name == "icons" then
+        if Daylight.ClassIconsHeld() then return "live", SYMBOLS end
+        return nil
+    end
     if not id or not Daylight.Holds("meter:" .. id) then return nil end
     if METER_LIVE[name] then return "live" end
     if id == "main" and name == "width" and Daylight.Setting("Chat", "matchInfo") == true then
@@ -269,6 +272,6 @@ Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.
 function Rows.Install()
     Daylight.WatchRows(Rows.PAGES)
     Daylight.PageNote("UnitFrames.portraits", Daylight.ClassIconsHeld()
-        and "With PinnoUI on, class icons picked here show on Daylight UI's own unit frames alone. Friendly nameplates have PinnoUI's class symbols, and everywhere else its class portraits. " .. ART
+        and "With PinnoUI on, class icons picked here show on Daylight UI's own unit frames alone. Friendly nameplates, meters and lists have PinnoUI's class and spec symbols, and everywhere else its class portraits. " .. ART
         or nil)
 end

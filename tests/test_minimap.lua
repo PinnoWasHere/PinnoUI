@@ -311,7 +311,7 @@ local function mail(DUI, ns)
     T.truthy(theirs and theirs.glyph, "fixture: Daylight UI made it")
     local ours = ns.Minimap.Frames().mail
     local function hex(t) return ns.Style.ToHex({ t:GetVertexColor() }) end
-    return theirs, ours, ours and { body = hex(ours.body), ink = hex(ours.ink), shade = hex(ours.shade) }
+    return theirs, ours, ours and { body = hex(ours.fill), ink = hex(ours.ink), shade = hex(ours.shade) }
 end
 
 T.test("minimap: new mail is an envelope in its own color over its own shape's shadow, and off gives Daylight UI's back", function()
@@ -325,7 +325,7 @@ T.test("minimap: new mail is an envelope in its own color over its own shape's s
     T.eq(ours:GetParent(), theirs.case, "in Daylight UI's frame, so it fades with it")
     T.falsy(theirs.glyph:IsShown(), "Daylight UI's envelope is not under it")
     for _, t in ipairs({ ours:GetRegions() }) do
-        T.eq(t:IsShown(), t == ours.body or t == ours.ink or t == ours.shade, "nothing drawn but the envelope")
+        T.eq(t:IsShown(), t == ours.fill or t == ours.light or t == ours.dark or t == ours.ink or t == ours.shade, "nothing drawn but the envelope")
     end
 
     local db = ns.mod.db.minimap
@@ -341,7 +341,7 @@ T.test("minimap: new mail is an envelope in its own color over its own shape's s
     db.mailColor, db.mailAlpha, db.shadowAlpha = { 1, 0.5, 0 }, 0.5, 0.4
     ns.Minimap.Apply()
     T.eq(select(3, mail(DUI, ns)).body, hex({ 1, 0.5, 0 }), "the player's color")
-    T.near(select(4, ours.body:GetVertexColor()), 0.5, 1e-6)
+    for _, t in ipairs({ ours.fill, ours.light, ours.dark, ours.ink }) do T.near(select(4, t:GetVertexColor()), 0.5, 1e-6) end
     T.near(select(4, ours.shade:GetVertexColor()), 0.2, 1e-6, "the shadow goes with it")
     db.mailColor, db.mailAlpha, db.shadowAlpha, db.mailStyle = nil, nil, nil, "dark"
     ns.Minimap.Apply()
@@ -428,7 +428,7 @@ T.test("minimap: the mail envelope is at the same distance from the map's top an
         T.near(x, -y, 1e-9)
         local w, h = ns.Geometry.SizePx(f)
         local canvas = w <= 32.5 and 32 or 64
-        for _, t in ipairs({ f.body, f.ink, f.shade }) do
+        for _, t in ipairs({ f.fill, f.light, f.dark, f.ink, f.shade }) do
             local _, right, _, bottom = t:GetTexCoord()
             T.near(right * canvas, w, 1e-6, "a texel for each px across")
             T.near(bottom * canvas, h, 1e-6, "and down")
@@ -474,7 +474,7 @@ T.test("minimap: mail that arrives pulses once; waiting mail, a login and a load
     T.eq(tell(true), 0, "still waiting")
     tell(false)
     T.eq(tell(true), 1, "new mail")
-    T.eq(f.pulse.flash:GetTexture(), f.body:GetTexture(), "in the envelope's own shape")
+    T.eq(f.pulse.fill:GetTexture(), f.fill:GetTexture(), "in the envelope's own shape")
     T.eq(tell(true), 1, "still waiting")
     tell(false)
     stub.FireEvent("PLAYER_ENTERING_WORLD", false, false)

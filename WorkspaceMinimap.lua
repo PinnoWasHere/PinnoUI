@@ -9,6 +9,8 @@ if not ns.ready then return end
 local Workspace, Controls, Daylight, Style, Media = ns.Workspace, ns.Controls, ns.Daylight, ns.Style, ns.Media
 local MM = ns.Minimap
 
+local max = math.max
+
 local function changed() Workspace.Refresh() end
 
 local function sameValue(a, b)
@@ -61,27 +63,84 @@ local function switch(parent)
         disabled = unavailable, reason = reason, reset = reset })
 end
 
--- The quest-list part of the hold. A player's change in Daylight UI turns it off; the map stays on.
-local function questSwitch(parent)
-    local get, set, reset = own("questList")
+-- == The quest list, and the window it can be one of with the map (Column.lua) ==
+
+local Column = ns.Column
+local function joined() return MM.Joined() end
+local function apart() return unavailable() or not joined() end
+local function apartReason()
+    return unavailable() and reason() or "Set Quest log to \"Joined under the map\" first."
+end
+
+-- The quest-list part of the hold, one of three. A player's change in Daylight UI turns it off; the map stays on.
+local function questRow(parent)
+    local function get()
+        if not ns.IsOn("minimap.questList") then return "own" end
+        return ns.IsOn("minimap.joined") and "joined" or "wide"
+    end
+    local function set(v)
+        if v ~= "own" then MM.HangQuests() end
+        Daylight.SetOwn("minimap.questList", v ~= "own")
+        Daylight.SetOwn("minimap.joined", v == "joined")
+        changed()
+    end
     local function desc()
         local r = MM.QuestsRefused()
         if r and r.path and r.by then
             return "Daylight UI refused: " .. r.by .. " already holds the quest list's " .. r.path .. ". The map stays on."
         end
-        return "While PinnoUI minimap is on, Daylight UI's quest list is held as wide as the map: its "
-            .. "\"Match the minimap's width\" off and its width set to the map's. "
-            .. "Changing either in Daylight UI turns this off and keeps yours; the map stays on. "
-            .. "Turning this on also puts a list you moved back under the map."
+        return "Joined makes the map, its data texts and Daylight UI's quest list one window, and the damage meter too if you like. "
+            .. "While the list is joined or as wide as the map, PinnoUI holds its width, and joined also its height limit and box. "
+            .. "Changing one of them in Daylight UI makes the list separate and keeps yours. "
+            .. "Picking either puts a list you moved back under the map; moving a joined list takes it out."
     end
-    return Controls.Check(parent, { label = "Match the quest list to the map", desc = desc,
-        get = function() return get() ~= false end,
-        set = function(v)
-            if v == true then MM.HangQuests() end
-            set(v == true)
-        end,
-        disabled = unavailable, reason = reason,
-        reset = { isDefault = reset.isDefault, run = function() MM.HangQuests(); reset.run() end } })
+    return Controls.Dropdown(parent, { label = "Quest log", desc = desc,
+        choices = function() return { { "own", "Separate" }, { "wide", "As wide as the map" }, { "joined", "Joined under the map" } } end,
+        get = get, set = set, disabled = unavailable, reason = reason,
+        reset = { isDefault = function() return get() == "wide" end, run = function() set("wide") end } })
+end
+
+local function meterRow(parent)
+    local get, set, reset = own("meterPlace")
+    return Controls.Dropdown(parent, { label = "Damage meter", desc = "At the bottom, the meter keeps its height and the quest log takes the "
+            .. "room above it. In a drawer, it slides down from under the log when you click the tab there. Its own place and size are kept for later.",
+        choices = function() return { { "anchor", "At the bottom" }, { "drawer", "In a drawer under the log" }, { "own", "Separate" } } end,
+        get = get, set = set, disabled = apart, reason = apartReason, reset = reset })
+end
+
+-- One height of the joined window, stored under key: get reads what is drawn, to turns a value set here into the key's.
+local function heightRow(label, desc, key, range, get, to, off)
+    return function(parent)
+        local _, _, reset, keep = own(key)
+        return Controls.Slider(parent, { label = label, min = range.min, max = range.max, step = range.step,
+            desc = desc .. " In Daylight UI's units, as the map's size. Applies out of combat.",
+            disabled = off or apart, reason = apartReason, get = get, keep = keep,
+            set = function(v) Daylight.SetOwn("minimap." .. key, to and to(v) or v); changed() end, reset = reset })
+    end
+end
+
+local function noMeter() return apart() or Column.Place() == "own" end
+
+-- More list is less meter under it, or a taller window with none there.
+local function logHeight(parent)
+    local function key() return Column.Place() == "anchor" and "meterHeight" or "columnHeight" end
+    local function set(v)
+        local d = v - Column.LogHeight()
+        Daylight.SetOwn("minimap." .. key(), key() == "meterHeight" and max(Column.PART.min, Column.MeterHeight() - d) or Column.Height() + d)
+        changed()
+    end
+    return Controls.Slider(parent, { label = "Quest log height", min = Column.PART.min, max = Column.PART.max, step = Column.PART.step,
+        desc = "The most the log takes; a longer one scrolls. With the meter at the bottom, more log is less meter.",
+        disabled = apart, reason = apartReason, get = Column.LogHeight, set = set,
+        keep = function() return select(4, own(key()))() end })
+end
+
+local function check(label, key, off, why, desc)
+    return function(parent)
+        local get, set, reset = own(key)
+        return Controls.Check(parent, { label = label, desc = desc, get = function() return get() ~= false end,
+            set = function(v) set(v == true) end, disabled = off, reason = why, reset = reset })
+    end
 end
 
 local function swatch(label, key, fallback, off)
@@ -94,10 +153,10 @@ local function swatch(label, key, fallback, off)
     end
 end
 
-local function percent(label, key)
+local function percent(label, key, off, why)
     return function(parent)
         local get, set, reset, keep, source = own(key)
-        return Controls.Slider(parent, { label = label, min = 0, max = 100, step = 5, unit = "%", source = source,
+        return Controls.Slider(parent, { label = label, min = 0, max = 100, step = 5, unit = "%", source = source, disabled = off, reason = why,
             get = function() return (get() or 0) * 100 end, set = function(v) set(v / 100) end, keep = keep, reset = reset })
     end
 end
@@ -231,7 +290,14 @@ local stripColor, stripSize = borderRows("Strip border", "stripBorder")
 
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = changed, set = function() end, defaults = {} }).rows({
-    { questSwitch },
+    "Joined window",
+    { questRow, meterRow },
+    { heightRow("Window height", "The map, texts, log and meter together.", "columnHeight", Column.HEIGHT, Column.Height),
+      heightRow("Damage meter height", "More meter is less log above it.", "meterHeight", Column.PART, Column.MeterHeight, nil, noMeter) },
+    { logHeight, check("Drag the lines between the parts", "columnLines", apart, apartReason,
+        "Point at the line under the map, over the meter or at the window's foot and drag it. Out of combat.") },
+    { percent("Joined window's shadow (%)", "columnShadow", apart, apartReason),
+      note = "A joined window wears the map border and the strip's fill, below." },
     "Map size, scale and place (out of combat; scale and place move Daylight UI's whole info panel)",
     { mapSizeRow, scaleRow },
     { axis("Panel X", 1), axis("Panel Y", 2), resetPosition },
@@ -248,6 +314,7 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
     { swatch("Mail icon color", "mailColor", Style.MINIMAP.mail), percent("Mail icon opacity (%)", "mailAlpha"),
       px("Mail icon size (px)", "mailSize", Media.MAIL.min, Media.MAIL.max, Media.MAIL.step) },
     "Strip",
+    { check("Show the data texts", "strip", unavailable, reason) },
     { px("Gap under the map (px)", "gap", 0, 40), px("Strip height (px)", "height", 12, 60) },
     stripColor, stripSize,
     { swatch("Strip fill color", "wellColor", Style.MINIMAP.well), percent("Strip fill opacity (%)", "wellAlpha") },
@@ -265,11 +332,18 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
     { px("Text size (px)", "textSize", 6, 32, 0.5), font },
 })
 
+local Theirs, MAP = ns.WorkspaceTheirs, "InfoPanel.map"
+local function section(id, label, own, cards, actions)
+    return { id = id, label = label, rows = Theirs.Rows(own, cards), specimen = ns.WorkspaceMinimapPreview.Draw,
+        specimenHeight = ns.WorkspaceMinimapPreview.Height, actions = actions }
+end
+
 Workspace.AddModule({
     id = "minimap", label = "Minimap",
     enabled = "minimap.enabled", switch = switch,
     subtitle = "Daylight UI's map and data texts as a detached square and strip",
-    tabs = { { id = "general", label = "General", rows = rows, specimen = ns.WorkspaceMinimapPreview.Draw,
-        specimenHeight = ns.WorkspaceMinimapPreview.Height, actions = B.actions() } },
+    tabs = { section("general", "General", rows, { { MAP, "Borders and background" } }, B.actions()),
+        section("buttons", "Buttons and tracking", nil, { { MAP, "Minimap", "Minimap box", Theirs.REST } }),
+        section("clock", "Clock and texts", nil, { { MAP, "Clock", "Framerate", "Location", "Coordinates" } }) },
     preview = { note = "map", parts = ns.WorkspaceMinimapPreview.PARTS },
 })

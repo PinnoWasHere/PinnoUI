@@ -118,7 +118,7 @@ T.test("immediate: after login the loader works a step a frame, stops for a figh
         stub.FireEvent("PLAYER_REGEN_ENABLED")
         stub.RunTimers()
         T.truthy(running(), "back after it")
-        for _ = 1, 600 do if running() then run() end end
+        for _ = 1, 1000 do if running() then run() end end
         T.eq(#asked, #ns.Media.SettingsFiles() + PORTRAITS + POINT + 1, "all loaded")
         T.eq(running(), false, "at rest")
         once(asked)

@@ -187,7 +187,7 @@ end)
 -- == The rail's corners ==
 --
 -- The rail stands behind the body. Its foot runs on under the body's top line, so it may have one
--- only where the body covers it; past either end of the body it stands flush, its bottom stroke
+-- only where the body covers it; past either end of the body's top line it stands flush, its bottom stroke
 -- on the body's top line (plates-fullrail-clip.png, plates-overhang-clip.png). Its end leans in
 -- toward the foot, so a rail at full width stands wholly over the body.
 
@@ -222,6 +222,7 @@ for _, set in ipairs({ "other", "target" }) do
         local W0 = bodyW(ns, s)
 
         local l, r = span(ns, s)
+        local start = l
         T.truthy(s.railFoot > 0, "fit: a foot")
         T.truthy(l >= -1e-6 and r <= W0 + 1e-6, "fit: wholly over the body")
         near(select(5, s.rail:GetPoint(1)), s.railBase - s.railFoot * s.u, "fit: the foot under the face", 1e-6)
@@ -239,7 +240,7 @@ for _, set in ipairs({ "other", "target" }) do
         setIn(ns, set, "railOverhangRight", 0)
         setIn(ns, set, "railOverhangLeft", 20)
         flush(ns, s, "full width, overhang left")
-        near((span(ns, s)), -math.floor(20 * k + 0.5), "20 past the left", 1e-6)
+        near((span(ns, s)), start - math.floor(20 * k + 0.5), "20 further left", 1e-6)
 
         setIn(ns, set, "railWidth", "fit")
         flush(ns, s, "fit, overhang left")

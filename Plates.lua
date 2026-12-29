@@ -1382,7 +1382,7 @@ end
 -- whose value is the name's secret width, clamped between the rail's shortest and longest.
 --
 -- The rail is layered behind the body (D10, docs/tasks/rail-layered.yaml): each housing is whole
--- and, while it stands over the body's span, runs on below its face by its foot
+-- and, while it stands over the body's top line, runs on below its face by its foot
 -- (Construct.RailFoot), so its bottom stroke lies under the body's top line, which draws over it.
 -- Past the body's ends it stands flush. Its width is the name's fit, the body's, or a length;
 -- it overhangs the body's ends by its own amounts and moves by its offsets. Rail X and Rail Y
@@ -1416,11 +1416,14 @@ local function placeRail(s)
     local box = cs > 0 and math.floor(cs + (2 * S.crest.pad + get(s, "railCut") / 2) * k + 1.5 * line + 0.5) or 0
 
     -- The rail's span in px from the body's left: from its left overhang to the name's fit, the
-    -- body's right end or its length, with the right overhang past the first two.
+    -- body's right end or its length, with the right overhang past the first two. It starts where
+    -- it ends flat on the body's top line (Construct.RailStart).
 
-    local left = -px(s, "railOverhangLeft")
     local mode = get(s, "railWidth")
     local cut, pad = get(s, "railCut") * k, S.rail.pad * k
+    local body = s.bodySpec
+    local start = Construct.RailStart(body.cut * k, body.h, body.border.alpha > 0 and body.border.size * k or 0, lw > 0 and cut or 0, H, line)
+    local left = start - px(s, "railOverhangLeft")
     local avail = W - S.rail.room * k - left
     local text = s.name:GetText()
     local ohR, gap = px(s, "railOverhangRight"), S.rail.gap * k
@@ -1442,7 +1445,7 @@ local function placeRail(s)
     local nw = right - left - lw
 
     -- The foot lies behind the body, so a rail has one only while it stands wholly over the body's
-    -- span: the compartment's left to the housing's right.
+    -- top line: the compartment's left to the housing's right.
     -- A rail past either end is flush instead: its bottom stroke lies on the body's top line,
     -- whole where it overhangs, and its slant meets the body's top line.
 
@@ -1451,7 +1454,7 @@ local function placeRail(s)
     local foot = Construct.RailFoot(edgeSize, k)
     local g, rcut = slab(geo, railCut, foot)
     local x0 = left + dx
-    if x0 < -1e-6 or x0 + lw + g.w > W + 1e-6 then
+    if x0 < start - 1e-6 or x0 + lw + g.w > W + 1e-6 then
         foot = 0
         g, rcut = slab(geo, railCut, foot)
     end
@@ -1518,10 +1521,10 @@ local function placeRail(s)
         t:SetText(lv)
         t:ClearAllPoints()
 
-        -- Centered on its compartment at its own width, so a level wider than the compartment
-        -- runs past its sides.
+        -- Centered between the compartment's slant and its right side at its own width, so a level
+        -- wider than the compartment runs past its sides.
 
-        t:SetPoint("CENTER", f, "CENTER", 0, up)
+        t:SetPoint("CENTER", f, "CENTER", cut / 4 * unit, up)
         t:SetWidth(0)
         t:SetJustifyH("CENTER")
         Render.TextColor(t, boxed and color(s, "levelInk") or levelInk(s), get(s, "levelAlpha"))
@@ -1616,7 +1619,7 @@ local function placeRail(s)
         c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -math.floor((box - 1.5 * line - cs) / 2 + line / 2 + cut / 4 + 0.5) * unit,
             (foot + math.floor((H - cs) / 2 + 0.5)) * unit)
         c:SetSize(cs * unit, cs * unit)
-        Render.TintedIconPaint(c, rank, cs, Style.RANKS[rank].ink, alpha, nil, true)
+        Render.TintedIconPaint(c, rank, cs, Style.RANKS[rank].ink, alpha, nil, boxed > 0)
         c:SetShown(alpha > 0)
     else
         s.crest:Hide()

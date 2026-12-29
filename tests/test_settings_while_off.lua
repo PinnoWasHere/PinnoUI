@@ -114,11 +114,11 @@ for _, p in ipairs(PAGES) do
             T.eq(win.specimen:GetAlpha(), 1, "the preview at full strength")
             local bad = {}
             S.each(ns, p.id, function(name, c)
-                if c.o.get and S.text(c.o.get()) ~= shown[name] then
+                if c.o.get and not S.Hides(c) and S.text(c.o.get()) ~= shown[name] then
                     bad[#bad + 1] = name .. ": " .. tostring(shown[name]) .. " -> " .. S.text(c.o.get())
                 end
             end)
-            T.eq(table.concat(bad, "\n"), "", "every row reads what was set")
+            T.eq(table.concat(bad, "\n"), "", "every row that shows reads what was set")
             ns.Workspace.SelectTab(1)
             settle()
 

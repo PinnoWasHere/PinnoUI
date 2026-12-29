@@ -90,12 +90,21 @@ local list = { "Border", { source, swatch }, { percent, size } }
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = changed, set = function() end, defaults = {} }).rows(list)
 
+local Theirs, CARDS = ns.WorkspaceTheirs, "Tooltip.tooltip"
+local function section(id, label, own, cards, actions)
+    return { id = id, label = label, rows = Theirs.Rows(own, cards), specimen = ns.WorkspaceTooltipPreview.Draw,
+        specimenHeight = ns.WorkspaceTooltipPreview.Height, actions = actions }
+end
+
 Workspace.AddModule({
     id = "tooltips", label = "Tooltips",
     enabled = "tooltips.enabled", switch = switch,
     subtitle = "The windows' border on Daylight UI's tooltips",
-    tabs = { { id = "general", label = "General", rows = rows, specimen = ns.WorkspaceTooltipPreview.Draw,
-        specimenHeight = ns.WorkspaceTooltipPreview.Height, actions = B.actions() } },
+    tabs = { section("general", "General", rows, { { CARDS, "Borders and background" } }, B.actions()),
+        section("style", "Style and place", nil, { { CARDS, "Style", "Placement", "Size", "Look", "Hiding" } }),
+        section("shows", "What cards show", nil, { { CARDS, "Card pieces", "Card header", "Player and creature lines", "Item and spell lines",
+            "Health bar", "Other addons", Theirs.REST,
+            notes = { ["Card pieces"] = "What each Rich card shows." } } }) },
     preview = { note = "tooltip" },
     needs = { "windows.enabled", "windows" },
 })

@@ -111,7 +111,11 @@ local DEFAULTS = {
     -- questList holds Daylight UI's quest list as wide as the drawn map while the minimap is on. size is in
     -- Daylight UI's units. Look defaults come from Style.MINIMAP. Colors are { r, g, b }, alphas 0-1, sizes, gap and height physical px. A
     -- border's color is "class" or "custom" (its Custom color).
-    minimap = { enabled = true, size = ns.Geometry.ScreenUnits(326), questList = true,
+    -- joined: the quest list is one window with the map, columnHeight UI units tall in all (0: three quarters of the screen), and the
+    -- damage meter lies in it (meterPlace: "anchor" at the bottom, "drawer" sliding down from it, "own" not at all) meterHeight units tall
+    -- (Column.lua). drawer: whether it is out. columnLines: the lines that size it. strip: the data texts under the map.
+    minimap = { enabled = true, size = ns.Geometry.ScreenUnits(326), questList = true, strip = true,
+        joined = false, columnHeight = 0, meterPlace = "anchor", meterHeight = 268, drawer = false, columnShadow = 0, columnLines = true,
         mapBorderColor = "custom", mapBorderCustom = copy(Style.COMIC.ink), mapBorderAlpha = 1, mapBorderSize = BORDER,
         stripBorderColor = "custom", stripBorderCustom = copy(Style.COMIC.ink), stripBorderAlpha = 1,
         stripBorderSize = BORDER,
@@ -371,7 +375,6 @@ DUI:RegisterModule("PinnoUI", {
         elseif path == "portraits" or path:find("^portraits%.") then
             ns.Portrait.Apply(path)
             if path == "portraits" or path == "portraits.collection" then                    -- the class icons elsewhere
-                ns.Meter.RedrawAll()
                 holdClassIcons()
             end
         elseif path:find("^windows%.") then

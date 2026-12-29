@@ -29,15 +29,20 @@ local function art(ns, token, n, collection)
     return "Interface\\AddOns\\PinnoUI\\Media\\PortraitIcons\\" .. (collection or ns.DEFAULTS.portraits.collection) .. "\\" .. token .. "-" .. n .. ".tga"
 end
 
+-- Whether badge shows the symbol of token (of its spec when given) at the size it is drawn.
+local function symbol(ns, badge, token, size, spec)
+    local file, l, r, t, b = ns.Media.ClassSymbol(token, size, spec)
+    T.eq(badge:GetTexture(), file)
+    T.eq(table.concat({ badge:GetTexCoord() }, " "), table.concat({ l, r, t, b }, " "))
+end
+
 local function nameX(r) return (select(4, r.name:GetPoint(1))) end
 
-T.test("meter icons: each row has its class's PinnoUI portrait with the portraits off, and the bar does not move", function()
+T.test("meter icons: each row has its class's symbol, and the bar does not move", function()
     local ns, fx, p = world()
     local r = p.rows[2]
     T.truthy(r.badge and r.badge:IsShown(), "an icon")
-    T.falsy(ns.IsOn("portraits.enabled"))
-    T.eq(r.badge:GetTexture(), art(ns, "PRIEST", 32))
-    T.eq(table.concat({ r.badge:GetTexCoord() }, " "), "0 1 0 1", "the whole picture")
+    symbol(ns, r.badge, "PRIEST", p.o.badge.size)
     local with, _, _, _, x = nameX(r), r.bar:GetPoint(1)
     local w = r.bar:GetWidth()
     fx.settings["meter.icons"] = "none"
@@ -73,23 +78,109 @@ T.test("meter icons: a row with no class or a secret one keeps the room; the art
     T.falsy(p.rows[2].badge:IsShown())
     T.falsy(p.rows[3].badge:IsShown())
     T.eq(nameX(p.rows[2]), nameX(p.rows[1]), "names line up")
-    local asked, find = 0, ns.Media.PortraitIcon
-    ns.Media.PortraitIcon = function(c, token, px) if token then asked = asked + 1 end return find(c, token, px) end
+    local asked, find = 0, ns.Media.ClassSymbol
+    ns.Media.ClassSymbol = function(token, ...) if token then asked = asked + 1 end return find(token, ...) end
     for _ = 1, 8 do ns.Meter.Refresh() end
-    ns.Media.PortraitIcon = find
+    ns.Media.ClassSymbol = find
     T.eq(asked, 0, "nothing looked up again")
     fx.done()
 end)
 
-T.test("meter icons: the Portraits page's Art style reaches every row and the sample at once", function()
-    local ns, fx, p = world()
-    ns.mod.db.portraits.collection = "Halftone"
-    ns.mod:OnSettingChanged("portraits.collection")
-    T.eq(p.rows[2].badge:GetTexture(), art(ns, "PRIEST", 32, "Halftone"))
-    ns.Workspace.Open("meters")
-    T.eq(ns.WorkspaceMeter.Specimen().rows[1].badge:GetTexture(), art(ns, "DRUID", 32, "Halftone"))
-    ns.Workspace.Close()
+T.test("meter icons: a row turns to its player's spec once that is known, and back when another player takes it", function()
+    local rows = { { rank = 1, name = "Kael", class = "MAGE", guid = "Player-1-A", amount = 9 }, { rank = 2, name = "Mira", class = "MAGE", guid = "Player-1-B", amount = 5 } }
+    local ns, fx, p = world({ rows = rows })
+    local r, size, tree = p.rows[1], p.o.badge.size, nil
+    symbol(ns, r.badge, "MAGE", size)
+    ns.Daylight.TopTree = function(who) return who == "Player-1-A" and tree or nil end
+    tree = 3
+    ns.Meter.Refresh()
+    symbol(ns, r.badge, "MAGE", size, 64)
+    symbol(ns, p.rows[2].badge, "MAGE", size)
+    rows[1], rows[2] = rows[2], rows[1]
+    ns.Meter.Refresh()
+    symbol(ns, r.badge, "MAGE", size)
+    symbol(ns, p.rows[2].badge, "MAGE", size, 64)
     fx.done()
+end)
+
+-- A fight whose rows the game hides, in a party of others { class, tree }: Daylight UI's guid for a row is a guess.
+local function fight(rows, others, mode)
+    local real = {}
+    local function put(name, fn) real[name] = rawget(_G, name) or false; rawset(_G, name, fn) end
+    local trees = {}
+    for i, o in ipairs(others) do trees["Player-1-" .. i] = o[2] end
+    local function mate(unit) return others[tonumber(tostring(unit):match("^party(%d)$"))] end
+    put("IsInRaid", function() return false end)
+    put("GetNumSubgroupMembers", function() return #others end)
+    put("UnitGUID", function(unit) return unit == "player" and "Player-1-Me" or mate(unit) and "Player-1-" .. unit:sub(6) or nil end)
+    put("UnitClass", function(unit) local o = mate(unit) if o then return o[1], o[1] end return "Mage", "MAGE" end)
+    for i, r in ipairs(rows) do r.rank, r.amount, r.name = i, 100 - i, r.isMine and "Me" or S("Name" .. i) end
+    local ns, fx, p = world({ rows = rows })
+    if mode then ns.Daylight.Meter.Mode = function() return mode end; ns.Meter.Mode = ns.Daylight.Meter.Mode end
+    ns.Daylight.TopTree = function(who) if who == "player" then return 1 end return trees[who] end
+    ns.Meter.Refresh()
+    return ns, p, trees, function()
+        fx.done()
+        for name, fn in pairs(real) do rawset(_G, name, fn or nil) end
+    end
+end
+
+-- The specs rows 1 to #want show; false for the class's symbol.
+local function shows(ns, p, class, want)
+    for i, spec in ipairs(want) do symbol(ns, p.rows[i].badge, class, p.o.badge.size, spec or nil) end
+end
+
+T.test("meter icons in a fight: rows show the spec all of that class in the group have, and yours is your own", function()
+    local ns, p, trees, done = fight({ { class = "MAGE", guid = "Player-1-1" }, { class = "MAGE" }, { class = "MAGE", isMine = true } },
+        { { "MAGE", 3 }, { "MAGE", 3 }, { "PRIEST" } })
+    shows(ns, p, "MAGE", { 64, 64, 62 })
+    trees["Player-1-2"] = 2
+    ns.Meter.Refresh()
+    shows(ns, p, "MAGE", { false, false, 62 })
+    trees["Player-1-2"] = nil
+    ns.Meter.Refresh()
+    shows(ns, p, "MAGE", { false, false, 62 })
+    done()
+end)
+
+T.test("meter icons in a fight: Daylight UI's guess at a row's player is not used", function()
+    local ns, p, _, done = fight({ { class = "MAGE", guid = "Player-1-1" } }, { { "MAGE", 3 }, { "MAGE" } })
+    shows(ns, p, "MAGE", { false })
+    done()
+end)
+
+T.test("meter icons in a fight: someone outside the group, an enemy and a threat row keep the class", function()
+    local ns, p, _, done = fight({ { class = "MAGE" }, { class = "MAGE" } }, { { "MAGE", 3 } })
+    shows(ns, p, "MAGE", { false, false })
+    done()
+    ns, p, _, done = fight({ { class = "MAGE" }, { class = "MAGE" } }, { { "MAGE", 3 } }, "deaths")
+    shows(ns, p, "MAGE", { 64, 64 })
+    done()
+    for _, mode in ipairs({ "enemy", "threat" }) do
+        ns, p, _, done = fight({ { class = "MAGE" } }, { { "MAGE", 3 } }, mode)
+        shows(ns, p, "MAGE", { false })
+        done()
+    end
+    ns, p, _, done = fight({ { class = "MAGE" } }, {})
+    shows(ns, p, "MAGE", { false })
+    done()
+end)
+
+T.test("meter icons in a fight: a group read before the raid hides it still counts, and one never read does not", function()
+    local ns, p, _, done = fight({ { class = "MAGE" } }, { { "MAGE", 3 } })
+    shows(ns, p, "MAGE", { 64 })
+    local guid = UnitGUID
+    rawset(_G, "UnitGUID", function(unit) return S(guid(unit)) end)
+    ns.Meter.Refresh()
+    shows(ns, p, "MAGE", { 64 })
+    stub.FireEvent("GROUP_ROSTER_UPDATE")
+    ns.Meter.Refresh()
+    shows(ns, p, "MAGE", { false })
+    done()
+end)
+
+T.test("meter icons in a fight: the group's reads never use a secret", function()
+    T.eq(table.concat(require("secret_scan").run("specs"), "\n"), "")
 end)
 
 T.test("meter icons: a file no smaller than the icon is drawn, so it stays sharp, and every file ships", function()
@@ -198,7 +289,7 @@ T.test("meter settings: the sample has the icons and the clock, by the live wind
     local ns, fx = world()
     ns.Workspace.Open("meters")
     local sp = ns.WorkspaceMeter.Specimen()
-    T.eq(sp.rows[1].badge:GetTexture(), art(ns, "DRUID", 32))
+    symbol(ns, sp.rows[1].badge, "DRUID", sp.o.badge.size)
     T.eq(sp.fightButton.clock:GetText(), "10:04")
     ns.Meter.Set("main", "icon.size", 0.5)
     ns.Meter.Set("main", "clock.on", false)

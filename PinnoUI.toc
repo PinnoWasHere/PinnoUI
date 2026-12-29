@@ -42,6 +42,7 @@ ChatTabs.lua
 ChatIcons.lua
 ChatField.lua
 Workspace.lua
+WorkspaceTheirs.lua
 WorkspaceMeter.lua
 WorkspaceThreat.lua
 WorkspaceChat.lua
@@ -49,6 +50,7 @@ ActionKeys.lua
 CooldownKeys.lua
 ActionBars.lua
 Minimap.lua
+Column.lua
 Frames.lua
 Options.lua
 Preset.lua
@@ -111,6 +113,7 @@ DataBar.lua
 DataBarLook.lua
 AfkLook.lua
 Compat.lua
+ClassSpecs.lua
 HeldRows.lua
 AccentRows.lua
 Unlock.lua
@@ -149,6 +152,7 @@ WorkspaceWindowPreview.lua
 WorkspaceWindows.lua
 WorkspaceTooltips.lua
 WorkspaceBannersPreview.lua
+WorkspaceTheirsPages.lua
 WorkspaceBanners.lua
 WorkspaceDruidPreview.lua
 WorkspaceDruid.lua

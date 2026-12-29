@@ -41,6 +41,8 @@ end
 
 local FRIENDS = { nameplate1 = PW.friendPlayer("Navani", "PRIEST"), nameplate2 = PW.friendPlayer("Szeth", "ROGUE") }
 
+FRIENDS.nameplate1.guid, FRIENDS.nameplate2.guid = "Player-1-N", "Player-1-S"
+
 local function plates(o)
     local DUI, ns = PW.load({ module = true, friendly = true, on = false, units = o or FRIENDS })
     DUI:Set("Nameplates", "friendly.classIcon", "above")
@@ -140,7 +142,7 @@ T.test("class icons: whispers, the meter's rows and the guild's list, each at it
     settle()
     local Thread, Rows = DUI:GetModule("Chat").ns.Thread, DUI:GetModule("InfoPanel").ns.Rows
     T.eq(coords(Thread.ClassIcon("MAGE")), art(ns, "MAGE", 64) .. " 0 1 0 1", "a tile and the whispers list")
-    T.eq((Rows.ClassIcon("MAGE")), art(ns, "MAGE", 32), "a small row")
+    T.eq(coords(Rows.ClassIcon("MAGE")), coords(ns.Media.ClassSymbol("MAGE", 26)), "a small row")
     T.eq((DUI.Style.ClassIcon("MAGE")), (ns.Media.ClassSymbol("MAGE", 26)), "the guild's list has the class symbols")
     local Talk = DUI:GetModule("Chat").ns.Talk
     local get = Talk.Get
@@ -186,13 +188,15 @@ T.test("class icons: the rows and the page that pick Daylight UI's say PinnoUI's
         end
         error(id .. " has no row " .. key)
     end
-    local ROWS = { ["Chat.chat"] = "tileArt", ["Tooltip.tooltip"] = "portraits",
-        ["InfoPanel.meter"] = "win.icons" }
+    local ROWS = { ["Chat.chat"] = "tileArt", ["Tooltip.tooltip"] = "portraits" }
+    local SYMBOLS = { ["Nameplates.friendly"] = "friendly.classIcon", ["InfoPanel.meter"] = "win.icons" }
     local gallery = O.GetPage("UnitFrames.portraits")
     for _ = 1, 2 do
-        local off, words = row("Nameplates.friendly", "friendly.classIcon")
-        T.falsy(off)
-        T.truthy(words:find("class symbols", 1, true), words)
+        for id, key in pairs(SYMBOLS) do
+            local off, words = row(id, key)
+            T.falsy(off, id)
+            T.truthy(words:find("class symbols", 1, true), words)
+        end
         for id, key in pairs(ROWS) do
             local gray, tip = row(id, key)
             T.truthy(tip:find(AT, 1, true), id .. ": " .. tip)
@@ -202,7 +206,7 @@ T.test("class icons: the rows and the page that pick Daylight UI's say PinnoUI's
         T.eq(n, 1, gallery.desc)
         switch(ns, false)
         for id, key in pairs(ROWS) do T.falsy(select(2, row(id, key)):find(AT, 1, true), id) end
-        T.falsy(select(2, row("Nameplates.friendly", "friendly.classIcon")):find("class symbols", 1, true))
+        for id, key in pairs(SYMBOLS) do T.falsy(select(2, row(id, key)):find("class symbols", 1, true), id) end
         T.falsy(gallery.desc:find("PinnoUI", 1, true), gallery.desc)
         switch(ns, true)
     end
@@ -227,19 +231,21 @@ T.test("class icons: every file ships, no smaller than the icon", function()
     end
 end)
 
-T.test("class icons: every size of symbol ships, nine apart from each other, none for a class with none or a hidden one", function()
+T.test("class icons: every size of symbol ships, 36 apart from each other, none for a class with none or a hidden one", function()
     local _, ns = plates()
     local M = ns.Media
     for _, n in ipairs(M.SYMBOL_SIZES) do
         local seen, file = {}, nil
         for _, token in ipairs(M.PORTRAIT_CLASSES) do
-            local at, l, r, t, b = M.ClassSymbol(token, n)
-            T.eq(file or at, at)
-            T.truthy(l > 0 and t > 0 and r < 1 and b < 1)
-            T.falsy(seen[l .. " " .. t], token)
-            file, seen[l .. " " .. t] = at, true
+            for k = 0, 3 do
+                local at, l, r, t, b = M.ClassSymbol(token, n, M.SPECS[token][k])
+                T.eq(file or at, at)
+                T.truthy(l > 0 and t > 0 and r < 1 and b < 1)
+                T.falsy(seen[l .. " " .. t], token .. k)
+                file, seen[l .. " " .. t] = at, true
+            end
         end
-        local side = n <= 40 and 128 or 256
+        local side = n <= 19 and 128 or n <= 40 and 256 or 512
         local fh = io.open((file:gsub("^Interface\\AddOns\\PinnoUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
         T.truthy(fh, file)
         T.eq(fh:seek("end"), 18 + 4 * side * side + 26, file)
@@ -272,4 +278,93 @@ T.test("class icons: a crowd of plates asks for no new text and little work", fu
     jit.on()
     print(("class icons: %d instructions a plate, Daylight UI alone %d"):format(ours, theirs))
     T.truthy(ours - theirs < 600, ours .. " against " .. theirs)
+end)
+
+-- A player whose spec Daylight UI has read from an inspect: guid -> the tree with the most points.
+local function specs(DUI, trees)
+    local byGuid, of = DUI.Specs.ByGUID, DUI.Specs.Of
+    DUI.Specs.ByGUID = function(guid) return trees[guid] and { top = trees[guid] } or byGuid(guid) end
+    DUI.Specs.Of = function(unit)
+        local guid = UnitGUID(unit)
+        return trees[guid] and { top = trees[guid] } or of(unit)
+    end
+end
+
+T.test("spec icons: a plate shows the class until the spec is known, then eases into the spec's symbol", function()
+    local DUI, ns, p, q = plates()
+    local tick = function(s) stub.RunOnUpdate(DUI.Motion.Driver(), s) end
+    tick(1)
+    local trees, guid = {}, UnitGUID("nameplate1")
+    T.truthy(guid)
+    specs(DUI, trees)
+    trees[guid] = 3
+    DUI.Fire("SpecKnown", guid)
+    local icon = p.classIcon.icon
+    T.eq(coords(icon:GetTexCoord()), coords(select(2, ns.Media.ClassSymbol("PRIEST", 27, 258))))
+    T.truthy(icon:GetAlpha() < 1, "not whole at once")
+    tick(1)
+    T.eq(icon:GetAlpha(), 1)
+    symbol(ns, q.classIcon.icon, "ROGUE", 27)
+    switch(ns, false)
+    T.falsy(icon:GetTexture():find("PinnoUI", 1, true), "Daylight UI's own again")
+end)
+
+T.test("spec icons: each talent tree has its spec, and a tie, a hidden player or another class's spec has none", function()
+    local DUI, ns = plates()
+    local trees = { ["Player-1-A"] = 2 }
+    specs(DUI, trees)
+    local Of = ns.ClassSpecs.Of
+    T.eq(Of("MAGE", "Player-1-A"), 63)
+    T.eq(Of("DRUID", "Player-1-A"), 103)
+    T.isnil(Of("MAGE", "Player-1-B"))
+    T.isnil(Of("MAGE", nil))
+    T.isnil(Of("MONK", "Player-1-A"))
+    T.isnil(Of("MAGE", S("Player-1-A")))
+    T.isnil(Of(S("MAGE"), "Player-1-A"))
+    T.eq(Of("MAGE", 64), 64)
+    T.isnil(Of("MAGE", 71))
+    T.eq(coords(DUI.Style.ClassIcon("MAGE", "Player-1-A")), coords(ns.Media.ClassSymbol("MAGE", 18 * ns.Layout.PxPerUnit(), 63)), "the guild's list")
+end)
+
+T.test("spec icons: a plate has them with Daylight UI's unit frames off too", function()
+    local DUI, ns, p = plates()
+    switch(ns, false)
+    DUI.ClassIcon = nil
+    switch(ns, true)
+    specs(DUI, { ["Player-1-N"] = 1 })
+    ns.Daylight.RepaintPlateIcons("Player-1-N")
+    T.eq(coords(p.classIcon.icon:GetTexCoord()), coords(select(2, ns.Media.ClassSymbol("PRIEST", 27, 256))))
+end)
+
+T.test("spec icons: Daylight UI's own meter rows have the class in a fight, when it guesses whose they are", function()
+    local DUI, ns = stub.LoadPlugin({ module = true, infopanel = true })
+    settle()
+    specs(DUI, { ["Player-1-A"] = 3, [UnitGUID("player")] = 1 })
+    local panel = DUI:GetModule("InfoPanel").ns
+    panel.Meter.guids.MAGE = "Player-1-A"
+    local px = 18 * ns.Layout.PxPerUnit()
+    local function row(src) src.classFilename = "MAGE" return coords(panel.Rows.ClassIcon("MAGE", src)) end
+    T.eq(row({ sourceGUID = "Player-1-A" }), coords(ns.Media.ClassSymbol("MAGE", px, 64)))
+    T.eq(row({ sourceGUID = S("Player-1-A") }), coords(ns.Media.ClassSymbol("MAGE", px)))
+    T.eq(row({ sourceGUID = S("Player-1-Me"), isLocalPlayer = true }), coords(ns.Media.ClassSymbol("MAGE", px, 62)))
+end)
+
+T.test("spec icons: your own follows your talents", function()
+    local DUI, ns = plates()
+    local guid = UnitGUID("player")
+    local trees = { [guid] = 1 }
+    specs(DUI, trees)
+    T.eq(ns.ClassSpecs.Of("WARRIOR", "player"), 71)
+    trees[guid] = 3
+    DUI.Fire("SpecKnown", guid)
+    T.eq(ns.ClassSpecs.Of("WARRIOR", guid), 73)
+end)
+
+T.test("spec icons: Daylight UI looks specs up for PinnoUI only while it is on", function()
+    local asked = {}
+    local DUI, ns = plates()
+    DUI.Specs.Use = function(key, on) if key == "PinnoUI" then asked[#asked + 1] = tostring(on) end end
+    switch(ns, false)
+    switch(ns, true)
+    T.eq(table.concat(asked, ", "), "false, true")
 end)

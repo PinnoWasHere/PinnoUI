@@ -797,7 +797,7 @@ function Meter.Shell(p, st, s, o)
 
     -- Daylight UI places a window by its middle: an even size keeps its edges, and a window docked to it, on whole px.
 
-    if o.live then o.w, o.h = Geometry.Even(o.w), Geometry.Even(o.h) end
+    if o.live and not o.join then o.w, o.h = Geometry.Even(o.w), Geometry.Even(o.h) end
 
     -- A threat window docked below takes o.reserve px at the bottom: the rows and the totals strip
     -- stop above it, and the footprint stays.
@@ -933,12 +933,16 @@ function Meter.Layout(inst)
     local s = Layout.Scale(p.frame)
     o.closeSize = p.closeCtl:GlyphPx(s)
     o.reserve, o.live = inst.reserve or 0, true
+    local join = inst.join
+    o.join = join and join.look or false
+    if join then o.w, o.h = join.w, join.h end
     local band = Meter.Shell(p, inst.store, s, o)
 
     Meter.LayoutHeader(p, inst.store, s, band)
     p.modeButton:ClearAllPoints()
     p.modeButton:SetAllPoints(p.title)
     inst.grip.Place()
+    if join then inst.grip:Hide() end
     Meter.ApplyMouse(inst)
     Meter.HeaderHover(inst)
     Meter.Draw(inst, true)
@@ -1141,15 +1145,19 @@ function Meter.NameText(fs, st, rank, name)
     else fs:SetText(shortName(name)) end
 end
 
--- Shows the portrait of class token class on row i, in the Portraits page's art style whether the portraits are on or
--- not. Looked up when the class changes or the row was laid out.
-function Meter.RowIcon(p, i, class)
-    if not p.o.badge then return end
+-- Shows the symbol of a player's spec on row i, or of class token class while the spec is not known. who: their GUID or a spec's id.
+-- Looked up when either changes or the row was laid out.
+function Meter.RowIcon(p, i, class, who)
+    local badge = p.o.badge
+    if not badge then return end
     if isSecret(class) then class = nil end
-    local r = Panel.Row(p, i)
-    if class and r.badge and r.badgeOf == class then return end
-    Panel.RowBadge(p, i, Media.PortraitIcon(ns.Portrait.Get("collection"), class, p.o.badge.size))
-    r.badgeOf = class
+    local r, spec = Panel.Row(p, i), ns.ClassSpecs.Of(class, who)
+    if class and r.badge and r.badgeOf == class and r.badgeSpec == spec then return end
+    local was = r.badge and r.badge:IsVisible() and r.badgeOf ~= nil
+    local file, left, right, top, bottom = Media.ClassSymbol(class, badge.size, spec)
+    Panel.RowBadge(p, i, file, left, right, top, bottom)
+    if file then ns.ClassSpecs.Turn(r.badge, class, spec, was, badge.alpha, file, left, right, top, bottom) end
+    r.badgeOf, r.badgeSpec = class, spec
 end
 
 -- The plain sum of every row, or nil while any amount is secret.
@@ -1186,6 +1194,13 @@ local function visible(inst, rows, fit)
     return list
 end
 
+-- Who row's icon is for. hidden: the specs of rows whose player the game hides.
+local function rowWho(row, hidden)
+    if row.isMine == true then return "player" end
+    if not ns.ClassSpecs.IsHidden(row) then return row.guid end
+    return hidden and not isSecret(row.class) and row.class and hidden[row.class] or nil
+end
+
 -- Reads the window's rows and draws the ones that fit.
 local function drawRows(inst)
     local p = inst.p
@@ -1195,6 +1210,7 @@ local function drawRows(inst)
     local rows = Daylight.Meter.Rows(inst.id) or {}
     local list = visible(inst, rows, Panel.RowsThatFit(p))
     p.partial = #list > Panel.RowsThatFit(p)
+    local hidden = p.o.badge and ns.ClassSpecs.OfHidden(rows, mode)
     local top = rows[1] and rows[1].amount
     local total = setting(inst, "showShare") ~= false and plainTotal(rows) or nil
     for slot, i in ipairs(list) do
@@ -1203,7 +1219,7 @@ local function drawRows(inst)
         r.rank, r.row = row.rank or i, row
         local c, stops, tc, vc = Meter.RowColors(inst.store, row.class, inst.id)
         Panel.SetRow(p, slot, row.amount, top, nil, nil, c, stops, tc, vc or inst.store["value.color"])
-        Meter.RowIcon(p, slot, row.class)
+        Meter.RowIcon(p, slot, row.class, rowWho(row, hidden))
         Meter.NameText(r.name, inst.store, r.rank, row.name)
         r.value:SetFormattedText(Meter.ValueText(inst.store, row, mode, total))
     end
@@ -1253,7 +1269,8 @@ local function updateShown()
             ns.Passage.Frame(inst.p.frame, showWanted(inst, wanted) == true)
             Meter.HeaderHover(inst)
             -- A window closed with its own button keeps no handle in unlock mode either.
-            Layout.Active("meter." .. inst.id, wanted and inst.held and inst.store.shown ~= false)
+            -- One in a joined window has the joined window's place.
+            Layout.Active("meter." .. inst.id, wanted and inst.held and inst.store.shown ~= false and not inst.join)
             Meter.ApplyMouse(inst)
             Meter.Draw(inst)
         end
@@ -1542,6 +1559,31 @@ function Meter.Reserve(id, px)
     if not inst or (inst.reserve or 0) == px then return end
     inst.reserve = px
     if inst.p and Meter.Wanted() then Meter.Layout(inst) end
+end
+
+-- Makes window id a part of a joined window (Column.lua), or its own again with nil. join: w and h, its size in px, and look, the
+-- joined window's (Panel.PaintBody's p.o.join). The caller places its frame. Its own spot, size and look are kept.
+function Meter.Join(id, join)
+    local inst = instances[id]
+    if not (inst and inst.p) then return end
+    local was = inst.join
+    if not (join or was) then return end
+    inst.join = join
+    local f = inst.p.frame
+    if not join then
+        f:SetParent(UIParent)
+        f:SetFrameStrata("MEDIUM")
+    end
+    f:SetClampedToScreen(join == nil)
+    if not Meter.Wanted() then return end
+    if (join == nil) ~= (was == nil) then updateShown() end
+    Meter.Layout(inst)
+end
+
+-- Whether window id has a place on the screen: PinnoUI's, and not closed by the player.
+function Meter.Open(id)
+    local inst = instances[id]
+    return inst ~= nil and inst.p ~= nil and inst.held == true and Meter.Wanted() and inst.store.shown ~= false
 end
 
 -- The px window id keeps for itself with nothing reserved: its header, readout, one row, padding

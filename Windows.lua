@@ -253,7 +253,7 @@ local function hostOn(f) return on and windowWanted(idOf[f]) end
 
 -- The border PinnoUI draws round the quest tracker's list, or nil while it draws none.
 function Windows.TrackerBorder()
-    return on and windowWanted("tracker") and DW.Quests.BoxReach() and values.tracker.border or nil
+    return on and windowWanted("tracker") and not ns.Column.Joined() and DW.Quests.BoxReach() and values.tracker.border or nil
 end
 
 -- The look window f takes: the shared one, or the tracker's over it.
@@ -3382,18 +3382,22 @@ end
 
 local function watchHolder(h) h:HookScript("OnShow", onHolderShow) end
 
+-- A joined window's box (Column.lua) keeps the box's top pad clear, though Daylight UI's own is held off.
+local function boxReach() return Q.BoxReach(ns.Column.Joined()) end
+
 local function dressBox()
     local T = Q.Tracker()
     if not T then return end
     if not holderWatched[T.holder] then holderWatched[T.holder] = try(watchHolder, T.holder) end
     local b = bodies[T.holder]
-    local px, top, bottom = Q.BoxReach()
+    local px, top, bottom = boxReach()
     if not px then
         giveBack(T.box, "shown")
         if b then away(b) end
         return
     end
-    if not hide(T.box, "qbox") then
+    local joined = ns.Column.Joined()
+    if not joined and not hide(T.box, "qbox") then
         if b then b:Hide() end
         return
     end
@@ -3408,6 +3412,14 @@ local function dressBox()
         b:SetPoint("BOTTOMRIGHT", T.view, "BOTTOMRIGHT", px, -bottom)
         b.reach, b.measure = reach, b
     end
+
+    -- Column.lua draws a joined window's box. This body stays as the place the title's tag is laid on.
+
+    if joined then
+        giveBack(T.box, "shown")
+        if b:IsShown() then b:Hide() end
+        return
+    end
     local view = T.view
     b.when = b.when or function()
         local ok, h = guard(view.GetHeight, view)
@@ -3419,7 +3431,7 @@ end
 -- How far the tint of tracker header hf stands in from its sides and top to start inside the body's border. The first
 -- header lies on the list itself (Rows.lua pins it), along the body's top; the others lie lower, in the clip.
 LX.HeaderInset = function(hf, v)
-    local T, px, top = Q.Tracker(), Q.BoxReach()
+    local T, px, top = Q.Tracker(), boxReach()
     if not (T and px) then return 0, 0 end
     return LX.Inset(hf, v, px), hf:GetParent() == T.content and LX.Inset(hf, v, top) or 0
 end
@@ -3858,6 +3870,9 @@ end
 QX.Redress = function(surface)
     if on and checked() and steady() then QX.quests(redressPieces, surface) end
 end
+
+-- The quest list joined the map's window or left it (Column.lua).
+function Windows.TrackerJoined() QX.Redress("tracker") end
 
 -- The layers of a look change (a set) dressed again on every quest surface and the NPC window's pages. The
 -- item pass reaches every page's tiles, so it runs once.
@@ -4906,9 +4921,10 @@ ns.Links.Section("windows", "text", { "controlTextColor", "controlTextAlpha" })
 
 -- The windows settings' schema, stored as windows.schema. 2: each window has its own switch. 3:
 -- the quest surfaces' switches. 4: the world map's switch. 5: one shared look (D18). 6: the settings Global
--- appearance has are PinnoUI's to default (Links.Settle). 7: the control text's color too. Daylight UI saves only
+-- appearance has are PinnoUI's to default (Links.Settle). 7: the control text's color too. 8: a new player's
+-- windows a test version turned off are on again (rouse). Daylight UI saves only
 -- what differs from the defaults (DB.lua 1191-1204), and the mark has no default, so it stays saved.
-Windows.SCHEMA = 7
+Windows.SCHEMA = 8
 
 do
 
@@ -4954,24 +4970,36 @@ LX.OneLook = function(w)
     for _, k in ipairs(gone) do rawset(w, k, nil) end
 end
 
+-- Test versions 2 and 3 stored every switch from schema 2 on as off for a new player. Exactly those off, and no
+-- other, are turned on again.
+local function rouse(w)
+    for _, win in ipairs(Style.WINDOW.windows) do
+        local off = rawget(w, Style.WindowSwitch(win[1]))
+        if secret(off) or (off == false) ~= (Style.WindowSince(win[1]) > 1) then return end
+    end
+    for _, win in ipairs(Style.WINDOW.windows) do rawset(w, Style.WindowSwitch(win[1]), true) end
+end
+
 -- Marks one profile's windows table w. A table saved by an older schema, with the windows on,
 -- keeps the windows it had: every switch a later schema brought (Style.WindowSince) is stored
 -- off, so nothing changes on the player by itself (D13). A table with no mark was saved before
--- the per-window switches (schema 1: the Character window alone). Off or fresh, it takes the
--- shipped switches. Reads w as it was saved, so it runs before any write can reach it.
-local function markSchema(w)
+-- the per-window switches (schema 1: the Character window alone), or is a new player's (new), whose windows
+-- are on by default. Off or fresh, it takes the shipped switches. Reads w as it was saved, so it runs before
+-- any write can reach it.
+local function markSchema(w, new)
     local v = rawget(w, "schema")
     local had = 1
     if type(v) == "number" and not secret(v) then had = v end
     if had >= Windows.SCHEMA then return ns.Links.Settle("windows", w) end
     local was = rawget(w, "enabled")
-    if not secret(was) and was == true then
+    if not (new and v == nil) and not secret(was) and was == true then
         for _, win in ipairs(Style.WINDOW.windows) do
             if Style.WindowSince(win[1]) > had then rawset(w, Style.WindowSwitch(win[1]), false) end
         end
     end
     if had < 5 then LX.OneLook(w) end
-    ns.Links.Settle("windows", w, true, had == 6 and { controlTextColor = true } or nil)
+    ns.Links.Settle("windows", w, had < 7, had == 6 and { controlTextColor = true } or nil)
+    if new and had == 7 then rouse(w) end
     rawset(w, "schema", Windows.SCHEMA)
 end
 
@@ -4995,7 +5023,7 @@ function Windows.Upgrade(p)
     local mods = tableOf(p, "modules")
     local mod = mods and tableOf(mods, "PinnoUI")
     local w = mod and tableOf(mod, "windows")
-    if w then markSchema(w) end
+    if w then markSchema(w, ns.Former.New(mod)) end
 end
 
 -- Registered only on a checked Daylight UI version (D13). Elsewhere, and when the registration
@@ -5010,7 +5038,7 @@ function Windows.Migrate()
     if type(db) ~= "table" or secret(db) then return end
     local w = rawget(db, "windows")
     if type(w) ~= "table" or secret(w) then return end
-    markSchema(w)
+    markSchema(w, ns.Former.New(db))
 end
 
 end

@@ -2488,6 +2488,16 @@ function Construct.RailFoot(size, k)
     return max(0, math.ceil((size or 0) * (k or 1) / 2 - 1e-9))
 end
 
+-- Where a rail over a body begins, in whole px from the body's left, for its fill to end flat on the body's top line: past the corner where
+-- the body's slant leaves that line. The body is h px high, its left side leaning cut px in to the top under a line edge px wide. The rail's
+-- face is H px high, its left side leaning lead px in to the bottom under a line size px wide.
+function Construct.RailStart(cut, h, edge, lead, H, size)
+    if h <= 0 or H <= 0 then return 0 end
+    local up, slope, lean = edge / 2, cut / h, lead / H
+    local corner = cut + up * slope - up * math.sqrt(1 + slope * slope)
+    return max(0, math.ceil(corner - lean * (H - up) - size / 2 * math.sqrt(1 + lean * lean) - 1e-9))
+end
+
 -- Geometry g (w, h and side in px, as Construct.IdentityRail gives it) with its housing run on
 -- foot px below its face, the housing's bevel for it in reference px (cut is the face's, at k px
 -- per reference px) and the bevelled end's inset in px. The slant runs on along its own line, so

@@ -136,9 +136,9 @@ T.test("plates: the rail draws the level and name; Daylight UI's are hidden, nev
     T.eq(p.level:GetAlpha(), 0, "Daylight UI's level hidden")
     local lb = s.levelBox
     local _, _, _, lx = lb:GetPoint(1)
-    T.eq(lx, 0, "the compartment at the body's left")
+    near(lx, s.railBox.x * s.u, "the compartment on the body's top line", 1e-6)
     local _, _, _, rx = s.rail:GetPoint(1)
-    near(rx, ns.Geometry.Px(p.health, s.k * 25), "the rail from the compartment's right edge", 1e-3)
+    near(rx - lx, ns.Geometry.Px(p.health, s.k * 25), "the rail from the compartment's right edge", 1e-3)
     T.truthy(s.railHousing.last.cut > 0, "the beveled end")
     -- D14: a tall rail is drawn at its set height, over the aura rows' start.
 
@@ -160,7 +160,7 @@ T.test("plates: Daylight UI's level off hides the compartment", function()
     T.falsy(s.levelBox:IsShown(), "no compartment")
     T.falsy(s.levelText:IsShown())
     local _, _, _, rx = s.rail:GetPoint(1)
-    T.eq(rx, 0, "the rail starts at the body's left")
+    T.truthy(rx / s.u >= s.bodySpec.cut * s.k - 3, "the rail starts at the corner of the body's top line")
     noErrors()
 end)
 
@@ -174,12 +174,12 @@ T.test("plates: the rail fits the name, caps a long one, and takes full width fo
     T.truthy(wShort and wLong, "both rails drawn")
     T.truthy(wShort < wLong, "a short name, a short rail")
     local W0 = ns.Plates.BarBox(long) / ns.Geometry.Px(long.bar, 1)
-    T.truthy(25 * long.k + wLong <= W0 - 4 * long.k + 0.5, "the long rail stays inside the body less its room")
+    T.truthy(long.railBox.x + 25 * long.k + wLong <= W0 - 4 * long.k + 0.5, "the long rail stays inside the body less its room")
     local u = W.mob("Secret")
     u.name = stub.Secret("Secret")
     local s = skin(ns, W.show("nameplate3", u))
     T.truthy(s and s.on, "a secret name still skins")
-    near(s.railGeo.w + 25 * s.k, W0 - 4 * s.k, "full width", 1)
+    near(s.railBox.x + s.railGeo.w + 25 * s.k, W0 - 4 * s.k, "full width", 1)
     noErrors()
 end)
 

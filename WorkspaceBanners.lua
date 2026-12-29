@@ -143,9 +143,13 @@ end
 
 -- What Daylight UI has settings for beside the sizes and colors.
 local THEIRS = {
+    level = { { "QoL", "levelUp", "Level-up animation", "toggle" } },
+    rep = { { "QoL", "repBanner", "Reputation banner", "toggle" } },
+    death = { { "QoL", "lastLight", "Last light", "toggle" } },
+    pull = { { "UnitFrames", "pull.enabled", "Pull timer", "toggle" } },
     zone = { { "QoL", "zoneTitleFont", "Zone title font", "dropdown" }, { "QoL", "zoneTitleHold", "Zone title duration" } },
-    quest = { { "Quests", "progressHold", "How long a line stays" }, { "Quests", "progressScale", "Quest progress size" } },
-    flight = { { "QoL", "flightFont", "Flight timer font", "dropdown" } },
+    quest = { { "Quests", "progress", "Quest progress pop-up", "toggle" }, { "Quests", "progressHold", "How long a line stays" }, { "Quests", "progressScale", "Quest progress size" } },
+    flight = { { "QoL", "flightWelcome", "Welcome on landing", "toggle" }, { "QoL", "flightFont", "Flight timer font", "dropdown" } },
 }
 
 -- The crowd control alert's own sizes. Its text sizes change only its texts.
@@ -196,12 +200,12 @@ end
 local IDS = {}
 for i, b in ipairs(Style.BANNERS.banners) do IDS[i] = "banner." .. b[1] end
 
-local NOTE = { note = "banner" }
+local Theirs, NOTE = ns.WorkspaceTheirs, { note = "banner" }
 local draw, height = BP.Of("level")
 local tabs = { { id = "general", label = "All banners", rows = rows(shared), specimen = draw, specimenHeight = height, preview = NOTE } }
 for i, b in ipairs(Style.BANNERS.banners) do
     draw, height = BP.Of(b[1])
-    tabs[i + 1] = { id = b[1], label = b[2], rows = rows(section(b)), specimen = draw, specimenHeight = height, preview = NOTE }
+    tabs[i + 1] = { id = b[1], label = b[2], rows = Theirs.Rows(rows(section(b)), b[1] == "zone" and { { "QoL.zone", Theirs.REST } } or {}), specimen = draw, specimenHeight = height, preview = NOTE }
 end
 
 Workspace.AddModule({

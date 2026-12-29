@@ -586,11 +586,11 @@ function ChatPanel.RailGeometry(st, s, strip, v, room)
     return g
 end
 
--- The field's place in px from the window's top left: inset from its left, right and bottom.
-function ChatPanel.FieldGeometry(W, H, s)
+-- The field's place in px from the window's top left: inset from its left and right, and from its bottom unless under says how far.
+function ChatPanel.FieldGeometry(W, H, s, under)
     local F = Construct.CHAT.field
     local inset, h = Layout.Px(F.inset, s), ChatPanel.FieldHeight(s)
-    return { x = inset, y = H - inset - h, w = math.max(1, W - 2 * inset), h = h, pad = Layout.Px(F.pad, s),
+    return { x = inset, y = H - (under or inset) - h, w = math.max(1, W - 2 * inset), h = h, pad = Layout.Px(F.pad, s),
         edge = math.min(Layout.Px(F.edge, s), inset), scale = s }
 end
 
@@ -658,10 +658,25 @@ end
 
 -- == The window's geometry ==
 
+-- Geometry g with a smaller gap under the typing field, down to the field's edge, where the window would end below holder.
+-- g.under: that gap in px.
+local function tuck(g, area, holder, s)
+    if g.strip <= 0 then return end
+    local _, _, _, foot = Geometry.ScreenRect(area)
+    local _, _, _, low = Geometry.ScreenRect(holder)
+    if not (foot and low) then return end
+    local F = Construct.CHAT.field
+    local inset = Layout.Px(F.inset, s)
+    local cut = math.min(math.ceil(g.bottom - (foot - low) - 1e-3), inset - Layout.Px(F.edge, s))
+    if cut <= 0 then return end
+    g.strip, g.bottom, g.under = g.strip - cut, g.bottom - cut, inset - cut
+end
+
 -- The window round area, the lines' spot, for settings st at local scale s: { w, h, geo, values,
 -- scale, mw, mh, read }. mw and mh are the area's px (unit is a px in the window's units), values the
 -- rail look's, read whether Daylight UI's tab strip gave the room its rail has. side: the second panel's.
-local function plan(st, area, s, unit, strip, side)
+-- holder: Daylight UI's holder, which the window ends inside. Nil while the chat is off, when the lines are not where the window would put them.
+local function plan(st, area, s, unit, strip, side, holder)
     local p = { scale = s, read = false }
     p.values = ChatPanel.Look(st) == "rail" and ChatPanel.RailValues(st) or nil
     local room
@@ -672,6 +687,7 @@ local function plan(st, area, s, unit, strip, side)
         room = room or nil
     end
     local g = p.values and ChatPanel.RailGeometry(st, s, strip, p.values, room) or ChatPanel.Geometry(st, s, strip)
+    if holder then tuck(g, area, holder, s) end
     p.geo, p.mw, p.mh = g, round((area:GetWidth() or 0) / unit), round((area:GetHeight() or 0) / unit)
     p.w, p.h = p.mw + g.left + g.right, g.top + p.mh + g.bottom
     return p
@@ -880,7 +896,7 @@ end
 local function lay(win, area, strip, side)
     local f, st = win.frame, inst.store
     local s = Layout.Scale(f)
-    local p = plan(st, area, s, Geometry.Px(f, 1), strip, side)
+    local p = plan(st, area, s, Geometry.Px(f, 1), strip, side, Daylight.Chat.Holder())
     local v, g, W, H = p.values, p.geo, p.w, p.h
     if v then win.read = p.read end
     local acc, fl = accent(), ChatPanel.FieldLook(st)
@@ -935,7 +951,7 @@ function ChatPanel.Follow()
     end
     if lay(win, inst.area or Daylight.Chat.Lines() or holder, inst.strip ~= false, false) and inst.fieldOn then
         local lines = Daylight.Chat.Lines()
-        ns.ChatField.Place(f, ChatPanel.FieldGeometry(win.w, win.h, Layout.Scale(f)),
+        ns.ChatField.Place(f, ChatPanel.FieldGeometry(win.w, win.h, Layout.Scale(f), win.geo.under),
             { look = ChatPanel.FieldLook(inst.store), level = lines and lines.GetFrameLevel and lines:GetFrameLevel() + 2 or nil })
     end
     f:SetAlpha(Daylight.Chat.Float())
@@ -1131,7 +1147,7 @@ local function take(w)
         end
         if not inst.fieldOn then
             local lines = Daylight.Chat.Lines()
-            local on = ns.ChatField.Apply(win.frame, ChatPanel.FieldGeometry(win.w, win.h, Layout.Scale(win.frame)),
+            local on = ns.ChatField.Apply(win.frame, ChatPanel.FieldGeometry(win.w, win.h, Layout.Scale(win.frame), win.geo.under),
                 { look = ChatPanel.FieldLook(inst.store), level = lines and lines.GetFrameLevel and lines:GetFrameLevel() + 2 or nil })
             if not on then
                 releaseInput()

@@ -56,13 +56,13 @@ local function findControl(rows, label)
     end
 end
 
-T.test("workspace: opens on the meter module with its five tabs and a specimen", function()
+T.test("workspace: opens on the meter module with its seven tabs and a specimen", function()
     local ns = load()
     ns.Workspace.Open("meters")
     local win = ns.Workspace.Window()
     T.truthy(ns.Workspace.IsOpen())
     T.eq(win.title:GetText(), "Damage meters")
-    T.eq(#T.sections(win), 6)
+    T.eq(#T.sections(win), 7)
     T.eq(T.sections(win)[3].text:GetText(), "Content")
     T.truthy(win.page and #win.page.rows > 0, "the first tab's controls")
     ns.Workspace.Close()
@@ -441,7 +441,7 @@ T.test("workspace: W1 reopened on another module, it shows that module's title, 
     ns.Workspace.Close()
     ns.Workspace.Open("meters")
     T.eq(win.title:GetText(), "Damage meters")
-    T.eq(#T.sections(win), 6)
+    T.eq(#T.sections(win), 7)
     T.eq(ns.mod.db.instances.workspace.module, "meters")
     ns.Workspace.Close()
 end)
@@ -642,7 +642,7 @@ local function checkWording(module, tabs)
                 for _, w in ipairs(CREATIVE) do
                     T.falsy(l:find(w, 1, true), module .. " " .. t.label .. ": no \"" .. w .. "\" in \"" .. label .. "\"")
                 end
-                if t.label ~= "Appearance" and t.label ~= "Details window" then
+                if t.label ~= "Appearance" and t.label ~= "Details window" and t.label ~= "Summary and threat windows" then
                     for _, w in ipairs(TYPE_WORDS) do
                         T.falsy(l:find(w, 1, true), module .. " " .. t.label .. ": typography only on Appearance (" .. label .. ")")
                     end
@@ -657,8 +657,8 @@ T.test("workspace: the meter page groups by intent: tabs, sections, fonts on App
     local tabs = walk(ns, "meters")
     local names = {}
     for i, t in ipairs(tabs) do names[i] = t.label end
-    T.eq(table.concat(names, ", "), "Windows, Layout, Content, Appearance, Visibility, Details window")
-    T.eq(titles(tabs[1].sections), "Window, Add and arrange, Managed in Daylight")
+    T.eq(table.concat(names, ", "), "Windows, Layout, Content, Appearance, Visibility, Details window, Summary and threat windows")
+    T.eq(titles(tabs[1].sections), "Window, Add and arrange")
     T.eq(titles(tabs[2].sections), "Size and scale, Window, Header, Rows, Reset")
     T.eq(titles(tabs[3].sections), "Header, Rows, Class icons")
     T.eq(titles(tabs[4].sections), "Fonts, Colors, Header texts, Header line, Your total, Group share, Line under the totals, "

@@ -44,6 +44,15 @@ function Style.Toward(a, b, t)
     return Style.Mix(a, b, t)
 end
 
+-- The light and the dark tone of an icon in color c. The dark one is richer as well as darker, and a pure color darkens more than a pale one.
+function Style.IconTones(c)
+    local top = math.max(c[1], c[2], c[3], 1e-6)
+    local mid = c[1] + c[2] + c[3] - top - math.min(c[1], c[2], c[3])
+    local by = top * (0.66 + 0.15 * mid / top)
+    local function dark(v) return by * (v / top) ^ 1.6 end
+    return Style.Mix(c, Style.TINT_WHITE, 0.45), { dark(c[1]), dark(c[2]), dark(c[3]) }
+end
+
 -- ------------------------------------------------------------------------------------
 -- Byte colors: { r, g, b } as whole sRGB channels, 0..255. The contracts' constructions
 -- round after every step, so their math works on bytes.
@@ -1369,10 +1378,10 @@ Style.NPC_NEUTRAL = Style.Hex("6b6b70")
 -- the rail's border size and glow.
 Style.RANKS = {
     normal = { ink = Style.Hex("c8b291"), edge = Style.Hex("3b454a"), size = 1 },
-    elite = { ink = Style.Hex("e7c47c"), edge = Style.Hex("e7c47c") },
-    rare = { ink = Style.Hex("d6e0e9"), edge = Style.Hex("d6e0e9") },
-    rareElite = { ink = Style.Hex("d6e0e9"), edge = Style.Hex("e7c47c") },
-    boss = { ink = Style.Hex("ff9872"), edge = Style.Hex("ff9872") },
+    elite = { ink = Style.Hex("ffcf49"), edge = Style.Hex("e7c47c") },
+    rare = { ink = Style.Hex("c3cfde"), edge = Style.Hex("d6e0e9") },
+    rareElite = { ink = Style.Hex("c3cfde"), edge = Style.Hex("e7c47c") },
+    boss = { ink = Style.Hex("f0453f"), edge = Style.Hex("ff9872") },
 }
 
 -- The crest (029-E C, crests addendum): tinted by its rank's ink unless set, 26 reference px.
@@ -2922,7 +2931,7 @@ Style.TARGET_SIGNALS = {
     tag = { well = Style.M028.well, wellAlpha = 1, border = Style.Hex("536167"), borderAlpha = 1, borderSize = 1.5, gap = 10,
         fit = 0.62, least = 8 },
     dots = { color = { 0, 0, 0 }, alpha = 0.45, edge = { color = { 0, 0, 0 }, alpha = 0.55, size = 2 },
-        skull = { color = Style.Hex("eb5c4d"), fit = 0.55, free = 30, least = 14, gap = 6 } },
+        skull = { color = Style.Hex("f0453f"), fit = 0.55, free = 30, least = 14, gap = 6 } },
 }
 
 -- The class portraits (Study 058-C-R2, the owner's selection JSON; docs/tasks/p3-portraits.yaml),

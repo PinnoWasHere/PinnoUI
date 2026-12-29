@@ -27,9 +27,9 @@ local MODULES = { "meter", "threat", "chat", "xp", "party", "raid", "minimap", "
 
 function W.settle() for _ = 1, 3 do stub.RunTimers() end end
 
--- W.asShipped: with the parts a new player starts with.
+-- W.asShipped: with the parts a new player starts with. W.more: more of Daylight UI's modules, by their names in stub.Load.
 local function opts(file)
-    return { asShipped = W.asShipped, module = true, infopanel = true, chat = true, nameplates = true, buffs = true, actionbars = true,
+    local o = { asShipped = W.asShipped, module = true, infopanel = true, chat = true, nameplates = true, buffs = true, actionbars = true,
         before = function()
             local clock = _G.GetTime
             ABW.world()
@@ -44,6 +44,8 @@ local function opts(file)
             stub.units.pet = mob("Dusk", "WARRIOR", false)
             if file then _G.DaylightUIDB = copy(file) end
         end }
+    for name in pairs(W.more or {}) do o[name] = true end
+    return o
 end
 
 -- PinnoUI and Daylight UI on a saved file.

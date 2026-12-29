@@ -6,7 +6,16 @@ local L = require("minimap_parity")
 
 T.test("parity: minimap, every control", function()
     local w = L.load()
-    w:whole("minimap", "General", { { "Panel [XY]$", "they move the panel, and the preview has no place on the screen" } })
+    w.DUI:Set("InfoPanel", "map.frameStyle.global", false)
+    w:whole("minimap", "General", { { "Panel [XY]$", "they move the panel, and the preview has no place on the screen" },
+        { "Custom glow color$", "swept below" }, { "Second glow color$", "swept below" },
+        { "Accent gradient border$", "gray: Daylight UI's accent is the class color, one color" } })
+    for _, c in ipairs({ "custom", "custom2" }) do
+        w:put("minimap", "General", "Border glow", "soft")
+        w:put("minimap", "General", "Glow color", c)
+        w:put("minimap", "General", c == "custom" and "Custom glow color" or "Second glow color", { 0.9, 0.3, 0.1 })
+        w:check("glow " .. c)
+    end
     w:told(L.KNOWN)
     w:clean("Minimap")
 end)

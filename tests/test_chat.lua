@@ -1326,7 +1326,7 @@ T.test("chat settings: Layout, Appearance, Visibility, with Fonts and Accents in
     local win = ns.Workspace.Window()
     local names = {}
     for _, b in ipairs(T.sections(win)) do names[#names + 1] = b.text:GetText() end
-    T.eq(table.concat(names, ","), "Layout,Appearance,Visibility")
+    T.eq(table.concat(names, ","), "Layout,Appearance,Visibility,Messages,Filters and alerts,Message colors,Whispers,History and bubbles,Second panel")
     ns.Workspace.SelectTab(2)
     local text = table.concat(pageLabels(win), "|")
     T.truthy(text:find("#Fonts", 1, true), text)

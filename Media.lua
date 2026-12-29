@@ -152,10 +152,10 @@ end
 -- Of art list by size (list.sizes, rising), the one nearest px screen px, and its size.
 function Media.Nearest(list, px)
     local sizes = list.sizes
-    local lo, hi = 1, #sizes
+    local lo, hi, square = 1, #sizes, px * px
     while lo < hi do
         local i = math.floor((lo + hi) / 2)
-        if px * px > sizes[i] * sizes[i + 1] then lo = i + 1 else hi = i end
+        if square > sizes[i] * sizes[i + 1] then lo = i + 1 else hi = i end
     end
     return list[sizes[lo]], sizes[lo]
 end
@@ -578,22 +578,24 @@ Media.ICONS = {
     leader = "Leader", rest = "Rest", combat = "Combat", pvp = "PvP", pvpHorde = "PvPHorde", pvpAlliance = "PvPAlliance",
     tank = "Tank", healer = "Healer", damage = "Damage", ready = "Ready", notready = "NotReady", waiting = "Waiting",
     summonWaiting = "SummonWaiting", summonYes = "SummonYes", summonNo = "SummonNo", rezCast = "RezCast", rezOffer = "RezOffer",
-    kill = "Kill", skull = "Skull", rare = "Helm", elite = "Helm", rareElite = "Helm", boss = "Boss",
+    kill = "Kill", skull = "Skull", rare = "Rare", elite = "Elite", rareElite = "RareElite", boss = "Boss",
     search = "Search", addons = "Addons", puzzle = "Puzzle", happy = "Happy", content = "Content", unhappy = "Unhappy",
 }
-Media.ICON_SIZES = { [16] = 32, [20] = 32, [24] = 32, [28] = 32, [32] = 32, [64] = 64 }
+Media.ICON_SIZES = { [12] = 32, [16] = 32, [20] = 32, [24] = 32, [28] = 32, [32] = 32, [64] = 64 }
 Media.ICON_MASTER = 64
 
--- The icons whose color is a setting: <name>Fill-<n>.tga is their shape, white, under the lines.
-Media.ICON_TINTED = { Search = true, Addons = true, Puzzle = true, Kill = true, Skull = true, Helm = true, Boss = true, Happy = true, Content = true, Unhappy = true }
+-- The icons whose color is a setting: under their lines, <name>Fill-<n>.tga is their shape, <name>Light-<n>.tga and <name>Dark-<n>.tga
+-- its parts in light and in shadow, all white (Render.Tones).
+Media.ICON_TINTED = { Search = true, Addons = true, Puzzle = true, Kill = true, Skull = true, Elite = true, Rare = true, RareElite = true, Boss = true,
+    Happy = true, Content = true, Unhappy = true }
 
 -- The minimap's icons: <name>Shade-<n>.tga is their whole shape, white, for their shadow.
 Media.ICON_SHADED = { Search = true, Addons = true, Puzzle = true }
 
--- The icons a nameplate shows in a box of its own: <name>Bare-<n>.tga is their lines without the white one round them.
-Media.ICON_BARE = { Helm = true, Boss = true }
+-- The icons a nameplate shows in a box of its own: <name>Bare-<n>.tga and its tints are the icon larger, with no line round it.
+Media.ICON_BARE = { Elite = true, Rare = true, RareElite = true, Boss = true }
 
-local SMALL = { 16, 20, 24, 28, 32 }
+local SMALL = { 12, 16, 20, 24, 28, 32 }
 
 -- The size of icon nearest n px.
 function Media.IconSize(n)
@@ -603,8 +605,8 @@ function Media.IconSize(n)
 end
 
 -- Icon key drawn n px: the smallest file that is not drawn larger than it is (the master past them all), its px within the
--- file, the file's canvas, a tinted icon's fill, a shaded icon's shape and a bare icon's lines.
-function Media.Icon(key, n)
+-- file, the file's canvas, a tinted icon's { fill, light, dark } and a shaded icon's shape. bare: with no line round it, if it has one so.
+function Media.Icon(key, n, bare)
     local name = Media.ICONS[key]
     if not name then return nil end
     local size = Media.ICON_MASTER
@@ -614,20 +616,19 @@ function Media.Icon(key, n)
             break
         end
     end
-    local path = ROOT .. "Media\\Icons\\" .. name
-    return path .. "-" .. size .. ".tga", size, Media.ICON_SIZES[size], Media.ICON_TINTED[name] and path .. "Fill-" .. size .. ".tga" or nil,
-        Media.ICON_SHADED[name] and path .. "Shade-" .. size .. ".tga" or nil,
-        Media.ICON_BARE[name] and path .. "Bare-" .. size .. ".tga" or nil
+    local path, tail = ROOT .. "Media\\Icons\\" .. name .. (bare and Media.ICON_BARE[name] and "Bare" or ""), "-" .. size .. ".tga"
+    return path .. tail, size, Media.ICON_SIZES[size],
+        Media.ICON_TINTED[name] and { fill = path .. "Fill" .. tail, light = path .. "Light" .. tail, dark = path .. "Dark" .. tail } or nil,
+        Media.ICON_SHADED[name] and path .. "Shade" .. tail or nil
 end
 
--- The minimap's new mail envelope (tools/mail_icon.py): MailFill-<n>.tga holds its paper, Mail-<n>.tga its lines and MailShade-<n>.tga
--- its whole shape at n px wide, at the top left of a square canvas, for each even n, drawn 1:1. ratio: its height for its width, in even px.
-Media.MAIL = { min = 16, max = 40, step = 2, ratio = 0.77 }
+-- The minimap's new mail envelope (tools/status_icons.py), in a tinted, shaded icon's files (above) at n px wide, at the top left of a square canvas, for each even n, drawn 1:1. ratio: its height for its width, in even px.
+Media.MAIL = { min = 16, max = 40, step = 2, ratio = 0.81 }
 
--- An envelope n px wide: the files of its paper, its lines and its whole shape, its height in px and the canvas's side.
+-- An envelope n px wide: the file of its lines, its { fill, light, dark }, its whole shape, its height in px and the canvas's side.
 function Media.MailIcon(n)
-    local path = ROOT .. "Media\\Icons\\Mail"
-    return path .. "Fill-" .. n .. ".tga", path .. "-" .. n .. ".tga", path .. "Shade-" .. n .. ".tga", 2 * math.floor(n * Media.MAIL.ratio / 2 + 0.5), n <= 32 and 32 or 64
+    local path, tail = ROOT .. "Media\\Icons\\Mail", "-" .. n .. ".tga"
+    return path .. tail, { fill = path .. "Fill" .. tail, light = path .. "Light" .. tail, dark = path .. "Dark" .. tail }, path .. "Shade" .. tail, 2 * math.floor(n * Media.MAIL.ratio / 2 + 0.5), n <= 32 and 32 or 64
 end
 
 -- The class portraits: collections of the nine Classic classes, 256 px opaque square art, masked and housed at
@@ -684,21 +685,28 @@ function Media.RoundIcon(collection, token, px)
     return round[collection][px <= 32 and 32 or px <= 64 and 64 or 128][token]
 end
 
--- The class symbols of friendly nameplates (tools/class_symbols.py): Symbols-<n>.tga has all nine at n px, three to a row in
--- PORTRAIT_CLASSES' order, each in a cell of n + 2 px.
+-- The class and spec symbols (tools/class_symbols.py): Symbols-<n>.tga has all 36 at n px, six to a row, the classes in
+-- PORTRAIT_CLASSES' order and then each one's specs, each in a cell of n + 2 px. A class's specs are the game's ids in the order of
+-- its talent trees.
+Media.SPECS = { WARRIOR = { 71, 72, 73 }, PALADIN = { 65, 66, 70 }, HUNTER = { 253, 254, 255 }, ROGUE = { 259, 260, 261 },
+    PRIEST = { 256, 257, 258 }, SHAMAN = { 262, 263, 264 }, MAGE = { 62, 63, 64 }, WARLOCK = { 265, 266, 267 }, DRUID = { 102, 103, 105 } }
 Media.SYMBOL_SIZES = { 16, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36, 40, 48, 64 }
 local SHEETS, CELL = {}, {}
 for _, n in ipairs(Media.SYMBOL_SIZES) do
-    SHEETS[n] = { file = ROOT .. "Media\\ClassSymbols\\Symbols-" .. n .. ".tga", side = n <= 40 and 128 or 256 }
+    SHEETS[n] = { file = ROOT .. "Media\\ClassSymbols\\Symbols-" .. n .. ".tga", side = n <= 19 and 128 or n <= 40 and 256 or 512 }
 end
-for i, token in ipairs(Media.PORTRAIT_CLASSES) do CELL[token] = i - 1 end
+for i, token in ipairs(Media.PORTRAIT_CLASSES) do
+    CELL[token] = i - 1
+    for k, spec in ipairs(Media.SPECS[token]) do CELL[spec] = #Media.PORTRAIT_CLASSES + (i - 1) * 3 + k - 1 end
+end
 
--- A class's symbol for an icon px screen pixels high: the smallest sheet that is not drawn larger than it is (the largest past
--- them all) and its coordinates there. Nil for a class with none or a secret one.
-function Media.ClassSymbol(token, px)
+-- The symbol of a spec, or of its class when spec is nil, for an icon px screen pixels high: the smallest sheet that is not drawn
+-- larger than it is (the largest past them all) and its coordinates there. Nil for a class with none or a secret one.
+function Media.ClassSymbol(token, px, spec)
     if issecretvalue and issecretvalue(token) then return nil end
     local cell = type(token) == "string" and CELL[token]
     if not cell then return nil end
+    cell = spec and CELL[spec] or cell
     local size = Media.SYMBOL_SIZES[#Media.SYMBOL_SIZES]
     for _, n in ipairs(Media.SYMBOL_SIZES) do
         if px <= n then
@@ -707,7 +715,7 @@ function Media.ClassSymbol(token, px)
         end
     end
     local sheet = SHEETS[size]
-    local x, y = cell % 3 * (size + 2) + 1, math.floor(cell / 3) * (size + 2) + 1
+    local x, y = cell % 6 * (size + 2) + 1, math.floor(cell / 6) * (size + 2) + 1
     return sheet.file, x / sheet.side, (x + size) / sheet.side, y / sheet.side, (y + size) / sheet.side
 end
 
@@ -761,8 +769,8 @@ function Media.SettingsFiles()
         Media.BUFF_SAMPLE, Media.TOTEM_SAMPLE, Media.BAR_SAMPLE, Media.TIP_SAMPLE, Media.MAP_ARROW })
     for key in pairs(Media.ICONS) do
         for n in pairs(Media.ICON_SIZES) do
-            local file, _, _, fill, shade = Media.Icon(key, n)
-            add({ file, fill, shade })
+            local file, _, _, tints, shade = Media.Icon(key, n)
+            add({ file, tints, shade })
         end
     end
     for key in pairs(Media.DAYLIGHT_FILES) do add(Media.Daylight(key)) end

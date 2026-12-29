@@ -154,6 +154,7 @@ local function owned(path) return path:find("^PinnoUI:") ~= nil end
 function Sweep:excused(path)
     local e = self.p.excused[path]
     if e then return e[1] .. ": " .. e[2] end
+    if path:find("^PinnoUI:instances%..+%.begun$") then return "first use: Layout.Store takes the ready-made profile's mark off, and no page shows it" end
     if self.held[path] == nil then self.held[path] = self.w.DUI.APIReport.HeldBy(split(path)) ~= nil end
     return self.held[path] and "held by PinnoUI" or nil
 end

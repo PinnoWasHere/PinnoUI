@@ -29,14 +29,14 @@ Spine.GROUPS = {
     { id = "combat", label = "Combat", items = { "actionbars", "plates" } },
     { id = "auras", label = "Buffs & Auras", items = { "buffs", "unitauras" } },
     { id = "info", label = "Info & Chat",
-      items = { "minimap", "databar", "datatexts", "xp", "meters", "threat", "chat", "tooltips", "banners", "afk" } },
+      items = { "minimap", "databar", "datatexts", "xp", "meters", "threat", "chat", "tooltips", "banners", "loot", "flight", "afk" } },
     { id = "quests", label = "Quests", items = { "questtracker", "questjournal" } },
     { id = "windows", label = "Windows", items = { "character", "bags", "professions", "npc", "windows" } },
 }
 
 -- The destinations with no page of their own yet, by id, with 059-J's name.
 Spine.UNBUILT = {
-    unitauras = "Unit auras", datatexts = "Data texts",
+    unitauras = "Unit auras",
     questtracker = "Quest tracker", questjournal = "Quest journal",
     character = "Character", bags = "Bags & bank", professions = "Professions", npc = "NPC window",
 }

@@ -787,6 +787,7 @@ function H.loadStub()
     fitSecretArgs()
     fitAnchorCount()
     fitFormats()
+    _G.GetNumSubgroupMembers = _G.GetNumSubgroupMembers or function() return IsInRaid() and 0 or math.max(0, GetNumGroupMembers() - 1) end
 
     stub.Holder = holder
     stub.DUI_ROOT = H.DUI_ROOT

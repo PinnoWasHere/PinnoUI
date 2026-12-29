@@ -178,6 +178,12 @@ local function questsWanted() return ns.Switch("minimap.questList", true) end
 local hang = false
 function MM.HangQuests() hang = true end
 
+-- Whether the quest list is one window with the map (Column.lua).
+function MM.Joined() return wanted() and questsWanted() and not questRefused and ns.Switch("minimap.joined", false) end
+
+-- Whether the data texts are shown.
+function MM.StripOn() return ns.Switch("minimap.strip", true) end
+
 -- == The box round the map, hidden by drawing ==
 
 local function hideShell(s)
@@ -275,7 +281,7 @@ local function placeOn(f, mm, under)
     shade:SetAllPoints(mm)
     Render.HousingStrata(shade.housing, strata)
     shade:SetFrameLevel(math.max(0, level - 1))
-    local gap = Geometry.Px(strip, num("gap", 6))
+    local gap = Geometry.Px(strip, MM.Joined() and MM.Joint() or num("gap", 6))
     strip:ClearAllPoints()
     strip:SetPoint("TOPLEFT", under, "BOTTOMLEFT", 0, -gap)
     strip:SetPoint("TOPRIGHT", under, "BOTTOMRIGHT", 0, -gap)
@@ -309,13 +315,19 @@ local function past(v)
     return -Construct.Band(v.size).from, Construct.Band(v.size, false, true).to
 end
 
--- How the quest list's box lies on the map: left and right, the px it reaches past the map's sides, so the outsides of the two borders
--- are in line; box, whether PinnoUI draws a box on the list, which it does with Daylight UI's off too.
-local function questReach()
-    local own = ns.Windows.TrackerBorder()
-    local l, r = past(border("mapBorder"))
-    local tl, tr = past(own)
-    return { left = l - tl, right = r - tr, box = own ~= nil }
+-- The px between two boxes of a joined window: the border past the first one's foot, the outer line they share and the border past the
+-- second one's top. Then the px of it down to where the second one's border begins.
+function MM.Joint()
+    local v = border("mapBorder")
+    local near, far = past(v)
+    local line = Render.BoxLines(v.keyline) and v.keyline.size or 0
+    return near + far + line, near + line
+end
+
+-- What every box of a joined window wears: the map's border, the strip's ground and no shadow of its own (Column.lua draws one for all).
+function MM.JoinedLook(open)
+    return { border = border("mapBorder"), well = { color = rgb("wellColor", Style.MINIMAP.well), alpha = num("wellAlpha", 1) },
+        shadow = { color = rgb("shadowColor", Style.MINIMAP.shadow), alpha = 0, sigma = 0, spread = 0, x = 0, y = 0 }, open = open }
 end
 
 local function shadow()
@@ -328,6 +340,23 @@ local function shadow()
     return v
 end
 
+-- The shadow of a joined window at opacity alpha, in the shadow's own color and softness.
+function MM.JoinedShadow(alpha)
+    local v = shadow()
+    v.alpha, v.spread = alpha, v.spread or 0
+    return v
+end
+
+-- How the quest list's box lies on the map: left and right, the px it reaches past the map's sides, so the outsides of the two borders
+-- are in line; box, whether PinnoUI draws a box on the list, which it does with Daylight UI's off too.
+local function questReach()
+    if MM.Joined() then return { left = 0, right = 0, box = true, hold = ns.Column.QuestHold() } end
+    local own = ns.Windows.TrackerBorder()
+    local l, r = past(border("mapBorder"))
+    local tl, tr = past(own)
+    return { left = l - tl, right = r - tr, box = own ~= nil }
+end
+
 -- A border's right and bottom sides hang from frame f's own right and bottom, whatever part of a px its size ends on.
 local function pinned(f, r)
     local w, h = Geometry.SizePx(f)
@@ -338,6 +367,12 @@ end
 
 local function paintSet(f, token)
     Render.HousingPaint(f.ring.housing, pinned(f.ring, { border = border("mapBorder", token) }))
+    if MM.Joined() then
+        Render.HousingAway(f.shade.housing)
+        local r = MM.JoinedLook("top")
+        Render.HousingPaint(f.strip.housing, pinned(f.strip, { well = r.well, border = border("mapBorder", token), open = r.open }))
+        return
+    end
     Render.HousingPaint(f.shade.housing, { cut = 0, shadow = shadow() })
     Render.HousingPaint(f.strip.housing, pinned(f.strip, {
         well = { color = rgb("wellColor", Style.MINIMAP.well), alpha = num("wellAlpha", 1) },
@@ -501,26 +536,32 @@ end
 
 local function mailColor() return rgb("mailColor", Style.MINIMAP.mail) end
 
--- Puts the envelope's paper, lines and shape at its size in textures fill, ink and shade (or nil). Its width and height in px.
-local function layMail(fill, ink, shade)
+-- Puts the envelope at its size in f's textures: its paper's three tones, its lines and its shape, each where f has one. Its width and height in px.
+local function layMail(f)
     local wide = MM.MailSize()
-    local fillFile, inkFile, shadeFile, tall, canvas = Media.MailIcon(wide)
+    local lines, tints, shape, tall, canvas = Media.MailIcon(wide)
     local function lay(t, file)
         t:SetTexture(file, "CLAMP", "CLAMP", "NEAREST")   -- texel for pixel, wherever the map stands
         t:SetTexCoord(0, wide / canvas, 0, tall / canvas)
     end
-    lay(fill, fillFile)
-    lay(ink, inkFile)
-    if shade then lay(shade, shadeFile) end
+    lay(f.fill, tints.fill)
+    lay(f.ink, lines)
+    if f.light then
+        lay(f.light, tints.light)
+        lay(f.dark, tints.dark)
+    end
+    if f.shade then lay(f.shade, shape) end
     return wide, tall
 end
 
 local function newMail(parent)
     local f = CreateFrame("Frame", nil, parent)
     f:EnableMouse(false)
-    f.shade, f.body, f.ink = Render.Solid(f, "BACKGROUND", 0), Render.Solid(f, "ARTWORK", 0), Render.Solid(f, "ARTWORK", 1)
-    f.body:SetAllPoints(f)
-    f.ink:SetAllPoints(f)
+    f.shade = Render.Solid(f, "BACKGROUND", 0)
+    for i, part in ipairs({ "fill", "light", "dark", "ink" }) do
+        f[part] = Render.Solid(f, "ARTWORK", i - 1)
+        f[part]:SetAllPoints(f)
+    end
     return f
 end
 
@@ -542,7 +583,7 @@ end
 
 -- Draws envelope f on map mm (placeMailOn).
 local function paintMailOn(f, mm, token, zone)
-    local wide, tall = layMail(f.body, f.ink, f.shade)
+    local wide, tall = layMail(f)
     placeMailOn(f, mm, token, zone)
     f:SetSize(Geometry.Px(f, wide), Geometry.Px(f, tall))
     f:SetFrameLevel((mm:GetFrameLevel() or 0) + 6)
@@ -551,7 +592,7 @@ local function paintMailOn(f, mm, token, zone)
     f.shade:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -down)
     f.shade:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, -down)
     Render.Paint(f.shade, drop.color, drop.alpha * alpha)
-    Render.Paint(f.body, mailColor(), alpha)
+    Render.Tones(f, mailColor(), alpha)
     Render.Paint(f.ink, Style.TINT_WHITE, alpha)
 end
 
@@ -584,8 +625,8 @@ local function pulseMail()
         p = CreateFrame("Frame", nil, f)
         p:SetAllPoints(f)
         p:SetAlpha(0)
-        p.flash, p.ink = Render.Solid(p, "OVERLAY", 0), Render.Solid(p, "OVERLAY", 1)
-        p.flash:SetAllPoints(p)
+        p.fill, p.ink = Render.Solid(p, "OVERLAY", 0), Render.Solid(p, "OVERLAY", 1)
+        p.fill:SetAllPoints(p)
         p.ink:SetAllPoints(p)
         p.glow = newFrame("mailGlow", nil, p)
         p.glow:SetAllPoints(p)
@@ -601,8 +642,8 @@ local function pulseMail()
     end
     p:SetFrameLevel(f:GetFrameLevel() + 2)
     p.glow:SetFrameLevel(f:GetFrameLevel() + 1)
-    layMail(p.flash, p.ink)
-    Render.Paint(p.flash, Style.TINT_WHITE, P.light)
+    layMail(p)
+    Render.Paint(p.fill, Style.TINT_WHITE, P.light)
     Render.Paint(p.ink, Style.TINT_WHITE, 1)
     Render.HousingPaint(p.glow.housing, { cut = 0, glow = { color = mailColor(), sigma = P.sigma, spread = P.spread } })
     p.anim:Stop()
@@ -806,6 +847,7 @@ afterMove = function()
     if not styling then return end
     place()
     paintFrames()
+    ns.Column.Apply()
     fitQuests()
     Daylight.Minimap.PlaceQuests()
 end
@@ -813,7 +855,7 @@ end
 local function showFrames(on)
     for _, key in ipairs({ "ring", "shade", "strip" }) do
         local f = frames[key]
-        if f then f:SetShown(on) end
+        if f then f:SetShown(on and (key ~= "strip" or MM.StripOn())) end
     end
 end
 
@@ -1215,6 +1257,7 @@ local function teardown()
         if f then Render.HousingAway(f.housing) end
     end
     showFrames(false)
+    ns.Column.Apply()
 
     -- In a fight the friends button cannot be taken away: it stands down.
 
@@ -1270,6 +1313,10 @@ Daylight.Minimap.OnQuests(function() fitQuests() end)
 
 -- The bottom of the strip's drawn border in UIParent units, or nil while no strip shows.
 local function stripFoot()
+    if styling and MM.Joined() then
+        local top = ns.Column.QuestTop()
+        if top then return top, true end
+    end
     local strip = frames.strip
     if not (styling and strip and strip:IsShown() and strip:GetBottom()) then return nil end
     local _, out = past(border("stripBorder"))
@@ -1391,6 +1438,8 @@ function MM.Apply()
     Daylight.Minimap.QuestsClear(stripFoot)
     if hang and quests and not questRefused then Daylight.Minimap.HangQuests() end
     hang = false
+    ns.Column.Apply()
+    if MM.Joined() then fitQuests() end
     Daylight.Minimap.PlaceQuests()
     state = "on"
     ns.Shells.Stale("minimap")

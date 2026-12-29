@@ -483,6 +483,9 @@ function Former.Keep(settings)
     rawset(settings, "start", EARLIER)
 end
 
+-- Whether settings, PinnoUI's in one profile, are marked as a new player's.
+function Former.New(settings) return rawget(settings, "start") == START end
+
 -- settings: PinnoUI's in one profile. The mark, settings.comic, is saved with them.
 function Former.Bring(settings)
     if type(settings) ~= "table" or secret(settings) then return end

@@ -5,8 +5,8 @@ local stub = require("stub")
 -- its preview is dimmed with the off note under it. Edits made while off reach the store and
 -- the preview and never start the live frames.
 
-local ORDER = "general profiles player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars plates buffs minimap databar xp meters"
-    .. " threat chat tooltips banners afk windows"
+local ORDER = "general profiles player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars plates buffs minimap databar datatexts xp meters"
+    .. " threat chat tooltips banners loot flight afk windows"
 
 local function unit()
     return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
@@ -61,7 +61,7 @@ T.test("C9: every built module is listed with PinnoUI off, the Player off, and b
         T.eq(table.concat(ns.Workspace.Listed(), " "), ORDER, what)
         ns.Workspace.Open("player")
         local win = ns.Workspace.Window()
-        T.eq(#win.spine.items, 27, what .. ": the spine lists them all")
+        T.eq(#win.spine.items, 30, what .. ": the spine lists them all")
         T.eq(win.title:GetText(), "Player frame", what .. ": the Player page opens")
         T.truthy(win.page and #win.page.rows > 0, what .. ": with its controls")
         ns.Workspace.Close()
@@ -73,10 +73,10 @@ T.test("C9: turning a switch off keeps its page listed and shown", function()
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
     DUI:Set("PinnoUI", "target.enabled", false)
-    T.eq(#win.spine.items, 27, "still listed")
+    T.eq(#win.spine.items, 30, "still listed")
     T.eq(win.shown, "target", "the page stays")
     DUI:Set("PinnoUI", "enabled", false)
-    T.eq(#win.spine.items, 27, "PinnoUI off lists them all too")
+    T.eq(#win.spine.items, 30, "PinnoUI off lists them all too")
     T.eq(win.shown, "target")
     T.truthy(ns.Workspace.Pick("player"), "a module that is off can be picked")
     T.eq(ns.mod.db.instances.workspace.module, "player", "and is saved")

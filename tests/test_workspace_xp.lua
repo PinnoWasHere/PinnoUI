@@ -143,9 +143,9 @@ T.test("xp page: registers as Experience bar and opens on each of its six tabs",
     T.truthy(#(win.subtitle:GetText() or "") > 10, "a subtitle")
     T.truthy(win.switch and win.switch.frame:IsShown(), "its switch is in the header")
     T.eq(#T.sections(win), #TABS - 1, "six tabs; the switch is the header's")
-    local sections = { "Size and scale, Lanes, Reset", "Text, Bar, Tooltip", "Look, Fonts, Comic look, Text colors, Colors, Background, Border, Bloom, Shadow, Ticks, Accents",
-        "Effects, Play in the preview, Gain number, Flash on the gained part, Light on a level up or reputation gain, Reputation on the bar",
-        "Motion, Fade", "Reputation bar, Border and shadow, Managed in Daylight" }
+    local sections = { "Size and scale, Lanes, Reset, Experience bar size", "Text, Bar, Tooltip, Experience bar", "Look, Fonts, Comic look, Text colors, Colors, Background, Border, Bloom, Shadow, Ticks, Accents, Experience bar look, Experience bar border and shadow, Bar animation",
+        "Effects, Play in the preview, Gain number, Flash on the gained part, Light on a level up or reputation gain, Reputation on the bar, XP orbs",
+        "Motion, Fade, Experience bar fade", "Reputation bar, Border and shadow" }
     for i = 2, #TABS do
         T.eq(T.sections(win)[i - 1].text:GetText(), TABS[i], "tab " .. i)
         win = openTab(ns, i)
@@ -425,7 +425,8 @@ T.test("xp page: Daylight UI's replaced XP rows are gone and the bar's own contr
     for _, p in ipairs(REPLACED) do before[p] = show(ns.API.GetSetting("InfoPanel", p)) end
     local foreign, h = foreignWrites(ns)
     for _, e in ipairs(every(ns)) do
-        T.isnil(e.c.kind ~= "action" and e.c.o and e.c.o.reason or nil, tostring(e.label) .. ": no read-only row with a reason")
+        local o = e.c.kind ~= "action" and e.c.o or {}
+        T.isnil(o.reason ~= o.desc and o.reason or nil, tostring(e.label) .. ": no read-only row with a reason")
     end
     local st = store(ns)
     local cases = {

@@ -223,3 +223,36 @@ T.test("crest: in its own box at the name's end, inside the plate, the name befo
     end
     noErrors()
 end)
+
+-- == The level badge ends flat on the bar (owner, 2026-12-29: temp/comic-plates-work/nameplate-badge-options.png, 1) ==
+
+-- The left ends, in px from the bar's left, of the body's black edge and of the first compartment's fill, both on the body's top line.
+local function meet(s)
+    local k, b, r = s.k, s.bodySpec, s.railBox
+    local up, cut = b.border.size * k / 2, b.cut * k
+    local slope, lean = cut / b.h, r.lead / r.h
+    local edge = cut + up * slope - up * math.sqrt(1 + slope * slope)
+    local line = s.railSpec.border.size * k / 2 * math.sqrt(1 + lean * lean)
+    return edge, r.x + lean * (r.h - r.foot - up) + line
+end
+
+for _, c in ipairs({ { 5 }, { 57 }, { 58, "elite" }, { 57, nil, 0 }, { 57, nil, 12 } }) do
+    local level, rank, cut = c[1], c[2], c[3]
+    T.test("plates: the level badge's fill never runs down past the bar's corner: level " .. level .. ", " .. (rank or "normal")
+        .. ", bar slant " .. (cut or "as shipped"), function()
+        local _, ns = W.load()
+        local s = skin(ns, W.show("nameplate1", W.mob("Boar", { level = level, classification = rank })))
+        for _, set in ipairs({ "other", "target" }) do
+            if set == "target" then W.target("nameplate1") end
+            if cut then
+                ns.mod.db.plates.bodyCut = cut
+                ns.Plates.Repaint()
+            end
+            T.eq(s.set, set)
+            local edge, fill = meet(s)
+            T.truthy(s.levelBox:IsShown() and fill >= edge - 1e-6, set .. ": the fill starts on the bar's line: " .. fill .. " past " .. edge)
+            T.truthy(fill - edge < 1.01 or s.railBox.x == 0, set .. ": and no further along it than a px")
+        end
+        noErrors()
+    end)
+end

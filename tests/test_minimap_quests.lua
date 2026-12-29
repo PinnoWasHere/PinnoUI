@@ -374,10 +374,10 @@ T.test("minimap quests: the page's switch turned on lines a list up again that w
     local switch
     for _, row in ipairs(ns.Workspace.Window().page.rows) do
         for _, c in ipairs(row.controls or {}) do
-            if c and c.o.label == "Match the quest list to the map" then switch = c end
+            if c and c.o.label == "Quest log" then switch = c end
         end
     end
-    switch.o.set(true)
+    switch.o.set("wide")
     stub.RunTimers()
     local _, rel = holder:GetPoint(1)
     T.truthy(rel == _G.DaylightUITrackerAnchor or rel == "DaylightUITrackerAnchor", "it hangs under the map")

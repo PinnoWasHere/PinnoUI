@@ -211,9 +211,9 @@ T.test("look1: the rail runs the body's full width or a length, overhangs and mo
     local u, k = s.u, s.k
     local Wpx = ns.Plates.BarBox(s) / u
     local lw = math.floor(ns.Plates.Opt("levelWidth") * k + 0.5)
-    local fit = s.railGeo.w
+    local fit, start = s.railGeo.w, s.railBox.x
     setIn(ns, "other", "railWidth", "full")
-    near(s.railGeo.w + lw, Wpx, "full: the body's width", 1)
+    near(start + s.railGeo.w + lw, Wpx, "full: to the body's right", 1)
     T.truthy(s.railGeo.w > fit, "wider than the fit")
     setIn(ns, "other", "railWidth", "length")
     setIn(ns, "other", "railLength", 120)
@@ -226,14 +226,14 @@ T.test("look1: the rail runs the body's full width or a length, overhangs and mo
     setIn(ns, "other", "railOverhangLeft", 20)
     local ol = math.floor(20 * k + 0.5)
     local _, _, _, lx = s.levelBox:GetPoint(1)
-    near(lx, -ol * u, "the rail starts past the body's left", 1e-6)
-    near(s.railGeo.w + lw, Wpx + ol, "and still ends at the body's right", 1)
+    near(lx, (start - ol) * u, "the rail starts that far to the left", 1e-6)
+    near(start - ol + s.railGeo.w + lw, Wpx, "and still ends at the body's right", 1)
     T.truthy(s.railSpec.cut > 0, "its right end beveled down onto the body")
     setIn(ns, "other", "railX", 4)
     local base = s.railBase
     setIn(ns, "other", "railY", -2)
     local _, _, _, x2, y2 = s.levelBox:GetPoint(1)
-    near(x2, (-ol + math.floor(4 * k + 0.5)) * u, "X moves it", 1e-6)
+    near(x2, (start - ol + math.floor(4 * k + 0.5)) * u, "X moves it", 1e-6)
     near(s.railBase, base + math.floor(-2 * k + 0.5) * u, "Y moves the face's base", 1e-6)
     near(y2, s.railBase, "and the housing with it, flush past the body's left (no foot)", 1e-6)
     noErrors()

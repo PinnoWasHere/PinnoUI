@@ -1,6 +1,6 @@
 local F = require("fit_world")
 
--- Every internal PinnoUI's look needs (Daylight.Fit.PARTS), one at a time, gone and of another shape, on Daylight UI 3.5.0. The table is the
+-- Every internal PinnoUI's look needs (Daylight.Fit.PARTS), one at a time, gone and of another shape, on Daylight UI 3.6.0. The table is the
 -- adapter's own. run(shard, of) takes every of-th need.
 
 local N = {}

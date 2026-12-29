@@ -261,6 +261,8 @@ return {
         [require("stub").PLUGIN_DIR .. "Daylight.lua|mm|SetAlpha"] = "SetAlpha on the game's minimap; its border fades with it",
         [require("stub").PLUGIN_DIR .. "RepBar.lua|r|SetAlpha"] =
             "Daylight UI's reputation bar kept unseen under PinnoUI's while its own fade writes its opacity",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|holder|SetAlpha"] =
+            "Daylight UI's quest list holder: its opacity is only read, for the joined window's box (Column.Follow)",
         -- Daylight UI's quest list holder (Minimap.lua hookQuests): its mover sets the list's
         -- scale there, which changes the list's units, so the held width is measured again.
         [require("stub").PLUGIN_DIR .. "Tooltips.lua|s:GetParent()|SetScale"] =

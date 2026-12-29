@@ -49,6 +49,10 @@ local RENAMES = {
 -- { group, file, function header, names }. A group is the test that owns the scan.
 M.SCANS = {
 
+    -- The group's classes and GUIDs for the meter's icons in a fight (test_meter_icons).
+
+    { "specs", "ClassSpecs.lua", "local function readGroup()", { "me", "guid", "class" } },
+
     -- The Target's reads (test_target_scan, docs/tasks/p1-target.yaml).
 
     { "target", "Player.lua", "    local function bodyPair(token)", {} },

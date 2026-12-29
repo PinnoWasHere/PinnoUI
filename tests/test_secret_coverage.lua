@@ -70,6 +70,10 @@ local NOTHING_SECRET = {
         "reads Daylight UI's version from its .toc, whose return carries no secret flag" },
     { "PlayerSwing.lua", "    function S.Halt()",
         "turns C_SwingTimer's range check off and reads no return" },
+    { "ClassSpecs.lua", "local function isOwn(who)",
+        "reads UnitGUID of the player alone, and still tests it as a secret before it is compared; callers test who" },
+    { "Daylight.lua", "    local function again(p)",
+        "reads UnitGUID of a friendly plate's player and tests it as a secret before it is compared" },
     { "Profiles.lua", "local function record()",
         "reads UnitGUID of the player alone, and still tests it as a secret before it is compared or saved" },
 }
