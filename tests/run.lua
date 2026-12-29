@@ -10,7 +10,7 @@
 -- (see tests/pu_harness.lua and CONTRIBUTING.md). The game's own UI code the fake game
 -- runs comes from `python tools/fetch_blizzard.py`.
 --
--- Test files are tests/test_*.lua and tests/repro/*.lua. A test file calls
+-- Test files are test_*.lua in tests/ and its folders, and tests/repro/*.lua. A test file calls
 -- T.test(name, fn); fn fails by raising an error, usually through one of the T
 -- checks below. A run ends with "<n> passed, <n> failed".
 
@@ -125,19 +125,10 @@ end
 
 -- == Which files ==
 
-local function filesIn(dir, pattern)
-    local cmd = ON_WINDOWS and ('dir /b "' .. dir:gsub("/", "\\") .. '" 2>nul') or ('ls "' .. dir .. '" 2>/dev/null')
-    local pipe, found = io.popen(cmd), {}
-    for entry in pipe:lines() do
-        entry = entry:gsub("\r", "")
-        if entry:find(pattern) then found[#found + 1] = entry:sub(1, -5) end
-    end
-    pipe:close()
-    return found
-end
+local filesIn = assert(loadfile(ROOT .. "tests/files.lua"))()
 
--- Every test file: name -> path. A name is the file's path inside its tests folder,
--- without .lua ("test_bridge", "repro/mage_fire_blast_fade").
+-- Every test file: name -> path. A name is the file's own, without its folder and .lua ("test_bridge");
+-- one in repro/ keeps that folder ("repro/mage_fire_blast_fade").
 local function allTestFiles()
     local folders = { ROOT .. "tests/" }
     if EXTRA then folders[#folders + 1] = EXTRA end
@@ -149,8 +140,10 @@ local function allTestFiles()
         pathOf[name] = path
     end
     for _, folder in ipairs(folders) do
-        for _, n in ipairs(filesIn(folder, "^test_.+%.lua$")) do note(n, folder .. n .. ".lua") end
-        for _, n in ipairs(filesIn(folder .. "repro/", "%.lua$")) do note("repro/" .. n, folder .. "repro/" .. n .. ".lua") end
+        for _, file in ipairs(filesIn(folder)) do
+            local name = file:match("^(repro/[^/]+)%.lua$") or file:match("([^/]+)%.lua$")
+            if name:find("^repro/") or name:find("^test_.") then note(name, folder .. file) end
+        end
     end
     -- The sweeps take longest, so --par starts them first.
     local function sweep(name) return name:find("sweep", 1, true) ~= nil end

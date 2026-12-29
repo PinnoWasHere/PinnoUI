@@ -66,17 +66,17 @@ client does.
   resized in combat. Wait until the fight or restriction ends before such a change.
 - **Never hook the game's frames.** No `hooksecurefunc` on a game object's method: in
   this client it breaks the game's own protected calls. React to events, or to Daylight
-  UI's API, instead. `tests/test_guards.lua` catches most of these.
+  UI's API, instead. `tests/Core/test_guards.lua` catches most of these.
 - **One look, one builder.** PinnoUI has a look of its own, and Daylight UI supplies the
   function behind it. Every visible piece goes through the one builder for its treatment.
   Only `Render.lua` creates and colors textures and sets fonts, only `Style.lua` holds
   colors and names a typeface (text roles in `Style.TYPE`), and only `Media.lua` names media
   files. Do not add a second
   builder for a treatment that has one. Use Daylight UI through the calls in its `API.md`,
-  and never copy its code, art or text. `tests/test_look.lua` and `tests/test_hygiene.lua`
+  and never copy its code, art or text. `tests/Core/test_look.lua` and `tests/Core/test_hygiene.lua`
   catch most breaks.
 - **Per-frame work stays small.** Nothing runs every frame while idle unless
-  `tests/test_lag.lua` lists it with a reason and a budget.
+  `tests/Core/test_lag.lua` lists it with a reason and a budget.
 - **US spelling** in code, comments and these docs (color, gray). The hygiene test
   checks it.
 

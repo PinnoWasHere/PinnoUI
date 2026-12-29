@@ -18,6 +18,9 @@ H.TESTS = H.ROOT .. "tests/"
 H.EXTRA_TESTS = rawget(_G, "PU_EXTRA_TESTS")
 H.PIN = assert(loadfile(H.TESTS .. "pin.lua"))()
 
+-- The .lua files under a tests folder, as paths inside it.
+H.testFiles = assert(loadfile(H.TESTS .. "files.lua"))()
+
 local function onDisk(path)
     local handle = io.open(path, "rb")
     if not handle then return false end
@@ -94,6 +97,7 @@ end
 local function searchDirs()
     local dirs = {}
     if H.EXTRA_TESTS then dirs[#dirs + 1] = H.EXTRA_TESTS end
+    dirs[#dirs + 1] = H.TESTS .. "helpers/"
     dirs[#dirs + 1] = H.TESTS
     dirs[#dirs + 1] = H.DUI_TESTS
     return dirs

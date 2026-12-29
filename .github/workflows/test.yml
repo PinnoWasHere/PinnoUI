@@ -74,5 +74,5 @@ jobs:
 
       - name: Run the suite
         run: |
-          files=$(ls tests/test_*.lua | awk 'NR % 8 == ${{ matrix.part }}' | xargs -n1 basename | sed 's/\.lua$//')
+          files=$(find tests -name 'test_*.lua' | sort | awk 'NR % 8 == ${{ matrix.part }}' | xargs -n1 basename | sed 's/\.lua$//')
           luajit tests/run.lua --par --only $files

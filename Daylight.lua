@@ -1685,7 +1685,7 @@ end
 
 -- Scopes whose rows are read in one pass (public API.SettingRows) at their first read inside
 -- KeepRows. For these the pass costs less than three single reads, and their Settings pages read
--- many rows (tests/test_setting_rows.lua checks both). A row read in a pass may carry another
+-- many rows (tests/Settings/test_setting_rows.lua checks both). A row read in a pass may carry another
 -- order; nothing reads it.
 Daylight.ROW_PASS = { Chat = true, InfoPanel = true }
 
@@ -3894,10 +3894,9 @@ local function setting(key) return Daylight.Setting("QoL", key) end
 
 local function sampleRow(host, F)
     local row = CreateFrame("Frame", nil, host)
-    row.edge = row:CreateTexture(nil, "ARTWORK")
-    row.edge:SetTexture(DUI.Win.Parts.WHITE)
+    row.edge = ns.Render.Solid(row, "ARTWORK")
     row.edge:SetSize(F.ICON + 2, F.ICON + 2)
-    row.icon = row:CreateTexture(nil, "OVERLAY")
+    row.icon = ns.Render.Icon(row, "OVERLAY")
     row.icon:SetPoint("TOPLEFT", row.edge, "TOPLEFT", 1, -1)
     row.icon:SetPoint("BOTTOMRIGHT", row.edge, "BOTTOMRIGHT", -1, 1)
     DUI.Style.CropIcon(row.icon)
@@ -3921,15 +3920,15 @@ end
 
 local function layRow(row, F)
     local e, flip, S = row.entry, Loot.Flipped(), DUI.Style
-    local r, g, b = DUI.Win.Parts.QualityColor(e.quality or 1)
-    row.edge:SetVertexColor(r, g, b, 1)
+    local quality = { DUI.Win.Parts.QualityColor(e.quality or 1) }
+    ns.Render.Paint(row.edge, quality)
     row.icon:SetTexture(e.money and F.CoinIcon(e.money) or e.icon)
     local size = setting("lootFeedTextSize")
     size = type(size) == "number" and size > 0 and size or S.SIZE.body
     S.SetTextSize(row.name, size)
     S.SetTextSize(row.count, size - 1)
     row.name:SetText(e.money and "+ " .. DUI.MoneyString(e.money) or e.name)
-    row.name:SetTextColor(r, g, b)
+    ns.Render.TextColor(row.name, quality)
     if setting("lootFeedNameColor") == "white" then S.InkText(row.name, "VALUE") end
     local n = e.count or 1
     local count = e.skill and e.rank .. " / " .. e.max or n > 1 and "x" .. n or ""
@@ -11464,7 +11463,7 @@ tooltipSample()
 
 -- == Every shell (internal: core Style.lua's shells; docs/tasks/global-shell.yaml) ==
 --
--- What PinnoUI/Shells.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a box round a frame with
+-- What PinnoUI/Windows/Shells.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a box round a frame with
 -- Style.Shell, whose layouts all end in Style.LayoutShell and whose recolors all run Style.PaintShellColors.
 
 do
@@ -11953,7 +11952,7 @@ end
 
 -- == Every button (internal: core Options/Widgets.lua and the Skins' Kit.lua; docs/tasks/global-controls.yaml) ==
 --
--- What PinnoUI/WindowButtons.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a button in two ways:
+-- What PinnoUI/Windows/WindowButtons.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a button in two ways:
 -- - Widgets.ButtonLook(b, s): outline, band, fill and lit line on b, its state in s (b itself, or a table beside a game's button).
 -- - Kit.Shell(host, "control"): four edges and a background on a game's or an addon's page, art or icon button, or on a frame round its icon.
 -- A button is described by { frame (whose textures they are), button, pieces, again (the piece Daylight UI shows again by itself, its
@@ -12291,7 +12290,7 @@ end
 -- == Text banners (internal: QoL's LevelUp, ZoneTitle, RepBanner, LastLight and Flight, Quests' Progress and Look, UnitFrames' Pull;
 -- Skins' CcAlert; docs/tasks/text-banners.yaml) ==
 --
--- What PinnoUI/Banners.lua reaches, under Daylight.Fit's checks and the parts' own guards. A banner is one part, but for quest progress, whose three
+-- What PinnoUI/Popups/Banners.lua reaches, under Daylight.Fit's checks and the parts' own guards. A banner is one part, but for quest progress, whose three
 -- rows are a part each:
 --   { id, frame, middle = what a star's middle is, left and wide = Daylight UI's left half line and the width both halves reach,
 --     texts = { layer = font string }, veil = { what does not show in PinnoUI's look }, glow = { glow and flash },
@@ -12911,7 +12910,7 @@ end
 -- == Every slider, switch, check box, dropdown, field, chip and tab (internal: core Options/Widgets.lua, the Skins' Kit.lua and Ace3.lua;
 -- docs/tasks/global-controls-step2.yaml, global-controls-step3.yaml) ==
 --
--- What PinnoUI/WindowControls.lua reaches, under Daylight.Fit's checks and the parts' own guards. A control is described by
+-- What PinnoUI/Windows/WindowControls.lua reaches, under Daylight.Fit's checks and the parts' own guards. A control is described by
 -- { kind, frame (whose textures they are), at (the region the art is placed on), pieces } and what its kind needs:
 -- - "switch": s, Widgets.SwitchLook's state. Widgets.Switch, Kit.Check and the Skins' Ace3 check boxes all end there.
 -- - "slider": s, Widgets.SliderLook's state, and thumb, the client's own.
@@ -13385,7 +13384,7 @@ end
 -- == The insides of every window (internal: core Windows/Parts.lua, Options/Widgets.lua, Social/Detail.lua, Character/Slots.lua and
 -- Book/Talents.lua; docs/tasks/windows-insides.yaml) ==
 --
--- What PinnoUI/WindowInsides.lua reaches, under Daylight.Fit's checks and the parts' own guards: the builders Daylight UI's windows share.
+-- What PinnoUI/Windows/WindowInsides.lua reaches, under Daylight.Fit's checks and the parts' own guards: the builders Daylight UI's windows share.
 
 do
 local function everyInside()
@@ -13537,7 +13536,7 @@ end
 
 -- == Loot roll cards (internal: Skins ns.RollStack, ns.Kit.ShellOf, a card's sweep; docs/tasks/lane-look-rolls.yaml) ==
 --
--- What PinnoUI/RollCards.lua reaches, under Daylight.Fit's checks and the part's own guard. A card's pieces come from the public
+-- What PinnoUI/Popups/RollCards.lua reaches, under Daylight.Fit's checks and the part's own guard. A card's pieces come from the public
 -- "rollcard" paint.
 
 do

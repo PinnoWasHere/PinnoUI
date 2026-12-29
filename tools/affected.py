@@ -30,10 +30,10 @@ EVERY_SHIPPED = ["test_load", "test_hygiene", "test_guards", "test_lag"]
 # The .toc decides what loads and what ships.
 TOC_TESTS = ["test_load", "test_hygiene", "test_guards"]
 # Files most others are built on: the whole suite is owed before a pull request.
-SHARED = {"PinnoUI.lua", "Media.lua", "Style.lua", "Geometry.lua", "Daylight.lua", "Construct.lua", "Render.lua",
-          "Panel.lua", "Layout.lua", "Shell.lua", "Controls.lua", "Workspace.lua", "Options.lua",
+SHARED = {"PinnoUI.lua", "Look/Media.lua", "Look/Style.lua", "Look/Geometry.lua", "Daylight.lua", "Look/Construct.lua", "Look/Render.lua",
+          "Look/Panel.lua", "Look/Layout.lua", "Settings/Shell.lua", "Settings/Controls.lua", "Settings/Workspace.lua", "Options.lua",
           # Threat is built on the meter's weights, text colors and row styles.
-          "Meter.lua", "WorkspaceMeter.lua"}
+          "Meter/Meter.lua", "Settings/WorkspaceMeter.lua"}
 # A family of files that share their tests. The drag shards (test_lag_drag_*) are found by
 # name, so a new shard is never left out.
 DRAG_SHARD = "test_lag_drag_"
@@ -48,7 +48,7 @@ FAMILIES = [
     (re.compile(r"^(Workspace|Controls)"), [], True),
 ]
 # The harness itself: the load test proves it still loads Daylight UI and the plugin.
-HARNESS = {"tests/pu_harness.lua", "tests/run.lua", "tests/pin.lua"}
+HARNESS = {"tests/pu_harness.lua", "tests/run.lua", "tests/pin.lua", "tests/files.lua"}
 IGNORED = (".github/", ".daylight/", "tests/blizzard/")
 DOCUMENT = (".md", ".csv", ".json", ".yaml", ".yml", ".txt")
 OPTIONS = {"--list": 0, "--all": 0, "--since": 1, "--files": None}
@@ -109,31 +109,37 @@ def requires_of(text):
     return set(re.findall(r'require\("([\w_]+)"\)', text))
 
 
+def lua_files(top):
+    """(folder inside top, file name) for every Lua file under a tests folder, the game's code left out."""
+    for at, subs, names in os.walk(top):
+        folder = os.path.relpath(at, top).replace("\\", "/")
+        subs[:] = sorted(s for s in subs if s != "blizzard")
+        for f in sorted(names, key=str.lower):
+            if f.endswith(".lua"):
+                yield "" if folder == "." else folder, f
+
+
 def test_files(dirs):
     """name -> { text, requires } for every test file in the given tests folders.
     requires holds every helper a test reaches, through other helpers too."""
     found, helpers = {}, {}
     for d in dirs:
-        if os.path.isdir(d):
-            for f in os.listdir(d):
-                if f.endswith(".lua") and not f.startswith("test_"):
-                    helpers[f[:-4]] = requires_of(text_of(os.path.join(d, f)))
+        for sub, f in lua_files(d):
+            if sub in ("", "helpers") and not f.startswith("test_"):
+                helpers[f[:-4]] = requires_of(text_of(os.path.join(d, sub, f)))
     for d in dirs:
-        for sub, prefix in (("", ""), ("repro", "repro/")):
-            folder = os.path.join(d, sub)
-            if not os.path.isdir(folder):
+        for sub, f in lua_files(d):
+            prefix = "repro/" if sub == "repro" else ""
+            if not prefix and not f.startswith("test_"):
                 continue
-            for f in sorted(os.listdir(folder), key=str.lower):
-                if not f.endswith(".lua") or (not prefix and not f.startswith("test_")):
-                    continue
-                text = text_of(os.path.join(folder, f))
-                reach, todo = set(), list(requires_of(text))
-                while todo:
-                    m = todo.pop()
-                    if m not in reach:
-                        reach.add(m)
-                        todo.extend(helpers.get(m, ()))
-                found[prefix + f[:-4]] = {"text": text, "requires": reach}
+            text = text_of(os.path.join(d, sub, f))
+            reach, todo = set(), list(requires_of(text))
+            while todo:
+                m = todo.pop()
+                if m not in reach:
+                    reach.add(m)
+                    todo.extend(helpers.get(m, ()))
+            found[prefix + f[:-4]] = {"text": text, "requires": reach}
     return found
 
 
@@ -199,7 +205,7 @@ def pick(files, tests):
             add(TOC_TESTS, f)
             wide.append(f)
         elif f.startswith("tests/"):
-            name = f[len("tests/"):-4] if f.endswith(".lua") else None
+            name = ("repro/" if f.startswith("tests/repro/") else "") + stem if f.endswith(".lua") else None
             if name in tests:
                 # Itself, and the tests that load it by name (a wrapper around another test).
                 add([name], f)
