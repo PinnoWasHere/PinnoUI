@@ -284,7 +284,7 @@ T.test("focus target: /dui test shows its preview's unit on the live frame until
     stub.RunTimers()
     local s = ns.UnitSamples.Sample("focustarget")
     T.truthy(s and s.Frame().frame:IsVisible())
-    T.eq(stub.Text(s.Frame().text.name), "Shallan Davar")
+    T.eq(stub.Text(s.Frame().text.name), require("party_world").Named("Shallan Davar"))
     local at, live = box(s.Frame().frame, PinnoUIFocusTargetFrame), box(PinnoUIFocusTargetFrame, PinnoUIFocusTargetFrame)
     for _, k in ipairs({ "l", "r", "t", "b" }) do T.near(at[k], live[k], 0.6, k) end
     stub.units.focustarget = W.ally()

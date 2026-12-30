@@ -63,11 +63,11 @@ T.test("party S6: test mode puts the real player ahead of all three fixture orde
         T.eq(stub.Text(me.Frame().text.percent), "67%", "self keeps the prediction specimen")
         local names = {}
         for i = 2, 5 do names[#names + 1] = stub.Text(P.Sample(i).Frame().rail.name) end
-        T.eq(table.concat(names, ","), order == "role" and "Ironfell Stonehand,Dawnguard Hale,Briscol Ashford,Quickblade Vane"
-            or "Briscol Ashford,Dawnguard Hale,Ironfell Stonehand,Quickblade Vane")
+        T.eq(table.concat(names, ","), ((order == "role" and "Ironfell Stonehand,Dawnguard Hale,Briscol Ashford,Quickblade Vane"
+            or "Briscol Ashford,Dawnguard Hale,Ironfell Stonehand,Quickblade Vane"):gsub("[^,]+", W.Named)))
     end
     P.Set("showPlayer", false)
-    T.eq(stub.Text(P.Sample(1).Frame().rail.name), "Briscol Ashford")
+    T.eq(stub.Text(P.Sample(1).Frame().rail.name), W.Named("Briscol Ashford"))
     T.falsy(me.Frame().frame:IsVisible())
     T.falsy(P.Sample(5))
     W.Clean()
@@ -84,7 +84,7 @@ T.test("party S6: a restricted identity is never a sort key or a measured name",
     T.eq(me.unit, "player")
     T.truthy(issecretvalue(me.Frame().rail.name:GetText()))
     T.isnil(me.ClassToken())
-    T.eq(stub.Text(P.Sample(2).Frame().rail.name), "Briscol Ashford")
+    T.eq(stub.Text(P.Sample(2).Frame().rail.name), W.Named("Briscol Ashford"))
     DUI.SetTestMode(false)
     stub.units.player = W.Member("Aster", "DRUID", 88)
     DUI.SetTestMode(true)

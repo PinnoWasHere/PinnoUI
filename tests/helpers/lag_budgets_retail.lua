@@ -176,6 +176,8 @@ return {
         ["windows / Shared look / Chip and tag background (%)|166900"] = 170500, -- measured 167100, 23% Daylight UI's
         ["windows / Shared look / Dots beside your character (%)|168700"] = 172600, -- measured 169200, 22% Daylight UI's
         ["windows / Shared look / Empty gear slots (%)|164200"] = 167800, -- measured 164500, 24% Daylight UI's
+        ["windows / Shared look / Flat shadow (%)|239800"] = 244600, -- measured 239900
+        ["windows / Shared look / Scrollbar (%)|167500"] = 171100, -- measured 167700
         ["windows / Shared look / Search background (%)|166900"] = 190700, -- measured 186900, 24% Daylight UI's
         ["windows / Shared look / Typing box border (%)|167100"] = 190500, -- measured 186700, 25% Daylight UI's
     },

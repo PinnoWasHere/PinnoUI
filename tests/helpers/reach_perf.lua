@@ -20,6 +20,10 @@ local CW = require("charworld")
 
 local POPULATED_RELEASE = 600000
 
+-- The Character page with the long list. Retail has no Skills page.
+local LIST, LIST_PAGE = "SkillsFrame", "skills"
+if os.getenv("PINNOUI_GAME") == "retail" then LIST, LIST_PAGE = "ReputationFrame", "reputation" end
+
 -- Two test files run these, a and b, so neither nears the CPU budget of a file (tests/run.lua).
 local cases = {}
 
@@ -147,7 +151,7 @@ local function charAndBags(bank)
         end, { bags = true })
         R.set(ns, "enabled", true)
         R.set(ns, key, from)
-        ToggleCharacter("SkillsFrame")
+        ToggleCharacter(LIST)
         DUI.Char.Follow.Tick()
         stub.RunTimers()
         BW.OpenBags()
@@ -189,7 +193,7 @@ local function charAndBagsOpen()
         BW.world()()
     end, { bags = true })
     R.set(ns, "enabled", true)
-    ToggleCharacter("SkillsFrame")
+    ToggleCharacter(LIST)
     DUI.Char.Follow.Tick()
     stub.RunTimers()
     BW.OpenBags()
@@ -255,13 +259,13 @@ local function visited(opts)
         end
         R.set(ns, "enabled", true)
         if key then R.set(ns, key, from) end
-        ToggleCharacter("SkillsFrame")
+        ToggleCharacter(LIST)
         DUI.Char.Follow.Tick()
         stub.RunTimers()
         if opts.nav then
             DUI.Char.Window.ShowPage("character")
             stub.RunTimers()
-            DUI.Char.Window.ShowPage("skills")
+            DUI.Char.Window.ShowPage(LIST_PAGE)
             stub.RunTimers()
         end
         T.truthy(DaylightUICharacter:IsShown(), "fixture: the Character window open")

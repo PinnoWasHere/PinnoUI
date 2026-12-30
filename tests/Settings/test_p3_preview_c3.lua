@@ -109,6 +109,7 @@ local function px(ns, p) return math.floor(ns.Geometry.SizePx(p.Frame().frame) +
 T.test("C3: the target of target, focus and pet each draw a preview, the column's unit inputs with it", function()
     local _, ns = load({ on = MODULES })
     local names = { targettarget = "Pinno Ashford", focus = "Frostweaver Hale", pet = "Duskfang" }
+    if DaylightUI.IS_RETAIL then for m, name in pairs(names) do names[m] = name:match("^%S+") end end      -- no family names there
     for _, m in ipairs(MODULES) do
         ns.Workspace.Open(m)
         local win = ns.Workspace.Window()

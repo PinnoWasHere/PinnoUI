@@ -179,7 +179,7 @@ T.test("party S4: solo preview shows a plain tinted icon on Ironfell, with no ga
     local P, seq = ns.Party, stub.privateAnchorSeq
     DUI.SetTestMode(true)
     local tile = P.Sample(1)
-    T.eq(stub.Text(tile.Frame().rail.name), "Ironfell Stonehand")
+    T.eq(stub.Text(tile.Frame().rail.name), W.Named("Ironfell Stonehand"))
     local s = rows(ns, tile)
     T.truthy(s.private, "private sample")
     local slot = s.private.slots[1]

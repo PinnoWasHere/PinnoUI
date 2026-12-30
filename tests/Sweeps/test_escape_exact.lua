@@ -348,7 +348,7 @@ local function keys(t)
 end
 
 T.test("gesture store: the first value typed again after the store went live saves nothing", function()
-    for _, row in ipairs({ { 5, "Opacity", "50" }, { 7, "Main hand color", "#112233" } }) do
+    for _, row in ipairs({ { 5, "Opacity", "50" }, { 4, "Health background color", "#112233" } }) do
         local ns, c, start = wentLive(unpack(row))
         local first = type(start) == "table" and ns.Style.ToHex(start) or tostring(start)
         local s = ns.Layout.Peek("player")
@@ -372,7 +372,7 @@ T.test("gesture store: a value typed that the live store already holds replaces 
 end)
 
 T.test("gesture store: a color typed before the store went live is saved by Enter alone", function()
-    local ns, c = wentLive(7, "Main hand color", "#112233")
+    local ns, c = wentLive(4, "Health background color", "#112233")
     c.field:GetScript("OnEnterPressed")(c.field)
     T.eq(ns.Style.ToHex(c.o.get()), "#112233")
 end)
@@ -381,8 +381,8 @@ T.test("gesture store: a color picked before the store went live is saved when t
     local _, ns = stub.LoadPlugin({ module = true })
     stub.EnterCombat()
     ns.Daylight.SetOwn("player.enabled", true)
-    open(ns, "player", 7)
-    local c = find(ns, "Main hand color")
+    open(ns, "player", 4)
+    local c = find(ns, "Health background color")
     local pick, close
     ns.Daylight.OpenColorPicker = function(_, onChange, onClose)
         pick, close = onChange, onClose

@@ -5,6 +5,7 @@ return {
       tests = {
           test_bug_preview_swing = { "*" },
           test_player_swing = { "*" },
+          test_opacity_player_more = { "opacity: player, Swing timer*" },
           test_player_swing_controls = { "*" },
           test_player_swing_icon = { "*" },
           test_player_swing_joined = { "*" },
@@ -71,6 +72,7 @@ return {
               "unit parts: a rogue with combo points on sees them in every Target section",
           },
           test_combo_place = { "*" },
+          test_opacity_target_more = { "opacity: target, Combo points: 100% is full and 0% is none" },
           test_lag_drag_bi = { "*" },
           test_combo_plate = {
               "combo plate: an empty fill, either color, ends where nothing draws",
@@ -103,6 +105,7 @@ return {
     { why = "the druid's form bars are Forever only", -- Daylight UI: DaylightUI_UnitFrames/DruidBars.lua
       tests = {
           test_druid_page = { "*" },
+          test_druid_detached = { "*" },
           test_druid = {
               "druid bars: on dresses every shown row as 042-B A, cut at the far end, the faces on the fill",
               "druid bars: every form and the model stay Daylight UI's, value for value",
