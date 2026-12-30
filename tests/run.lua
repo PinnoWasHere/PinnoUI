@@ -3,6 +3,7 @@
 --   luajit tests/run.lua                      every test file, one after another
 --   luajit tests/run.lua grammar              files whose name holds "grammar"
 --   luajit tests/run.lua --par                every file in its own process, a few at a time
+--   luajit tests/run.lua --par --quick        the same without the sweeps, while you work
 --   luajit tests/run.lua --par --only test_a test_b   exactly these files
 --   luajit tests/run.lua --one test_a         one file (each --par process runs this)
 --
@@ -13,6 +14,10 @@
 -- Test files are test_*.lua in tests/ and its folders, and tests/repro/*.lua. A test file calls
 -- T.test(name, fn); fn fails by raising an error, usually through one of the T
 -- checks below. A run ends with "<n> passed, <n> failed".
+--
+-- The sweeps try every setting or every combination of settings, and take a large share of the
+-- suite's time. They are the files in tests/Sweeps/ and tests/Parity/. Only --quick leaves them
+-- out: a release and a pull request run every file.
 
 local ON_WINDOWS = package.config:find("\\", 1, true) == 1
 local ROOT = rawget(_G, "PU_ROOT") or ""
@@ -111,14 +116,15 @@ local function machineSlots()
     end
 end
 
--- A full run waits while another full run is going on this machine.
-local function oneFullRunAtATime()
+-- A run of this many files or more waits while another is going on this machine.
+local LARGE_RUN = 100
+local function oneLargeRunAtATime()
     if not ON_WINDOWS then return end
     local k = kernel32()
     local mutex = k.C.CreateMutexA(nil, 0, "Local\\PinnoUI_tests_full_run")
     local TIMEOUT = 0x102
     if k.C.WaitForSingleObject(mutex, 0) ~= TIMEOUT then return end
-    io.write("Waiting: another full test run is going on this PC.\n")
+    io.write("Waiting: another large test run is going on this PC.\n")
     io.flush()
     k.C.WaitForSingleObject(mutex, 0xFFFFFFFF)
 end
@@ -154,14 +160,14 @@ local function allTestFiles()
     return order, pathOf, twice
 end
 
-local FLAGS = { par = true, only = true, one = true, worker = true }
+local FLAGS = { par = true, quick = true, only = true, one = true, worker = true }
 local mode, picks = {}, {}
 for i = 1, #(arg or {}) do
     local word = arg[i]
     local flag = word:match("^%-%-(.+)$")
     if (flag and not FLAGS[flag]) or (not flag and word:sub(1, 1) == "-") then
         -- A mistyped flag would leave the names after it as loose picks: say so and stop.
-        io.write("FAIL unknown option ", word, " (known: --par, --only, --one)\n")
+        io.write("FAIL unknown option ", word, " (known: --par, --quick, --only, --one)\n")
         io.write("0 passed, 1 failed (0 files, 0 processes)\n")
         os.exit(2)
     end
@@ -174,6 +180,8 @@ do
     local problem
     if mode.one and (mode.only or mode.par) then
         problem = "--one runs one file in this process: it does not go with --only or --par"
+    elseif mode.quick and (mode.one or mode.only) then
+        problem = "--quick leaves the sweeps out: it does not go with files named by --one or --only"
     elseif mode.one and #picks ~= 1 then
         problem = "--one needs exactly one test file, got " .. #picks
     elseif mode.only and #picks == 0 then
@@ -253,7 +261,12 @@ do
     end
 end
 
+local function isSweep(name)
+    return pathOf[name]:find("tests/Sweeps/", 1, true) ~= nil or pathOf[name]:find("tests/Parity/", 1, true) ~= nil
+end
+
 local function chosen(name)
+    if mode.quick and isSweep(name) then return false end
     if mode.one then return name == picks[1] end
     if #picks == 0 then return true end
     for _, p in ipairs(picks) do
@@ -269,7 +282,7 @@ if mode.par then
     for _, name in ipairs(order) do
         if chosen(name) then jobs[#jobs + 1] = name end
     end
-    if #picks == 0 then oneFullRunAtATime() end
+    if #jobs >= LARGE_RUN then oneLargeRunAtATime() end
 
     local tmp = os.getenv("TEMP") or os.getenv("TMPDIR") or "/tmp"
     local queue = ("%s/pinnoui_par_%d_%s"):format(tmp, os.time(), tostring(jobs):match("%x+$"))
@@ -288,7 +301,7 @@ if mode.par then
     end
     os.remove(queue .. ".list")
 
-    local good, bad, shown, notes, costs, ran = 0, 0, {}, {}, {}, {}
+    local good, bad, skipped, shown, notes, costs, ran = 0, 0, 0, {}, {}, {}, {}
     for _, job in ipairs(jobs) do
         local outFile = queue .. "." .. job:gsub("/", "~") .. ".out"
         local handle = io.open(outFile, "rb")
@@ -306,6 +319,7 @@ if mode.par then
         p, f = tonumber(p), tonumber(f)
         if p and (how == "ok") ~= (f == 0) then p, f = nil, nil end
         if p then ran[#ran + 1] = job end
+        for _ in text:gmatch("%f[^\n%z]SKIP ") do skipped = skipped + 1 end
         if not p then
             bad = bad + 1
             shown[#shown + 1] = job .. ": no result\n" .. text
@@ -342,6 +356,8 @@ if mode.par then
     for _, text in ipairs(shown) do io.write("--- ", text, "\n\n") end
     io.write(("CPU %.0f s in all; slowest: %s\n"):format(cpuTotal, table.concat(top, ", ")))
     if #notes > 0 then io.write(table.concat(notes, "\n"), "\n") end
+    if mode.quick then io.write("The sweeps were left out (--quick). A release runs every file.\n") end
+    if skipped > 0 then io.write(("%d tests skipped: retail does not have what they test\n"):format(skipped)) end
     -- The files that returned a result, for a caller that checks what ran.
     io.write("ran: ", table.concat(ran, " "), "\n")
     io.write(("%d passed, %d failed (%d files, %d processes)\n"):format(good, bad, #ran, math.min(processCount(), #jobs)))
@@ -349,6 +365,10 @@ if mode.par then
 end
 
 -- == In this process ==
+
+-- Each test loads the whole addon again. LuaJIT spends more time compiling that code than the
+-- compiled code saves, so the tests run interpreted.
+if jit then jit.off() end
 
 -- A later collector pause: less CPU across the suite for some memory.
 collectgarbage("setpause", 400)
@@ -428,28 +448,33 @@ function T.count(t)
     return n
 end
 
--- A settings control's label as its page declares it. A number draws its unit apart from the label
--- (Controls.SplitUnit), so the font string alone would lose it.
-function T.label(c)
-    if not c.unit then return c.label:GetText() end
-    if type(c.o.label) == "function" then return c.o.label() end
-    return c.o.label
-end
-
--- A Settings window's sections, one handle each in order: text:GetText() is its label, and its
--- OnClick script picks it as the section Hinge does (the Hinge's own set, Workspace.SelectTab).
-function T.sections(win)
-    local out = {}
-    for i, ch in ipairs(win.sections.o.choices()) do
-        local label = ch[2]
-        local pick = function() win.sections.o.set(ch[1]) end
-        out[i] = { index = i, text = { GetText = function() return label end }, GetScript = function() return pick end }
-    end
-    return out
-end
+require("window_reads")(T)
 
 local registered = {}
 function T.test(name, fn) registered[#registered + 1] = { name = name, fn = fn } end
+
+-- The tests of what only Forever has, by file, with why (helpers/retail_skips.lua). Run as retail (PINNOUI_GAME), they are
+-- skipped and why is printed. PINNOUI_SKIPS=off runs them all.
+local skips = {}
+for _, group in ipairs(require("retail_skips")) do
+    for file, names in pairs(group.tests) do
+        local list = skips[file] or {}
+        skips[file] = list
+        for _, name in ipairs(names) do list[#list + 1] = { name = name, why = group.why } end
+    end
+end
+local SKIPPING = os.getenv("PINNOUI_GAME") == "retail" and os.getenv("PINNOUI_SKIPS") ~= "off"
+
+-- Why the named test is left out on retail, or nil. A name ending in * covers every test it starts.
+local function skipped(file, name)
+    for _, skip in ipairs(skips[file] or {}) do
+        local start = skip.name:match("^(.*)%*$")
+        if start and name:sub(1, #start) == start or skip.name == name then
+            skip.met = true
+            if SKIPPING then return skip.why end
+        end
+    end
+end
 
 -- Every file starts from the globals the fake game made: files swap in their own
 -- GameTooltip, C_* tables and the like, and a later file would meet them.
@@ -485,13 +510,23 @@ for _, name in ipairs(order) do
                 report[#report + 1] = name .. " (while loading)\n" .. tostring(why)
             end
             for _, t in ipairs(registered) do
-                local passedIt, trace = xpcall(t.fn, debug.traceback)
-                if passedIt then
+                local why = skipped(name, t.name)
+                local passedIt, trace = true, nil
+                if not why then passedIt, trace = xpcall(t.fn, debug.traceback) end
+                if why then
+                    io.write("SKIP ", name, " / ", t.name, ": ", why, "\n")
+                elseif passedIt then
                     good = good + 1
                 else
                     bad = bad + 1
                     report[#report + 1] = name .. " / " .. t.name .. "\n" .. tostring(trace)
                     io.write("FAIL ", name, " / ", t.name, "\n")
+                end
+            end
+            for _, skip in ipairs(skips[name] or {}) do
+                if not skip.met then
+                    bad = bad + 1
+                    report[#report + 1] = name .. ": retail_skips.lua names a test it does not have: " .. skip.name
                 end
             end
             io.write(("%-24s %d tests\n"):format(name, #registered))

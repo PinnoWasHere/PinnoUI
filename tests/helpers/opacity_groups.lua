@@ -12,7 +12,14 @@ return function(id)
             w.DUI:Set("UnitFrames", "colors.ownHealPaint", "custom")
             w.DUI:Set("UnitFrames", "colors.healAbsorbs", true)
         end }))
-        O.check(O.page(w, id), {
+
+        -- Daylight UI draws a party's pets and targets itself.
+
+        local tabs = {}
+        for _, tab in ipairs(w.ns.Workspace.TabLabels(id)) do
+            if tab ~= "Pets" and tab ~= "Targets" then tabs[#tabs + 1] = tab end
+        end
+        O.check(O.page(w, id, { tabs = tabs }), {
             { "^Auras / .* / Row opacity", "the whole row's, over the icon look's own", all = true },
             { "^Auras / Crowd control / Icon opacity", "the same", all = true },
             { "^Auras / Paper tags / Tag opacity", "the strip behind a live time lies under a solid tag alone (AuraPaper.lua)", 1, 0, bent = 0.5 },

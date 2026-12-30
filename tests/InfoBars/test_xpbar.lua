@@ -1932,7 +1932,9 @@ T.test("xp bar adoption: an existing store without the mark takes the player's n
     T.eq(daylightValues(DUI), before, "Daylight UI's values untouched")
     local b = ns.XPBar.Bar()
     T.eq(tagSize(ns, b), tagPx(ns, b, 14), "drawn at the adopted size")
-    T.eq(ns.Style.BytesHex(b.colors.earned), bytesHex(ns, { ns.Style.Color("class") }), "in the class color")
+    local _, token = UnitClass("player")
+    local pair = ns.Style.R1Class(token)
+    T.eq(ns.Style.BytesHex(b.colors.earned), bytesHex(ns, pair and pair[2] or { ns.Style.Color("class") }), "in the class color")
 
     -- The next login: the saved table comes back plain; Daylight UI's values have moved on.
 

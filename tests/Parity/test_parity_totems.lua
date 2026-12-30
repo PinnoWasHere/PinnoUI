@@ -3,8 +3,14 @@ local L = require("totems_parity")
 
 -- The Totems page's preview is the live timers as Daylight UI and PinnoUI dress them (D17; totems_parity.lua).
 
-T.test("parity: totems, the four timers at the shipped settings", function()
-    local w = L.load()
+-- What each look draws on a timer: Paper tags covers Daylight UI's own shade and time.
+local DRAWN = {
+    paper = { "icon.Texture", "back", "house.art", "house.time", "house.paper.rim", "house.paper.fill", "house.paper.dots" },
+    graphite = { "icon.Texture", "back", "shade", "time", "house.pigment", "house.edge.top", "house.glow.top", "house.shadow.bottom" },
+}
+
+for look, drawn in pairs(DRAWN) do T.test("parity: totems, the four timers at the shipped settings, " .. look, function()
+    local w = L.load({ look = look })
     w:open("totems", "Timers")
     w:check("as shipped")
     w:told(L.KNOWN)
@@ -17,16 +23,17 @@ T.test("parity: totems, the four timers at the shipped settings", function()
         if i then seen[i] = seen[i] or {}; seen[i][part] = true end
     end
     for _, i in ipairs({ "1", "2", "3", "4" }) do
-        for _, part in ipairs({ "icon.Texture", "back", "shade", "time", "house.pigment", "house.edge.top", "house.glow.top", "house.shadow.bottom" }) do
+        for _, part in ipairs(drawn) do
             T.truthy(seen[i] and seen[i][part], "timer " .. i .. " draws " .. part)
         end
     end
     w:clean("as shipped")
-end)
+end) end
 
-for _, tab in ipairs({ "Timers", "Look", "Fade" }) do
-    T.test("parity: totems, every control, " .. tab, function()
-        local w = L.load()
+for _, c in ipairs({ { "Timers" }, { "Look" }, { "Look", "graphite" }, { "Fade" } }) do
+    local tab, look = c[1], c[2]
+    T.test("parity: totems, every control, " .. tab .. (look and ", " .. look or ""), function()
+        local w = L.load({ look = look })
         w:whole("totems", tab, { { "Timers [XY]$", "the sample has no place on the screen" },
             { "Show totem timers$", "off, the preview is dimmed and draws what on would (test_totems_page)" } }, function(self)
             for _, e in ipairs(self:controls()) do

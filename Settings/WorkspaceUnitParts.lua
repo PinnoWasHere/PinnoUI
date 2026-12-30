@@ -85,7 +85,7 @@ local function passes(filter, a, harmful, foe)
         elseif name == "CROWD_CONTROL" then
             yes = a.control == true
         elseif name == "RAID_IN_COMBAT" then
-            yes = a.boss == true
+            yes = harmful and a.boss == true or not harmful and a.heal == true   -- retail's heals and shields
         elseif name == "RAID_PLAYER_DISPELLABLE" then
             yes = harmful and a.cure == true or not harmful and foe and a.purge == true
         end

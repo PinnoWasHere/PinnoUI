@@ -119,7 +119,7 @@ end
 
 Fit.changed = function()
     if ns.WindowInsides.On() then ns.WindowInsides.Stop() end
-    for _, name in ipairs({ "Windows", "Shells", "WindowButtons", "WindowControls", "WindowInsides", "RollCards", "Tooltips", "Banners", "DataBar" }) do
+    for _, name in ipairs({ "Windows", "Shells", "WindowButtons", "WindowControls", "WindowInsides", "RollCards", "Tooltips", "Banners", "HeadLook", "TimelineLook", "DataBar" }) do
         Daylight.Run(ns[name].Apply)
     end
     Daylight.Run(ns.Minimap.FitQuests)

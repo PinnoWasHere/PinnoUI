@@ -7,7 +7,7 @@ local MINE = W.MINE
 -- 2026-12-27). A mover Daylight UI adds must be put here or in PinnoUI/Settings/Unlock.lua.
 local LEFT = {}
 for keys in ([[
-    unitframes.pettarget unitframes.raidPets unitframes.personal unitframes.leader unitframes.focusCastbar
+    unitframes.pettarget unitframes.raidPets unitframes.personal unitframes.leader unitframes.focusCastbar unitframes.healermana
     actionbars.main actionbars.bar2 actionbars.left actionbars.right actionbars.bar5 actionbars.bar6 actionbars.bar7 actionbars.bar8
     actionbars.stance actionbars.pet actionbars.possess actionbars.totembar actionbars.microMenu actionbars.bagBar
     buffs.reminders buffs.buff buffs.debuff tooltip procs.anchor qol.flight qol.bg welcome infopanel.rep
@@ -15,6 +15,10 @@ for keys in ([[
     game.UIErrorsFrame game.MirrorTimerContainer game.UIWidgetTopCenterContainerFrame game.UIWidgetBelowMinimapContainerFrame
     game.TicketStatusFrame game.ChatAlertFrame plugin.FieldKit.reminders
 ]]):gmatch("%S+") do LEFT[keys] = true end
+
+-- Daylight UI's arena and boss frames stay on retail (Carriers.STAYS).
+
+if os.getenv("PINNOUI_GAME") == "retail" then LEFT["unitframes.arena"], LEFT["unitframes.boss"] = true, true end
 
 local function pui(words) SlashCmdList.PINNOUI(words) end
 local function dui(words) SlashCmdList.DAYLIGHTUI(words) end
@@ -64,7 +68,7 @@ T.test("unlock: with every module on each piece has one handle: PinnoUI's in bot
             names[name] = key
         end
     end
-    for _, key in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "party", "raid10", "raid20", "raid40", "arena", "xp",
+    for _, key in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "party", "raid10", "raid20", "raid40", LEFT["unitframes.arena"] and "player" or "arena", "xp",
         "meter.main" }) do
         T.truthy(ours[MINE .. key], key .. " has PinnoUI's handle")
         T.isnil(all["unitframes." .. key], key .. "'s other handle")

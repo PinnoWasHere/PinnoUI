@@ -44,6 +44,14 @@ local function world(module, off)
         if module ~= "general" and m .. ".enabled" ~= off then ns.Daylight.SetOwn(m .. ".enabled", true) end
     end
     if UNITS[module] then ns.Daylight.SetOwn(module .. ".enabled", true) end
+
+    -- The first time a bar loses a button, Daylight UI hides an empty frame on it for good, with PinnoUI off too.
+
+    if module == "actionbars" then
+        local all = DUI:Get("ActionBars", "bars.main.icons")
+        DUI:Set("ActionBars", "bars.main.icons", 1)
+        DUI:Set("ActionBars", "bars.main.icons", all)
+    end
     for _ = 1, 3 do stub.RunTimers() end
     return DUI, ns
 end
@@ -78,6 +86,10 @@ local function changes(a, b, path, out)
     end
     return out
 end
+
+-- Settings Daylight UI 3.4 draws again one repaint late: a frame it sizes before its new scale or corners are on it keeps
+-- the last size. Its own DUI:Set, with PinnoUI off, leaves the same widgets, so only what is saved is compared.
+local LATE = { ["general / Daylight UI scale"] = true, ["general / Corner rounding"] = true }
 
 local TYPED = { slider = true, stepper = true }
 
@@ -177,7 +189,9 @@ return function(module, least, from, to, look, setup, off)
                                 end
                                 if #stale == 0 then break end
                             end
-                            if #stale > 0 then bad[#bad + 1] = name .. ": the live frame draws another value (" .. stale[1] .. ")" end
+                            if LATE[module .. " / " .. tostring(c.label and T.label(c))] and c.kind ~= "swatch" then
+                                if #stale == 0 then bad[#bad + 1] = name .. ": in LATE, and draws its value again" end
+                            elseif #stale > 0 then bad[#bad + 1] = name .. ": the live frame draws another value (" .. stale[1] .. ")" end
                             c.o.disabled, c.o.hidden = off, hidden
                         end
                     end

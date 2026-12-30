@@ -96,7 +96,7 @@ function Passage.Frame(frame, on, gone)
         if gone and not on and not going[frame] then gone() end
         return
     end
-    if not moves() or not (on or frame:IsVisible()) then
+    if not (on or frame:IsVisible()) or not moves() then
         going[frame] = nil
         still(frame)
         frame:SetShown(on)
@@ -135,19 +135,19 @@ end
 
 local sizes = setmetatable({}, { __mode = "k" })
 
--- Eases frame from x and y times its size to its own, about its center. The frame has its new size already.
-function Passage.Size(frame, x, y)
+-- Eases frame from x and y times its size to its own, about its center or its point at. The frame has its new size already.
+function Passage.Size(frame, x, y, at)
     local g = sizes[frame]
     if g then g:Stop() end
     if not moves() or not frame:IsVisible() then return end
     if not g then
         g = frame:CreateAnimationGroup()
         g.grow = g:CreateAnimation("Scale")
-        g.grow:SetOrigin("CENTER", 0, 0)
         g.grow:SetScaleTo(1, 1)
         g.grow:SetSmoothing("OUT")
         sizes[frame] = g
     end
+    g.grow:SetOrigin(at or "CENTER", 0, 0)
     g.grow:SetScaleFrom(x, y)
     g.grow:SetDuration(Passage.Seconds())
     g:Play()
@@ -209,7 +209,7 @@ function Passage.Forget(key) lights[key], moving[key] = nil, nil end
 -- == A unit's frame ==
 
 -- The share of its opacity frame's holders leave it. A hidden frame's effective alpha is 0, so each is asked for its own.
-local function held(frame)
+function Passage.Held(frame)
     local a, p = 1, frame:GetParent()
     while p do
         a, p = a * plain(p:GetAlpha(), 1), p:GetParent()
@@ -265,7 +265,7 @@ function Passage.New(I)
         -- Still shown: only what holds it was hidden (the whole interface, a scene).
         if away or button:IsShown() or not UIParent:IsVisible() or not moves() then return end
         -- The button's own opacity goes to the stage as it is, a secret one (range) too.
-        local own, from = button:GetAlpha(), held(button)
+        local own, from = button:GetAlpha(), Passage.Held(button)
         if from <= UNSEEN or plain(own, 1) <= UNSEEN then return end
         gather()
         away = true

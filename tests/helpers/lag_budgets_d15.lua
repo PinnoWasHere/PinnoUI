@@ -919,7 +919,7 @@ return {
     ["windows / Shared look / Item tile background (%)|15000"] = 132500, -- measured 110400 with the controls (global-controls-step2), was 109400
     ["windows / Shared look / Item tile border (%)|15000"] = 132800, -- measured 110600 with the controls (global-controls-step2), was 109600
     ["windows / Shared look / Progress fill (%)|15000"] = 148600, -- measured 145700 with the border glow asked at each paint (window-small-fixes), 142500 before, plus 2 percent
-    ["windows / Shared look / Progress track (%)|15000"] = 192600, -- measured 188800 with the words of the Character window, plus 2 percent
+    ["windows / Shared look / Progress track (%)|15000"] = 224200, -- measured 220700: the leaning ends of every progress bar, was 192600
     ["windows / Shared look / Rarity edge (%)|15000"] = 144000, -- measured 120000 with the changes of 2026-12-23 together, was 118700
     ["windows / Shared look / Rarity edge size (px)|15000"] = 166400, -- measured 138600 with the insides of every other window (windows-insides), was 138300
     ["windows / Shared look / Rule size (px)|15000"] = 213800, -- measured 178100, was 15000

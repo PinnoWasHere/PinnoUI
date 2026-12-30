@@ -1,6 +1,6 @@
 -- The Dedicated Settings Workspace, drawn as Study 059-J draws it (Shell.lua, Style.SHELL):
 -- PinnoUI's own settings window, opened from its Daylight UI plugin page. The title bar holds the
--- wordmark and the search (WorkspaceSearch.lua); the Reference Spine is on the left (one accordion of
+-- logo and the search (WorkspaceSearch.lua); the Reference Spine is on the left (one accordion of
 -- destination groups, WorkspaceSpine.lua); the center has the page's head with its switch, its section Hinge and the
 -- section's controls in cards (scrolling); the live preview column is at the right; the footer has
 -- the status line, the section's actions and Close.
@@ -12,7 +12,7 @@ if not ns.ready then return end
 
 local Panel, Construct, Render, Style, Layout, Geometry, Controls, Daylight, Spine =
     ns.Panel, ns.Construct, ns.Render, ns.Style, ns.Layout, ns.Geometry, ns.Controls, ns.Daylight, ns.WorkspaceSpine
-local Shell, Media, Search, Reveal, Native = ns.Shell, ns.Media, ns.WorkspaceSearch, ns.WorkspaceReveal, ns.WorkspaceNative
+local Shell, Media, Search, Reveal = ns.Shell, ns.Media, ns.WorkspaceSearch, ns.WorkspaceReveal
 
 local Workspace = {}
 ns.Workspace = Workspace
@@ -49,7 +49,10 @@ Workspace.WORLD_LIFT = 100
 Workspace.OFF = { alpha = 0.4 }
 
 -- The window's own text sizes (px at scale 1). Labels, values and sections take Style.KIT.
-Workspace.TYPE = { brand = 28, title = 31, subtitle = 14 }
+Workspace.TYPE = { title = 31, subtitle = 14 }
+
+-- The logo's height in the title bar (px at scale 1).
+Workspace.LOGO = 42
 
 -- The spine's rows start this far down (px at scale 1), under the title bar.
 Workspace.SPINE = { top = Style.SHELL.title.height + 11 }
@@ -115,13 +118,8 @@ end
 -- off, D15 Q4), tabs = { { id, label, rows(page) -> grid rows, specimen(frame, wPx, hPx, s),
 -- actions (optional) } } }. actions = { follow, reset } are the footer's Follow global and Reset
 -- section on that section, each { run(), disabled(), reason(), desc } or nil: no button.
--- rows is called once per open window and kept, so each control keeps its slot. A section's rows end
--- with its "Managed in Daylight" card (WorkspaceNative.lua).
+-- rows is called once per open window and kept, so each control keeps its slot.
 function Workspace.AddModule(def)
-    for i, tab in ipairs(def.tabs) do
-        local rows = tab.rows
-        tab.rows = function(page) return Native.Add(rows(page), def.id, tab.id, i, page.child) end
-    end
     if not modules[def.id] then all[#all + 1] = def.id end
     modules[def.id] = def
     if not win then apply(available()) end
@@ -136,12 +134,23 @@ function Workspace.ModuleOn(id)
 end
 
 -- A module's header switch maker for path: off by default, saved as PinnoUI's own through
--- Daylight.SetOwn, which turns the live frames on or off (Options.lua OnSettingChanged).
+-- Daylight.SetOwn, which turns the live frames on or off (Options.lua OnSettingChanged). Daylight
+-- UI's own switch for the piece goes with it (Daylight.SyncNativeSwitch), from this click alone.
+-- A piece with no switch row of its own (the player's cast bar and swing timer, the target's
+-- cast bar) is not this switch's to carry: its own "Show ..." control syncs its own native switch
+-- (WorkspacePlayerTiming.lua), since this one's job is the module's own piece only.
 function Workspace.ModuleSwitch(path, label, desc)
+    local what = path:match("^(.+)%.enabled$")
     return function(parent)
         local function on() return ns.IsOn(path) end
         local function set(v)
-            Daylight.SetOwn(path, v == true)
+            v = v == true
+            -- Order matters, same as WS.Switch: Daylight UI's switch first on a turn-on, since
+            -- turning PinnoUI's own on tries the stand-in at once; last on a turn-off
+            -- (WorkspaceSecondary.lua carries the full reasoning).
+            if what and v then Daylight.SyncNativeSwitch(what, true) end
+            Daylight.SetOwn(path, v)
+            if what and not v then Daylight.SyncNativeSwitch(what, false) end
             Workspace.Refresh()
         end
         return Controls.Check(parent, { label = label, desc = desc, get = on, set = set,
@@ -1028,13 +1037,8 @@ local function build()
     win.brandFrame = CreateFrame("Frame", nil, p.frame)
     win.brandFrame:SetFrameLevel(p.frame:GetFrameLevel() + 8)
     win.brandFrame:SetAllPoints(p.frame)
-    win.brand = Render.Text(win.brandFrame, "GameFontHighlightLarge", Style.SHELL.text)
-    win.brand:SetText("PinnoUI")
-    win.back = CreateFrame("Button", nil, p.frame)
-    win.back.text = Render.Text(win.back, "GameFontHighlightSmall", Style.SHELL.muted)
-    win.back.text:SetPoint("LEFT")
-    win.back.text:SetText("‹ Return to Daylight")
-    win.back:SetScript("OnClick", function() Native.Open("home") end)
+    win.brand = Render.Logo(win.brandFrame)
+
     local function link(b, rest)
         local function paint(_, share) Render.TextColor(b.text, Style.Toward(rest, Style.AccentInk(), share)) end
         b:SetScript("OnEnter", function()
@@ -1043,7 +1047,6 @@ local function build()
         end)
         b:SetScript("OnLeave", function() ns.Passage.Light(b, false, paint) end)
     end
-    link(win.back, Style.SHELL.muted)
 
     -- The page head and the footer.
     win.head = Controls.PageHead(p.frame)
@@ -1290,8 +1293,7 @@ local function hang(c, right, w, h)
     c:SetSize(Geometry.Px(f, w), Geometry.Px(f, h))
 end
 
--- The footer: the status line at the left, Close at the right end, then the section's actions and
--- Return to Daylight, right to left.
+-- The footer: the status line at the left, Close at the right end, then the section's actions, right to left.
 function layoutFooter(s)
     local f, FT, K = win.p.frame, Style.SHELL.footer, Style.KIT
     local dot, glow, mid = px(FT.dot), px(FT.dotGlow), math.floor(px(F.footer) / 2)
@@ -1322,10 +1324,6 @@ function layoutFooter(s)
             right = right + w + gap
         end
     end
-    Render.Font(win.back.text, F.font, px(K.text))
-    local unit = Geometry.Px(f, 1)
-    local w = unit > 0 and math.ceil((win.back.text:GetUnboundedStringWidth() or 0) / unit) or 0
-    hang(win.back, right + gap, w, px(K.control))
 end
 
 -- The preview column's ground and inputs, colH px tall, with the world and its frame, and the open
@@ -1482,7 +1480,7 @@ local function layoutNow(live)
     local s = Layout.Scale(f)
     local W, H = Workspace.Effective(st, s)
     local spine, title, footer, pad = px(F.spine), px(F.title), px(F.footer), px(F.pad)
-    local TY, K = Workspace.TYPE, Style.KIT
+    local K = Style.KIT
     local o = panelOptions(st, s)
     o.w, o.h = W, H
     Panel.Configure(p, o)
@@ -1498,7 +1496,7 @@ local function layoutNow(live)
         stretchShell(W, H, s, cw, colW, colH)
     else
         drawShell(W, H, s, cw)
-        Render.Font(win.brand, Media.HeadingKey(), px(TY.brand), { shadow = Style.SHELL.titleShadow })
+        Render.SizeLogo(win.brand, f, px(Workspace.LOGO))
         win.brand:ClearAllPoints()
         win.brand:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, px(Style.SHELL.title.pad)), -Geometry.Px(f, title / 2))
         local cell = win.closeCtl:Layout(f, title, px(Style.SHELL.title.pad), s)
@@ -2813,7 +2811,7 @@ local function presented(src, o)
         end
         return Controls.Slider(parent, { label = label, min = (i.min or 0) * scale, max = (i.max or 1) * scale,
             step = (i.step or 1) * scale, unit = i.unit, disabled = off, hidden = hidden, reset = reset, reason = reason, desc = desc,
-            keep = keep, get = function() return (get() or 0) * scale end, set = function(v) set(v / scale) end })
+            keep = keep, onRelease = i.onRelease, get = function() return (get() or 0) * scale end, set = function(v) set(v / scale) end })
     end
     return function(parent)
         local c = make(parent)
@@ -2853,7 +2851,7 @@ end
 -- The same control for a row of Daylight UI's pages (Daylight.Rows). Its tooltip is Daylight UI's own.
 function Workspace.Row(row)
     local Rows = Daylight.Rows
-    return presented({ name = function() return select(2, Rows.Setting(row)) end,
+    return presented({ name = function() return row.item.label or select(2, Rows.Setting(row)) end,
         info = function() return Rows.Read(row) end,
         set = function(v) return Rows.Set(row, v) end,
         keep = function() return Rows.Keep(row) end,
@@ -2861,6 +2859,27 @@ function Workspace.Row(row)
             local info = Rows.Read(row)
             return info == nil or info.isDefault
         end, run = function() writeOnce(Rows.Reset, row) end } }, { tips = true })
+end
+
+-- One end of a row that saves a gradient ("lo", its dark end, or "hi", its light one), as a color named name.
+function Workspace.GradientEnd(row, at, name)
+    local Rows = Daylight.Rows
+    return presented({ info = function()
+            local whole = Rows.Read(row)
+            if not whole then return nil end
+            local info = {}
+            for k, v in pairs(whole) do info[k] = v end
+            info.type, info.value = "color", whole.value and whole.value[at]
+            return info
+        end,
+        set = function(v)
+            local pair = (Rows.Read(row) or {}).value
+            if not pair then return false end
+            return Rows.Set(row, { lo = at == "lo" and v or pair.lo, hi = at == "hi" and v or pair.hi })
+        end,
+        keep = function() return Rows.Keep(row) end,
+        reset = { isDefault = function() return (Rows.Read(row) or { isDefault = true }).isDefault end,
+            run = function() writeOnce(Rows.Reset, row) end } }, { tips = true, name = name })
 end
 
 -- X, Y and Reset position for the piece on Daylight UI's mover key: three controls' makers. X and Y are its center from the
@@ -3120,6 +3139,7 @@ local generalAppearance, typographyActions = globalTab(ns.Links.GLOBAL_TABS.text
 local globalUnits, unitActions = globalTab(ns.Links.GLOBAL_TABS.units, ns.Links.Titles(ns.Links.GLOBAL_TABS.units))
 local globalCasts, castActions = globalTab(ns.Links.GLOBAL_TABS.casts, "cast bar")
 local globalPanels, panelActions = globalTab(ns.Links.GLOBAL_TABS.panels, "panel")
+local globalEndings, endingActions = globalTab(ns.Links.GLOBAL_TABS.endings, "ending")
 
 -- The Global appearance specimens (WorkspacePreview), read when drawn: that file loads after this one.
 local function typography(...) return ns.WorkspacePreview.Typography(...) end
@@ -3131,10 +3151,22 @@ local function castSample(frame) return ns.WorkspaceCastPreview.Draw(frame) end
 local function castSamplePx(s) return ns.WorkspaceCastPreview.Px(s) end
 local function panelSample(frame) return ns.WorkspacePanelPreview.Draw(frame) end
 local function panelSamplePx(s) return ns.WorkspacePanelPreview.Px(s) end
+local function endingSample(frame) return ns.WorkspaceEndingPreview.Draw(frame) end
+
+-- Daylight UI's cards under own, a section's rows. WorkspaceTheirs.lua loads after this file and gives each its rows then.
+local later = {}
+local function theirs(cards, own)
+    local at = { cards = cards, own = own }
+    later[#later + 1] = at
+    return function(page) return at.rows(page) end
+end
+function Workspace.PlaceTheirs(rows)
+    for _, at in ipairs(later) do at.rows = rows(at.own, at.cards) end
+end
 
 Workspace.AddModule({
     id = "general", label = "Global appearance", subtitle = "Fonts and the look every unit frame, cast bar and panel follows",
-    tabs = { { id = "appearance", label = "Typography", rows = generalAppearance, specimen = typography,
+    tabs = { { id = "appearance", label = "Typography", rows = theirs({ { "appearance", "Font", "Names", labels = { windowFont = "Daylight UI's window font" } } }, generalAppearance), specimen = typography,
             specimenHeight = typographyPx, actions = typographyActions, preview = { note = "shared", parts = {
                 { to = { page = "general", section = "appearance", row = "Body text" }, at = function(add) ns.WorkspacePreview.TypographyParts(add, "body") end },
                 { to = { page = "general", section = "appearance", row = "Headings" }, at = function(add) ns.WorkspacePreview.TypographyParts(add, "heading") end },
@@ -3155,7 +3187,18 @@ Workspace.AddModule({
             actions = panelActions, preview = { note = "panel", parts = {
                 { to = { page = "general", section = "panels", row = "Background" }, at = function(add) ns.WorkspacePanelPreview.Ground(add) end },
                 { to = { page = "general", section = "panels", row = "Border" }, at = function(add) ns.WorkspacePanelPreview.Edges(add) end },
-            } } } },
+            } } },
+        { id = "endings", label = "Endings", rows = globalEndings, specimen = endingSample, actions = endingActions, preview = { note = "ending", parts = {
+            { to = { page = "general", section = "endings", row = "When a timer runs out" }, at = function(add) ns.WorkspaceEndingPreview.Timers(add) end },
+        } } },
+        { id = "scale", label = "Scale and motion", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen" },
+            rows = theirs({ { "appearance", "Language", "Bars", "Size", "Windows", "Motion", "Sound", "*",
+                without = { ["Show NEW on options added since"] = true } } }) },
+        { id = "borders", label = "Borders and glow", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen" },
+            rows = theirs({ { "appearance", "Color", "Borders and shadows", "Border glow" } }) },
+        { id = "gradients", label = "Gradients", specimen = unitSample, preview = { note = "unseen" }, rows = theirs({ { "gradients", "*" } }) },
+        { id = "fading", label = "Fading", specimen = unitSample, preview = { note = "unseen" }, rows = theirs({ { "fade", "*" } }) },
+        { id = "moving", label = "Moving frames", specimen = unitSample, preview = { note = "unseen" }, rows = theirs({ { "layout", "*" } }) } },
 })
 
 Workspace.AddModule({
@@ -3166,5 +3209,11 @@ Workspace.AddModule({
             { to = { page = "actionbars", section = "look", row = "Bar panel" }, at = function(add) ns.WorkspaceBarPreview.Panel(add) end },
             { to = { page = "actionbars", section = "look", row = "Action button border" }, at = function(add) ns.WorkspaceBarPreview.Buttons(add) end },
             { to = { page = "actionbars", section = "look", row = "Cooldown Manager icons" }, at = function(add) ns.WorkspaceBarPreview.IconButtons(add) end },
-        } } } },
+        } } },
+        { id = "bars", label = "Bars", rows = theirs({ { "ActionBars.barlayout", "Your bars", "Copy from", "", "Shape", "When it shows", "Paging" } }),
+            specimen = actionBar, preview = { note = "bar" } },
+        { id = "text", label = "Button text", rows = theirs({ { "ActionBars.bars", "Keybinds", "Text", "Spell costs" } }), specimen = actionBar, preview = { note = "bar" } },
+        { id = "behavior", label = "Button behavior", rows = theirs({ { "ActionBars.bars", "Buttons", "Look", "Press and mouseover", "Active spell", "Range and cooldown",
+            "Bar background", "*" } }), specimen = actionBar, preview = { note = "bar" } },
+        { id = "menus", label = "Bag bar and menu", rows = theirs({ { "ActionBars.menus", "*" } }), specimen = actionBar, preview = { note = "unseenBar" } } },
 })

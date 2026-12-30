@@ -265,7 +265,7 @@ T.test("parts bags: the capacity bar keeps its height, takes the class pair, and
     T.near(f.freeBar:GetHeight(), h, 1e-9, "its own height")
     T.eq(f.freeBar.track:IsShown(), false, "Daylight UI's track hidden")
     L.paints(ns.Windows.StandIn(f.freeBar.track), ns.Style.Hex("777980"), 0.30, "track")
-    local pair = ns.Style.WindowValues(function() end, select(2, UnitClass("player"))).fill.pair
+    local pair = ns.Style.WindowValues(function() end, (select(2, UnitClass("player")))).fill.pair
     local g = f.freeBar.fill.__gradient
     T.near(g[2].r, pair[2][1], 1e-6, "from the class pair's end")
     T.near(g[3].r, pair[1][1], 1e-6, "to its start")

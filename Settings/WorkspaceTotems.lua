@@ -1,12 +1,12 @@
 -- The Totems page (docs/tasks/totems-preview.yaml). Timers and Fade hold every setting Daylight UI has for its totem timers, edited
--- in place (Workspace.Consumed), with X and Y through its own mover. Look holds the layers PinnoUI draws round them, each with
+-- in place (Workspace.Consumed), with X and Y through its own mover. Look holds the two looks and the layers PinnoUI draws, each with
 -- its color, opacity and size (Daylight.SetOwn). Opening the page writes nothing.
 
 local _, ns = ...
 if not ns.ready then return end
 
 local Workspace, Controls, Daylight, Style = ns.Workspace, ns.Controls, ns.Daylight, ns.Style
-local S = Style.TOTEMS
+local S, PAPER = Style.TOTEMS, Style.AURA.paper
 
 local function changed() Workspace.Refresh() end
 
@@ -33,6 +33,9 @@ end
 
 local DT = Daylight.Totems
 
+-- Retail's timers are any summon's, and Daylight UI gives them no element there.
+local ELEMENTS = not Daylight.Retail()
+
 local function unavailable() return not DT.Available() end
 
 local function reason() return "Daylight UI's Action Bars module must be on." end
@@ -46,18 +49,18 @@ end
 local function switch(parent)
     local get, set, reset = own("enabled")
     return Controls.Check(parent, { label = "PinnoUI totem timers",
-        desc = "Daylight UI's totem timers in a dark graphite housing, each with a strip and a faint glow in its "
-            .. "element's color. Their order and times stay the game's, and a right click still destroys a totem. "
+        desc = "Daylight UI's totem timers in PinnoUI's look" .. (ELEMENTS and ", each in its element's color" or "") .. ". Their order and times stay the "
+            .. "game's, and a right click still destroys a totem. "
             .. "Off gives Daylight UI's look back.",
         get = function() return get() == true end, set = function(v) set(v == true) end,
         disabled = unavailable, reason = reason, reset = reset })
 end
 
-local function check(label, key, desc)
+local function check(label, key, desc, off)
     return function(parent)
         local get, set, reset = own(key)
         return Controls.Check(parent, { label = label, desc = desc,
-            get = function() return get() ~= false end, set = function(v) set(v == true) end, reset = reset })
+            get = function() return get() ~= false end, set = function(v) set(v == true) end, disabled = off, reset = reset })
     end
 end
 
@@ -79,16 +82,32 @@ local function percent(label, key, off)
     end
 end
 
--- A size in physical px.
-local function amount(label, key, lo, hi, off)
+-- A size in physical px, or in unit with k of them to the setting's 1.
+local function amount(label, key, lo, hi, off, step, unit, k)
+    k = k or 1
     return function(parent)
         local get, set, reset, keep = own(key)
-        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = 1, unit = "px", disabled = off,
-            get = function() return get() or lo end, set = set, keep = keep, reset = reset })
+        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step or 1, unit = unit or "px", disabled = off,
+            get = function() return (get() or lo / k) * k end, set = function(v) set(v / k) end, keep = keep, reset = reset })
     end
 end
 
-local function noPigment() return not ns.Switch("totems.pigment", true) end
+-- A size in shares of the icon's width.
+local function share(label, key, lo, hi, step, off) return amount(label, key, lo, hi, off, step, "%", 100) end
+
+local function dropdown(label, key, choices, desc)
+    return function(parent)
+        local get, set, reset = own(key)
+        return Controls.Dropdown(parent, { label = label, desc = desc, choices = choices, get = get, set = set, reset = reset })
+    end
+end
+
+local LOOKS = function() return { { "paper", "Paper tags" }, { "graphite", "Graphite housing" } } end
+
+local function paper() return ns.Get("totems.look") == "paper" end
+local function notPaper() return not paper() end
+local function noInk() return notPaper() or Daylight.Setting("ActionBars", "totemTimersSwipe") == false end
+local function noPigment() return paper() or not ns.Switch("totems.pigment", true) end
 
 -- == Daylight UI's settings ==
 
@@ -99,7 +118,8 @@ local function theirs(key, label, kind, o)
 end
 
 local function whyTime()
-    return why() or Daylight.Setting("ActionBars", "totemTimersShowTime") == false and "Show time left is off." or nil
+    return why() or Daylight.Setting("ActionBars", "totemTimersShowTime") == false and "Show time left is off."
+        or ns.ModuleOn("totems") and paper() and "Paper tags put the time on the tag and size it with the timer." or nil
 end
 
 local timersX, timersY, resetPosition = Workspace.MoverRows(DT.MOVER, { name = "Timers", why = why,
@@ -115,7 +135,7 @@ local timers = {
         return DT.On() and "What shows" or "What shows (Daylight UI's totem timers are off, so no totem shows one.)"
     end,
     { theirs("totemTimers", "Show totem timers", "toggle", { reason = function() return unavailable() and reason() or nil end }),
-      theirs("totemTimersElements", "Color by element", "toggle") },
+      ELEMENTS and theirs("totemTimersElements", "Color by element", "toggle") or nil },
     { theirs("totemTimersSwipe", "Show the sweep", "toggle"), theirs("totemTimersShowTime", "Show time left", "toggle") },
     "Size and place",
     { theirs("totemTimersSize", "Size"), theirs("totemTimersGap", "Spacing") },
@@ -130,14 +150,14 @@ local timers = {
 local FADE = "totemTimersFade."
 -- In place of the rows, which Daylight UI hides while the timers fade with a group.
 local function openFade(parent)
-    return Controls.Action(parent, { label = "Open Daylight UI's Fade page", hidden = function() return DT.FadeGroup() == nil end,
-        run = function() ns.WorkspaceNative.Open("fade") end })
+    return Controls.Action(parent, { label = "Open Global appearance, Fading", hidden = function() return DT.FadeGroup() == nil end,
+        run = function() Workspace.Reveal({ page = "general", section = "fading" }) end })
 end
 
 local fade = {
     function()
         local g = DT.FadeGroup()
-        return g and "Fade (The timers fade with the group " .. g .. ", which is set on Daylight UI's Fade page.)" or "Fade"
+        return g and "Fade (The timers fade with the group " .. g .. ", which is set on Global appearance, Fading.)" or "Fade"
     end,
     { openFade },
     { theirs(FADE .. "opacity", "Opacity"), theirs(FADE .. "mode", "Visible", "dropdown"), theirs(FADE .. "alpha", "Faded opacity") },
@@ -148,27 +168,52 @@ local fade = {
 
 -- == PinnoUI's layers ==
 
-local look = {
-    "Housing edge (over Daylight UI's element edge)",
-    { swatch("Edge color", "edgeColor", S.edge), percent("Edge opacity (%)", "edgeAlpha"),
-      amount("Edge size (px)", "edgeSize", 0, 6) },
-    "Element strip (under the icon)",
-    { check("Element strip", "pigment", "A strip under each icon in its element's colors. With Daylight UI's "
-        .. "Color by element off, the strip takes the edge color and the glow goes."),
-      percent("Strip opacity (%)", "pigmentAlpha", noPigment), amount("Strip height (px)", "pigmentSize", 1, 8, noPigment) },
-}
-for _, e in ipairs(S.elements) do
-    look[#look + 1] = { swatch(e.label .. " color", e.key, e.lo), swatch(e.label .. " end color", e.key .. "End", e.hi) }
+local function openEndings(parent)
+    return Controls.Action(parent, { label = "Open Global appearance, Endings",
+        desc = "How a timer goes when its totem does, with its speed and size.",
+        run = function() Workspace.Reveal({ page = "general", section = "endings" }) end })
 end
-for _, row in ipairs({
+
+local look = {
+    "Look",
+    { dropdown("Timer look", "look", LOOKS, "Paper tags: a square icon in ink with its time on a tag under it, as the buffs have"
+        .. (ELEMENTS and ", tag and rim in the element's color. Graphite housing: a dark edge with a strip and a faint glow in the element's color."
+            or ". Graphite housing: a dark edge with a strip.")), openEndings },
+    "Paper tags",
+    { share("Tag height (% of the icon)", "paperTag", 20, 100, 1, notPaper), percent("Tag opacity (%)", "paperAlpha", notPaper),
+      swatch("Tag text color", "paperText", PAPER.text, notPaper) },
+    { swatch("Icon ink color", "paperInk", PAPER.ink, notPaper), share("Icon ink (% of the icon)", "paperLine", 0, 15, 0.5, notPaper),
+      share(ELEMENTS and "Element rim (% of the icon)" or "Rim (% of the icon)", "paperRim", 0, 20, 0.5, notPaper) },
+    { swatch("Closing ink color", "paperDrain", PAPER.drain, noInk), percent("Closing ink opacity (%)", "paperDrainAlpha", noInk),
+      amount("Drop in time (ms)", "paperEase", 0, 600, notPaper, 10, "ms") },
+    ELEMENTS and "Element colors (the tag and rim, or the housing's strip, which runs to the end color)" or "Color",
+    { swatch(ELEMENTS and "Color without an element" or "Tag and rim color", "paperColor", PAPER.color, notPaper) },
+}
+for _, e in ipairs(ELEMENTS and S.elements or {}) do
+    look[#look + 1] = { swatch(e.label .. " color", e.key, e.lo), swatch(e.label .. " end color", e.key .. "End", e.hi, paper) }
+end
+local function add(rows) for _, row in ipairs(rows) do look[#look + 1] = row end end
+add({
+    "Housing edge (over Daylight UI's" .. (ELEMENTS and " element" or "") .. " edge)",
+    { swatch("Edge color", "edgeColor", S.edge, paper), percent("Edge opacity (%)", "edgeAlpha", paper),
+      amount("Edge size (px)", "edgeSize", 0, 6, paper) },
+    (ELEMENTS and "Element strip" or "Strip") .. " (under the icon)",
+    { check(ELEMENTS and "Element strip" or "Strip", "pigment", ELEMENTS and "A strip under each icon in its element's colors. "
+        .. "With Daylight UI's Color by element off, the strip takes the edge color and the glow goes."
+        or "A strip under each icon in the edge color.", paper),
+      percent("Strip opacity (%)", "pigmentAlpha", noPigment), amount("Strip height (px)", "pigmentSize", 1, 8, noPigment) },
+})
+if ELEMENTS then add({
     "Element glow (round the housing, in the element's color)",
-    { percent("Glow opacity (%)", "glowAlpha"), amount("Glow size (px)", "glowSize", 0, 6) },
-    { swatch("Fire glow color", "fireGlow", S.elements[1].lo), swatch("Earth glow color", "earthGlow", S.elements[2].lo) },
-    { swatch("Water glow color", "waterGlow", S.elements[3].lo), swatch("Air glow color", "airGlow", S.elements[4].lo) },
+    { percent("Glow opacity (%)", "glowAlpha", paper), amount("Glow size (px)", "glowSize", 0, 6, paper) },
+    { swatch("Fire glow color", "fireGlow", S.elements[1].lo, paper), swatch("Earth glow color", "earthGlow", S.elements[2].lo, paper) },
+    { swatch("Water glow color", "waterGlow", S.elements[3].lo, paper), swatch("Air glow color", "airGlow", S.elements[4].lo, paper) },
+}) end
+add({
     "Shadow",
-    { swatch("Shadow color", "shadowColor", S.shadow), percent("Shadow opacity (%)", "shadowAlpha") },
-    { amount("Shadow spread (px)", "shadowSpread", 0, 8), amount("Shadow drop (px)", "shadowDrop", 0, 8) },
-}) do look[#look + 1] = row end
+    { swatch("Shadow color", "shadowColor", S.shadow, paper), percent("Shadow opacity (%)", "shadowAlpha", paper) },
+    { amount("Shadow spread (px)", "shadowSpread", 0, 8, paper), amount("Shadow drop (px)", "shadowDrop", 0, 8, paper) },
+})
 
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = changed, set = function() end, defaults = {} }).rows

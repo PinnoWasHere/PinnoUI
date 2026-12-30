@@ -2,10 +2,10 @@ name: Release
 
 # ship.method nested: this workflow lives in the public addon repo. The public suite runs
 # on pull requests (test.yml); the full public and private runs happen before the tag
-# (skill release). Packaging rules live in .pkgmeta. A v* tag uploads to CurseForge when
-# the repo has the CF_API_KEY secret and the toc has "## X-Curse-Project-ID:". Without
-# either, the packager builds the zip and skips the upload. GITHUB_OAUTH makes a GitHub
-# Release with the zip.
+# (skill release). Packaging rules live in .pkgmeta. GITHUB_OAUTH makes a GitHub Release
+# with the zip. The stores are off. A store gets its key, and so an upload, only when:
+#   CurseForge  repo variable CURSEFORGE_UPLOAD = on, secret CF_API_KEY, toc "## X-Curse-Project-ID:"
+#   Wago        repo variable WAGO_UPLOAD = on, secret WAGO_API_TOKEN, toc "## X-Wago-ID:"
 
 on:
   push:
@@ -28,7 +28,8 @@ jobs:
         with:
           args: -n "{package-name}-{project-version}"
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_KEY }}
+          CF_API_TOKEN: ${{ vars.CURSEFORGE_UPLOAD == 'on' && secrets.CF_API_KEY || '' }}
+          WAGO_API_TOKEN: ${{ vars.WAGO_UPLOAD == 'on' && secrets.WAGO_API_TOKEN || '' }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Keep the zip

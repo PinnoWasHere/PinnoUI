@@ -95,8 +95,10 @@ local PAINT = {}
 function PAINT.stack(r)
     for _, p in ipairs(r.of.pieces) do
         if p.isSection then
+            local inDrawn = K.Page.Drawn(p)
+            if inDrawn then K.Page.Section(p, ROUTE) end           -- each fill writes its words again
             if r.lines[p] ~= look and type(p.line) == "table" then
-                K.Overlay(p.line, "section", K.BottomRule, ROUTE)
+                K.Overlay(p.line, inDrawn and "inkRule" or "section", K.BottomRule, ROUTE)
                 r.lines[p] = look
             end
         elseif K.IsTile(p) then
@@ -111,9 +113,11 @@ function PAINT.foot(r) K.Overlay(r.of.frame.line, "footer", K.TopRule, ROUTE) en
 
 -- A divider. Daylight UI can show and hide it.
 function PAINT.rule(r)
-    K.Stand(r.of, ROUTE, K.Layer("section"))
+    local inDrawn = K.Page.Drawn(r.of)
+    if inDrawn and r.tall then return K.Hide(r.of, ROUTE) end      -- the ground behind the page has its own
+    K.Stand(r.of, ROUTE, K.Layer(inDrawn and "inkRule" or "section"))
     local t = ns.Windows.StandIn(r.of)
-    if t then layRule(t, r.of, K.values.section, r.tall) end
+    if t then layRule(t, r.of, K.values[inDrawn and "inkRule" or "section"], r.tall) end
 end
 
 -- A bar in Daylight UI's accent takes the fill's pair. Any other color means something, and keeps its own at the fill's opacity.

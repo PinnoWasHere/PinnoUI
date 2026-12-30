@@ -897,6 +897,9 @@ PT.INSTANT_GAP = 0.15
 PT.BATCH_GAP = 1
 PT.TEXT_TICK = 0.05
 
+-- How long a cast past its end waits for the game to say how it ended, before the bar closes by itself.
+PT.OVERDUE = 0.5
+
 -- The reveal (look.md reveal row; timing-power 4.7), in ms.
 PT.REVEAL_MS = 240
 
@@ -1044,6 +1047,73 @@ function PT.New(I, o)
         if bar and cast.barID then return bar == cast.barID end
         if key and cast.castID then return key == cast.castID end
         if sid and cast.spellID and sid ~= cast.spellID then return false end
+    end
+
+    -- == A cast's own end ==
+    --
+    -- The game's end event can stay out: the unit is out of range, or the spell has none. So the bar watches the cast's end itself.
+    -- An end the client hides is watched by a Cooldown of the client's, which only tells that it is over.
+
+    local overdue
+
+    local function wait(n, secs)
+        C_Timer.After(secs, function()
+            if state.watch ~= n then return end
+            local left = state.due and state.due - GetTime() or 0
+            if left > 0 then return wait(n, left) end
+            overdue()
+        end)
+    end
+
+    local function unwatch()
+        state.watch, state.due = (state.watch or 0) + 1, nil
+        if Ca.finish then
+            state.armed = false
+            Ca.finish:Clear()
+        end
+    end
+
+    -- Watches the cast shown for the end in ms the client gives with it, or for duration's where that is hidden or missing.
+    local function watch(ends, duration)
+        unwatch()
+        if plainAll(ends) and ends > 0 then
+            state.due = ends / 1000 + PT.OVERDUE
+            return wait(state.watch, math.max(0, state.due - GetTime()))
+        end
+
+        -- With no parent it runs while the interface is hidden too.
+
+        local f = Ca.finish
+        if not f then
+            f = CreateFrame("Cooldown", nil, nil, "CooldownFrameTemplate")
+            f:SetSize(1, 1)
+            f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+            f:SetAlpha(0)
+            f:EnableMouse(false)
+            f:SetHideCountdownNumbers(true)
+            f:SetScript("OnCooldownDone", function()
+                if state.armed then wait(state.watch, PT.OVERDUE) end
+            end)
+            Ca.finish = f
+        end
+        state.armed = true
+        f:SetCooldownFromDurationObject(duration)
+    end
+
+    -- Whether the cast the client names is over: its end is past and the bar did not see it start (seen), or it is the one that ran
+    -- out here. The client goes on naming the last cast of a unit it no longer hears.
+    local function past(ends, bar, seen)
+        if plainAll(ends) and ends > 0 then return ends / 1000 <= GetTime() and (state.over ~= nil or not seen) end
+        return state.over == true or (state.over ~= nil and state.over == bar)
+    end
+
+    -- The cast's time is up and nothing said how it ended. The client is asked once more, for a delay not told of.
+    function overdue()
+        if not state.active or state.holding or state.test or not state.duration then return end
+        state.over = cast and cast.barID or true
+        state.batch = nil
+        Ca.Refresh()
+        if state.over == true then state.over = nil end
     end
 
     local function st() return I.Store() end
@@ -1671,6 +1741,7 @@ function PT.New(I, o)
 
     function Ca.Stop()
         if cast and not cast.stopped then cast = nil end
+        unwatch()
         state.active, state.duration, state.holding, state.label = false, nil, nil, nil
         ticking(false)
         Ca.LightOff()
@@ -1714,6 +1785,7 @@ function PT.New(I, o)
         end
         bt.waiting = (bt.waiting or 0) + 1
         local mine = bt.waiting
+        unwatch()
         C_Timer.After(PT.BATCH_GAP, function()
             if state.batch == bt and bt.waiting == mine then
                 state.batch = nil
@@ -1750,6 +1822,7 @@ function PT.New(I, o)
         end
         local how, fill = Enum.StatusBarInterpolation, st()["cast.instantFill"] == "fill"
         cast = nil
+        unwatch()
         Ca.TurnEnd()
         range()
         timer(d, (refill and not fill) and how.ExponentialEaseOut or how.Immediate, instantWay())
@@ -1870,6 +1943,7 @@ function PT.New(I, o)
     -- it. A bar in sight glides there. The caller paints it, and times the hold if there is one.
     local function ended(outcome)
         Ca.TurnEnd()
+        unwatch()
         local stop
         if outcome == "interrupted" and PT.Ivory(st()) then stop = reached() end
         local stays = type(stop) ~= "nil"
@@ -1963,7 +2037,7 @@ function PT.New(I, o)
         end
         if type(real) == "nil" then
             local _
-            real, name, texture, _, _, _, ni, spell, _, _, barID = game("UnitChannelInfo", U)
+            real, name, texture, _, to, _, ni, spell, _, _, barID = game("UnitChannelInfo", U)
             channel = true
 
             -- Most channels show only the word "Channeling" for a name. A secret one cannot be compared: the spell's own name too.
@@ -1994,7 +2068,12 @@ function PT.New(I, o)
         -- A newly assigned unit can already be casting. The query supplies
         -- the bar ID in slot 10 for casts and slot 11 for channels.
         local bar = public(barID)
-        if not cast or cast.stopped or (bar and cast.barID and bar ~= cast.barID) then
+        local seen = cast and not cast.stopped and not (bar and cast.barID and bar ~= cast.barID)
+        if past(to, bar, seen and not (cast.succeeded and not channel)) then
+            state.batch = nil
+            return Ca.Stop()
+        end
+        if not seen then
             state.castGuid = nil
             cast = identity(castID, spell, bar)
         else
@@ -2004,6 +2083,7 @@ function PT.New(I, o)
         local dir = Enum.StatusBarTimerDirection
         timer(duration, Enum.StatusBarInterpolation.Immediate, channel and dir.RemainingTime or dir.ElapsedTime)
         state.duration, state.ni, state.channel, state.spell = duration, ni, channel, spell
+        watch(to, duration)
         Ca.PlaceTicks(ticksOf(spell, channel))
         state.label = { name = name, count = count }
         if not iconShown() then texture = nil end
@@ -2051,9 +2131,10 @@ function PT.New(I, o)
         if e == "UNIT_SPELLCAST_START" or e == "UNIT_SPELLCAST_CHANNEL_START" then
             cast = identity(guid, spell, barID)
             state.castGuid = secret(guid) and UNKNOWN or guid
-            state.outcome = nil
+            state.outcome, state.over = nil, nil
             return Ca.Refresh()
         end
+        if e == "UNIT_SPELLCAST_DELAYED" or e == "UNIT_SPELLCAST_CHANNEL_UPDATE" then state.over = nil end
         if state.holding then return end
 
         -- INTERRUPTED and CHANNEL_STOP insert interruptedBy before castBarID.
@@ -2305,6 +2386,7 @@ function PT.New(I, o)
         state.test = nil
         state.active, state.duration, state.instant, state.holding, state.batch = false, nil, nil, nil, nil
         state.label = nil
+        unwatch()
         ticking(false)
         Ca.LightOff()
         revealer:SetScript("OnUpdate", nil)

@@ -50,10 +50,12 @@ end
 local function drawn(row, card)
     local Rows = Daylight.Rows
     return function(parent)
-        followClicks()
         local label = (Rows.Read(row) or {}).label
         return Controls.Host(parent, { label = label, titled = label ~= card.title, hidden = function() return (Rows.Read(row) or {}).hidden end,
-            build = function(frame) Rows.Build(row, frame) end, fit = function(frame) return Rows.Fit(row, frame) end })
+            build = function(frame)
+                followClicks()
+                Rows.Build(row, frame)
+            end, fit = function(frame) return Rows.Fit(row, frame) end })
     end
 end
 
@@ -79,14 +81,20 @@ local function words(row, card)
     end
 end
 
--- The control's maker for a row of a card, by the row's type.
-Theirs.KINDS = { toggle = Workspace.Row, slider = Workspace.Row, dropdown = Workspace.Row, color = Workspace.Row, button = button, custom = drawn,
-    text = words }
+local function gradient(row)
+    local label = Daylight.Rows.Read(row).label
+    local lo, hi = Workspace.GradientEnd(row, "lo", label .. ", dark end"), Workspace.GradientEnd(row, "hi", label .. ", light end")
+    return function(parent) return lo(parent), hi(parent) end
+end
 
-local function named(id, name)
+-- The maker of the row's control, or controls, for a row of a card, by the row's type.
+Theirs.KINDS = { toggle = Workspace.Row, slider = Workspace.Row, dropdown = Workspace.Row, color = Workspace.Row, button = button, custom = drawn,
+    text = words, gradient = gradient }
+
+local function named(id, name, tab)
     local out = {}
     for _, card in ipairs(Daylight.Rows.Cards(id) or {}) do
-        if name == card.name or name == Theirs.REST and not Theirs.placed[id][card.name] then out[#out + 1] = card end
+        if (not tab or tab == card.tab) and (name == card.name or name == Theirs.REST and not Theirs.placed[id][card.name]) then out[#out + 1] = card end
     end
     return out
 end
@@ -96,10 +104,12 @@ local function add(rows, parent, card, entry)
     for _, row in ipairs(card.rows) do
         local make, scope, path = Theirs.KINDS[row.item.type], Daylight.Rows.Setting(row)
         local out = path and Workspace.Presented[scope .. "." .. path] or entry.without and entry.without[row.item.label]
-        row.shown = entry.shown
+            or entry.only and not entry.only[row.item.key]
+        row.shown, row.as, row.label = entry.shown, entry.as, entry.labels and entry.labels[row.item.key]
         if make and not out then
-            controls[#controls + 1] = make(row, card)(parent)
+            for _, c in ipairs({ make(row, card)(parent) }) do controls[#controls + 1] = c end
         end
+        for _, own in ipairs(entry.after and entry.after(row) or {}) do controls[#controls + 1] = own(parent) end
     end
     if not controls[1] then return end
     local note = entry.notes and entry.notes[card.name] or card.note
@@ -109,22 +119,62 @@ end
 
 -- A section's rows (Workspace.AddModule): own(page), PinnoUI's own rows or nil for none, then cards, a list of { page id,
 -- the names of its cards in English }. An entry's shown(row) false hides that row, without has the labels of the rows it leaves out,
--- and notes, by a card's name, the note it has here in place of Daylight UI's.
+-- only the keys of the ones it takes, the rest of their cards staying free for another section, notes, by a card's name, the note it has here
+-- in place of Daylight UI's, quiet that a page Daylight UI hides now is not named, and labels, by key, a row's name here where PinnoUI has a row of the same name.
+-- With tab an entry takes only the cards Daylight UI has on that tab of its page. after(row) gives the makers of PinnoUI's own
+-- controls that come after that row, or nil. as(row) gives settings that decide whether a row shows and rests (Daylight.Rows).
 function Theirs.Rows(own, cards)
     for _, entry in ipairs(cards) do
         local at = Theirs.placed[entry[1]] or {}
         Theirs.placed[entry[1]] = at
-        for i = 2, #entry do at[entry[i]] = true end
+        for i = 2, entry.only and 1 or #entry do at[entry[i]] = true end
     end
     return function(page)
         local rows, parent = own and own(page) or {}, page.child
         for _, entry in ipairs(cards) do
-            local why = not own and Daylight.PageMissing(entry[1])
+            local why = not own and not entry.quiet and Daylight.PageMissing(entry[1])
             if why then rows[#rows + 1] = { note = Controls.Note(parent, { text = why }) } end
             for i = 2, #entry do
-                for _, card in ipairs(named(entry[1], entry[i])) do add(rows, parent, card, entry) end
+                for _, card in ipairs(named(entry[1], entry[i], entry.tab)) do add(rows, parent, card, entry) end
             end
         end
         return rows
     end
+end
+
+Workspace.PlaceTheirs(Theirs.Rows)
+
+-- == Previews ==
+
+-- A sample's draw and height functions. make(root) gives lay(), which lays the sample out under root and answers its width and
+-- height in root's units, or nil. scale() is what it is drawn at beside General's; tall is its height before it is first drawn.
+function Theirs.Preview(movers, scale, tall, make)
+    local WPv = ns.WorkspacePreview
+    local stage, root, lay = WPv.NewStage(movers, true), nil, nil
+    local function draw()
+        if not root then
+            root = CreateFrame("Frame", nil, stage.frame)
+            root:SetPoint("TOPLEFT", stage.frame, "TOPLEFT")
+        end
+        root:SetScale(scale())
+        lay = lay or make(root)
+        local w, h
+        if lay then w, h = lay() end
+        if not w then return false end
+        root:SetSize(w, h)
+        local px = Geometry.Px(root, 1)
+        return math.ceil(w / px), math.ceil(h / px)
+    end
+    return function(frame) stage.Draw(frame, draw) end, function(s)
+        return WPv.Tall(math.floor(tall * scale() / Geometry.Px(UIParent, 1) + 0.5), 5, s)
+    end
+end
+
+-- The same for the sample Daylight UI draws over page id's settings, tall high at most, and width wide (nil: as it comes).
+function Theirs.Sample(id, tall, width)
+    return Theirs.Preview({}, function() return 1 end, tall, function(root)
+        local frame, lay = Daylight.Rows.Sample(id, root, width, tall)
+        if frame then frame:SetPoint("TOPLEFT", root, "TOPLEFT") end
+        return lay
+    end)
 end

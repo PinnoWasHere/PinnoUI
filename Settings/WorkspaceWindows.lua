@@ -9,7 +9,7 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Workspace, Controls, Daylight, Style, WP = ns.Workspace, ns.Controls, ns.Daylight, ns.Style, ns.WindowPreview
-local Compat = ns.Compat
+local Compat, Theirs = ns.Compat, ns.WorkspaceTheirs
 
 -- The controls of each layer (its settings' common stem) or switch, by group, weak: a setting
 -- changed redraws its own group alone, since no other control on the page reads it, and the preview.
@@ -162,6 +162,16 @@ local DESC = {
     controlText = "The number beside a slider and the words of an open list. A row that is not picked has them quieter.",
     scroll = "A scrollbar's handle. The size is the bar's width.",
     scrollTrack = "The line a scrollbar's handle runs on.",
+    trackerQuests = "Behind the heading Quests in the quest tracker, and its line. At 0 a heading is plain words in your class color.",
+    trackerCampaign = "Behind the heading of your campaign quests, and its line.",
+    trackerWorld = "Behind the heading of world quests, and its line.",
+    trackerBonus = "Behind the heading of bonus objectives, and its line.",
+    trackerOther = "Behind every other heading, such as Achievements, and its line.",
+    trackerRule = "A heading's line. Its color is the heading's badge's.",
+    trackerMark = "The game's own symbol beside each quest. Under the pointer it makes room for the mark you click to pick a quest.",
+    trackerPlate = "Behind the quest you track, while its mark is the plate.",
+    trackerPoint = "The color along the plate and its dots, or the pointer. It is the heading's badge's color. With the plate at 0 too, the "
+        .. "quest you track has Daylight UI's ring.",
     trackerZone = "Behind the name of each zone in the quest tracker. At 0 the name is plain gray words.",
     trackerTag = "The tags beside a quest's title in the tracker and in the NPC window.",
     tile = "The background of reward, material and vendor items.",
@@ -296,8 +306,20 @@ local tracker = { "Text",
     { text("sizes.title", "Quest title text size", "slider"), text("sizes.objective", "Objective text size", "slider") },
     { text("sizes.zone", "Zone name text size", "slider"), barTexture("Quests", "media.progress") },
     "Quest tracker" }
+add(tracker, function(parent)
+    local get, set, reset, keep = own("trackerTracked")
+    return track("trackerTracked", Controls.Dropdown(parent, { label = "Tracked quest", choices = function() return Style.WINDOW.tracked end,
+        desc = "How the quest you track stands out in the list: a plate behind it, or a pointer beside it.",
+        get = get, set = set, keep = keep, reset = reset }))
+end)
+add(tracker, function(parent)
+    local get, set, reset = own("trackerTight")
+    return track("trackerTight", Controls.Check(parent, { label = "Tighter list",
+        desc = "Smaller headings and zone tags, and less room between the lines, so more quests fit.",
+        get = get, set = function(v) set(v == true) end, reset = reset }))
+end)
 for _, l in ipairs(Style.WINDOW.tracker) do
-    add(tracker, l[7] and paint(l) or percent(l))
+    add(tracker, l[7] and paint(l) or percent(l, DESC[l[1]]))
     if l[5] then add(tracker, size(l)) end
 end
 add(tracker, function(parent)
@@ -323,5 +345,9 @@ Workspace.AddModule({
             actions = B.actions(), preview = { note = NOTE.note, parts = WP.PARTS } },
         { id = "tracker", label = "Quest tracker", rows = rows(tracker), specimen = WP.Tracker,
             specimenHeight = WP.TrackerPx, preview = NOTE },
+        { id = "more", label = "Spellbook and more", rows = Theirs.Rows(nil, { { "windows", Theirs.REST } }),
+            specimen = WP.Window, specimenHeight = WP.WindowPx, preview = { note = "unseen" } },
+        { id = "game", label = "Game windows", rows = Theirs.Rows(nil, { { "Skins.skins", Theirs.REST } }),
+            specimen = WP.Window, specimenHeight = WP.WindowPx, preview = { note = "unseen" } },
     },
 })

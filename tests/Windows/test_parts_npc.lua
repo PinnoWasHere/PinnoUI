@@ -355,8 +355,8 @@ end)
 
 -- With the JIT off, Daylight UI's own refill and pick of the reward page cost 36000 and 17900
 -- instructions; dressed, 80000 and 44600 (measured 2026-12-21). A pick dresses the whole page
--- again after the footer's paint, as a fill does.
-local REFILL_BUDGET, PICK_BUDGET = 88000, 47000
+-- again after the footer's paint, as a fill does. On retail a pick costs 47100 (2026-12-30).
+local REFILL_BUDGET, PICK_BUDGET = 88000, os.getenv("PINNOUI_GAME") == "retail" and 48100 or 47000
 
 T.test("parts npc: a talk page fill dresses within its budget", function()
     local _, ns = loadNpc()

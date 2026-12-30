@@ -5,17 +5,34 @@ local stub = require("stub")
 -- Daylight UI's pages that live in PinnoUI whole, and the settings page each is on.
 local HOME = { ["Chat.chat"] = "chat", ["InfoPanel.map"] = "minimap", ["InfoPanel.data"] = "datatexts", ["InfoPanel.panel"] = "datatexts",
     ["InfoPanel.xp"] = "xp", ["InfoPanel.meter"] = "meters", ["Tooltip.tooltip"] = "tooltips", ["QoL.zone"] = "banners",
-    ["QoL.loot"] = "loot", ["Skins.rolls"] = "loot", ["QoL.flight"] = "flight" }
+    ["QoL.loot"] = "loot", ["Skins.rolls"] = "loot", ["QoL.flight"] = "flight",
+    ["UnitFrames.clickcast"] = "allunits", ["UnitFrames.auralists"] = "allunits", ["UnitFrames.castbars"] = "allunits", ["UnitFrames.leader"] = "allunits",
+    ["UnitFrames.partyTarget"] = "party", ["UnitFrames.personal"] = "personal", ["cdm.layout"] = "cooldowns", ["Procs.alerts"] = "procs",
+    ["Procs.general"] = "procs", ["combattext"] = "combattext", ["damage"] = "combattext", ["ActionBars.bars"] = "actionbars",
+    ["ActionBars.menus"] = "actionbars", ["Nameplates.plates"] = "plates", ["Nameplates.target"] = "plates", ["Nameplates.bars"] = "plates",
+    ["Nameplates.threat"] = "plates", ["Nameplates.cast"] = "plates", ["Nameplates.auras"] = "plates", ["Nameplates.friendly"] = "plates",
+    ["Buffs.buffs"] = "buffs", ["Buffs.debuffs"] = "buffs", ["Buffs.categories"] = "buffs",
+    ["appearance"] = "general", ["gradients"] = "general", ["fade"] = "general", ["layout"] = "general", ["profiles"] = "profiles",
+    ["QoL.qol"] = "life", ["QoL.scenes"] = "life", ["Quests.tracker"] = "questtracker", ["Quests.colors"] = "questtracker", ["InfoPanel.tracker"] = "questtracker",
+    ["Quests.map"] = "questjournal", ["Quests.navigation"] = "questjournal", ["Character.window"] = "character", ["Bags.bags"] = "bags",
+    ["Bags.bags_bank"] = "bags", ["Bags.bags_viewer"] = "bags", ["Bags.bags_categories"] = "bags", ["NPC.window"] = "npc",
+    ["AuctionHouse.window"] = "auction", ["AuctionHouse.trade"] = "auction", ["AuctionHouse.prices"] = "auction",
+    ["windows"] = "windows", ["Skins.skins"] = "windows" }
+if os.getenv("PINNOUI_GAME") == "retail" then HOME["QoL.flight"] = nil end      -- the flight timer is Forever only
 
 -- Rows PinnoUI's page has a control of its own for.
 local OWN = { ["InfoPanel.meter"] = { ["Settings for"] = "a list of the windows Daylight UI draws",
-    ["Your windows"] = "their name, order and removal", ["New window"] = "a button for each kind PinnoUI does not draw" } }
+    ["Your windows"] = "their name, order and removal", ["New window"] = "a button for each kind PinnoUI does not draw" },
+    ["QoL.qol"] = { ["Preview the level-up animation"] = "on Text banners, beside the banner", ["Preview the reputation banner"] = "the same" },
+    ["appearance"] = { ["Show NEW on options added since"] = "its marks are in Daylight UI's own window alone" } }
 
 -- Rows PinnoUI's page keeps out of sight with every PinnoUI part on.
 local HIDES = { ["InfoPanel.xp"] = { ["Settings for"] = "PinnoUI draws the experience bar, so only the reputation bar's animation is left" } }
 
 local function load()
-    local DUI, ns = stub.LoadPlugin({ module = true, chat = true, infopanel = true, tooltip = true, qol = true, skins = true, quests = true })
+    local DUI, ns = stub.LoadPlugin({ module = true, chat = true, infopanel = true, tooltip = true, qol = true, skins = true, quests = true,
+        actionbars = true, nameplates = true, buffs = true, procs = true, bags = true, auctionhouse = true })
+    if type(C_Item) == "table" and not C_Item.GetItemNameByID then C_Item.GetItemNameByID = function() end end
     return ns, DUI
 end
 

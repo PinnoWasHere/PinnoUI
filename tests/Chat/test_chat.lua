@@ -582,13 +582,14 @@ T.test("chat: Daylight UI's shells are hidden and its rule and top line cleared 
     T.eq(top:GetAlpha() * select(4, top:GetVertexColor()), 0, "Daylight UI's accent top line clear")
     T.eq(rule:GetAlpha(), 0, "the rule under the tabs clear")
     T.eq(input:GetAlpha(), 0, "Daylight UI's input shell clear: PinnoUI's field is the art")
+    T.falsy(input:IsShown(), "and hidden, for its gradients")
     T.eq(row:GetAlpha(), 1, "the tabs stay")
     ns.mod.db.chat.enabled = false
     ns.ChatPanel.Request(); stub.RunTimers()
     T.isnil(fx.holds["paint:chat"], "off: the paint ends and Daylight UI paints its own again")
     T.truthy(shell:IsShown() and side:IsShown() and float:IsShown(), "off: every shell shows again")
     T.eq(rule:GetAlpha(), 1)
-    T.eq(input:GetAlpha(), 1, "off: the input shell shows again")
+    T.truthy(input:GetAlpha() == 1 and input:IsShown(), "off: the input shell shows again")
 end)
 
 -- == PinnoUI's own tabs ==
@@ -1168,9 +1169,11 @@ T.test("chat field: the channel's name stands dark on a tag of its color with th
         function() return 100 end
     local function color() return { box.header:GetTextColor() } end
     fx.reg:Fire(ns.ChatField.GAINED, box)
-    T.eq(F.tag:GetAlpha(), 1)
-    T.truthy(F.tag:GetFrameLevel() > F.view.layer:GetFrameLevel(), "over the lit ground's frame: on one level the client puts the ground on top")
-    T.rgb({ F.placard.fill:GetVertexColor() }, { 0.25, 1, 0.25 }, "the tag in the channel's color")
+    local tag = ns.ChatField.TagOf(box)
+    T.eq(tag.fill:GetParent(), box, "on the letters' own frame: nothing lies between the two")
+    T.truthy(tag.fill:IsShown())
+    T.truthy(F.ghost:GetFrameLevel() > F.view.layer:GetFrameLevel(), "over the lit ground's frame: on one level the client puts the ground on top")
+    T.rgb({ tag.fill:GetVertexColor() }, { 0.25, 1, 0.25 }, "the tag in the channel's color")
     T.rgb(color(), dark, "the name dark on it")
     T.truthy((box:GetTextInsets()) > 55, "the words moved past the tag")
     T.eq(select(2, box:GetTextInsets()), 13, "the other insets as they were")
@@ -1181,7 +1184,7 @@ T.test("chat field: the channel's name stands dark on a tag of its color with th
     box.header:SetTextColor(1, 0.5, 1)
     box:SetTextInsets(55, 13, 0, 0)
     F.tagger:GetScript("OnUpdate")(F.tagger, 0.01)
-    T.rgb({ F.placard.fill:GetVertexColor() }, { 1, 0.5, 1 }, "the next channel's color")
+    T.rgb({ tag.fill:GetVertexColor() }, { 1, 0.5, 1 }, "the next channel's color")
     T.rgb(color(), dark)
     T.near(box:GetTextInsets(), was, 0.01, "the room made again")
     F.tagger:GetScript("OnUpdate")(F.tagger, 0.01)
@@ -1189,7 +1192,8 @@ T.test("chat field: the channel's name stands dark on a tag of its color with th
     fx.reg:Fire(ns.ChatField.LOST, box)
     T.rgb(color(), { 1, 0.5, 1 }, "closed: its own color")
     T.near(box:GetTextInsets(), 55, 0.01, "and its own room")
-    T.eq(F.tag:GetAlpha(), 0)
+    T.falsy(tag.fill:IsShown(), "and no tag")
+    T.eq(F.ghost:GetAlpha(), 0)
     T.isnil(F.tagger:GetScript("OnUpdate"), "no work at rest")
 
     -- A name that cannot be read keeps the game's look, and 0 opacity draws no tag.
@@ -1223,17 +1227,61 @@ T.test("chat field: the channel's name can be read on every channel's color, wit
         blue = { 0.1, 0.1, 0.8 }, brown = { 0.3, 0.15, 0 }, black = { 0, 0, 0 } }) do
         box.header:SetTextColor(unpack(c))
         F.tagger:GetScript("OnUpdate")(F.tagger, 0.01)
-        T.rgb({ F.placard.fill:GetVertexColor() }, c, name .. ": the tag")
+        T.rgb({ ns.ChatField.TagOf(box).fill:GetVertexColor() }, c, name .. ": the tag")
         local a, b = S.Light({ box.header:GetTextColor() }), S.Light(c)
         T.truthy(math.max(a, b) / math.min(a, b) >= 4.3, name .. ": letters on tag " .. math.max(a, b) / math.min(a, b))
         T.eq(select(3, box.header:GetFont()), "", name .. ": no outline")
         T.eq(select(4, box.header:GetShadowColor()), 0, name .. ": no shadow")
         T.eq((box.header:GetFont()), ns.Media.FontFile(S.TYPE.title.font), name .. ": in the other tags' letters")
     end
+
+    -- From a dark channel to /say, whose white the letters on the dark tag must not be taken for.
+    for _, c in ipairs({ { 0.1, 0.1, 0.8 }, { 1, 1, 1 }, { 0, 0, 0 }, { 1, 1, 1 } }) do
+        box.header:SetTextColor(unpack(c))
+        F.tagger:GetScript("OnUpdate")(F.tagger, 0.01)
+        T.rgb({ ns.ChatField.TagOf(box).fill:GetVertexColor() }, c, "the tag follows the channel")
+    end
     fx.reg:Fire(ns.ChatField.LOST, box)
     T.eq(select(3, box.header:GetFont()), "OUTLINE", "closed: its outline back")
     T.eq((box.header:GetFont()), "Fonts\\FRIZQT__.TTF", "its own letters")
     T.eq(select(4, box.header:GetShadowColor()), 0.9, "and its shadow")
+end)
+
+T.test("chat field: the name is dark only while its tag is there", function()
+    local ns, fx = load()
+    ns.API.MotionOn = function() return true end
+    ns.ChatPanel.Request(); stub.RunTimers()
+    local F, dark = ns.ChatField.Frames(), ns.Style.CHAT_TAG.text
+    local box = named(40)
+    F.holder.GetLeft, F.holder.GetRight, F.holder.GetTop, F.holder.GetBottom = function() return 93 end, function() return 407 end, function() return 124 end,
+        function() return 100 end
+    local function tagged() return ns.ChatField.TagOf(box).fill:IsShown() end
+    local function color() return { box.header:GetTextColor() } end
+
+    fx.reg:Fire(ns.ChatField.GAINED, box)
+    T.eq(F.m.k, 0, "the field's own light has not moved yet")
+    T.truthy(tagged(), "the tag is there with the first dark letter")
+    T.rgb(color(), dark)
+
+    fx.reg:Fire(ns.ChatField.LOST, box)
+    T.truthy(F.shade.fill:IsShown() and not tagged(), "closed: the tag fades in the field")
+    fx.reg:Fire(ns.ChatField.GAINED, box)
+    T.truthy(tagged() and not F.shade.fill:IsShown(), "opened again before it is gone")
+
+    ns.ChatField.Conceal()
+    T.falsy(tagged(), "the field hidden under the letters")
+    T.rgb(color(), { 0.25, 1, 0.25 }, "they have the channel's color again")
+    F.holder:Show()
+    F.tagger:GetScript("OnUpdate")(F.tagger, 0.01)
+    T.truthy(tagged(), "and the tag comes back with the field")
+    T.rgb(color(), dark)
+
+    local read = box.header.GetTextColor
+    box.header.GetTextColor = function() return stub.Secret(1), stub.Secret(1), stub.Secret(1) end
+    F.tagger:GetScript("OnUpdate")(F.tagger, 0.01)
+    box.header.GetTextColor = read
+    T.falsy(tagged(), "a name that turned secret loses its tag")
+    T.rgb(color(), { 0.25, 1, 0.25 }, "and its dark letters")
 end)
 
 T.test("chat field: it is high enough for the text typed in it, and the text stands in its middle", function()
@@ -1326,7 +1374,7 @@ T.test("chat settings: Layout, Appearance, Visibility, with Fonts and Accents in
     local win = ns.Workspace.Window()
     local names = {}
     for _, b in ipairs(T.sections(win)) do names[#names + 1] = b.text:GetText() end
-    T.eq(table.concat(names, ","), "Layout,Appearance,Visibility,Messages,Filters and alerts,Message colors,Whispers,History and bubbles,Second panel")
+    T.eq(table.concat(names, ","), "Layout,Appearance,Visibility,Messages,Filters and alerts,Message colors,Whispers,History,Speech bubbles,Second panel")
     ns.Workspace.SelectTab(2)
     local text = table.concat(pageLabels(win), "|")
     T.truthy(text:find("#Fonts", 1, true), text)

@@ -9,7 +9,7 @@ for _, id in ipairs(require("banner_world").IDS) do
         w:whole("banners", L.TAB[id], { { "PinnoUI's look$", "off, the preview is dimmed and draws what on would" },
             { "/ Level%-up animation$", OFF }, { "/ Reputation banner$", OFF }, { "/ Last light$", OFF }, { "/ Pull timer$", OFF },
             { "/ Quest progress pop%-up$", OFF }, { "/ Welcome on landing$", OFF },
-            { "duration$", "how long it stays" }, { "pop%-up time$", "how long it stays" } })
+            { "/ Subzone text size$", "hidden: PinnoUI's zone title has its own" }, { "duration$", "how long it stays" }, { "pop%-up time$", "how long it stays" } })
         w:told(L.KNOWN)
         w:clean(id)
     end)
@@ -17,7 +17,7 @@ end
 
 T.test("text banners: a banner off in Daylight UI has a dimmed preview", function()
     local w = L.load()
-    for id, s in pairs({ pull = { "UnitFrames", "pull.enabled" }, flight = { "QoL", "flightWelcome" } }) do
+    for id, s in pairs({ pull = { "UnitFrames", "pull.enabled" }, flight = not w.DUI.IS_RETAIL and { "QoL", "flightWelcome" } or nil }) do
         w:on(id)
         local root = w.ns.WorkspaceBannersPreview.Last(id)[1].frame:GetParent()
         T.eq(root:GetAlpha(), 1)

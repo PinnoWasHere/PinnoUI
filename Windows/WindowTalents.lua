@@ -5,6 +5,7 @@
 --   points. Gold: full, with a burst behind it as the last point goes in. A green rank: not applied yet. The rank stands on a small plate, which Daylight UI's badge carries.
 -- - Link: the frame's line run on to the next talent, under both. Gray while the first is not full, white once the next is open to you,
 --   gold once that has points. A change runs from one to the next.
+-- - Run: a small star rides down each gold link every few seconds, row after row, and lands in a small burst (Study 079).
 --
 -- Daylight UI keeps every icon, number, place, click, and what a talent's state is. Its own shapes have no picture meanwhile.
 
@@ -39,7 +40,7 @@ local function strip(obj, tag, list, back)
         for _, w in ipairs(was) do w[1]:SetTexture(w[2]) end
         back()
     end)
-    for _, t in ipairs(list) do t:SetTexture(nil) end
+    for _, t in ipairs(list) do t:SetTexture(t:GetObjectType() == "Line" and Media.COMIC.clear or nil) end
 end
 
 -- == A tile ==
@@ -117,17 +118,39 @@ local function mapped(t, o, map)
     t:SetTexCoord(unpack(at))
 end
 
+-- Icon t over the panel between left and right, px along its top side: cut from the picture's middle at the panel's own scale.
+local function layIcon(t, o, unit, left, right)
+    local lean, H, middle = o.lean, o.H, (left + right - o.lean) / 2
+    local pts = { { left, 0 }, { left - lean, H }, { right, 0 }, { right - lean, H } }
+    Render.Quad(t, o.box, pts, unit)
+    local span, at = (1 - 2 * S.crop) / o.W, {}
+    for _, p in ipairs(pts) do at[#at + 1], at[#at + 2] = 0.5 + (p[1] - middle) * span, 0.5 + (p[2] - H / 2) * span end
+    t:SetTexCoord(unpack(at))
+end
+
+-- Retail's choice between two talents: both icons share the panel, one beside the other, until one is picked. Daylight UI places them
+-- again at every paint, so they are laid again each time (Book RetailPage.lua, PaintChoice).
+local function layChoice(b, o, unit)
+    b.icon.quadAt = nil
+    b.edge:Hide()
+    if not b.half:IsShown() then return layIcon(b.icon, o, unit, o.lean, o.W) end
+    local middle = round((o.lean + o.W) / 2)
+    b.half.quadAt = nil
+    Render.Unsnapped(b.half)
+    layIcon(b.icon, o, unit, o.lean, middle)
+    layIcon(b.half, o, unit, middle + 1, o.W)
+end
+
+-- Whether talent node's rank is told: retail's of one point only once it is bought, as in Daylight UI (Talents.lua, PaintTile).
+local function counted(node) return node.bought == nil or node.max ~= 1 or node.bought > 0 end
+
 -- Lays tile b's pieces for its size now.
 local function lay(b, o, unit)
     local side = b.side / unit * S.size
     o.k = side / S.drawn
     o.H, o.W, o.lean = round(side), round(side * S.wide), round(side * S.lean)
     o.box:SetSize(o.W * unit, o.H * unit)
-    Render.Quad(b.icon, o.box, corners(o), unit)
-    mapped(b.icon, o, function(x, y)
-        local span = (1 - 2 * S.crop) / o.W
-        return S.crop + x * span, 0.5 + (y - o.H / 2) * span
-    end)
+    layIcon(b.icon, o, unit, o.lean, o.W)
     Render.Quad(o.dots, o.box, corners(o), unit)
     local rise = Media.COMIC.rise
     o.dots:SetTexture(rise.file, "REPEAT", "CLAMP")
@@ -177,9 +200,10 @@ local function draw(b)
     local unit = px(b, 1)
     local size = b.side .. ":" .. unit
     if o.size ~= size then lay(b, o, unit) end
+    if b.choice then layChoice(b, o, unit) end
     seat(b, o, unit)
     b.badge:SetSize(o.PW * unit, o.PH * unit)
-    b.badge:Show()
+    b.badge:SetShown(counted(node))
     local want = lookOf(b)
     local key = keyOf(want)
     if o.key == key and o.size == size and o.of == node.id and o.accent == K.values.tab.color then return end
@@ -240,12 +264,18 @@ local function tileAway(b, o, crop)
     Render.InkAway(o.ink)
     Render.CellAway(o.plate)
     Page.Ink(b.rank, nil)
-    for i = 1, 4 do b.icon:SetVertexOffset(i, 0, 0) end
-    b.icon.quadAt = nil
+    for _, t in ipairs({ b.icon, b.half }) do
+        for i = 1, 4 do t:SetVertexOffset(i, 0, 0) end
+        t.quadAt = nil
+        t:SetTexCoord(unpack(crop))
+    end
+    if b.half then
+        b.half:ClearAllPoints()
+        b.half:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+    end
     b.icon:ClearAllPoints()
     b.icon:SetSize(0, 0)
     b.icon:SetAllPoints(b)
-    b.icon:SetTexCoord(unpack(crop))
     b.badge:SetHeight(13)
     if b.node then K.Quietly(talents.PaintTile, b) end
 end
@@ -284,10 +314,11 @@ local function linkOf(a)
 end
 
 -- The ways a link goes, in the grid's units with y down: straight, or across on the first talent's row and then down. Its ends are under
--- the two panels.
-local function wayOf(from, to)
+-- the two panels. straight: retail's go from middle to middle at any angle.
+local function wayOf(from, to, straight)
     local half, tuck = from.side / 2, from.side * (0.5 - S.link.tuck)
     local x0, y0, x1, y1 = from.at[1] + half, half - from.at[2], to.at[1] + half, half - to.at[2]
+    if straight then return { { x0, y0, x1, y1 } } end
     if x0 == x1 then
         local d = y1 > y0 and tuck or -tuck
         return { { x0, y0 + d, x0, y1 - d } }
@@ -297,16 +328,31 @@ local function wayOf(from, to)
     return { { x0 + d, y0, x1, y0 }, { x1, y0, x1, y1 + (y1 > y0 and -tuck or tuck) } }
 end
 
-local function long(s) return math.abs(s[3] - s[1]) + math.abs(s[4] - s[2]) end
+local function long(s) return math.sqrt((s[3] - s[1]) ^ 2 + (s[4] - s[2]) ^ 2) end
 
 -- Texture t along way s, units w across, from its start over share of its length; its ends reach end_ further.
 local function run(t, host, s, w, share, end_)
     local x, y = s[1] + (s[3] - s[1]) * share, s[2] + (s[4] - s[2]) * share
     local flat = s[2] == s[4]
+    if t.quadAt or not flat and s[1] ~= s[3] then
+        local unit = px(host, 1)
+        t.quadAt = nil
+        return Render.Stroke(t, host, { s[1] / unit, s[2] / unit }, { x / unit, y / unit }, w / unit, w / unit, unit)
+    end
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", host, "TOPLEFT", math.min(s[1], x) - (flat and end_ or w / 2), -math.min(s[2], y) + (flat and w / 2 or end_))
     t:SetSize(flat and math.abs(x - s[1]) + 2 * end_ or w, flat and w or math.abs(y - s[2]) + 2 * end_)
     t:SetShown(share > 0)
+end
+
+-- The pieces of side i of link a's way, made at its first use: few links have a second.
+local function sideOf(a, o, i)
+    local p = o[i]
+    if p then return p end
+    p = { ink = Render.Solid(a.parent, "BORDER", 4), base = Render.Solid(a.parent, "BORDER", 5), fill = Render.Solid(a.parent, "BORDER", 6) }
+    for _, t in pairs(p) do t:Hide() end
+    o[i] = p
+    return p
 end
 
 local function drawLink(a, o, share)
@@ -316,7 +362,8 @@ local function drawLink(a, o, share)
     for _, s in ipairs(o.way) do total = total + long(s) end
     local left = total * share
     for i = 1, 2 do
-        local p, s = o[i], o.way[i]
+        local s = o.way[i]
+        local p = s and sideOf(a, o, i) or o[i]
         if s then
             local n = long(s)
             local bend = #o.way > 1 and thick / 2 or 0
@@ -327,17 +374,160 @@ local function drawLink(a, o, share)
             Render.Paint(p.base, LINK[o.from], 1)
             Render.Paint(p.fill, LINK[o.to], 1)
             left = left - n
-        else
+        elseif p then
             for _, t in pairs(p) do t:Hide() end
+        end
+    end
+end
+
+-- == The star along a link ==
+
+local fronts = setmetatable({}, WEAK)               -- a tree's grid -> the frame over its tiles, where the stars land
+
+local function frontOf(host)
+    local f = fronts[host]
+    if f then return f end
+    f = CreateFrame("Frame", nil, host)
+    f:SetAllPoints(host)
+    f:SetFrameLevel(host:GetFrameLevel() + 10)
+    f:EnableMouse(false)
+    fronts[host] = f
+    return f
+end
+
+local function runnerOf(a)
+    local host, spark = a.parent, Media.COMIC.spark
+    local r = { ink = Render.Solid(host, "ARTWORK", 0), tail = Render.Solid(host, "ARTWORK", 1), star = Render.Solid(host, "ARTWORK", 2),
+        land = Render.Solid(frontOf(host), "ARTWORK", 0) }
+    for _, t in pairs(r) do
+        Render.Unsnapped(t)
+        t:Hide()
+    end
+    r.star:SetTexture(spark.file)
+    r.land:SetTexture(spark.land)
+    return r
+end
+
+-- The way a star runs, in px: link way's segments between the edges of the two tiles, with their lengths and all of it.
+local function trackOf(way, from, to, straight, unit)
+    local out, edge = { long = 0 }, S.run.edge - (straight and 0 or 0.5 - S.link.tuck)
+    for i, s in ipairs(way) do
+        local n = long(s)
+        local ux, uy = (s[3] - s[1]) / n, (s[4] - s[2]) / n
+        local room = straight and 1 / math.max(math.abs(ux), math.abs(uy)) or 1       -- to a square's side at this angle
+        local d0, d1 = i == 1 and edge * from.side * room or 0, i == #way and edge * to.side * room or 0
+        if d0 + d1 > n * 0.9 then d0, d1 = d0 / (d0 + d1) * n * 0.9, d1 / (d0 + d1) * n * 0.9 end
+        local p = { x = (s[1] + ux * d0) / unit, y = (s[2] + uy * d0) / unit, ux = ux, uy = uy, long = (n - d0 - d1) / unit, from = out.long }
+        out[i], out.long = p, out.long + p.long
+    end
+    return out
+end
+
+-- The segment d px along track, and the point there. A d past either end goes on in its line.
+local function pointOn(track, d)
+    local p = track[1]
+    for i = 2, #track do
+        if d > track[i].from then p = track[i] end
+    end
+    return p, { p.x + p.ux * (d - p.from), p.y + p.uy * (d - p.from) }
+end
+
+local function disc(t, host, at, r, box, unit)
+    t:SetShown(r > 0)
+    if r <= 0 then return end
+    t:ClearAllPoints()
+    t:SetPoint("CENTER", host, "TOPLEFT", at[1] * unit, -at[2] * unit)
+    t:SetSize(2 * r * box * unit, 2 * r * box * unit)
+end
+
+local function runAway(o)
+    o.begun, o.since, o.count = nil, nil, nil
+    if not o.runner then return end
+    for _, t in pairs(o.runner) do t:Hide() end
+end
+
+-- Draws link a's star t seconds into its run. False once the run is over.
+local function drawRun(a, o, t)
+    o.runner = o.runner or runnerOf(a)
+    local R, r, host, k, track = S.run, o.runner, a.parent, o.k, o.track
+    local unit, span = px(host, 1), track.long + R.tail * k
+    local arrive = R.time * (track.long / span) ^ (1 / R.ease)
+    if t >= math.max(R.time, arrive + R.land.time) then return false end
+
+    -- Past the end it goes on under the tile.
+
+    local d = math.min(1, t / R.time) ^ R.ease * span
+    local seg, at = pointOn(track, d)
+    disc(r.star, host, at, t < R.time and R.star * k * math.min(1, t / R.grow) or 0, Media.COMIC.spark.box, unit)
+    r.star:SetRotation(-R.turn * t)
+    Render.Paint(r.star, C.white, 1)
+
+    local back, front = d - R.tail * k, math.min(d - R.back * k, track.long)
+    local first = math.max(seg.from, back)
+    local has = t < R.time and front - first > 0.5
+    r.ink:SetShown(has)
+    r.tail:SetShown(has)
+    if has then
+        local function spot(n) return { seg.x + seg.ux * (n - seg.from), seg.y + seg.uy * (n - seg.from) } end
+        local function wide(n) return R.wide * k * (n - back) / ((R.tail - R.back) * k) end
+        local p, q, w0, w1, ink = spot(first), spot(front), wide(first), wide(front), 2 * R.ink * k
+        Render.Stroke(r.ink, host, p, q, w0 + ink, w1 + ink, unit)
+        Render.Stroke(r.tail, host, p, q, w0, w1, unit)
+        Render.Paint(r.ink, C.ink, 1)
+        Render.Paint(r.tail, C.gold, 1)
+    end
+
+    local h = (t - arrive) / R.land.time
+    local q = h <= 0 and 0 or h < R.land.peak and h / R.land.peak or math.max(0, 1 - (h - R.land.peak) / (1 - R.land.peak))
+    local _, foot = pointOn(track, track.long)
+    disc(r.land, fronts[host], foot, R.land.reach * k * q, Media.COMIC.spark.landBox, unit)
+    Render.Paint(r.land, C.white, 1)
+    return true
+end
+
+-- Link a's star at clock of its tree. A run starts only at its own start, so none stands up in the middle of a link, and one that started
+-- goes to its end.
+local function ride(a, o, clock)
+    local R = S.run
+    if o.state ~= 1 or Passage.Lit(o.step) < 1 then
+        o.since, o.count = nil, nil
+    else
+        local cycle = R.time + R.rest
+        local at = clock - (a.from.row or 0) * R.wait
+        o.since = o.since or at
+        local count, start = math.floor(at / cycle), nil
+        if o.fresh then
+            o.fresh, o.count, start = nil, count, clock
+        elseif count > (o.count or math.floor(o.since / cycle)) then
+            o.count, start = count, at % cycle < R.grow and clock or nil
+        end
+        o.begun = o.begun or start
+    end
+    if o.begun and not drawRun(a, o, clock - o.begun) then
+        o.begun = nil
+        for _, t in pairs(o.runner) do t:Hide() end
+    end
+end
+
+-- The stars of tree box, dt seconds on.
+local function rideAll(box, o, dt)
+    local moves = Passage.Moves()
+    if not moves and not o.clock then return end
+    o.clock = moves and (o.clock or -0.001) + dt or nil
+    for _, a in ipairs(box.links or {}) do
+        local l = links[a]
+        if l and l.key then
+            if moves then ride(a, l, o.clock) else runAway(l) end
         end
     end
 end
 
 local function linkAway(o)
     Passage.Forget(o.step)
-    o.key, o.state = nil, nil
+    runAway(o)
+    o.key, o.state, o.fresh = nil, nil, nil
     for i = 1, 2 do
-        for _, t in pairs(o[i]) do t:Hide() end
+        for _, t in pairs(o[i] or {}) do t:Hide() end
     end
 end
 
@@ -345,25 +535,36 @@ local function piecesOf(a)
     local o = links[a]
     if o then return o end
     o = { step = {} }
-    for i = 1, 2 do
-        o[i] = { ink = Render.Solid(a.parent, "BORDER", 4), base = Render.Solid(a.parent, "BORDER", 5), fill = Render.Solid(a.parent, "BORDER", 6) }
-        for _, t in pairs(o[i]) do t:Hide() end
-    end
     links[a] = o
     return o
+end
+
+-- Daylight UI's own shapes on link a. A straight one never shows its bent line, head and halo (Arrows.lua, placeStraight).
+local function shapesOf(a)
+    local own, lists = { a.bloom }, { a.motes }
+    if a.line then
+        own[2], own[3], own[4] = a.line, a.light, a.glow
+    else
+        own[2], lists = a.head, { a.motes, a.segs, a.lit, a.halo }
+    end
+    for _, list in ipairs(lists) do
+        for _, t in ipairs(list) do own[#own + 1] = t end
+    end
+    return own
 end
 
 local function dressLink(box, a)
     local from, to = box.byNode[a.from.id], box.byNode[a.to.id]
     if not (from and to and plain(from.side)) then return end
     local o = piecesOf(a)
-    local own = { a.head, a.bloom }
-    for _, list in ipairs({ a.segs, a.lit, a.halo, a.motes }) do
-        for _, t in ipairs(list) do own[#own + 1] = t end
+    if K.Marked(a, "link") then
+        K.Mark(a, "link", ROUTE)
+    else
+        strip(a, "link", shapesOf(a), function() linkAway(o) end)
     end
-    strip(a, "link", own, function() linkAway(o) end)
     local unit = px(a.parent, 1)
-    o.way, o.k = wayOf(from, to), from.side / unit * S.size / S.drawn
+    o.way, o.k = wayOf(from, to, a.line ~= nil), from.side / unit * S.size / S.drawn
+    o.track = trackOf(o.way, from, to, a.line ~= nil, unit)
     local key = table.concat({ a.from.id, a.to.id }, ":")
     local state = linkOf(a)
     local moves = o.key == key and o.state ~= nil and a.parent:IsVisible()
@@ -375,7 +576,8 @@ local function dressLink(box, a)
 
     local up = not moves or state > o.state
     o.from, o.to = up and (moves and o.state or state) or state, up and state or o.state
-    o.key, o.state = key, state
+    if o.key ~= key then runAway(o) end
+    o.key, o.state, o.fresh = key, state, moves and state == 1 or nil
     if not moves then return Passage.Light(o.step, true, function(_, k) drawLink(a, o, k) end, true) end
     if up then
         Passage.Light(o.step, true, function(_, k) drawLink(a, o, k) end, false, "SLOW")
@@ -401,7 +603,8 @@ local function treePieces(box)
     -- The window slides in and is dragged to any fraction of a px. Once the tree has moved and stands still, its tiles take their whole px.
 
     local f, x, y, moving = CreateFrame("Frame", nil, box), nil, nil, false
-    f:SetScript("OnUpdate", function()
+    f:SetScript("OnUpdate", function(_, dt)
+        rideAll(box, o, dt)
         local l, _, t = Geometry.ScreenRect(box)
         if l ~= x or t ~= y then
             x, y, moving = l, t, true
@@ -508,7 +711,7 @@ function Tree.Dress(n)
             local used = {}
             for _, a in ipairs(box.links or {}) do
                 used[a] = true
-                if not a.line then dressLink(box, a) end
+                dressLink(box, a)
             end
             for _, a in ipairs(box.arrows) do
                 if links[a] and not used[a] then linkAway(links[a]) end

@@ -1,6 +1,7 @@
 -- The line beside a window's name tag (Study 073, level line): its words on a dark leaning plate that runs on from under the tag.
 --
 -- - Span: the plate, as long as what stands on it. It grows out from under the tag and goes back there.
+-- - Say: words on the plate of a game's window, which has no line of its own (GamePage.lua).
 -- - Words: Daylight UI's second line in the title font on the plate, a class's name in its color. Daylight UI's own is hidden under it.
 -- - Away: the plate and its words gone, for a title with no tag.
 --
@@ -84,6 +85,17 @@ local function face(o)
     for _, fs in ipairs({ o.fs, o.ruler }) do Render.Face(fs, file, size) end
 end
 
+local function texts(f, o)
+    if not o.fs then
+        o.fs, o.ruler = Render.Text(f, nil, C.white, "ARTWORK"), Render.Text(f, nil, nil, "ARTWORK")
+        o.fs:SetWordWrap(false)
+        o.fs:SetJustifyH("LEFT")
+        o.fs:Hide()
+        o.ruler:Hide()
+    end
+    face(o)
+end
+
 local function write(o)
     o.fs:SetText(o.words)
     o.fs:SetWidth(o.room)
@@ -111,6 +123,23 @@ local function say(o, words, room, fresh)
     Passage.Frame(o.fs, false, function() turn(o) end)
 end
 
+-- Words s on the plate beside title t's tag of the game's window f, or no plate for nil.
+function Line.Say(f, t, s)
+    if not s then
+        Line.Hush(f)
+        Line.Span(f, t, 0)
+        return
+    end
+    local o = plateOf(f)
+    texts(f, o)
+    o.ruler:SetText(s)
+    local long, fresh = math.ceil(o.ruler:GetUnboundedStringWidth()) + 1, o.at == nil
+    Line.Span(f, t, long)
+    o.fs:ClearAllPoints()
+    o.fs:SetPoint("LEFT", o.cell.box, "LEFT", (B.tuck + B.lead) * REF, 0)
+    say(o, s, long, fresh)
+end
+
 -- Daylight UI's second line of window f on the plate beside title t's tag, in up to room units. Returns where the plate ends, from the
 -- window's left, or nil for words nobody may read.
 function Line.Words(f, t, room)
@@ -122,14 +151,7 @@ function Line.Words(f, t, room)
         return (select(2, Line.Span(f, t, 0)))
     end
     local o = plateOf(f)
-    if not o.fs then
-        o.fs, o.ruler = Render.Text(f, nil, C.white, "ARTWORK"), Render.Text(f, nil, nil, "ARTWORK")
-        o.fs:SetWordWrap(false)
-        o.fs:SetJustifyH("LEFT")
-        o.fs:Hide()
-        o.ruler:Hide()
-    end
-    face(o)
+    texts(f, o)
     local words = drawn(f, s)
     o.ruler:SetText(words)
     local long = o.ruler:GetUnboundedStringWidth()

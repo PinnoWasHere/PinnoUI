@@ -313,33 +313,6 @@ function Shell.Gutter(host, h)
     return ctx
 end
 
--- == Button ==
-
--- A button w by h px. kind "plain", "primary" or "flat" (the preview's states); lit draws its rim
--- in the accent.
-function Shell.Button(host, w, h, s, kind, lit, accent)
-    local S = Style.SHELL
-    local B = S.button
-    local ctx = begin(host)
-    if kind == "flat" then
-        fill(ctx, { key = "rim", x = 0, y = 0, w = w, h = h, color = lit and accent or S.edge, sub = 0 })
-        fill(ctx, { key = "fill", x = 1, y = 1, w = w - 2, h = h - 2, color = S.base, sub = 1 })
-        return ctx
-    end
-    local top, foot, edge = B.top, B.foot, S.rim
-    if kind == "primary" then
-        local Q = B.primary
-        top, foot = Style.Mix(Q.top[1], accent, Q.top[2]), Style.Mix(Q.foot[1], accent, Q.foot[2])
-        edge = Style.Mix(S.rim, accent, Q.rim)
-    end
-    local r = radii(B.radius, s, w, h)
-    fill(ctx, { key = "drop", x = 0, y = 1, w = w, h = h, r = r, color = S.ink, sub = 0 })
-    fill(ctx, { key = "rim", x = 0, y = 0, w = w, h = h, r = r, color = lit and accent or edge, sub = 1 })
-    fill(ctx, { key = "fill", x = 1, y = 1, w = w - 2, h = h - 2, r = inner(r, 1), ramp = { { 0, top }, { 1, foot } },
-        axis = "VERTICAL", sub = 2 })
-    return ctx
-end
-
 -- == Search (059-J .header-search, .search-result) ==
 
 -- A box w by h px with a 1 px rim: the search field, or a result.

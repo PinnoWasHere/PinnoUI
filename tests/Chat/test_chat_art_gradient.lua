@@ -12,7 +12,10 @@ local W = require("chat_art_world")
 -- Motion is off, so Daylight UI's own fades (a held icon's) land at once: the harness runs no
 -- frame updates.
 local function world()
-    local DUI, ns, CH = W.World({ before = function(D)
+    local DUI, ns, CH = W.World({ loaded = function(_, n)
+        n.Player.OwnClass = function() end      -- the accent stays Daylight UI's own gradient
+        n.Daylight.HoldAccent(false)
+    end, before = function(D)
         W.GradientLook(D)
         D:Set("general", "motion", false)
     end })

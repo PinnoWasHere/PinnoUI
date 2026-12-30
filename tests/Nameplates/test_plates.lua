@@ -422,14 +422,16 @@ local function controls(ns, tab)
     return out
 end
 
-T.test("plates page: four tabs; every drawn layer has its color, opacity and size; opening writes nothing", function()
+T.test("plates page: PinnoUI's four tabs, then Daylight UI's; every drawn layer has its color, opacity and size; opening writes nothing", function()
     local _, ns = W.load({ on = false })
     local before = {}
     for k, v in pairs(ns.mod.db.plates) do before[k] = v end
     ns.Workspace.Open("plates")
     local win = ns.Workspace.Window()
     T.eq(win.title:GetText(), "Enemy nameplates")
-    T.eq(#T.sections(win), 4)
+    local tabs = {}
+    for i, b in ipairs(T.sections(win)) do tabs[i] = b.text:GetText() end
+    T.eq(table.concat(tabs, ", "), "General, Body, Rail, Combo points, Size and place, Texts and marks, Special mobs, Threat, Cast bar, Auras, Friendly plates")
     local general, body, rail, combo = controls(ns, 1), controls(ns, 2), controls(ns, 3), controls(ns, 4)
     for _, l in ipairs({ "PinnoUI enemy nameplates", "Body", "Daylight UI's target outline" }) do
         T.truthy(general[l], l)

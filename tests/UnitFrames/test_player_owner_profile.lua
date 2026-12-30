@@ -44,12 +44,14 @@ T.test("owner's profile: health 348x40, the name tag on it, the amount where he 
     local at = ns.Player.Production.cast.state.at
     T.eq(("%d,%d %dx%d"):format(at.x, at.top, at.W, at.H), ("%d,%d %dx%d"):format(U.castIn, 40 + U.castGap, 348 - U.castLess, U.castHeight), "the cast")
     T.eq(("%d,%d %dx%d"):format(f.pg.x, f.pg.y, f.pg.W, f.pg.P), ("%d,%d %dx%d"):format(348 - U.power - U.inset, 40 + U.gap, U.power, 14), "the power strip")
-    local holder = ns.Player.Production.swing.holder
-    local _, rel, _, sx, sy = holder:GetPoint(1)
-    T.eq(rel, f.frame, "the swing hangs from the frame")
-    local px = ns.Geometry.Px(f.frame, 1)
-    T.eq(("%d,%d %d"):format(math.floor(sx / px + f.origin.x + 0.5), math.floor(-sy / px + f.origin.y + 0.5),
-        math.floor(holder:GetWidth() / px + 0.5)), ("%d,%d %d"):format(348 - U.swing - U.inset, 40 + U.gap + 14 + U.swingGap, U.swing), "the swing")
+    if not DaylightUI.IS_RETAIL then           -- retail has no swing timer
+        local holder = ns.Player.Production.swing.holder
+        local _, rel, _, sx, sy = holder:GetPoint(1)
+        T.eq(rel, f.frame, "the swing hangs from the frame")
+        local px = ns.Geometry.Px(f.frame, 1)
+        T.eq(("%d,%d %d"):format(math.floor(sx / px + f.origin.x + 0.5), math.floor(-sy / px + f.origin.y + 0.5),
+            math.floor(holder:GetWidth() / px + 0.5)), ("%d,%d %d"):format(348 - U.swing - U.inset, 40 + U.gap + 14 + U.swingGap, U.swing), "the swing")
+    end
 
     -- Nothing overlaps: the rail, the texts and the strips.
 

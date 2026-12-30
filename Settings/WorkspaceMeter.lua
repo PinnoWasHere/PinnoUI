@@ -93,11 +93,20 @@ local function moverKey() return Layout.MoverKey("meter." .. WM.selected) end
 
 -- == Pages ==
 
--- The module's switch, in the header and on its first page.
+-- The module's switch, in the header and on its first page. Daylight UI's own switch for the
+-- main meter window goes with PinnoUI's, from this click alone (Daylight.SyncNativeSwitch; see
+-- WorkspaceSecondary.lua's WS.Switch for the full reasoning). Another window the player adds
+-- gets its own native switch when it is made (Meter.lua), not here.
 local function switch(parent)
     return Controls.Check(parent, { label = "PinnoUI meter",
         get = function() return ns.IsOn("meter.enabled") end,
-        set = function(v) Daylight.SetOwn("meter.enabled", v == true); changed() end,
+        set = function(v)
+            v = v == true
+            if v then Daylight.SyncNativeSwitch("meter:main", true) end
+            Daylight.SetOwn("meter.enabled", v)
+            if not v then Daylight.SyncNativeSwitch("meter:main", false) end
+            changed()
+        end,
         reset = Workspace.DaylightReset("PinnoUI", "meter.enabled") })
 end
 

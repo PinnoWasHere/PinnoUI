@@ -1,4 +1,5 @@
 local stub = require("stub")
+local BW = require("bagworld")
 
 -- The walk of the Settings pages with their module off (DECISIONS D15 Q4, D28): every row takes an edit, but
 -- the ones that rest with the module on too. RESTS lists every other row that waits, with why. A row that rests
@@ -6,18 +7,42 @@ local stub = require("stub")
 
 local M = {}
 
-local ALL = { "module", "actionbars", "buffs", "nameplates", "tooltip", "qol", "chat", "infopanel", "quests" }
+local ALL = { "module", "actionbars", "buffs", "nameplates", "tooltip", "qol", "chat", "infopanel", "quests", "procs", "bags", "auctionhouse" }
 
 M.RESTS = {
     target = { ["Visibility / Friendly range spell"] = "the test's character has one spell to pick" },
-    profiles = { ["Profiles / ?"] = "the list of setups has the test's one" },
+    profiles = { ["Profiles / ?"] = "the list of setups has the test's one", ["Daylight UI profiles / Profile"] = "the test has one profile",
+        ["Daylight UI profiles / Controller mode"] = "each character's own switch, which names no default" },
+    general = { ["Scale and motion / Daylight UI's language"] = "a list with no default to go back to",
+        ["Scale and motion / UI scale"] = "the game's own setting", ["Fading / Settings for"] = "it picks which rows show",
+        ["Fading / Settings for #2"] = "it picks which rows show", ["Fading / Settings for #4"] = "it picks which rows show",
+        ["Fading / Settings for #6"] = "it picks which rows show" },
+    questtracker = { ["Behavior / Track new quests automatically"] = "the game keeps it, and the test has no such setting" },
     minimap = { ["Buttons and tracking / Minimap icon size"] = "Edit Mode keeps it, and the test has none",
         ["Buttons and tracking / Rotate as you turn"] = "the game keeps it, and the test has no such setting" },
     tooltips = { ["What cards show / Settings for"] = "it picks which rows show", ["What cards show / Settings for #2"] = "it picks which rows show" },
     xp = { ["Appearance / Settings for"] = "it picks which bar's rows show" },
     chat = { ["Second panel / Second chat panel"] = "Daylight UI's own switch, which names no default" },
+    plates = { ["Special mobs / Settings for"] = "it picks which rows show" },
+    party = { ["Targets / Settings for"] = "it picks which rows show" },
+    allunits = { ["Range / Range spell"] = "the test's character has one spell to pick", ["Cast bars / Settings for"] = "it picks which rows show" },
+    cooldowns = { ["Layout / Talent set 1 cooldown layout"] = "the test's character has no layouts to pick",
+        ["Layout / Talent set 2 cooldown layout"] = "the test's character has no layouts to pick",
+        ["Icons / Use my layout on this character"] = "each character's own switch, which names no default",
+        ["Icons / Copy look from"] = "a pick runs the copy and shows no value of its own" },
+    personal = { ["Bars and text / Settings for"] = "it picks which rows show" },
+    procs = { ["Alerts / Alert"] = "it picks which alert the rows are for" },
     raid = { ["General / Copy from"] = "a pick runs the copy and shows no value of its own" },
 }
+
+-- Retail's cooldown layouts and profiles go by specialization: a shaman's three.
+if os.getenv("PINNOUI_GAME") == "retail" then
+    for i = 1, 3 do M.RESTS.cooldowns["Layout / Spec " .. i .. " cooldown layout"] = "the test's character has no layouts to pick" end
+    M.RESTS.cooldowns["Layout / Talent set 1 cooldown layout"], M.RESTS.cooldowns["Layout / Talent set 2 cooldown layout"] = nil, nil
+    for name, color in pairs({ Elemental = "|cfffa9452", Enhancement = "|cff7aadff", Restoration = "|cff5cd6b3" }) do
+        M.RESTS.profiles["Daylight UI profiles / " .. color .. name .. "|r"] = "a specialization's own profile, which names no default"
+    end
+end
 
 local function mob(name, class, player)
     return { name = name, class = class, isPlayer = player, health = 640, maxHealth = 1000, pct = 64, mana = 300,
@@ -38,6 +63,7 @@ end
 -- is saved off.
 function M.world(path, on, master)
     local spec = { login = false, before = function()
+        BW.world()()
         stub.SetScreen(2560, 1440, 0.64)
         chatColors()
         stub.units.player = mob("Pinno", "SHAMAN", true)
@@ -159,13 +185,17 @@ function M.edit(ns, c)
     -- The game keeps a message color itself and tells no default of it.
 
     if theGames then c.o.set(was) return end
-    if reset.isDefault() then return "no reset mark after the edit" end
+    if reset.isDefault() then
+        c.o.set(was)
+        return "no reset mark after the edit"
+    end
     reset.run()
     if M.text(c.o.get()) ~= M.text(was) then return "its reset gave " .. M.text(c.o.get()) .. ", not " .. M.text(was) end
 end
 
 -- Every page and its module's switch. false: it has none, and is walked with PinnoUI off.
-M.PAGES = { general = false, profiles = false, databar = false, datatexts = false, loot = false, flight = false, player = "player.enabled", target = "target.enabled",
+M.PAGES = { general = false, life = false, questtracker = false, questjournal = false, character = false, bags = false, npc = false, auction = false,
+    profiles = false, databar = false, datatexts = false, loot = false, flight = false, allunits = false, cooldowns = false, personal = false, procs = false, combattext = false, player = "player.enabled", target = "target.enabled",
     targettarget = "targettarget.enabled", focus = "focus.enabled", focustarget = "focustarget.enabled", pet = "pet.enabled", arena = "arena.enabled", party = "party.enabled", raid = "raid.enabled",
     portraits = "portraits.enabled", totems = "totems.enabled", druidbars = "druidBars.enabled", plates = "plates.enabled",
     actionbars = "actionbars.enabled", buffs = "buffs.enabled", minimap = "minimap.enabled", xp = "xp.enabled", meters = "meter.enabled", threat = "threat.enabled",

@@ -32,6 +32,7 @@ function W.load(o)
         stub.addonMeta.DaylightUI = { Version = o.version or "3.4" }
         stub.units.player = { name = "Pinno", class = o.class or "PALADIN", isPlayer = true }
         loc = LW.Install()
+        if os.getenv("PINNOUI_GAME") == "retail" then require("bossworld").Install() end
         if o.before then o.before() end
     end })
     stub.RunTimers()

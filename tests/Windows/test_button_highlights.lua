@@ -194,6 +194,8 @@ end)
 T.test("highlights: off gives Daylight UI's colors back at once in a fight, mid-way too, and on takes them again", function()
     for _, path in ipairs({ "windows.otherOn", "windows.enabled", "enabled" }) do
         local DUI, ns = load()
+        ns.Player.OwnClass = function() end      -- the accent stays Daylight UI's own gradient
+        ns.Daylight.HoldAccent(false)
         DUI:Set("general", "accent", "gradient")
         turnOn(ns)
         local b, main, class = button(DUI), button(DUI, true), R.classColor(ns)

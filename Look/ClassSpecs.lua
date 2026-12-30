@@ -1,6 +1,6 @@
 -- The talent spec of a player, for the class icons: friendly nameplates, the meters' rows and Daylight UI's lists show the spec's
 -- symbol once it is known and the class's until then (docs/tasks/lane-look-classicons.yaml). Forever has no call for it, so Daylight UI
--- reads it from an inspect: the tree with the most points.
+-- reads it from an inspect: the tree with the most points. On retail Daylight UI has it from the game.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -26,6 +26,7 @@ function Specs.Of(class, who)
     if secret(class) or secret(who) or not who then return nil end
     local list = Media.SPECS[class]
     if not list then return nil end
+    who = Daylight.GameSpec(class, who) or who
     if type(who) == "number" then
         for _, id in ipairs(list) do if id == who then return id end end
         return nil

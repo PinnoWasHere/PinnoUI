@@ -336,7 +336,7 @@ T.test("parts review2 4: controller mode with the World map look off: a resize o
     local f = M.open(qns)
     qns.Journal.ShowQuest(1)
     Q.settle()
-    T.eq(f:GetParent(), QuestMapFrame, "fixture: the journal inside the map")
+    M.padSpot(qns, f)
     local ts = tiles(f.quest.stack)
     T.truthy(#ts >= 2, "fixture: reward tiles")
     local function sizes(what)
@@ -357,6 +357,7 @@ T.test("parts review2 4: controller mode with the World map look off: a resize o
     end
     stub.FireEvent("GLOBAL_MOUSE_UP", "LeftButton")
     grip:GetScript("OnMouseUp")(grip, "LeftButton")
+    qns.Journal.Follow()                            -- Daylight UI's own next frame
     Q.settle()
     T.truthy(math.abs(f:GetEffectiveScale() - before) > 0.01, "fixture: the grip scaled the map")
     sizes("the grip released")
@@ -364,6 +365,7 @@ T.test("parts review2 4: controller mode with the World map look off: a resize o
     before = f:GetEffectiveScale()
     stub.FireEvent("GLOBAL_MOUSE_UP", "RightButton")
     MM.bar:GetScript("OnMouseUp")(MM.bar, "RightButton")
+    qns.Journal.Follow()
     T.truthy(math.abs(f:GetEffectiveScale() - before) > 0.01, "fixture: the reset scaled the map")
     Q.settle()
     sizes("after the reset")

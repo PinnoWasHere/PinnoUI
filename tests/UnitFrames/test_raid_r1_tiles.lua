@@ -174,8 +174,8 @@ T.test("raid R1: /dui test shows a plain twenty-tile layout over hidden live art
     T.truthy(R.Sample(20))
     T.isnil(R.Sample(21))
     T.eq(stub.Text(first.Frame().text.name), stub.units.player.name)
-    T.eq(stub.Text(R.Sample(2).Frame().text.name), "Dawnguard Hale")
-    T.eq(stub.Text(R.Sample(6).Frame().text.name), "Frostweaver Brightwater")
+    T.eq(stub.Text(R.Sample(2).Frame().text.name), W.Named("Dawnguard Hale"))
+    T.eq(stub.Text(R.Sample(6).Frame().text.name), W.Named("Frostweaver Brightwater"))
     T.falsy(R.Tile(1).Frame().frame:IsVisible(), "live art hidden")
     local holder = R.Holder()
     local px = ns.Geometry.Px(holder, 1)
@@ -227,4 +227,23 @@ T.test("raid R1: the lost health's dots are round and one size at every tile siz
         T.near(down, across, 0.01, "dots " .. wide .. " px long: round")
     end
     T.eq(#stub.errors, 0, tostring(stub.errors[1]))
+end)
+
+T.test("raid R1: a roster event that reaches a tile after the header emptied its slot reads no unit", function()
+    local _, ns = W.Load({ raid = 10 })
+    local tile = ns.Raid.Tile(3)
+    local f = tile.Frame()
+    W.Assign(ns.Raid.Header(1):GetAttribute("child3"), nil)
+    T.isnil(tile.unit)
+    local asked, max = 0, UnitPowerMax
+    _G.UnitPowerMax = function(unit, ...)
+        if type(unit) ~= "string" then asked = asked + 1 end
+        return max(unit, ...)
+    end
+    -- The retail simulator hands the event even to a tile that stopped listening while it went out.
+    f.events:GetScript("OnEvent")(f.events, "GROUP_ROSTER_UPDATE")
+    _G.UnitPowerMax = max
+    T.eq(asked, 0, "power asked for with no unit")
+    T.falsy(f.events:IsEventRegistered("UNIT_HEALTH"), "an empty slot listens to no unit")
+    W.Clean()
 end)

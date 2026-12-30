@@ -9,7 +9,7 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Style, Render, Geometry, Passage = ns.Style, ns.Render, ns.Geometry, ns.Passage
-local K = ns.Windows.Kit
+local K, Text = ns.Windows.Kit, ns.WindowText
 local Page, Sheet = K.Page, K.Sheet
 local HEAD, C, REF = Style.WINDOW_HEAD, Style.COMIC, 1 / ns.Player.REF
 local ink, dark = Page.Ink, Page.Dark
@@ -18,7 +18,8 @@ local WEAK = { __mode = "k" }
 
 -- In Daylight UI's units. pad: a box's words from its side. head and row: how high its title and a line are. button: the room beside a
 -- link's word on its plate. bar: the height of a run's bar. class: a class symbol in a friend's row, and room: what it takes.
-local AT = { pad = 8, head = 24, row = 22, button = 9, bar = 28, class = 28, room = 34, symbol = 40 }
+-- spread: how much less than its line's height a name and the words under it take; big: under a recipe's larger title, which takes more.
+local AT = { pad = 8, head = 24, row = 22, button = 9, bar = 28, class = 28, room = 34, symbol = 40, spread = 4, big = -5 }
 
 local function px(f, n) return Geometry.Px(f, n) end
 local function plain(n) return Geometry.Readable(n) and n or nil end
@@ -117,6 +118,8 @@ local function boxed(s, route)
         if i > n then paintBox(o, route, false) end
     end
 end
+
+Page.Boxed = boxed
 
 local titles = setmetatable({}, WEAK)               -- frame -> the title of its own box
 
@@ -488,7 +491,47 @@ local function acts(n, route)
     end
 end
 
+-- A line's name and the words under it, spread over the line: they are larger here than Daylight UI's block has room for.
+local blocks = setmetatable({}, WEAK)                -- a line's block -> { Daylight UI's height, the one here }
+
+local function spread(p, route, less)
+    local b, spec, high = p.block, p.lineSpec, plain(p:GetHeight())
+    if type(b) ~= "table" or not high or (spec.sub or "") == "" then return end
+    local was, to = b:GetHeight(), high - (less or AT.spread)
+    if was ~= to then blocks[b] = { was, to } end
+    K.Mark(b, "high", route, function()
+        if b:GetHeight() == blocks[b][2] then b:SetHeight(blocks[b][1]) end
+    end)
+    b:SetHeight(to)
+end
+
+-- The recipe's name in the title font, the other lines' names and each count at its end.
+local function recipeWords(pane, route)
+    local roles = {}
+    for _, p in ipairs(pane.stack.pieces) do
+        if type(p.lineSpec) == "table" then
+            local head = p == pane.head
+            roles[p.name], roles[p.value] = head and "title" or "name", "amount"
+            spread(p, route, head and AT.big)
+        end
+    end
+    for _, tile in ipairs(pane.tiles or {}) do roles[tile.name], roles[tile.sub] = "name", "value" end
+    Text.Roles(roles)
+end
+
+-- The recipe list's names, and how many of each can be made.
+function Page.Recipes(pieces, route)
+    for _, p in ipairs(pieces) do
+        if type(p.lineSpec) == "table" then
+            Text.Role(p.name, "name")
+            Text.Role(p.value, "amount")
+            spread(p, route)
+        end
+    end
+end
+
 function Page.Recipe(n, route)
+    recipeWords(n.Recipe.pane, route)
     boxed(n.Recipe.pane.stack, route)
     acts(n, route)
 end

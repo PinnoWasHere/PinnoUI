@@ -72,7 +72,7 @@ ChatIcons.ICONS = {
         end
         return T("Lock the chat"), T("Keeps its spot and size so a stray drag can't move it.")
     end },
-    options = { glyph = "sliders", action = "options", tip = function()
+    options = { glyph = "sliders", tip = function()
         return T("Chat options"), T("Tabs, look, filters and the rest of the chat's settings.")
     end },
 }
@@ -204,6 +204,7 @@ local function icon(pane, key)
     local spec = ChatIcons.ICONS[key]
     local run = spec.action and function() Daylight.Chat.Action(spec.action) end
     if key == "copy" and pane == panes[true] then run = copySide end
+    if key == "options" then run = function() ns.Shortcuts.Open(ns.Shortcuts.ICONS[pane == panes[true] and "chatside" or "chat"]) end end
     c = Controls.Icon(pane.frame, { glyph = spec.glyph, tip = spec.tip, size = size, colors = colors, run = run })
 
     -- Daylight UI's chat menu gives a press's bump to the icon's .icon (ChatMenu.lua:48-51).

@@ -194,3 +194,14 @@ if os.getenv("PU_WRITE_STYLE_SNAPSHOT") then
     f:write("    },\n}\n")
     f:close()
 end
+
+T.test("style: the letters on a class or quality color are black, and white only where black cannot be read", function()
+    local S = load().Style
+    for token, pair in pairs(S.M028.classes) do
+        T.truthy(S.Light(S.Letters(pair[1])) < 0.06, token .. ": black")
+    end
+    for q, c in pairs(S.QUALITY) do T.truthy(S.Light(S.Letters(c)) < 0.06, "quality " .. q .. ": black") end
+    T.deq(S.Letters(S.COMIC.gold), S.COMIC.ink, "the ink itself where it reads")
+    T.deq(S.Letters(S.COMIC.button.fill), S.COMIC.white, "a dark plate")
+    T.deq(S.Letters(S.Hex("7d1f1b")), S.COMIC.white, "a deep red")
+end)

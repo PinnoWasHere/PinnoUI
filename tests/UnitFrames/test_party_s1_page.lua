@@ -1,6 +1,12 @@
 local stub = require("stub")
 local W = require("party_world")
 
+-- Whether label on tab is Daylight UI's own setting: its raid switch, the lists of spells, and all of Pets and Targets.
+local function theirs(tab, label)
+    return tab == "Pets" or tab == "Targets" or tab == "General" and label == "Use raid frames in a party"
+        or tab == "Auras" and label:find(" list$") ~= nil
+end
+
 local function visit(ns, fn)
     ns.Workspace.Open("party")
     local win = ns.Workspace.Window()
@@ -15,7 +21,7 @@ local function visit(ns, fn)
     ns.Workspace.Close()
 end
 
-T.test("party S1 page: every drawn layer has an editable control and a reset, without borrowing native rows", function()
+T.test("party S1 page: every drawn layer has an editable control and a reset; Daylight UI's rows are the ones named", function()
     local _, ns = W.Load({ on = false })
     local seen, P = {}, ns.Party
     visit(ns, function(c, tab)
@@ -23,6 +29,7 @@ T.test("party S1 page: every drawn layer has an editable control and a reset, wi
         if tab == "Icons" then return T.falsy(key, "the Icons section holds Daylight UI's settings alone") end
         if tostring(c.o.label):lower():find("target outline", 1, true) then return T.falsy(key, "Daylight UI's own switch and color") end
         if not key then
+            if theirs(tab, tostring(c.o.label)) then return end
             T.eq(c.o.label, "PinnoUI party", tab)
             return
         end

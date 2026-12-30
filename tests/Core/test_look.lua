@@ -4,7 +4,7 @@ local ALLOW = require("look_allow")
 
 -- One look: only Render.lua draws and sets text color, only Style.lua holds colors and names a
 -- typeface, only Media.lua holds file paths. Recipes are data and may name colors and sizes.
--- docs/reference/look.md lists the builders; this test keeps every other file off them.
+-- docs/reference/components.md lists the builders; this test keeps every other file off them.
 -- A reviewed exception goes in tests/helpers/look_allow.lua, keyed by ban and line.
 
 local OWNERS = {

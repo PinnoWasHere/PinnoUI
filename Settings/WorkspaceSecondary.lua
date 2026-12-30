@@ -48,11 +48,23 @@ function WS.Binder(inst)
 end
 
 -- The frame's switch (path, a PinnoUI setting): on takes Daylight UI's piece, off gives it back.
+-- Daylight UI's own switch for the piece goes with it (Daylight.SyncNativeSwitch), from this
+-- click alone: a saved setting replayed at login never runs this.
 function WS.Switch(P, path, label, desc)
+    local what = path:match("^(.+)%.enabled$")
     return function(parent)
         local function on() return ns.IsOn(path) end
         local function set(v)
-            Daylight.SetOwn(path, v == true)
+            v = v == true
+            -- Order matters. On: Daylight UI's switch first, since turning PinnoUI's own on
+            -- tries the stand-in at once (Daylight.Take), which only succeeds while Daylight
+            -- UI's switch already reads on. Off: PinnoUI's own last, since giving the stand-in
+            -- back (also at once) is what restores Daylight UI's switch, and the explicit sync
+            -- after it is what puts that back to what the player actually had, not to whatever
+            -- the give-back itself restored.
+            if what and v then Daylight.SyncNativeSwitch(what, true) end
+            Daylight.SetOwn(path, v)
+            if what and not v then Daylight.SyncNativeSwitch(what, false) end
             P.changed()
         end
         return Controls.Check(parent, { label = label, get = on, set = set, desc = desc,

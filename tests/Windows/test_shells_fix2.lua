@@ -162,38 +162,6 @@ T.test("shells fix2, 15: an OPie slice and a Hekili icon rest in the shared bord
     R.noErrors()
 end)
 
-T.test("shells fix2, 16: a chat bubble's own hairline is a resting border, a color set on it later is not", function()
-    local DUI, ns = load({ chat = true })
-    local function bubble(text)
-        local outer = CreateFrame("Frame", nil, UIParent)
-        local art = CreateFrame("Frame", nil, outer)
-        art.String = art:CreateFontString()
-        art.String:SetFont("GameFont", 12, "")
-        art.String:SetText(text)
-        art.String:SetTextColor(1, 1, 0.5)
-        return outer
-    end
-    local before, after = bubble("Before"), bubble("After")
-    local B = DUI:GetModule("Chat").ns.Bubbles
-    stub.SetBubbles({ before })
-    B.DressAll()
-    R.set(ns, "enabled", true)
-    stub.SetBubbles({ before, after })
-    B.DressAll()
-    stub.RunTimers()
-    local function line(s, c, what)
-        T.truthy(ns.Shells.On(s), what .. ": wears the look")
-        for _, t in pairs(ns.Shells.Bubble(s).line) do R.near(R.vc(t), c, what .. ": its color") end
-    end
-    for what, outer in pairs({ before = before, after = after }) do
-        local s = DUI.Style.GetShell(B.OverlayOf(outer))
-        line(s, R.classColor(ns), what)
-        DUI.Style.SetShellColors(s, { 1, 0.5, 1 })
-        line(s, { 1, 0.5, 1 }, what .. ", a whisper's color")
-    end
-    R.noErrors()
-end)
-
 T.test("shells fix2, 14 and 17: an empty slot is as quiet as Daylight UI draws it", function()
     local DUI, ns = load({ bags = true }, require("bagworld").world({}))
     R.set(ns, "enabled", true)

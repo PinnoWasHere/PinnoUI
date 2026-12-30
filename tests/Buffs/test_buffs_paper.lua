@@ -113,3 +113,78 @@ T.test("buffs paper: a repaint draws a tag again only when its look changed", fu
     ns.Render.Quad = quad
     each(ns, function(_, rec) T.near((rec.paper.ink:GetVertexColor()), 0.9, 1e-3, "a color changed in place") end)
 end)
+
+-- Test mode's icons by the bar they stand for, and how far each stands below the first row.
+local function samples()
+    local out = { buffs = {}, debuffs = {} }
+    for bar, name in pairs({ buffs = "DaylightUIBuffsPreview", debuffs = "DaylightUIDebuffsPreview" }) do
+        for _, btn in ipairs({ _G[name]:GetChildren() }) do
+            if btn.Icon and btn:IsShown() then out[bar][#out[bar] + 1] = btn end
+        end
+    end
+    return out
+end
+
+T.test("buffs paper: test mode's icons wear the tags, in rows with room for them, and lose them with the bars", function()
+    local DUI, ns = load()
+    local BL = DUI:GetModule("Buffs").ns
+    BL.DB.settings.columns = 5
+    if #BL.Data.Names() == 0 then      -- the fake game names none of retail's spells
+        BL.Data.Names = function()
+            local names = {}
+            for i = 1, 40 do names[i] = "Buff " .. i end
+            return names
+        end
+    end
+    BL.Preview.Set(1, 12)
+    stub.RunTimers()
+    local seen, records = samples(), ns.Buffs.Painted()
+    T.truthy(#seen.buffs > 5 and #seen.debuffs == 6, "both bars show samples")
+    local plain, typed = 0, {}
+    for bar, list in pairs(seen) do
+        for _, btn in ipairs(list) do
+            local rec = records[btn]
+            T.truthy(rec and rec.paper and rec.paper.on, bar .. ": in the look")
+            local timed = bar == "debuffs" or btn.entry.timed
+            T.eq(rec.paper.tag ~= nil and rec.paper.tag:IsShown(), timed, bar .. ": a tag where there is a time")
+            if not timed then plain = plain + 1 end
+            if bar == "debuffs" then
+                local color, want = { rec.paper.typed:GetVertexColor() }, ns.PlayerAuras.PaperColors()[btn.sample.dispel] or ns.Style.AURA.paper.none
+                for i = 1, 3 do T.near(color[i], want[i], 1e-3, btn.sample.dispel) end
+                T.eq(rec.paper.plate:IsShown(), (btn.sample.stacks or 0) > 1, btn.sample.name .. "'s stacks")
+                typed[btn.sample.dispel] = true
+            end
+        end
+    end
+    T.truthy(plain > 0 and typed.Magic and typed.Curse, "a buff with no time, and debuffs of every type")
+
+    local w, h = seen.buffs[1]:GetSize()
+    local function step()
+        local rows = {}
+        for _, btn in ipairs(seen.buffs) do rows[#rows + 1] = -select(5, btn:GetPoint(1)) end
+        table.sort(rows)
+        for i, y in ipairs(rows) do if y > 0 then return y, rows[#rows] end end
+    end
+    local gap = BL.Bar:GroupLayout(1).lineSpacing
+    local first, last = step()
+    T.near(first, h + gap, 1e-6, "a row as far down as the live bar's")
+    T.near(_G.DaylightUIBuffsPreview:GetHeight(), last + h, 1e-6, "the sample's own height")
+
+    ns.mod.db.buffs.enabled = false
+    ns.Buffs.Apply()
+    stub.RunTimers()
+    for _, list in pairs(samples()) do
+        for _, btn in ipairs(list) do
+            T.eq(btn.Duration:GetParent(), btn)
+            T.eq(select(3, btn.Duration:GetPoint(1)), "TOP", "the time is back on the top edge")
+        end
+    end
+    T.near((step()), h + BL.Bar:GroupLayout(1).lineSpacing, 1e-6, "Daylight UI's rows")
+    T.eq(w, (seen.buffs[1]:GetSize()))
+
+    ns.mod.db.buffs.enabled = true
+    ns.Buffs.Apply()
+    stub.RunTimers()
+    for _, btn in ipairs(samples().debuffs) do T.truthy(ns.Buffs.Painted()[btn].paper.on, "switched on while they show") end
+    T.eq(#stub.errors, 0, tostring(stub.errors[1]))
+end)

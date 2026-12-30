@@ -484,7 +484,9 @@ local DRESS = {
         dressChips({ pane.rarity or false, pane.skill or false, pane.mats or false, pane.profit or false,
             pane.slot or false }, "clist", only)
         parts(pane, "clist", only)
-        if not only then findPicked(n) end
+        if only then return end
+        findPicked(n)
+        if K.Page.Drawn(pane) then K.Page.Recipes(pane.stack.pieces, "clist") end
     end,
     crecipe = function(n, only)
         local pane = n.Recipe.pane

@@ -262,6 +262,7 @@ end
 
 T.test("druid bars: with PinnoUI's Player off, the page's Look section writes each druidBars key, repaints and resets", function()
     local DUI, ns, UF = load()
+    set(ns, "enabled", true)                        -- off, the section shows Daylight UI's own rows
     ns.Workspace.Open("druidbars")
     local win = ns.Workspace.Window()
     local tab
@@ -275,7 +276,7 @@ T.test("druid bars: with PinnoUI's Player off, the page's Look section writes ea
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do
             local o = type(c) == "table" and c.o
-            if o and o.reset and o.set and o.get and not (o.label or ""):find("faint part") then
+            if o and c.frame:IsVisible() and o.reset and o.set and o.get and not (o.label or ""):find("faint part") then
                 if o.disabled and o.disabled() then
                     ns.mod.db.druidBars.edgeSource = "custom"
                 end

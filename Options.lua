@@ -64,6 +64,10 @@ local DEFAULTS = {
     -- The focus's target: on means PinnoUI's stands in for Daylight UI's Focus Target (FocusTarget.lua,
     -- docs/tasks/lane-look-focustarget.yaml). It ships off; its page owns the switch.
     focustarget = { enabled = false },
+    -- Healer Mana: on means PinnoUI's rows stand in for Daylight UI's healer mana list
+    -- (HealerMana.lua). Its geometry and thresholds live in instances.healermana (Layout.Store).
+    -- It ships off; new scope, no options page yet.
+    healerMana = { enabled = false },
     -- The pet: on means PinnoUI's stands in for Daylight UI's (Pet.lua,
     -- docs/tasks/p2-secondary.yaml). Its page owns the switch.
     pet = { enabled = true },
@@ -139,12 +143,16 @@ local DEFAULTS = {
         swipe = true, swipeColor = copy(BUFFS.swipe), swipeAlpha = BUFFS.swipeAlpha, shadeAlpha = BUFFS.shade,
         font = BUFFS.font, outline = BUFFS.outline, timeSize = BUFFS.timeSize,
         stacksSize = BUFFS.stacksSize, stacksColor = copy(BUFFS.stacks), stacksAlpha = 1 },
-    -- The totem timers (Study 042-B B; Totems.lua): on means PinnoUI draws a graphite housing
-    -- round Daylight UI's timers, on layers of its own. Look defaults come from
+    -- The totem timers (Totems.lua): on means PinnoUI draws them on layers of its own. look "paper"
+    -- (Study 082 A, as the buffs' tags) draws the paper values, sizes in shares of the icon, and
+    -- "graphite" (Study 042-B B) the rest, a housing round Daylight UI's timers. Its defaults come from
     -- Style.TOTEMS. Colors are { r, g, b }, alphas 0-1, sizes physical px. Each element's
-    -- pigment is a pair, <element> to <element>End, and its glow <element>Glow; the elements'
-    -- colors are filled in below.
-    totems = { enabled = true, edgeColor = copy(TOTEMS.edge), edgeAlpha = 1, edgeSize = TOTEMS.edgeSize,
+    -- color <element> is the tag's and the rim's under paper; the housing's pigment is a pair, <element> to
+    -- <element>End, and its glow <element>Glow. The elements' colors are filled in below.
+    totems = { enabled = true, look = "paper", paperInk = copy(PAPER.ink), paperLine = PAPER.line, paperRim = PAPER.rim,
+        paperColor = copy(PAPER.color), paperAlpha = PAPER.alpha, paperTag = PAPER.tag, paperText = copy(PAPER.text),
+        paperDrain = copy(PAPER.drain), paperDrainAlpha = PAPER.drainAlpha, paperEase = PAPER.ease,
+        edgeColor = copy(TOTEMS.edge), edgeAlpha = 1, edgeSize = TOTEMS.edgeSize,
         pigment = true, pigmentAlpha = 1, pigmentSize = TOTEMS.pigmentSize,
         glowAlpha = TOTEMS.glowAlpha, glowSize = TOTEMS.glowSize,
         shadowColor = copy(TOTEMS.shadow), shadowAlpha = TOTEMS.shadowAlpha, shadowSpread = TOTEMS.shadowSpread,
@@ -238,6 +246,8 @@ local DEFAULTS = {
     databar = Style.DataBarDefaults(),
     -- Daylight UI's AFK screen (AfkLook.lua): on means it is drawn as a comic page. Style.AfkDefaults names the settings.
     afk = Style.AfkDefaults(),
+    -- The speech bubbles (Shells.lua, Bubble.lua), drawn with the windows' other boxes. Style.BubbleDefaults names the settings.
+    bubbles = Style.BubbleDefaults(),
 }
 for _, e in ipairs(TOTEMS.elements) do
     DEFAULTS.totems[e.key], DEFAULTS.totems[e.key .. "End"] = copy(e.lo), copy(e.hi)
@@ -274,46 +284,59 @@ local function holdClassIcons()
     ns.Daylight.HoldClassIcons(Frames.On() and ns.Portrait.Get("collection") or nil)
 end
 
--- Every module takes its pieces or gives them back, as the switches say now. The portraits take PinnoUI's switch into
--- their snapshot out of combat, with the frames' layout.
+-- Every module takes its pieces or gives them back, as the switches say now, step by step. The portraits take PinnoUI's
+-- switch into their snapshot out of combat, with the frames' layout.
+local STEPS = {
+    function()
+        ns.Former.Bring(ns.mod and ns.mod.db)
+        holdClassIcons()
+        ns.HeldRows.Install()
+        if ns.Portrait then ns.Portrait.Apply() end
+        ns.Daylight.HoldAccent(Frames.On())
+        ns.Media.ApplyGeneral()
+        Frames.Refresh()
+        ns.Meter.Apply()
+        ns.Threat.Apply()
+        ns.ChatPanel.Request()
+        ns.XPBar.Apply()
+    end,
+    function()
+        ns.Player.Apply()
+        ns.Player.Target.Apply()
+        ns.Combo.Apply()
+        ns.Player.TargetTarget.Apply()
+        ns.Player.Focus.Apply()
+        ns.Player.FocusTarget.Apply()
+        ns.Player.Pet.Apply()
+        ns.Player.Arena.Apply()
+    end,
+    function() ns.Party.Apply() end,
+    function() ns.Raid.Apply() end,
+    function()
+        ns.ActionBars.Apply()
+        ns.Plates.Apply()
+        ns.Minimap.Apply()
+        ns.Buffs.Apply()
+        ns.Totems.Apply()
+        ns.Druid.Apply()
+        ns.Resources.Apply()
+    end,
+    function()
+        ns.Windows.Apply()
+        ns.Shells.Apply()
+        ns.WindowButtons.Apply()
+        ns.WindowControls.Apply()
+        ns.WindowInsides.Apply()
+        ns.RollCards.Apply()
+        ns.Tooltips.Apply()
+        ns.Banners.Apply()
+        ns.DataBar.Apply()
+        ns.Minimap.FitQuests()                      -- the windows' look decides the tracker's border
+    end,
+}
+
 function ns.ApplyAll()
-    ns.Former.Bring(ns.mod and ns.mod.db)
-    holdClassIcons()
-    ns.HeldRows.Install()
-    if ns.Portrait then ns.Portrait.Apply() end
-    ns.Daylight.HoldAccent(Frames.On())
-    ns.Media.ApplyGeneral()
-    Frames.Refresh()
-    ns.Meter.Apply()
-    ns.Threat.Apply()
-    ns.ChatPanel.Request()
-    ns.XPBar.Apply()
-    ns.Player.Apply()
-    ns.Player.Target.Apply()
-    ns.Combo.Apply()
-    ns.Player.TargetTarget.Apply()
-    ns.Player.Focus.Apply()
-    ns.Player.FocusTarget.Apply()
-    ns.Player.Pet.Apply()
-    ns.Player.Arena.Apply()
-    ns.Party.Apply()
-    ns.Raid.Apply()
-    ns.ActionBars.Apply()
-    ns.Plates.Apply()
-    ns.Minimap.Apply()
-    ns.Buffs.Apply()
-    ns.Totems.Apply()
-    ns.Druid.Apply()
-    ns.Windows.Apply()
-    ns.Shells.Apply()
-    ns.WindowButtons.Apply()
-    ns.WindowControls.Apply()
-    ns.WindowInsides.Apply()
-    ns.RollCards.Apply()
-    ns.Tooltips.Apply()
-    ns.Banners.Apply()
-    ns.DataBar.Apply()
-    ns.Minimap.FitQuests()                          -- the windows' look decides the tracker's border
+    ns.Daylight.Together(function() for _, step in ipairs(STEPS) do step() end end)
 end
 
 -- Daylight UI picks its font at login, before any module is up, so General's old names are there from now. Its areas'
@@ -323,6 +346,20 @@ ns.Media.KeepOldNames()
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
 login:SetScript("OnEvent", ns.Media.KeepOldNames)
+
+-- At login each step runs in a handler of its own, after Daylight UI's: the client stops a script that runs too long, and
+-- counts each handler by itself. They all run in the login event, so nothing is seen half done and a reload in a fight
+-- still builds the secure frames.
+
+local due, passed = false, false       -- the module came up in this event; it comes up too late for a handler of its own
+for i, step in ipairs(STEPS) do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_LOGIN")
+    f:SetScript("OnEvent", function()
+        if due then ns.Daylight.Together(function() ns.Daylight.Run(step) end) end
+        passed = passed or not due or i == #STEPS
+    end)
+end
 
 DUI:RegisterModule("PinnoUI", {
     plugin = "PinnoUI",
@@ -338,7 +375,8 @@ DUI:RegisterModule("PinnoUI", {
         end
         ns.Daylight.WatchImports()
         if ns.Portrait then ns.Portrait.Take() end
-        ns.ApplyAll()
+        ns.Shortcuts.Start()
+        if passed then ns.ApplyAll() else due = true end
     end,
     -- Turning PinnoUI on or off needs a full refresh. A component switch affects only
     -- that component.
@@ -388,6 +426,8 @@ DUI:RegisterModule("PinnoUI", {
             ns.Minimap.FitQuests()
         elseif path:find("^tooltips%.") then
             ns.Tooltips.Apply()
+        elseif path:find("^bubbles%.") then
+            ns.Shells.Bubbles()
         elseif path:find("^banners%.") or path:find("^databar%.") or path:find("^afk%.") then
             return                                  -- Banners.lua, DataBar.lua and AfkLook.lua hear their own settings, in a fight too
         elseif ns.ActionBars.ICON_KEYS[path] then
@@ -415,6 +455,8 @@ DUI:RegisterModule("PinnoUI", {
             ns.Player.Pet.Apply()
         elseif path == "arena.enabled" then
             ns.Player.Arena.Apply()
+        elseif path == "healerMana.enabled" then
+            ns.HealerMana.Apply()
         elseif path == "meter.enabled" then
             ns.Meter.Apply()
         elseif path == "threat.enabled" then

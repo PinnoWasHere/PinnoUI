@@ -12,7 +12,10 @@ local BP = {}
 ns.WorkspaceBannersPreview = BP
 
 -- Each sample's height in Daylight UI's units, for the world to be tall enough before it is drawn.
-local TALL = { level = 260, zone = 150, quest = 130, pull = 190, rep = 70, death = 90, flight = 95, cc = 90 }
+local TALL = { level = 260, zone = 150, quest = 130, pull = 190, rep = 70, death = 90, flight = 95, cc = 90, head = 170 }
+
+-- The banners whose look a file of its own draws.
+local APART = { head = ns.HeadLook, timeline = ns.TimelineLook }
 
 local views = {}
 
@@ -21,6 +24,7 @@ function BP.Last(id) return views[id] and views[id].parts end
 
 local function scaleOf(id)
     if id == "cc" then return DB.AlertScale() end
+    if id == "head" then return 1 end
     local k = Daylight.Mover.Scale(DB.MOVER[id])
     if id ~= "quest" then return k end
     local own = Daylight.Setting("Quests", "progressScale")
@@ -29,10 +33,11 @@ end
 
 -- Daylight UI's own switch of a banner, for the ones that have it.
 local SWITCH = { level = { "QoL", "levelUp" }, rep = { "QoL", "repBanner" }, death = { "QoL", "lastLight" }, pull = { "UnitFrames", "pull.enabled" },
-    quest = { "Quests", "progress" }, flight = { "QoL", "flightWelcome" } }
+    quest = { "Quests", "progress" }, flight = { "QoL", "flightWelcome" }, timeline = { "general", "bossTimeline.enabled" } }
 
 -- Whether banner id shows in the game with PinnoUI's look.
 local function shows(id)
+    if id == "head" and Daylight.Setting("QoL", "hideTalkingHead") == true then return false end
     local s = SWITCH[id]
     return ns.Banners.Get(id .. "On") and not (s and Daylight.Setting(s[1], s[2]) == false)
 end
@@ -45,9 +50,10 @@ local function lay(id)
         v.root:SetSize(1, 1)
     end
     v.root:SetScale(scaleOf(id))
-    v.parts = v.parts or DB.Sample(id, v.root)
+    v.parts = v.parts or (APART[id] or DB).Sample(id, v.root)
     if not v.parts then return false end
-    for _, p in ipairs(v.parts) do ns.Banners.PaintSample(p) end
+    local paint = (APART[id] or ns.Banners).PaintSample
+    for _, p in ipairs(v.parts) do paint(p) end
     v.root:SetAlpha(shows(id) and 1 or ns.Workspace.OFF.alpha)
 
     -- All of it hangs round root's corner. The body is what it draws, moved into the stage's (screen px, y up).
@@ -65,6 +71,6 @@ end
 function BP.Of(id)
     views[id] = views[id] or { stage = ns.WorkspacePreview.NewStage({ DB.MOVER[id] }, true) }
     return function(frame) views[id].stage.Draw(frame, lay, id) end, function(s)
-        return ns.WorkspacePreview.Tall(math.floor(TALL[id] * scaleOf(id) / Geometry.Px(UIParent, 1) + 0.5), 5, s)
+        return ns.WorkspacePreview.Tall(math.floor((TALL[id] or APART[id].Tall()) * scaleOf(id) / Geometry.Px(UIParent, 1) + 0.5), 5, s)
     end
 end

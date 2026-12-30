@@ -213,6 +213,12 @@ T.test("windows: only the hosts' windows are dressed; another Daylight UI window
     noErrors()
 end)
 
+-- The leaning plate of a list's picked row: its fill, or nil while it has none.
+local function pickOf(ns, row)
+    local o = ns.Windows.Kit.Page.Plate(row)
+    return o and o.cell.fill:IsShown() and o.cell.fill or nil
+end
+
 T.test("windows: a list page's selected row, section rules and bars take B's roles", function()
     local _, ns, C = load()
     set(ns, "enabled", true)
@@ -226,15 +232,13 @@ T.test("windows: a list page's selected row, section rules and bars take B's rol
     row:GetScript("OnClick")(row)
     stub.RunTimers()
     local pair = warrior(ns)
-    T.eq(row.pick:IsShown(), true, "fixture: the row is picked")
-    near(vc(row.pick), pair[1], "wash in the class color")
-    T.near(vc(row.pick)[4], 0.21, 1e-6, "wash 21%")
-    T.near(vc(row.mark)[4], 1, 1e-6, "edge 100%")
-    T.near(row.mark:GetWidth(), ns.Geometry.Px(row, 3), 1e-6, "edge 3 px")
+    T.truthy(pickOf(ns, row), "the picked row stands on its plate")
+    near(vc(pickOf(ns, row)), pair[1], "the plate in the class color")
+    T.falsy(row.pick:IsShown() or row.mark:IsShown(), "Daylight UI's wash and edge hidden")
+    T.truthy(row.bar.leanEnd and row.bar.leanEnd.front:IsShown(), "the bar's fill ends on a lean")
     local head = L.rows[1]
     T.eq(head.item.kind, "head", "fixture: a header row")
-    near(vc(head.line), pair[1], "section rule in the class color")
-    T.near(vc(head.line)[4], 0.40, 1e-6, "section rule 40%")
+    near(vc(head.line), ns.Style.COMIC.ink, "a heading's rule in ink")
     near(seenTrack(ns, row.bar.track), ns.Style.Hex("777980"), "track color")
     T.near(seenTrack(ns, row.bar.track)[4], 0.30, 1e-6, "track 30%")
     local pane = page.pane
@@ -544,8 +548,12 @@ local function firstRow(L, withBar)
     end
 end
 
+-- Retail has neither Skills nor PvP there.
+local PAGES = os.getenv("PINNOUI_GAME") == "retail" and { "ReputationFrame", "PaperDollFrame", "ReputationFrame" }
+    or { "SkillsFrame", "PVPRankFrame", "ReputationFrame", "PaperDollFrame", "SkillsFrame" }
+
 local function visitAll(C)
-    for _, id in ipairs({ "SkillsFrame", "PVPRankFrame", "ReputationFrame", "PaperDollFrame", "SkillsFrame" }) do
+    for _, id in ipairs(PAGES) do
         openPage(C, id)
     end
 end
@@ -1151,7 +1159,7 @@ T.test("windows: a hook ended after it was made gives its pieces back on the nex
         ns.me.Unhook(ns.Windows.Hooks().slot)
         CW.state.items[1] = CW.item("Plain Helm", { quality = 2 })
         if path == "page" then
-            openPage(C, "SkillsFrame")
+            openPage(C, "ReputationFrame")
             openPage(C, "PaperDollFrame")
         else
             stub.FireEvent("PLAYER_EQUIPMENT_CHANGED", 1)
@@ -1664,11 +1672,12 @@ T.test("windows: a selected row goes back with Colors.Line or List.PaintBar gone
         local wash, edge = vc(row.pick), vc(row.mark)
         set(ns, "enabled", true)
         openPage(C, "SkillsFrame")
-        T.near(vc(row.pick)[4], 0.21, 1e-6, "fixture: dressed")
+        T.truthy(pickOf(ns, row), "fixture: dressed")
         local had = C[gone[1]][gone[2]]
         C[gone[1]][gone[2]] = nil
         set(ns, "enabled", false)
         local what = gone[1] .. "." .. gone[2] .. " gone: "
+        T.truthy(row.pick:IsShown() and row.mark:IsShown() and not pickOf(ns, row), what .. "Daylight UI's own pick")
         sameValue(wash, vc(row.pick), what .. "the wash Daylight UI's")
         sameValue(edge, vc(row.mark), what .. "the edge Daylight UI's")
         T.eq(ns.Windows.Pending(), 0, what .. "nothing waits")
@@ -1688,7 +1697,7 @@ local function gameWindowFirst()
 end
 
 local function buildByLink(C)
-    ToggleCharacter("PVPRankFrame")
+    ToggleCharacter("ReputationFrame")
     T.isnil(C.window, "fixture: nothing built while the game's is picked")
     C.swap.link:Click()
     stub.RunTimers()
@@ -1884,7 +1893,7 @@ T.test("windows: a gradient refused while a lost check gives the page back is dr
     set(ns, "enabled", true)
     openPage(C, "SkillsFrame")
     local armed = {}
-    for _, t in ipairs({ row.bar.fill, row.pick }) do armed[#armed + 1] = refuseOnce(t, "SetGradient", "refused SetGradient") end
+    for _, t in ipairs({ row.bar.fill }) do armed[#armed + 1] = refuseOnce(t, "SetGradient", "refused SetGradient") end
     DUI.API.minor = 31
     set(ns, "bodyAlpha", 0.5)
     for _, a in ipairs(armed) do T.falsy(a(), "fixture: refused once") end
@@ -1920,13 +1929,13 @@ T.test("windows: a refused gradient watch is tried again, so a lost check draws 
     row:GetScript("OnClick")(row)
     stub.RunTimers()
     local before = snap(f)
-    local armed, undo = refuseHookOnce("SetGradient", row.pick)
+    local armed, undo = refuseHookOnce("SetGradient", row.bar.fill)
     set(ns, "enabled", true)
     openPage(C, "SkillsFrame")
     for _ = 1, 3 do stub.RunTimers() end
     undo()
     T.falsy(armed(), "fixture: refused once")
-    T.near(vc(row.pick)[4], 0.21, 1e-6, "dressed")
+    T.truthy(pickOf(ns, row), "dressed")
     DUI.API.minor = 31
     set(ns, "bodyAlpha", 0.5)
     T.eq(ns.Windows.Pending(), 0)
@@ -2134,14 +2143,14 @@ T.test("windows: a first fill with the page's Refresh gone, or a callback that f
             ns.Windows.Apply()
             C.Window.pages.skills.Refresh = refresh
         else
-            local armed = refuseOnce(row.pick, "GetVertexColor", "refused GetVertexColor")
+            local armed = refuseOnce(row.bar.fill, "GetVertexColor", "refused GetVertexColor")
             ns.mod.db.windows.enabled = true
             ns.Windows.Apply()
             T.falsy(armed(), way .. ": fixture: refused once")
         end
         for _ = 1, 5 do stub.RunTimers() end
         T.near(seenTrack(ns, row.bar.track)[4], 0.30, 1e-6, way .. ": the track dressed")
-        T.near(vc(row.pick)[4], 0.21, 1e-6, way .. ": the wash dressed")
+        T.truthy(pickOf(ns, row), way .. ": the plate dressed")
         T.eq(ns.Windows.Pending(), 0, way)
         onlyRefusals({ "refused GetVertexColor" })
     end
@@ -2342,8 +2351,8 @@ T.test("windows review4: Reputation's MOD fill shading follows the fill opacity"
     end)
 end)
 
--- Item 3: the selected faction's wash and edge take its standing color.
-T.test("windows review4: Reputation's selected row is washed and edged in its standing color", function()
+-- Study 079: the plate is the class color on every list page, and the picked row's words stand out on it.
+T.test("windows: Reputation's picked row stands on the class plate and gives its words back", function()
     local _, ns, C = load()
     set(ns, "enabled", true)
     local page = openPage(C, "ReputationFrame")
@@ -2352,21 +2361,13 @@ T.test("windows review4: Reputation's selected row is washed and edged in its st
     stub.RunTimers()
     local standing = row.item.rightColor
     T.truthy(standing, "fixture: the row's standing color")
-    near(vc(row.pick), standing, "wash in the standing color")
-    T.near(vc(row.pick)[4], 0.21, 1e-6, "wash 21%")
-    near(vc(row.mark), standing, "edge in the standing color")
-    T.near(vc(row.mark)[4], 1, 1e-6, "edge 100%")
-    T.near(row.mark:GetWidth(), ns.Geometry.Px(row, 3), 1e-6, "edge 3 px")
-    set(ns, "washAlpha", 0.5)
-    set(ns, "washSize", 2)
-    near(vc(row.pick), standing, "a new wash opacity keeps the standing color")
-    T.near(vc(row.pick)[4], 0.5, 1e-6, "wash 50%")
-    T.near(row.mark:GetWidth(), ns.Geometry.Px(row, 2), 1e-6, "edge 2 px")
-    local skills = openPage(C, "SkillsFrame")
-    local skill = firstRow(skills.list)
-    skill:GetScript("OnClick")(skill)
-    stub.RunTimers()
-    near(vc(skill.pick), warrior(ns)[1], "a skill keeps the class color")
+    near(vc(pickOf(ns, row)), warrior(ns)[1], "the plate in the class color")
+    local word = ns.Windows.Kit.Page.Dark(warrior(ns)[1])
+    near({ row.right:GetTextColor() }, word, "the standing readable on the plate")
+    near({ row.text:GetTextColor() }, word, "and the name")
+    set(ns, "enabled", false)
+    near({ row.right:GetTextColor() }, standing, "off gives the standing its color back")
+    T.eq(row.pick:IsShown(), true, "and the row its wash")
     noErrors()
 end)
 
@@ -2492,7 +2493,7 @@ T.test("windows review4: a secret error inside PinnoUI's own write leaves its co
         for _ = 1, 3 do stub.RunTimers() end
         openPage(C, "SkillsFrame")
         T.near(seenTrack(ns, row.bar.track)[4], 0.30, 1e-6, "the track still dressed")
-        T.near(vc(row.pick)[4], 0.21, 1e-6, "the wash still dressed")
+        T.truthy(pickOf(ns, row), "the plate still dressed")
         T.near(vc(sheetOf(ns, C).side)[4], 1, 1e-6, "PinnoUI's pane fill painted")
         pane.Hide = orig
         set(ns, "enabled", false)
@@ -2513,8 +2514,8 @@ T.test("windows review4: at a checked version the window dressing never calls DU
     local n = { n = 0 }
     local sr = DUI.SafeReturn
     DUI.SafeReturn = function(...)
-        -- A fade asks Daylight UI whether motion is on (Passage.lua).
-        if fromWindows() and not debug.traceback():find("MotionOn", 1, true) then n.n = n.n + 1 end
+        -- A fade asks Daylight UI whether motion is on, and draws its steps through it (Passage.lua).
+        if fromWindows() and not debug.traceback():find("Passage.lua", 1, true) then n.n = n.n + 1 end
         return sr(...)
     end
     set(ns, "enabled", true)

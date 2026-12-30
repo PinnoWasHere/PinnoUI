@@ -3,8 +3,8 @@
 -- Dormant it is a dark box in an ink edge; on the game's own focus callbacks
 -- ChatFrame.OnEditBoxFocusGained and ChatFrame.OnEditBoxFocusLost (the signal Daylight UI uses)
 -- the ground lifts and the highlight's line runs round it from the left (Chromatic Horizon), and back. The
--- channel's name stands on a leaning tag in the channel's color. The game's typing box sits over the
--- field's slot through Daylight UI's public me.ChatInput; the slot never moves or resizes, and PinnoUI
+-- channel's name stands on a leaning tag in the channel's color, painted on the typing box itself, so
+-- nothing comes between the two. The game's typing box sits over the field's slot through Daylight UI's public me.ChatInput; the slot never moves or resizes, and PinnoUI
 -- never writes, moves or sends from the box: it colors the name and makes room after it (Daylight.Chat.Label).
 
 local _, ns = ...
@@ -83,6 +83,7 @@ function ChatField.PaintTag(o, g, left, right, color, alpha)
     return left - out + w
 end
 
+local tags = setmetatable({}, { __mode = "k" })     -- typing box -> its tag
 local f                     -- the field's frames, geometry and motion while PinnoUI's chat is on
 local focused = {}          -- the typing boxes that have focus now
 local registered = false
@@ -90,7 +91,7 @@ local registered = false
 -- Draws the art at the drawn scale. Only the art's widths change; nothing moves.
 local function render()
     Render.Execute(f.view, ChatField.Art(f.geo, f.look, f.m.k))
-    f.tag:SetAlpha(f.m.k)
+    f.ghost:SetAlpha(f.m.k)
 end
 
 local labels = Daylight.Chat.Label
@@ -99,8 +100,17 @@ local labels = Daylight.Chat.Label
 local function untag()
     if not (f and f.named) then return end
     labels.Restore(f.named)
+    Render.PlacardAway(tags[f.named])
     f.named, f.tagged = nil, nil
-    Render.PlacardAway(f.placard)
+end
+
+-- The tag of a box that closed goes on fading in the field: the box takes its own away at once.
+local function fadeTag(on)
+    if not on then return Render.PlacardAway(f.shade) end
+    if not (f.named and f.at) then return end
+    local at, l = f.at, Geometry.ScreenRect(f.holder)
+    Render.PlacardAway(tags[f.named])
+    if l then ChatField.PaintTag(f.shade, f.geo, at.left - l, at.right - l, at.color, f.look.tag) end
 end
 
 -- Lays the tag under the name in the box typed in, and moves the words after it. A name nothing can be read of keeps the game's look.
@@ -109,15 +119,16 @@ local function tag()
     if not box then return end
     if f.named and f.named ~= box then untag() end
     local at = f.look.tag > 0 and labels.Read(box) or nil
-    local l, _, _, _ = Geometry.ScreenRect(f.holder)
+    local l = f.holder:IsVisible() and Geometry.ScreenRect(box)
     if not (at and l) then return untag() end
     local c = at.color
     local key = table.concat({ at.left - l, at.right - l, c[1], c[2], c[3], f.look.tag, f.geo.h, f.geo.scale or 1 }, ":")
     if f.tagged ~= key or f.named ~= box then
-        f.named, f.tagged = box, key
-        f.words = l + ChatField.PaintTag(f.placard, f.geo, at.left - l, at.right - l, c, f.look.tag) + Layout.Px(Style.CHAT_TAG.gap, f.geo.scale or 1)
+        f.named, f.tagged, f.at = box, key, at
+        tags[box] = tags[box] or ChatField.NewTag(box)
+        f.words = l + ChatField.PaintTag(tags[box], f.geo, at.left - l, at.right - l, c, f.look.tag) + Layout.Px(Style.CHAT_TAG.gap, f.geo.scale or 1)
     end
-    labels.Write(box, Style.ChatTagText(c), f.words, ns.Media.FontFile(Style.TYPE.title.font))
+    labels.Write(box, Style.Letters(c, Style.CHAT_TAG.light), f.words, ns.Media.FontFile(Style.TYPE.title.font))
 end
 
 local function stop() f.driver:SetScript("OnUpdate", nil) end
@@ -135,7 +146,11 @@ local function turn(on)
         if not on then untag() end
     end
     f.tagger:SetScript("OnUpdate", on and tag or nil)
-    if on then tag() end
+    fadeTag(not on)
+    if on then
+        f.tagged = nil
+        tag()
+    end
     render()
 end
 
@@ -176,11 +191,11 @@ local function build(parent)
 
     f.holder:Hide()
     f.view = Render.NewView(f.holder, { id = "field" })
-    f.tag = CreateFrame("Frame", nil, f.holder)
-    f.tag:EnableMouse(false)
-    f.tag:SetAllPoints(f.holder)
-    f.tag:SetAlpha(0)
-    f.placard = ChatField.NewTag(f.tag)
+    f.ghost = CreateFrame("Frame", nil, f.holder)
+    f.ghost:EnableMouse(false)
+    f.ghost:SetAllPoints(f.holder)
+    f.ghost:SetAlpha(0)
+    f.shade = ChatField.NewTag(f.ghost)
     f.driver = CreateFrame("Frame", nil, parent)
     f.tagger = CreateFrame("Frame", nil, parent)
 end
@@ -221,7 +236,7 @@ function ChatField.Place(parent, geo, o)
 
     -- Over the art's own frame: on one level the client draws by layer, and the lit ground covers the tag.
 
-    f.tag:SetFrameLevel(f.view.layer:GetFrameLevel() + 1)
+    f.ghost:SetFrameLevel(f.view.layer:GetFrameLevel() + 1)
     f.tagged = nil
     listen(true)
     render()
@@ -229,9 +244,11 @@ function ChatField.Place(parent, geo, o)
     return true
 end
 
--- Hides the field's art at once, with no Daylight UI call; the next Place shows it.
+-- Hides the field's art at once, with no Daylight UI call; the next Place shows it. The name in a box typed in gets its color back.
 function ChatField.Conceal()
-    if f then f.holder:Hide() end
+    if not f then return end
+    f.holder:Hide()
+    untag()
 end
 
 -- Gives the typing box back to Daylight UI and takes the field away. Only the chat's executor
@@ -265,3 +282,6 @@ function ChatField.Report()
 end
 
 function ChatField.Frames() return f end
+
+-- The tag on a typing box, or nil. Read only.
+function ChatField.TagOf(box) return tags[box] end

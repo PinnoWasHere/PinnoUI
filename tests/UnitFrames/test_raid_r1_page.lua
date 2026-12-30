@@ -5,6 +5,11 @@ local W = require("raid_world")
 local UNKEYED = { ["PinnoUI raid"] = true, ["Raid size"] = true, ["Copy from"] = true, action = true,
     ["Target outline"] = true, ["Target outline color"] = true, ["Custom target outline color"] = true }
 
+-- Whether label on tab is Daylight UI's own setting: its raid switch, the lists of spells, and all of Pets.
+local function theirs(tab, label)
+    return tab == "Pets" or label == "Use raid frames in a party" or tab == "Auras" and label:find(" list$") ~= nil
+end
+
 local function visit(ns, fn)
     ns.Workspace.Open("raid")
     local win = ns.Workspace.Window()
@@ -23,14 +28,14 @@ local function visit(ns, fn)
     return tabs
 end
 
-T.test("raid R1 page: every setting has one editable control with a reset, and nothing of Daylight UI's", function()
+T.test("raid R1 page: every setting has one editable control with a reset; Daylight UI's rows are the ones named", function()
     local _, ns = W.Load({ on = false })
     local seen, R = {}, ns.Raid
     local tabs = visit(ns, function(c, tab)
         local key = c.o.key
         if tab == "Icons" then return T.falsy(key, "the Icons section holds Daylight UI's settings alone") end
         if not key then
-            T.truthy(UNKEYED[c.o.label or c.kind], tab .. ": " .. tostring(c.o.label or c.kind))
+            T.truthy(UNKEYED[c.o.label or c.kind] or theirs(tab, tostring(c.o.label)), tab .. ": " .. tostring(c.o.label or c.kind))
             return
         end
         T.falsy(seen[key], "duplicate control " .. key)
@@ -54,7 +59,7 @@ T.test("raid R1 page: every setting has one editable control with a reset, and n
         c.o.reset.run()
         T.truthy(c.o.reset.isDefault(), "reset " .. key)
     end)
-    T.eq(tabs, 10, "R2 adds States, Prediction, Auras and Dispel, D28 Icons")
+    T.eq(tabs, 11, "R2 adds States, Prediction, Auras and Dispel, D28 Icons, then Daylight UI's Pets")
     for _, p in ipairs(ns.Style.RAID_PROPS) do T.truthy(seen[p[1]], "no control for " .. p[1]) end
     T.isnil(ns.Raid.Header(), "editing preferences does not take the raid")
     T.eq(ns.Daylight.Setting("UnitFrames", "raid.enabled"), true)

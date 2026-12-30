@@ -5,8 +5,16 @@ local stub = require("stub")
 -- its preview is dimmed with the off note under it. Edits made while off reach the store and
 -- the preview and never start the live frames.
 
-local ORDER = "general profiles player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars plates buffs minimap databar datatexts xp meters"
-    .. " threat chat tooltips banners loot flight afk windows"
+-- Retail has no druid form bars and no flight timer, so no page for either.
+local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local GONE = RETAIL and 2 or 0
+
+local function pages(list)
+    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", "")) or list
+end
+
+local ORDER = pages("general profiles life allunits player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars cooldowns plates personal procs combattext buffs minimap databar datatexts xp meters"
+    .. " threat chat tooltips banners loot flight afk questtracker questjournal character bags npc auction windows")
 
 local function unit()
     return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
@@ -54,6 +62,8 @@ end
 
 local function click(c) c.hit:GetScript("OnClick")(c.hit, "LeftButton") end
 
+local function setting(DUI, scope, path) return DUI.API.GetSetting(scope, path) end
+
 T.test("C9: every built module is listed with PinnoUI off, the Player off, and both on", function()
     for _, case in ipairs({ { master = false }, { player = false }, { master = false, player = false }, {} }) do
         local what = ("master %s, player %s"):format(tostring(case.master ~= false), tostring(case.player ~= false))
@@ -61,7 +71,7 @@ T.test("C9: every built module is listed with PinnoUI off, the Player off, and b
         T.eq(table.concat(ns.Workspace.Listed(), " "), ORDER, what)
         ns.Workspace.Open("player")
         local win = ns.Workspace.Window()
-        T.eq(#win.spine.items, 30, what .. ": the spine lists them all")
+        T.eq(#win.spine.items, 42 - GONE, what .. ": the spine lists them all")
         T.eq(win.title:GetText(), "Player frame", what .. ": the Player page opens")
         T.truthy(win.page and #win.page.rows > 0, what .. ": with its controls")
         ns.Workspace.Close()
@@ -73,10 +83,10 @@ T.test("C9: turning a switch off keeps its page listed and shown", function()
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
     DUI:Set("PinnoUI", "target.enabled", false)
-    T.eq(#win.spine.items, 30, "still listed")
+    T.eq(#win.spine.items, 42 - GONE, "still listed")
     T.eq(win.shown, "target", "the page stays")
     DUI:Set("PinnoUI", "enabled", false)
-    T.eq(#win.spine.items, 30, "PinnoUI off lists them all too")
+    T.eq(#win.spine.items, 42 - GONE, "PinnoUI off lists them all too")
     T.eq(win.shown, "target")
     T.truthy(ns.Workspace.Pick("player"), "a module that is off can be picked")
     T.eq(ns.mod.db.instances.workspace.module, "player", "and is saved")
@@ -118,6 +128,93 @@ T.test("C9: the header switch shows the module's own and turns it on and off", f
     ns.Workspace.Close()
 end)
 
+T.test("C9: the Player's header switch turns Daylight UI's own player switch on with it, but leaves the cast bar and swing timer switches exactly as the player had them", function()
+    local DUI, ns = load({ player = false })
+    DUI:Set("UnitFrames", "player.enabled", false)
+    DUI:Set("UnitFrames", "playerCastbar.enabled", false)  -- the player's own choice: not this switch's to touch
+    DUI:Set("UnitFrames", "swing.enabled", false)          -- same
+    ns.Workspace.Open("player")
+    local sw = ns.Workspace.Window().switch
+
+    click(sw)
+    T.eq(setting(DUI, "UnitFrames", "player.enabled"), false, "stood in")
+    T.eq(setting(DUI, "UnitFrames", "playerCastbar.enabled"), false, "untouched: not this switch's piece")
+    T.eq(setting(DUI, "UnitFrames", "swing.enabled"), false, "untouched: not this switch's piece")
+
+    click(sw)
+    T.eq(setting(DUI, "UnitFrames", "player.enabled"), false, "Daylight UI's own switch is exactly how the player had it")
+    T.eq(setting(DUI, "UnitFrames", "playerCastbar.enabled"), false, "still untouched")
+    T.eq(setting(DUI, "UnitFrames", "swing.enabled"), false, "still untouched")
+    ns.Workspace.Close()
+end)
+
+T.test("C9: the Target's header switch turns Daylight UI's own target switch on with it, but leaves its cast bar switch exactly as the player had it", function()
+    local DUI, ns = load()
+    DUI:Set("UnitFrames", "target.enabled", false)
+    DUI:Set("UnitFrames", "targetCastbar.enabled", false)
+    ns.Workspace.Open("target")
+    local sw = ns.Workspace.Window().switch
+
+    click(sw)
+    T.eq(setting(DUI, "UnitFrames", "target.enabled"), false, "stood in")
+    T.eq(setting(DUI, "UnitFrames", "targetCastbar.enabled"), false, "untouched: not this switch's piece")
+
+    click(sw)
+    T.eq(setting(DUI, "UnitFrames", "target.enabled"), false, "Daylight UI's own switch is exactly how the player had it")
+    T.eq(setting(DUI, "UnitFrames", "targetCastbar.enabled"), false, "still untouched")
+    ns.Workspace.Close()
+end)
+
+T.test("C9: the Player's \"Show cast bar\" and \"Show swing timer\" carry their own Daylight UI switch, and leave the player frame's switch alone", function()
+    local DUI, ns = load()
+    DUI:Set("UnitFrames", "playerCastbar.enabled", false)
+    DUI:Set("UnitFrames", "swing.enabled", false)
+    ns.Workspace.Open("player")
+
+    -- "Show cast bar"/"Show swing timer" default on; the first click here turns each off
+    -- (a no-op on the native switch, which is already false) so the next two clicks exercise
+    -- the native switch's own on/off transition from a known starting point.
+    local castOn = find(ns, 6, "Show cast bar")
+    -- The player frame is already live (load() turns it on), so Daylight UI's own
+    -- player.enabled already reads false (PinnoUI stands in for it); the cast bar switch
+    -- must leave that exactly as it found it.
+    local playerBefore = setting(DUI, "UnitFrames", "player.enabled")
+    click(castOn)
+    click(castOn)
+    T.eq(setting(DUI, "UnitFrames", "playerCastbar.enabled"), true, "stood in")
+    T.eq(setting(DUI, "UnitFrames", "player.enabled"), playerBefore, "the player frame's own switch is untouched")
+    click(castOn)
+    T.eq(setting(DUI, "UnitFrames", "playerCastbar.enabled"), false, "given back to what it was")
+
+    -- Retail has no swing timer, so its page has no switch for one.
+    if not RETAIL then
+        local swingOn = find(ns, 7, "Show swing timer")
+        click(swingOn)
+        click(swingOn)
+        T.eq(setting(DUI, "UnitFrames", "swing.enabled"), true, "stood in")
+        click(swingOn)
+        T.eq(setting(DUI, "UnitFrames", "swing.enabled"), false, "given back to what it was")
+        swingOn.o.reset.run()
+        T.eq(setting(DUI, "UnitFrames", "swing.enabled"), true, "its reset turns the bar on as a click does")
+    end
+    ns.Workspace.Close()
+end)
+
+T.test("C9: the Target's \"Show cast bar\" carries its own Daylight UI switch, and leaves the target frame's switch alone", function()
+    local DUI, ns = load()
+    DUI:Set("UnitFrames", "targetCastbar.enabled", false)
+    ns.Workspace.Open("target")
+
+    local castOn = find(ns, 6, "Show cast bar")
+    click(castOn)
+    click(castOn)
+    T.eq(setting(DUI, "UnitFrames", "targetCastbar.enabled"), true, "stood in")
+    T.eq(setting(DUI, "UnitFrames", "target.enabled"), true, "the target frame's own switch is untouched")
+    click(castOn)
+    T.eq(setting(DUI, "UnitFrames", "targetCastbar.enabled"), false, "given back to what it was")
+    ns.Workspace.Close()
+end)
+
 T.test("C9: every module with a switch shows it in the header, reading its stored value", function()
     local _, ns = load()
     local defs = modulesOf(ns)
@@ -142,7 +239,7 @@ T.test("C9: every module with a switch shows it in the header, reading its store
             T.isnil(win.switch, id .. ": no switch")
         end
     end
-    T.eq(seen, 24, "every module but Global appearance has one")
+    T.eq(seen, RETAIL and 23 or 24, "every module but Global appearance has one")
     ns.Workspace.Close()
 end)
 
@@ -240,7 +337,7 @@ T.test("header switch: one per module, no page-row copy, no label, a gap to the 
         end
         W.Close()
     end
-    T.eq(seen, 25, "twenty-five modules have a header switch")
+    T.eq(seen, RETAIL and 24 or 25, "the modules with a header switch")
 end)
 
 T.test("header switch: at the smallest window the title and switch keep the gap", function()

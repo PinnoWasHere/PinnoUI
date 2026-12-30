@@ -141,7 +141,17 @@ local function zoneColor(l)
     return { consumed("QoL", l.setting, l[2] .. " color", "dropdown", l[1] ~= "Pvp" and kept .. " The others are PinnoUI's." or nil), consumed("QoL", l.setting .. "Custom", "Custom " .. l[2]:lower() .. " color", "color") }
 end
 
--- What Daylight UI has settings for beside the sizes and colors.
+-- The size of Daylight UI's talking head. Its public API finds no row that has a get of its own, so this is the row of its page.
+local function headSize(parent)
+    for _, card in ipairs(Daylight.Rows.Cards("QoL.qol") or {}) do
+        for _, row in ipairs(card.rows) do
+            if row.item.key == "talkingHeadSize" then return Workspace.Row(row)(parent) end
+        end
+    end
+end
+Workspace.Presented["QoL.talkingHeadSize"] = true
+
+-- What Daylight UI has settings for beside the sizes and colors: a setting, or the maker of its control.
 local THEIRS = {
     level = { { "QoL", "levelUp", "Level-up animation", "toggle" } },
     rep = { { "QoL", "repBanner", "Reputation banner", "toggle" } },
@@ -150,6 +160,11 @@ local THEIRS = {
     zone = { { "QoL", "zoneTitleFont", "Zone title font", "dropdown" }, { "QoL", "zoneTitleHold", "Zone title duration" } },
     quest = { { "Quests", "progress", "Quest progress pop-up", "toggle" }, { "Quests", "progressHold", "How long a line stays" }, { "Quests", "progressScale", "Quest progress size" } },
     flight = { { "QoL", "flightWelcome", "Welcome on landing", "toggle" }, { "QoL", "flightFont", "Flight timer font", "dropdown" } },
+    head = { { "QoL", "hideTalkingHead", "Hide talking heads", "toggle" }, { "QoL", "muteTalkingHead", "Mute their voices", "toggle" },
+        headSize },
+    timeline = { { "general", "bossTimeline.enabled", "Show the boss timeline", "toggle" }, { "general", "bossTimeline.dir", "Timeline direction", "dropdown" },
+        { "general", "bossTimeline.length", "Timeline length" }, { "general", "bossTimeline.thick", "Timeline thickness" },
+        { "general", "bossTimeline.icon", "Timeline icon size" } },
 }
 
 -- The crowd control alert's own sizes. Its text sizes change only its texts.
@@ -174,7 +189,7 @@ local function section(b)
     if THEIRS[id] then
         rows[#rows + 1] = "Daylight UI's banner"
         local row = {}
-        for _, t in ipairs(THEIRS[id]) do row[#row + 1] = consumed(unpack(t)) end
+        for _, t in ipairs(THEIRS[id]) do row[#row + 1] = type(t) == "function" and t or consumed(unpack(t)) end
         rows[#rows + 1] = row
     end
     return rows
@@ -201,11 +216,21 @@ local IDS = {}
 for i, b in ipairs(Style.BANNERS.banners) do IDS[i] = "banner." .. b[1] end
 
 local Theirs, NOTE = ns.WorkspaceTheirs, { note = "banner" }
+
+-- Daylight UI's cards on a banner's section. The level up and the reputation banner share one.
+local SHARED = "Level up, zone and reputation"
+local CARDS = {
+    zone = { { "QoL.zone", Theirs.REST } },
+    level = { { "QoL.qol", SHARED, without = { ["Preview the reputation banner"] = true } } },
+    rep = { { "QoL.qol", SHARED, without = { ["Preview the level-up animation"] = true } } },
+}
 local draw, height = BP.Of("level")
 local tabs = { { id = "general", label = "All banners", rows = rows(shared), specimen = draw, specimenHeight = height, preview = NOTE } }
-for i, b in ipairs(Style.BANNERS.banners) do
-    draw, height = BP.Of(b[1])
-    tabs[i + 1] = { id = b[1], label = b[2], rows = Theirs.Rows(rows(section(b)), b[1] == "zone" and { { "QoL.zone", Theirs.REST } } or {}), specimen = draw, specimenHeight = height, preview = NOTE }
+for _, b in ipairs(Style.BANNERS.banners) do
+    if not (b[1] == "flight" and Daylight.Retail()) then           -- Daylight UI has no flight timer on retail
+        draw, height = BP.Of(b[1])
+        tabs[#tabs + 1] = { id = b[1], label = b[2], rows = Theirs.Rows(rows(section(b)), CARDS[b[1]] or {}), specimen = draw, specimenHeight = height, preview = NOTE }
+    end
 end
 
 Workspace.AddModule({

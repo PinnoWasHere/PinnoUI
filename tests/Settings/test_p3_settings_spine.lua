@@ -5,6 +5,14 @@ local stub = require("stub")
 -- off, the selection staying inside the window, keys and focus, every page reachable with the
 -- same tabs, controls and values, the saved selection, the accent, and the spine's frame costs.
 
+-- Retail has no druid form bars and no flight timer, so no page for either.
+local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local GONE = RETAIL and 2 or 0
+
+local function pages(list)
+    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", "")) or list
+end
+
 local function player()
     return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
@@ -80,8 +88,8 @@ T.test("spine: 059-J's groups in order, unbuilt destinations and an empty group 
     local sp, S = spineOf(ns), ns.WorkspaceSpine
     local heads = {}
     for _, g in ipairs(S.Shown(sp.items)) do heads[#heads + 1] = g.label end
-    T.eq(table.concat(heads, ", "), "General, Unit frames, Combat, Buffs & Auras, Info & Chat, Windows",
-        "Quests has nothing built, so it is hidden")
+    T.eq(table.concat(heads, ", "), "General, Unit frames, Combat, Buffs & Auras, Info & Chat, Quests, Windows",
+        "in 059-J's order")
     local listed = {}
     for _, id in ipairs(ns.Workspace.Listed()) do listed[id] = true end
     for id, name in pairs(S.UNBUILT) do
@@ -93,8 +101,8 @@ T.test("spine: 059-J's groups in order, unbuilt destinations and an empty group 
         T.truthy(place ~= math.huge, id .. " is in Spine.GROUPS")
     end
     T.eq(table.concat(ns.Workspace.Listed(), " "),
-        "general profiles player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars plates buffs minimap databar datatexts xp meters"
-        .. " threat chat tooltips banners loot flight afk windows", "spine order")
+        pages("general profiles life allunits player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars cooldowns plates personal procs combattext buffs minimap databar datatexts xp meters"
+        .. " threat chat tooltips banners loot flight afk questtracker questjournal character bags npc auction windows"), "spine order")
     ns.Workspace.Close()
 end)
 
@@ -104,7 +112,7 @@ T.test("spine: a module that is not listed (Player off) has no row; its group ke
     ns.Workspace.Open("target")
     local sp = spineOf(ns)
     T.falsy(rowsText(sp):find(" player ", 1, true), rowsText(sp))
-    T.truthy(rowsText(sp):find("#units target", 1, true), "Unit frames starts at Target")
+    T.truthy(rowsText(sp):find("#units allunits target", 1, true), "Target follows what all of them share")
     ns.Workspace.Close()
 end)
 
@@ -115,14 +123,14 @@ T.test("spine: one group open at a time; the marker sits on a closed group's hea
     ns.Workspace.Open("threat")
     local sp, S = spineOf(ns), ns.WorkspaceSpine
     T.eq(sp.open, "info", "the selected module's group opens")
-    T.eq(rowsText(sp), "#general #units #combat #auras #info minimap databar datatexts xp meters threat chat tooltips banners loot flight afk #windows")
+    T.eq(rowsText(sp), pages("#general #units #combat #auras #info minimap databar datatexts xp meters threat chat tooltips banners loot flight afk #quests #windows"))
     local active = sp.rows[S.ActiveRow(sp.rows, sp.current, sp.open)]
     T.eq(active.kind .. ":" .. active.id, "item:threat")
 
     S.Click(sp, "head", "units")
     T.eq(sp.open, "units", "another group opens and the first closes")
-    T.eq(rowsText(sp), "#general #units player target targettarget focus focustarget pet arena party raid portraits totems druidbars #combat"
-        .. " #auras #info #windows")
+    T.eq(rowsText(sp), pages("#general #units allunits player target targettarget focus focustarget pet arena party raid portraits totems druidbars #combat"
+        .. " #auras #info #quests #windows"))
     active = sp.rows[S.ActiveRow(sp.rows, sp.current, sp.open)]
     T.eq(active.kind .. ":" .. active.id, "head:info", "the marker on the closed group's head")
     T.eq(sp.current, "threat", "opening a group selects nothing")
@@ -130,7 +138,7 @@ T.test("spine: one group open at a time; the marker sits on a closed group's hea
 
     S.Click(sp, "head", "units")
     T.isnil(sp.open, "a click on the open head closes it")
-    T.eq(rowsText(sp), "#general #units #combat #auras #info #windows")
+    T.eq(rowsText(sp), "#general #units #combat #auras #info #quests #windows")
 
     S.Click(sp, "head", "auras")
     S.Click(sp, "item", "buffs")
@@ -324,7 +332,7 @@ T.test("spine: a click takes the keys; arrows, Enter, Left and Right move and op
     key(sp.keys, "RIGHT")
     T.eq(sp.open, "units", "Right opens")
     key(sp.keys, "RIGHT")
-    T.eq(sp.focus.kind .. ":" .. sp.focus.id, "item:player", "Right again goes to the first row")
+    T.eq(sp.focus.kind .. ":" .. sp.focus.id, "item:allunits", "Right again goes to the first row")
 
     key(sp.keys, "END")
     T.eq(sp.focus.kind .. ":" .. sp.focus.id, "head:windows")
@@ -604,10 +612,10 @@ end)
 T.test("spine review 1: asking which modules are listed changes nothing the window shows", function()
     local _, ns = load({ gated = true })
     ns.Workspace.Open("general")
-    T.eq(#spineOf(ns).items, 30)
+    T.eq(#spineOf(ns).items, 42 - GONE)
     ns.mod.db.enabled = false
-    T.eq(#ns.Workspace.Listed(), 28, "Player and Target are not available with PinnoUI off")
-    T.eq(#spineOf(ns).items, 30, "the open window keeps its list until it is told")
+    T.eq(#ns.Workspace.Listed(), 40 - GONE, "Player and Target are not available with PinnoUI off")
+    T.eq(#spineOf(ns).items, 42 - GONE, "the open window keeps its list until it is told")
     ns.Workspace.Close()
     ns.Workspace.Open()
     local sp = spineOf(ns)
@@ -661,7 +669,7 @@ T.test("spine review 1: a module gone shows the fallback's own title and tabs, a
     -- While Settings is open: the master switch on lists Player again at once, and off takes
     -- the page shown out and falls back without saving the fallback.
     DUI:Set("PinnoUI", "enabled", true)
-    T.eq(sp.items[3], "player", "listed again at once")
+    T.eq(sp.items[5], "player", "listed again at once")
     ns.Workspace.Pick("target")
     DUI:Set("PinnoUI", "enabled", false)
     T.falsy(rowsText(sp):find("target", 1, true), "Target leaves the open spine")
@@ -938,7 +946,7 @@ T.test("spine review 2: a switch turned off in a fight takes its pages out at on
     local sp, S = spineOf(ns), ns.WorkspaceSpine
     stub.EnterCombat()
     DUI:Set("PinnoUI", "enabled", false)
-    T.eq(#sp.items, 28, "the open spine takes the new list in the fight")
+    T.eq(#sp.items, 40 - GONE, "the open spine takes the new list in the fight")
     T.falsy(rowsText(sp):find("target", 1, true), rowsText(sp))
     T.eq(sp.current, "general", "the page falls back")
     S.Click(sp, "item", "target")
@@ -959,7 +967,7 @@ T.test("spine review 2: a switch turned off in a fight takes its pages out at on
     T.eq(sp2.current, "general", "refused")
     T.isnil(n2.mod.db.instances and n2.mod.db.instances.workspace and n2.mod.db.instances.workspace.module,
         "and not saved")
-    T.eq(#sp2.items, 28, "the window took the new list")
+    T.eq(#sp2.items, 40 - GONE, "the window took the new list")
     n2.Workspace.Close()
 end)
 
@@ -970,7 +978,7 @@ T.test("spine review 2: a longer list makes the window tall enough again, keepin
     ns.Workspace.Open()
     local win = ns.Workspace.Window()
     local sp = win.spine
-    T.eq(#sp.items, 28)
+    T.eq(#sp.items, 40 - GONE)
     T.eq(sp.current, "general")
     T.truthy(win.sections.frame:IsShown(), "Global appearance's section Hinge")
     ns.Workspace.SelectTab(2)
@@ -979,7 +987,7 @@ T.test("spine review 2: a longer list makes the window tall enough again, keepin
     -- The relist alone, with no other part laying the window out after it.
     ns.mod.db.enabled = true
     ns.Workspace.Relist()
-    T.eq(#sp.items, 30)
+    T.eq(#sp.items, 42 - GONE)
     local s = ns.Layout.Scale(win.p.frame)
     local _, needH = ns.Workspace.Required(ns.mod.db.instances.workspace, s)
     local spineH = ns.Layout.Px(ns.Workspace.SPINE.top, s) + ns.WorkspaceSpine.Tallest(ns.Workspace.Listed(), s)

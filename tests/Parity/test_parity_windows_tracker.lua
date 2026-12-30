@@ -55,7 +55,7 @@ W.test("parity windows: the tracker sample's body, header, rows, tag, progress b
     local cases = {
         { name = "body", frame = holder, box = body, only = W.of(holder), part = "shell", state = { tracker = true } },
         { name = "header rule", frame = header, box = header.rule, takes = { header.rule }, only = W.just(header.rule), flat = true,
-            part = "top", state = { key = "rule", tracker = true } },
+            part = "top", state = { key = "rule", tracker = true, color = function(v) return v.tracker.quests.color end } },
         { name = "header tint", frame = header, box = tint, only = W.just(tint), flat = true, part = "tint", state = { x = 99, y = 99 } },
         { name = "hovered row", frame = row, box = over, only = W.just(over), flat = true, part = "row", state = { hot = true } },
         { name = "card", frame = card, only = W.of(card, rules[1], rules[2]), part = "shell", state = { tracker = true } },

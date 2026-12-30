@@ -56,7 +56,10 @@ T.test("fix1: the first draw of each page reads no unit, on Your class too", fun
         open(ns, p)
         for _, b in ipairs(T.sections(ns.Workspace.Window())) do click(b) end
         T.eq(table.concat(asked, "; "), "", p)
-        if p ~= "portraits" then T.eq(group(ns).Subject().ClassToken(), "DRUID", p .. ": your class") end
+        if p ~= "portraits" then
+            section(ns, "General")      -- the last ones are under Daylight UI's own sample
+            T.eq(group(ns).Subject().ClassToken(), "DRUID", p .. ": your class")
+        end
     end
     for k, fn in pairs(kept) do _G[k] = fn end
 end)
@@ -187,6 +190,7 @@ local function blind(ns, page, host, before, set)
     open(ns, page)
     local list = {}
     for _, b in ipairs(T.sections(ns.Workspace.Window())) do list[#list + 1] = b.text:GetText() end
+    if page == "party" then T.eq(table.remove(list) .. table.remove(list), "TargetsPets", "under Daylight UI's own sample") end
     for _, name in ipairs(list) do
         section(ns, name)
         for r, row in ipairs(ns.Workspace.Window().page.rows) do

@@ -270,6 +270,7 @@ T.test("v2 bounds: aura rows below the frame keep their place when a text moves 
     local _, ns = load()
     local P, f = ns.Player, ns.Player.Frame()
     T.truthy(P.Set("auras.buffSpot", "below"))
+    stub.RunTimers()                               -- the class resources take their room below the frame on the next tick
     local c = ns.PlayerAuras.Set().buff
     T.truthy(c, "the buff row is made")
     local function where()

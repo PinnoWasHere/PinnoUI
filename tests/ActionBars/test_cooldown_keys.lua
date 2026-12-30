@@ -6,6 +6,11 @@ local CW = require("cdmworld")
 
 local SHOUT, REND, BLOCK, RAGE, WALL, OVERPOWER = 6673, 772, 2565, 2687, 871, 7384
 local RAGE_BUFF = 29131   -- Bloodrage puts this one on you
+
+-- Retail's rows are a spec's own: Arms has Avatar for Bloodrage and Die by the Sword for Shield Wall.
+if os.getenv("PINNOUI_GAME") == "retail" then
+    SHOUT, RAGE, RAGE_BUFF, WALL = REND, 107574, 107574, 118038
+end
 local ESSENTIAL, UTILITY, BUFFS = 0, 1, 2
 
 -- set: the action bar settings to change before the look goes on.
@@ -267,5 +272,75 @@ T.test("cooldown keys: a fight's buff changes draw no icon again", function()
     ns.CooldownKeys.Dress = dress
     print("dressed " .. n)
     T.truthy(n <= 10, "dressed " .. n .. " times")
+    clean()
+end)
+
+-- Daylight UI lends an octagon to a shape PinnoUI draws itself, so its art on a piece means the icon was not dressed.
+local function shapeArt(st)
+    local out = {}
+    for _, key in ipairs({ "shapeMask", "shapeHole", "shapeShadow", "shapeOuter", "shapeBand", "shapeBg" }) do
+        out[#out + 1] = tostring(st[key]:GetTexture()):match("[^\\/]+$")
+    end
+    return table.concat(out, " ")
+end
+
+T.test("cooldown keys: every size the slider allows has PinnoUI's shape, on each kind of icon", function()
+    for style, name in pairs({ lean = "KeyLean", cut = "KeyCut" }) do
+        local _, _, AB = world({ style = style })
+        local item, st, id = placed(AB, REND)
+        local h = AB.CdmAuras.Acquire(CW.ID(WALL, BUFFS), _G.UIParent, true, 40)
+        stub.RunTimers()
+        local set, widths = AB.CdmData.Current(), {}
+        for size = 16, 64 do
+            set.chains[id] = { look = { size = size } }
+            pass(AB)
+            AB.Cooldowns.Place(item)
+            AB.CdmAuras.Resize(h, size); stub.RunTimers()
+            widths[item:GetWidth()] = true
+            local kinds = { item = st, missing = h.underShape }
+            for _, parts in pairs(h.parts) do kinds.buff = parts end
+            T.truthy(kinds.buff, "the client made its button")
+            for kind, pieces in pairs(kinds) do
+                local n = select(2, shapeArt(pieces):gsub(name, ""))
+                T.eq(n, 6, ("%s %s at %d: %s"):format(style, kind, size, shapeArt(pieces)))
+            end
+        end
+        local n = 0
+        for _ in pairs(widths) do n = n + 1 end
+        T.eq(n, 49, "each size was drawn")
+        clean()
+    end
+end)
+
+-- Runs f while region t's ClearAllPoints fails, as it does on a frame the client has locked.
+local function locked(t, f)
+    t.ClearAllPoints = function() error("locked") end
+    pcall(f)
+    t.ClearAllPoints = nil
+end
+
+T.test("cooldown keys: an icon whose dressing fails keeps PinnoUI's shape, and the fault is reported", function()
+    local _, _, AB = world()
+    local item, st = placed(AB, REND)
+    locked(item.Cooldown:GetCountdownFontString(), function() AB.Cooldowns.Place(item) end)
+    T.falsy(shapeArt(st):find("octagon"), shapeArt(st))
+    T.truthy(#stub.errors > 0, "reported")
+    stub.errors = {}
+end)
+
+T.test("cooldown keys: Daylight UI failing halfway through a shape leaves none of its own", function()
+    local _, _, AB = world()
+    local item, st = placed(AB, REND)
+    locked(st.shapeHole, function() AB.Skin.ShapeCdm(st, item, st.shell, item.Icon, { st.shade }, { item.Cooldown }) end)
+    T.falsy(shapeArt(st):find("octagon"), shapeArt(st))
+    stub.errors = {}
+end)
+
+T.test("cooldown keys: an icon with no size yet has PinnoUI's shape", function()
+    local _, _, AB = world()
+    local item, st = placed(AB, REND)
+    item:SetSize(0, 0)
+    AB.Cooldowns.Place(item)
+    T.falsy(shapeArt(st):find("octagon"), shapeArt(st))
     clean()
 end)

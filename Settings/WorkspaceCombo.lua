@@ -141,19 +141,26 @@ local function platePigmentGlow() return ns.Get("combo." .. K.glowSource) ~= "cu
 -- height and spacing, the fill's colors); PinnoUI's plate* settings the rest. The Enemy
 -- nameplates page shows them too, so they are there with PinnoUI's Target off.
 
+-- Retail's row is your class's resource, whose colors are Daylight UI's own on its Class resources page.
+
 local function plateRows()
+    local retail = Daylight.Retail()
+    local fill = { named("Texture", "Nameplates", "media.combo", "dropdown", PLATE_REACH, true) }
+    if not retail then
+        table.insert(fill, 1, named("Colors", "UnitFrames", "combo.colorMode", "dropdown", COLOR_REACH))
+        table.insert(fill, 2, named("Color", "UnitFrames", "combo.color", "color", COLOR_REACH))
+    end
     return {
         { named("Show combo points", "Nameplates", "comboPoints", "toggle",
-            "Your combo points under your target's nameplate, for rogues and druids in cat form. Daylight UI's setting.") },
+            retail and "Your class's points (combo points, Holy Power, chi and the rest) under your target's nameplate. Daylight UI's setting."
+                or "Your combo points under your target's nameplate, for rogues and druids in cat form. Daylight UI's setting.") },
         { percent("Row width (%)", "plateWidth", nil, 30, "100% is as wide as the bottom border of the health bar, on every plate size."),
           named("Height", "Nameplates", "comboHeight", "slider", PLATE_REACH), named("Spacing", "Nameplates", "comboGap", "slider", PLATE_REACH) },
         { amount("Plate X (px)", "plateX", -50, 50, 1, nil, "Moves the row left or right from the middle of the health bar."),
           amount("Plate Y (px)", "plateY", -50, 50, 1, nil,
             "Moves the row up or down from its place at the health bar. The cast bar stays where Daylight UI puts it.") },
         "Plate fill",
-        { named("Colors", "UnitFrames", "combo.colorMode", "dropdown", COLOR_REACH),
-          named("Color", "UnitFrames", "combo.color", "color", COLOR_REACH),
-          named("Texture", "Nameplates", "media.combo", "dropdown", PLATE_REACH, true) },
+        fill,
         { percent("Plate fill height (% of the pip)", K.track, nil, 10), percent("Plate fill opacity (%)", K.trackAlpha) },
         { check("Plate hatch", K.hatch, "Faint diagonal lines over the lit fill."),
           swatch("Plate hatch color", K.hatchColor, P.hatch, plateNoHatch),

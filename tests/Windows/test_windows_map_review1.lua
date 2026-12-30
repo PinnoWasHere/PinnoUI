@@ -220,13 +220,13 @@ T.test("map review1 6: in controller mode no PinnoUI script sits inside the worl
         T.eq(#oursInside(), 0, "mouse mode, page " .. page .. ": " .. table.concat(oursInside(), ", "))
     end
 
-    -- Controller mode: Daylight UI puts the journal inside the quest panel, inside the map.
+    -- Controller mode, where Daylight UI 3.4 puts the journal inside the quest panel, inside the map.
     pad(true)
     QW.ShowLog(false)
     open(qns)
     qns.Journal.ShowQuest(3)
     Q.settle()
-    T.eq(f:GetParent(), QuestMapFrame, "fixture: the journal inside the map")
+    M.padSpot(qns, f)
     T.truthy(f.quest:IsVisible(), "fixture: the quest page open")
     local inside = oursInside()
     T.eq(#inside, 0, "PinnoUI code inside the world map: " .. table.concat(inside, ", "))
@@ -246,7 +246,7 @@ T.test("map review1 6: in controller mode no PinnoUI script sits inside the worl
     track:GetScript("OnLeave")(track)
     T.falsy(housing(track).tint:IsShown(), "controller: the hover gone")
     local off
-    for _, b in ipairs(buttons) do if b:IsShown() and not b:IsEnabled() then off = b end end
+    for _, b in ipairs(buttons) do if b:IsShown() and b.off then off = b end end
     T.truthy(off, "fixture: a disabled button")
     local whole = Q.values(ns, "details").button.alpha
     T.near(({ housing(off).well:GetVertexColor() })[4] / whole, 0.42, 1e-6, "controller: the disabled housing at 42%")

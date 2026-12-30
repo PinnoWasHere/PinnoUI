@@ -116,7 +116,8 @@ function ActionBars.Keys()
     local style, C = styleOf(), Style.COMIC
     if style == "plain" then return nil end
     local lit = rgb("litColor", C.gold)
-    local K = { line = px("lineSize"), ink = px("inkSize"), inkColor = named(ns.Get("actionbars.border"), "actionbars.borderCustom") or C.ink,
+    local K = { line = px("lineSize"), ink = px("inkSize"), lineColor = rgb("lineColor", C.white),
+        inkColor = named(ns.Get("actionbars.border"), "actionbars.borderCustom") or C.ink,
         lit = lit, tag = rgb("tagColor", C.gold), tagText = rgb("tagText", C.ink) }
     local over = { proc = "custom", procColor = lit, checkedBorder = true, checkedBorderMode = "custom", checkedBorderColor = lit }
     if style == "page" then
@@ -128,7 +129,7 @@ function ActionBars.Keys()
     end
     K.shape = style
     over.shape, over.border, over.borderStyle = "octagon", K.line + K.ink, "flat"
-    over.borderColor, over.borderCustom = "custom", rgb("lineColor", C.white)
+    over.borderColor, over.borderCustom = "custom", K.lineColor
     over.glowPart, over.dip = "off", false
     return over, K
 end
@@ -145,7 +146,6 @@ function ActionBars.CooldownKeys()
     if not (over and K.shape and ns.IsOn("actionbars.cdm")) then return nil end
     local C, D = Style.COMIC, ns.DEFAULTS.actionbars
     local function num(key) return math.max(0, tonumber(ns.Get("actionbars." .. key)) or D[key]) end
-    K.lineColor = over.borderCustom
     K.buff, K.tab, K.tabText, K.tabSize = rgb("buffColor", C.gold), rgb("tabColor", C.paper), rgb("tabText", C.ink), num("tabSize")
     K.buffSweep = ns.IsOn("actionbars.buffSweep")
     K.raySize, K.rayAlpha, K.rayTime = num("raySize"), num("rayAlpha"), num("rayTime")

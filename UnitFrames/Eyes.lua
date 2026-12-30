@@ -9,7 +9,7 @@
 -- creature, a hidden class) keeps its eyes. The client may hide which one it is; a hidden unit shows the general face, and
 -- nothing reads the hidden answer. The settings are the unit's own ("eyes." and "rest.look",
 -- Player.EYES). The panel takes no mouse input and never moves a protected frame, so it opens in a fight. The aura rows
--- above the frame ride on its top (I.Lift).
+-- above the frame stand on its top (I.Lift), and in a fight where it opens to (I.Brace).
 
 local _, ns = ...
 if not ns.ready then return end
@@ -116,8 +116,7 @@ function Eyes.New(I, o)
         local get = function(key) return st["eyes." .. key] end
         local key = Eyes.Key(I)
         local how = figured(key)
-        local goal = wants()
-        I.Lift(top(how, k, open), top(how, k, goal), math.abs(goal - open) * pace())
+        I.Lift(top(how, k, open))
         if how then paintFigure(key, how, k) else Render.FigureAway(figure) end
         local h = get("rest") + (get("open") - get("rest")) * open
         if how == "breakout" then h = get("rest") * (1 - math.min(1, open * ES.figure.breakout.away)) end
@@ -167,7 +166,7 @@ function Eyes.New(I, o)
             Render.EyePanelAway(panel)
             Render.FigureAway(figure)
             Render.ImpactAway(impact)
-            if I.Present() then I.Lift(0, 0) end
+            if I.Present() then I.Lift(0) end
             return rest()
         end
         paint()
@@ -197,6 +196,13 @@ function Eyes.New(I, o)
 
     local function wake()
         if ticker and on() then ticker:SetScript("OnUpdate", step) end
+    end
+
+    -- The aura rows go to where the art opens to, with no unit there too: one can come in the fight.
+    local function brace()
+        local f = I.Frame()
+        if not (laid and f and f.px and f.arch == "v2" and I.Store()["eyes.on"] ~= false) then return end
+        I.Brace(top(I.Present() and figured(Eyes.Key(I)) or nil, f.px.k / REF, 1))
     end
 
     -- Draws the state that belongs now, with no movement: a layout, a setting.
@@ -242,6 +248,7 @@ function Eyes.New(I, o)
         if not (o.fixture or o.sealed) then
             events = CreateFrame("Frame")
             events:SetScript("OnEvent", function(_, e, _, _, _, by)
+                if e == "PLAYER_REGEN_DISABLED" then return brace() end
                 if e == "UNIT_SPELLCAST_INTERRUPTED" or e == "UNIT_SPELLCAST_CHANNEL_STOP" and type(by) ~= "nil" then P.Cut(struck(by)) end
             end)
         end
@@ -261,6 +268,7 @@ function Eyes.New(I, o)
     function P.Start()
         if not build() then return end
         if events then
+            events:RegisterEvent("PLAYER_REGEN_DISABLED")
             events:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", I.unit)
             events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", I.unit)
         end

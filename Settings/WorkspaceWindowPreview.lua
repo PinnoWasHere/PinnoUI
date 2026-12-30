@@ -7,7 +7,7 @@
 local _, ns = ...
 if not ns.ready then return end
 
-local Render, Style, Layout, Geometry, Media = ns.Render, ns.Style, ns.Layout, ns.Geometry, ns.Media
+local Render, Style, Layout, Geometry, Media, Passage = ns.Render, ns.Style, ns.Layout, ns.Geometry, ns.Media, ns.Passage
 local Daylight, ChatField, WPv = ns.Daylight, ns.ChatField, ns.WorkspacePreview
 local K, WC, Art = ns.Windows.Kit, ns.WindowControls, ns.ControlArt
 
@@ -58,7 +58,7 @@ local function line(place)
         local t = Render.Solid(f, state.layer or "ARTWORK", state.sub or 0)
         return function(v)
             local l = (state.tracker and v.tracker or v)[state.key]
-            if state.color then l = { color = state.color(), alpha = l.alpha, size = l.size } end
+            if state.color then l = { color = state.color(v), alpha = l.alpha, size = l.size } end
             t:ClearAllPoints()
             place(t, f, Geometry.Px(f, math.max(l.size or 0, 0.01)), state.under and select(2, inset(f, state, v)) or 0)
             K.OwnPaint(t, l)
@@ -101,49 +101,83 @@ function P.tint(f, state)
     end
 end
 
--- The title tag in the corner of the body f lies over the top of, down to under the title state.fs, as Windows.lua's LX.PaintTitle draws it.
-function P.titleTag(f, state)
-    local cell = Render.Cell(f, "BACKGROUND", 1)
-    return function(v)
-        local look, fs, C = ns.Links.TitleTag(), state.fs, Style.COMIC
-        if not look then return Render.CellAway(cell) end
-        local top, foot, left, x = f:GetTop(), fs:GetBottom(), f:GetLeft(), fs:GetLeft()
-        if not (top and foot and left and x) then return Render.CellAway(cell) end
-        local px, edge = Geometry.Px(f, 1), K.Inset(f, v.tracker, 0)
-        local pad = C.tag.pad * px
-        local H = top - foot + pad / 2 - edge
-        local lean = H * C.tag.lean
-        local W = x - left + fs:GetStringWidth() + pad + lean - edge
-        cell.box:ClearAllPoints()
-        cell.box:SetPoint("TOPLEFT", f, "TOPLEFT", edge, -edge)
-        cell.box:SetSize(W, H)
-        Render.CellPaint(cell, W / px, H / px, lean / px, "corner", look, { color = C.ink, alpha = 1, size = C.tag.line })
-    end
-end
-
--- The tag behind the zone name state.fs. state.drawn: the look it wears, nil once the name was placed again.
+-- The tag behind the name state.fs, in layer state.key of the tracker's look; state.plain(): the name's color with none. state.drawn: the
+-- look it wears, nil once the name was placed again.
 function P.zoneTag(f, state)
     local o = Render.Placard(f, "BACKGROUND", 0)
     return function(v)
-        local z, was = v.tracker.zone, state.drawn
+        local z, was = v.tracker[state.key], state.drawn
         local c = z.color
         if was and was[1] == z.alpha and was[2] == c[1] and was[3] == c[2] and was[4] == c[3] then return end
         local on = K.Tracker.ZoneTag(o, state.fs, select(2, state.fs:GetFont()), z)
-        if not on then Render.TextColor(state.fs, Style.TRACKER.quiet) end
+        if not on then Render.TextColor(state.fs, state.plain()) end
         state.drawn = (on or z.alpha <= 0) and { z.alpha, c[1], c[2], c[3] } or nil
     end
 end
 
--- One of Daylight UI's own marks in the tracker. state: mark, its name; rests, for one that shows under the pointer alone (TrackerLook.lua).
+-- The block in the corner of body state.body down to under the heading state.fs, in layer state.key, as Windows.lua's LX.PaintTitle draws it.
+function P.titleTag(f, state)
+    local cell = Render.Cell(f, "BACKGROUND", 1)
+    return function(v)
+        local look, fs, body, C = v.tracker[state.key], state.fs, state.body, Style.COMIC
+        local on = look.alpha > 0
+        local down = Geometry.Px(f, Layout.Px(2, state.scale))
+        Render.TextColor(fs, on and Style.Letters(look.color) or state.plain())
+        fs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -down)
+        if not on then return Render.CellAway(cell) end
+        local px, edge = Geometry.Px(f, 1), K.Inset(body, v.tracker, 0)
+        local pad = C.tag.pad * px
+        local foot = Geometry.Px(f, state.y) + down + fs:GetHeight()
+        local H = foot + pad / 2 - edge
+        local lean = H * C.tag.lean
+        local W = Geometry.Px(f, state.x) + fs:GetStringWidth() + pad + lean - edge
+        cell.box:ClearAllPoints()
+        cell.box:SetPoint("TOPLEFT", body, "TOPLEFT", edge, -edge)
+        cell.box:SetSize(W, H)
+        fs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, K.TitleUp(H, foot - fs:GetHeight() / 2 - edge, px) - down)
+        Render.CellPaint(cell, W / px, H / px, lean / px, "corner", look, { color = C.ink, alpha = look.alpha, size = C.tag.line })
+    end
+end
+
+-- One of Daylight UI's own marks in the tracker. state: mark, its name; rests, for one that shows under the pointer alone, whose quest has
+-- its symbol instead (TrackerLook.lua).
 function P.mark(f, state)
     local t = Render.Solid(f, "ARTWORK", 0)
     t:SetAllPoints(f)
-    return function()
+    return function(v)
+        if state.rests then
+            if not Style.TRACKER.mark then return t:Hide() end
+            local art = Daylight.Windows.Quests.Symbol({ id = 0, state = "active" })
+            if art then Render.GameArt(t, art) end
+            t:SetShown(art ~= nil)
+            return t:SetAlpha(v.tracker.mark.alpha)
+        end
         local file, c = Daylight.Windows.Quests.Mark(state.mark)
-        t:SetShown(file ~= nil and not state.rests)
+        t:SetShown(file ~= nil)
         if not file then return end
         t:SetTexture(file)
         Render.Paint(t, c or TEXT, 1)
+    end
+end
+
+-- The mark of the tracked quest, on the frame of its row: from state.up units over the row's top to state.foot under it, of state.h in all,
+-- its title state.fs, in the color of heading state.key.
+function P.tracked(f, state)
+    local function layer(up)
+        local g = CreateFrame("Frame", nil, f)
+        g:EnableMouse(false)
+        g:SetAllPoints(f)
+        g:SetFrameLevel(f:GetFrameLevel() + up)
+        return g
+    end
+    local o = { plate = Render.Strip(layer(0)), pointer = Render.Pointer(layer(8)) }
+    return function(v)
+        local way = v.tracked
+        local on = way == "plate" or v.tracker.point.size > 0
+        for name, m in pairs(o) do Passage.Frame(m.host, on and name == way) end
+        if not on then return end
+        local unit = f:GetHeight() / state.h
+        K.Tracker.Mark.Lay(o[way], way, f, -state.up * unit, state.foot * unit, select(2, state.fs:GetFont()), v.tracker[state.key].color, v.tracker, 0)
     end
 end
 
@@ -670,6 +704,13 @@ local SIZES = { header = 12, title = 12, objective = 11, zone = 10 }
 local CARD = { title = 18, head = 15, text = 13 }
 local Q = Daylight.Windows.Quests
 
+-- The sample's headings: the one over its quests, then one of each other kind this game's list has, folded.
+local HEADS = { { "Quests", "3/40", key = "quests" }, { "Campaign", "2", key = "campaign", retail = true },
+    { "World Quests", "1", key = "world", retail = true }, { "Bonus Objectives", "1", key = "bonus", retail = true },
+    { "Achievements", "2", key = "other" } }
+for i = #HEADS, 1, -1 do if HEADS[i].retail and not Daylight.Retail() then table.remove(HEADS, i) end end
+local LAYER_OF = { quests = "trackerQuests", campaign = "trackerCampaign", world = "trackerWorld", bonus = "trackerBonus", other = "trackerOther" }
+
 local function trackerText()
     local font = Daylight.Setting("Quests", "media.font")
     if type(font) ~= "string" or font == Media.DAYLIGHT then font = Media.GENERAL end
@@ -688,6 +729,14 @@ local function trackerText()
         stamp[#stamp + 1] = out[key]
     end
     stamp[#stamp + 1] = out.tagged and "tag" or "plain"
+    out.tight = ns.IsOn("windows.trackerTight") and Style.TRACKER.tight or nil
+    stamp[#stamp + 1] = out.tight and "tight" or "full"
+    out.badged = {}
+    for _, h in ipairs(HEADS) do
+        local key = LAYER_OF[h.key]
+        out.badged[h.key] = Style.WindowPlain(key .. "Alpha", ns.Get("windows." .. key .. "Alpha"), ns.DEFAULTS.windows[key .. "Alpha"]) > 0
+        stamp[#stamp + 1] = out.badged[h.key] and "badge" or "plain"
+    end
     out.stamp = table.concat(stamp, ":")
     return out
 end
@@ -696,21 +745,30 @@ end
 local QUESTS = { { "The Defias Brotherhood", "Defias driven back", "45%", "elite", 0.45, over = 3 },
     { "Under the pointer", "Speak with Gryan Stoutmantle", "", over = 0 }, { "Westfall Stew", "Stringy Vulture Meat", "2/3", over = -4 } }
 
-local GAP, WASH = 7, 5                              -- under a quest, and a hovered row's wash under its last line
+-- Daylight UI's rooms, and the most a hovered row's wash goes under its last line (Layout.lua 23-33, Rows.PlaceWash).
+local ROOMS, WASH = { LEADING = 3, LINE_GAP = 1, HEADER_PAD = 3, HEADER_GAP = 6, ["QUEST_GAP.normal"] = 7 }, 5
+local function roomsOf(look) return look.tight and look.tight.rooms or ROOMS end
 
 -- The places for text look: each line is as tall as its own text. The body's height, the card's and the whole's.
 local function trackerPlaces(look)
-    local function line(key) return look[key] * look.scale + 3 end
-    local out = { head = 2 + line("header") + 3, rows = {}, card = {} }
-    out.zone = look.top + out.head + 2 + 6
-    local Z = look.tagged and Style.TRACKER.zone
+    local L = roomsOf(look)
+    local GAP = L["QUEST_GAP.normal"]
+    local function line(key) return look[key] * look.scale + L.LEADING end
+    local out = { head = 2 + line("header") + L.HEADER_PAD, up = math.ceil(GAP / 2), rows = {}, card = {} }
+    out.zone = look.top + out.head + 2 + L.HEADER_GAP
+    local Z = look.tagged and (look.tight or Style.TRACKER.zone)
     out.zoneTop = Z and Z.top or 2
     local y = out.zone + out.zoneTop + line("zone") + (Z and Z.gap or 3)
     for i, q in ipairs(QUESTS) do
-        local obj = line("title") + 1
+        local obj = line("title") + L.LINE_GAP
         local last = obj + line("objective")
-        out.rows[i] = { y = y, obj = obj, bar = last + 3, wash = last + WASH, h = last + (q[5] and 12 or 0) + GAP }
+        out.rows[i] = { y = y, obj = obj, bar = last + 3, wash = last + math.min(WASH, GAP - 1), h = last + (q[5] and 12 or 0) + GAP }
         y = y + out.rows[i].h
+    end
+    out.heads = { look.top }
+    for i = 2, #HEADS do
+        out.heads[i] = y + 6
+        y = y + 6 + out.head + 2 + L.HEADER_GAP
     end
     out.body = y + look.foot
     local at = 12 + line("cardTitle")
@@ -728,31 +786,36 @@ local function makeTracker(world)
     local T = WP.TRACKER
     local body = S.Part("shell", 0, 0, T.w, 1, { tracker = true })
     local head = S.Part("tint", 0, 0, 1, 1, {}, body)
-    local rule = S.Part("top", 0, 0, 1, 6, { key = "rule", tracker = true }, body)
-    local corner = S.Part("titleTag", 0, 0, T.w, 1, {}, body)
-    local headWords = { S.Word(corner, "Quests", 0, 2, "header", TEXT), S.Word(head, "3/40", -16, 2, "header", DIM, "TOPRIGHT") }
-    local chevron = S.Part("mark", 0, 3, 12, 12, { mark = "chevron" }, head)
-    headWords[1].face, corner.state.fs = Style.TYPE.title.font, headWords[1].fs
-    headWords[1].by = Style.TYPE.title.size / ns.Player.REF / Style.TRACKER.headUnits
-    local zone = S.Part("zoneTag", 0, 0, 1, 1, {}, body)
+    local heads, corner, objX = {}, Style.TRACKER.corner, Style.TRACKER.mark and 18 or 24
+    for i, h in ipairs(HEADS) do
+        local p = S.Part(corner and i == 1 and "titleTag" or "zoneTag", 0, 0, 1, 1, { key = h.key, plain = K.Tracker.HeadInk, body = body.frame }, body)
+        heads[i] = { part = p, name = S.Word(p, h[1], 0, 2, "header", TEXT), count = S.Word(p, h[2], -16, 2, "header", DIM, "TOPRIGHT"),
+            chevron = S.Part("mark", 0, 3, 12, 12, { mark = "chevron" }, p),
+            line = S.Part("top", 0, 0, 1, 6, { key = "rule", tracker = true, color = function(v) return v.tracker[h.key].color end }, p) }
+        heads[i].name.face, p.state.fs = Style.TYPE.title.font, heads[i].name.fs
+    end
+    local zone = S.Part("zoneTag", 0, 0, 1, 1, { key = "zone", plain = function() return Style.TRACKER.quiet end }, body)
     local zoneWord, Z = S.Word(zone, "Westfall", 18, 2, "zone", DIM), Style.TRACKER.zone
     zone.state.fs = zoneWord.fs
 
-    -- A row's part is its wash, which starts half the gap over the row.
+    -- The first quest is the tracked one. A row's part is its wash, which starts half the gap over the row.
 
-    local up = math.ceil(GAP / 2)
+    local mark = S.Part("tracked", 0, 0, 1, 1, { key = "quests" }, body)
     local rows = {}
     for i, q in ipairs(QUESTS) do
         local r = S.Part("row", 0, 0, 1, 1, { hot = i == 2 }, body)
-        rows[i] = { part = r, title = S.Word(r, q[1], 18, up, "title"), line = S.Word(r, q[2], 24, 0, "objective", DIM),
+        r.frame:SetFrameLevel(mark.frame:GetFrameLevel() + 1)
+        rows[i] = { part = r, title = S.Word(r, q[1], 18, 0, "title"), line = S.Word(r, q[2], objX, 0, "objective", DIM),
             count = S.Word(r, q[3], 0, 0, "objective", DIM, "TOPRIGHT") }
-        S.Part("mark", 0, up + 1, 13, 13, { mark = "progress", rests = i ~= 2 }, r)
+        rows[i].mark = S.Part("mark", 0, 0, 13, 13, { mark = "progress", rests = i ~= 2 }, r)
         if q[4] then
             rows[i].tag = S.Part("tag", 0, 0, 1, 13, {}, r)
             rows[i].word = S.Word(rows[i].tag, "", 0, 0, "tag", TEXT, "CENTER")
         end
-        if q[5] then rows[i].bar = S.Part("objective", 24, 0, 1, 7, { share = q[5] }, r) end
+        if q[5] then rows[i].bar = S.Part("objective", objX, 0, 1, 7, { share = q[5] }, r) end
     end
+
+    mark.state.fs = rows[1].title.fs
 
     local card = S.Part("shell", 0, 0, T.card, 1, { tracker = true })
     local cardTitle, cards = S.Word(card, "Westfall Stew", 12, 12, "cardTitle"), {}
@@ -766,9 +829,9 @@ local function makeTracker(world)
     function S.Ink(v)
         local mine = UnitLevel("player")
         mine = Geometry.Readable(mine) and mine or 1
-        local tag, INK, levels = ns.Links.TitleTag(), Style.TRACKER, v.levelTitles
-        Render.TextColor(headWords[1].fs, tag and tag.text or K.Tracker.HeadInk())
-        Render.TextColor(headWords[2].fs, INK.quiet)
+        local INK, levels = Style.TRACKER, v.levelTitles
+        local plain = not levels and Daylight.Setting("Quests", "objColors") == "plain"
+        for _, h in ipairs(heads) do Render.TextColor(h.count.fs, INK.quiet) end
         for i, r in ipairs(rows) do
             local q = QUESTS[i]
             local level = math.max(1, mine + q.over)
@@ -776,6 +839,10 @@ local function makeTracker(world)
             Render.TextColor(r.title.fs, levels and Q.TitleColor(level) or INK.title)
             Q.Word(r.line.fs, "objective", q[2])
             Q.Word(r.count.fs, "count", q[3])
+            if plain then
+                Render.TextColor(r.line.fs, INK.quiet)
+                Render.TextColor(r.count.fs, INK.quiet)
+            end
             if r.tag then
                 local word, color = Q.Tag(q[4])
                 r.tag.frame:SetShown(word ~= nil)
@@ -789,21 +856,33 @@ local function makeTracker(world)
     end
 
     function S.Flow(look)
-        local at, wide = trackerPlaces(look), T.w - 2 * look.side
+        local at, wide, tight = trackerPlaces(look), T.w - 2 * look.side, look.tight
+        local up = at.up
         zone.state.drawn = nil
-        zoneWord.face, zoneWord.by = look.tagged and Style.TYPE.title.font or nil, look.tagged and Z.size / ns.Player.REF / Z.units or 1
+        zoneWord.face, zoneWord.by = look.tagged and Style.TYPE.title.font or nil, look.tagged and (tight and tight.zone or Z.size) / ns.Player.REF / Z.units or 1
         body.h = at.body
         head.x, head.y, head.w, head.h = look.side, look.top, wide, at.head
-        headWords[1].x, headWords[1].y = look.side, look.top + 2
-        chevron.x = wide - 12
-        rule.x, rule.y, rule.w = look.side, look.top + at.head, wide
+        for i, h in ipairs(heads) do
+            local on, B = look.badged[HEADS[i].key] and not (corner and i == 1), Style.TRACKER.badge
+            local px = (on and (tight and tight.badge or B.size) or Style.TYPE.title.size * (tight and tight.title or 1)) / ns.Player.REF / Style.TRACKER.headUnits
+            local size = look.header * look.scale * px
+            h.part.x, h.part.y, h.part.w, h.part.h, h.part.state.drawn = look.side, at.heads[i], wide, at.head, nil
+            h.name.by, h.name.x = px, on and size * (Z.high * Z.lean + Z.pad) + Z.lines.ink or 0
+            h.chevron.x, h.middle = wide - 12, 2 + size / 2
+            h.line.y, h.line.w = at.head, wide
+        end
         zone.x, zone.y, zone.w, zoneWord.y = look.side, at.zone, wide, at.zoneTop
+        local first, sits = at.rows[1], mark.state
+        mark.x, mark.y, mark.w, mark.h = look.side, first.y, wide, first.h
+        local gap = roomsOf(look)["QUEST_GAP.normal"]
+        local over, under = K.Tracker.Mark.Reach(gap)
+        sits.up, sits.foot, sits.h = over, first.h - gap + under, first.h
         for i, r in ipairs(rows) do
             local p = at.rows[i]
             r.part.x, r.part.y, r.part.w, r.part.h = look.side, p.y - up, wide, up + p.wash
-            r.line.y, r.count.y = up + p.obj, up + p.obj
-            r.line.room = wide - 24 - 34
-            if r.bar then r.bar.y, r.bar.w = up + p.bar, wide - 24 end
+            r.title.y, r.mark.y, r.line.y, r.count.y = up, up + 1, up + p.obj, up + p.obj
+            r.line.room = wide - objX - 34
+            if r.bar then r.bar.y, r.bar.w = up + p.bar, wide - objX end
             if r.tag then r.tag.y = up + math.floor((look.title + 3 - 13) / 2 + 0.5) end
         end
         card.k = look.card / look.live
@@ -813,9 +892,18 @@ local function makeTracker(world)
         end
     end
 
-    -- A tag follows its title's own end, as wide as its word (Look.lua boxWidth, Rows.lua paintTag).
+    -- A heading's line runs from its badge to its count, or on Forever under it. A tag follows its title's own end, as wide as its word
+    -- (Look.lua boxWidth, Rows.lua paintTag).
 
     function S.Tail(s)
+        for _, h in ipairs(corner and {} or heads) do
+            local f, host = h.line.frame, h.part.frame
+            local function px(n) return Geometry.Px(f, Layout.Px(n, s)) end
+            local gap = Style.TRACKER.badge.gap
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", host, "TOPLEFT", px(2 * h.name.x + gap) + h.name.fs:GetStringWidth(), -px(h.middle))
+            f:SetPoint("TOPRIGHT", host, "TOPRIGHT", -px(16 + gap) - h.count.fs:GetStringWidth(), -px(h.middle))
+        end
         for _, r in ipairs(rows) do
             if r.tag then
                 local f = r.tag.frame

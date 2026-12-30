@@ -193,7 +193,8 @@ T.test("scale: the tokens are Daylight UI's options sizes at 1.2 px per unit", f
     T.truthy(F.preview > at(388), "the preview column")
     T.eq(F.preview, 507, "the preview column")
     T.eq(K.control, at(W.INPUT_H), "a field, list row and button")
-    T.truthy(TY.brand >= at(Nav.WORDMARK), "the brand is no smaller than Daylight UI's wordmark")
+    T.truthy(ns.Workspace.LOGO >= at(Nav.WORDMARK), "the logo is no smaller than Daylight UI's wordmark")
+    T.truthy(ns.Workspace.LOGO <= ns.Style.SHELL.title.height - ns.Style.SHELL.title.line, "and stands inside the title bar")
 end)
 
 -- Every Render.Font size the window draws while laid out, by font string.
@@ -218,12 +219,14 @@ T.test("scale: the window draws each text and row at its token", function()
     -- Layout's sliders; a General font change lays the window out again in full.
     ns.Workspace.SelectTab(2)
     local got = fonts(ns, function() ns.Workspace.GeneralChanged() end)
-    T.eq(got[win.brand], P(TY.brand), "brand")
+    local logo, px = P(ns.Workspace.LOGO), ns.Geometry.Px(win.p.frame, 1)
+    T.eq(win.brand:GetTexture(), ns.Media.LOGO[logo <= 64 and 64 or 128], "the logo's file for its height")
+    T.eq(math.floor(win.brand:GetHeight() / px + 0.5), logo, "the logo's height")
+    T.eq(math.floor(win.brand:GetWidth() / px + 0.5), logo * 4, "and its width")
     T.eq(got[win.crumb], P(K.small), "the page's place in the spine")
     T.eq(got[win.title], P(TY.title), "title")
     T.eq(got[win.subtitle], P(TY.subtitle), "subtitle")
     T.eq(got[win.status], P(K.small), "footer status")
-    T.eq(got[win.back.text], P(K.text), "Return to Daylight")
     T.eq(got[win.sectionLabel], P(K.small), "the section Hinge's label")
     T.eq(got[win.sections.value], P(K.text), "the section Hinge's value")
     T.eq(got[win.inputs.title], P(K.heading), "Live preview")
@@ -310,9 +313,10 @@ T.test("scale: at the smallest window nothing clips, at UI scales 0.64, 0.5333 a
         -- The status line ends before the footer's leftmost part, on the page with every action.
         W.SelectTab(4)
         T.truthy(win.actions.follow.frame:IsShown() and win.actions.reset.frame:IsShown(), label .. ": both actions show")
-        local _, _, _, bx = win.back:GetPoint(1)
+        local left = win.actions.follow.frame
+        local _, _, _, bx = left:GetPoint(1)
         local _, _, _, sx = win.status:GetPoint(1)
-        T.truthy(sx + win.status:GetUnboundedStringWidth() < f:GetWidth() + bx - win.back:GetWidth(),
+        T.truthy(sx + win.status:GetUnboundedStringWidth() < f:GetWidth() + bx - left:GetWidth(),
             label .. ": the footer's parts stay apart")
         ns.Workspace.Close()
     end

@@ -40,7 +40,7 @@ end
 local function findDaylight()
     local env = os.getenv("DUI_ROOT")
     if env and env ~= "" then return slash(env) end
-    for _, dir in ipairs({ H.ROOT .. ".daylight/DaylightUI/", H.ROOT .. "../../DaylightUI-worktrees/pinlineui-pin-3.4/DaylightUI/" }) do
+    for _, dir in ipairs({ H.ROOT .. ".daylight/DaylightUI/", H.ROOT .. "../../DaylightUI-worktrees/pinlineui-pin-3.5/DaylightUI/" }) do
         if onDisk(dir .. "DaylightUI.toc") then return dir end
     end
     error(string.format("Daylight UI not found. Clone it at the pinned tag:\n"
@@ -220,6 +220,72 @@ local function fitRestrictions()
     end
 end
 
+-- PINNOUI_GAME=retail runs any test on Daylight UI's fake retail game, with a character of the
+-- class PINNOUI_CLASS names (a warrior without it, which the shared tests assume), unless the test asks for a game itself. The
+-- game's retail code comes from Daylight UI's tools/fetch_blizzard.py --game retail.
+local GAME, CLASS = os.getenv("PINNOUI_GAME"), os.getenv("PINNOUI_CLASS")
+
+-- The most a class resource counted in points holds, by its power type. The fake game answers with the unit's own
+-- power there (a mage's mana, 10000), and Daylight UI builds one frame for each point.
+local POINTS = { [4] = 5, [5] = 6, [7] = 5, [9] = 5, [12] = 5, [16] = 4, [19] = 5 }
+local pointsMax
+local function countPoints()
+    if _G.UnitPowerMax == pointsMax then return end
+    local max = _G.UnitPowerMax
+    pointsMax = function(u, kind, ...)
+        local x = stub.units[u]
+        if POINTS[kind] and not (x and x.maxPowers and x.maxPowers[kind]) then return POINTS[kind] end
+        return max(u, kind, ...)
+    end
+    _G.UnitPowerMax = pointsMax
+end
+
+-- Daylight UI's fake worlds of the Character and Social windows have a retail one each: a test that asks for the
+-- first gets the second. The retail one is made on top of the first.
+local function retailWorlds()
+    for forever, retail in pairs({ charworld = "charworld_retail", socialworld = "socialretail" }) do
+        local W, R = require(forever), require(retail)
+        local plain, own = W.world, nil
+        own = function(spec)
+            W.world = plain
+            local ok, made = pcall(R.world, spec)
+            W.world = own
+            if not ok then error(made, 0) end
+            return made
+        end
+        W.world = own
+    end
+end
+
+-- Windows Daylight UI has on retail and ships off there (its ForGame defaults). Run as retail, a test has them on.
+local OFF_ON_RETAIL = { { "Quests", "journal" }, { "Guild", "enabled" }, { "AuctionHouse", "enabled" }, { "Professions", "enabled" } }
+
+local function asked(opts)
+    if GAME ~= "retail" or opts.game then return opts end
+    local out = {}
+    for k, v in pairs(opts) do out[k] = v end
+    out.game = GAME
+    out.before = function(...)
+        require("retailworld").Player({ class = CLASS or "WARRIOR" })
+        RAID_CLASS_COLORS.WARRIOR = RAID_CLASS_COLORS.WARRIOR or { r = 0.78, g = 0.61, b = 0.43 }
+        countPoints()
+        if opts.before then return opts.before(...) end
+    end
+    out.after = function(DUI)
+        for _, row in ipairs(OFF_ON_RETAIL) do
+            local module = DUI:GetModule(row[1])
+            if module and module.defaults then module.defaults[row[2]] = true end
+        end
+
+        -- A test's saved profile is an old one, for which Daylight UI keeps the game's social window (DB.SocialOff).
+
+        local social = (DUI.DB.Active().modules or {}).Social
+        if social and social.enabled == false then social.enabled = nil end
+        if opts.after then return opts.after(DUI) end
+    end
+    return out
+end
+
 -- Loading. Daylight UI's files come from the checkout. opts.after(DUI) runs after
 -- Daylight UI's ADDON_LOADED events and before PLAYER_LOGIN (at the end with
 -- login = false), where the client loads an addon that depends on it. It runs as
@@ -238,7 +304,7 @@ local function fitLoad()
 
     local load = stub.Load
     stub.Load = function(options)
-        local opts = options or {}
+        local opts = asked(options or {})
         local after = opts.after
         if not after then return load(opts) end
         local outer, done = stub.FireEvent, false
@@ -451,6 +517,38 @@ local function fitTemplates()
     end
 end
 
+-- The strata frame w is given or has from its parents, read without a call.
+local function strataOf(w)
+    while w do
+        local strata = rawget(w, "__strata")
+        if strata then return strata end
+        w = rawget(w, "__parent")
+    end
+end
+
+-- The fake game's Raise asks every frame for its strata, which was most of a page opening's time. Here only a frame of the same strata over
+-- the highest one found so far is asked. The result is the same.
+local function fitRaise()
+    local Widget = stub.Widget
+    function Widget:Raise()
+        local strata, was, top = self:GetFrameStrata(), self.__level or 0, 0
+        for _, w in ipairs(stub.frames) do
+            local level = rawget(w, "__level")
+            if type(level) == "number" and level > top and w ~= self and strataOf(w) == strata and w.GetFrameStrata then top = level end
+        end
+        self.__level = math.min(10000, math.max(was, top + 1))
+        local delta = self.__level - was
+        if delta == 0 then return end
+        local function lift(f)
+            for _, child in ipairs({ f:GetChildren() }) do
+                if type(child.__level) == "number" then child.__level = math.max(child.__level + delta, f.__level + 1) end
+                lift(child)
+            end
+        end
+        lift(self)
+    end
+end
+
 -- The client's animation of a group's alpha, when a test sets stub.timeAnimations: Play notes
 -- the time, stub.AnimatedAlpha(region) is the alpha a playing group's Alpha animation shows now
 -- (linear, as smoothing NONE), and stub.RunTimers ends a group whose time is up, as the client
@@ -508,6 +606,13 @@ local function fitAnimations()
             if fn then fn(g, false) end
         end
         return runTimers(...)
+    end
+end
+
+-- The width of a text's longest line as it wraps (SimpleFontStringAPIDocumentation.lua GetWrappedWidth).
+local function fitWrappedWidth()
+    stub.Widget.GetWrappedWidth = stub.Widget.GetWrappedWidth or function(self)
+        if stub.measure and type(self.__text) == "string" then return (stub.measure(self)) end
     end
 end
 
@@ -783,10 +888,13 @@ function H.loadStub()
 
     fitTimers()
     fitRestrictions()
+    if GAME == "retail" then retailWorlds() end
     fitLoad()
     fitReset()
     fitTemplates()
+    fitRaise()
     fitAnimations()
+    fitWrappedWidth()
     fitAuraParents()
     fitSecretArgs()
     fitAnchorCount()

@@ -85,15 +85,16 @@ function Art.Hinge(list, r, ink)
     Art.Rule(list, "line", r, ink.px or 1, ink.edge, ink.edgeA)
 end
 
--- The chevron, a V of 1 px steps cv px wide (0: none), its right end gap px in from rect r's; turned up while open.
-function Art.Chevron(list, r, cv, gap, open, tint, a)
+-- The chevron, a V of 1 px steps cv px wide (0: none), its right end gap px in from rect r's; turned up while open. line: how
+-- thick it is, in px (nil: 1).
+function Art.Chevron(list, r, cv, gap, open, tint, a, line)
     if cv <= 0 then return end
     local x, half = r.x + r.w - gap - cv, floor(cv / 2)
     local y = r.y + round((r.h - half) / 2)
     for i = 0, half do
         local yy = open and (y + half - i) or (y + i)
-        list[#list + 1] = item("chL" .. i, x + i, yy, 1, 1, tint, a, "ARTWORK", 1)
-        list[#list + 1] = item("chR" .. i, x + cv - 1 - i, yy, 1, 1, tint, a, "ARTWORK", 1)
+        list[#list + 1] = item("chL" .. i, x + i, yy, 1, line or 1, tint, a, "ARTWORK", 1)
+        list[#list + 1] = item("chR" .. i, x + cv - 1 - i, yy, 1, line or 1, tint, a, "ARTWORK", 1)
     end
 end
 

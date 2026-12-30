@@ -41,7 +41,7 @@ function WS.Rows(make)
         o.label, o.kind = label, kind or "slider"
         return Workspace.Consumed("UnitFrames", "target." .. key, o)
     end
-    return {
+    local rows = {
         "Threat outline",
         { theirs("showThreat", "Threat colors", "toggle") },
         { make.color("Aggro color", "aggro.color"), make.color("Close to pulling color", "aggro.warn") },
@@ -58,6 +58,9 @@ function WS.Rows(make)
         { make.color("Tag background color", "threatTag.well.color"), make.opacity("Tag background opacity", "threatTag.well.alpha") },
         { make.color("Tag border color", "threatTag.border.color"), make.opacity("Tag border opacity", "threatTag.border.alpha"),
             make.amount("Tag border thickness (px)", "threatTag.border.size", 0, 8, 0.25) },
+    }
+    if ns.Daylight.Retail() then return rows end   -- Daylight UI counts no damage over time there (Dots.lua)
+    for _, row in ipairs({
         "Damage over time left",
         { theirs("dotTint", "DoT damage left", "toggle") },
         { make.color("Shade color", "dots.color"), make.opacity("Shade opacity", "dots.alpha") },
@@ -67,7 +70,8 @@ function WS.Rows(make)
         { theirs("dotSkull", "Skull when your DoTs will kill it", "toggle") },
         { make.color("Skull color", "dots.skull.color"), make.opacity("Skull opacity", "dots.skull.alpha"),
             make.amount("Skull size (px, 0 fits)", "dots.skull.size", 0, 60, 1) },
-    }
+    }) do rows[#rows + 1] = row end
+    return rows
 end
 
 -- What a click on each part of the preview opens, added to places.

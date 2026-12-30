@@ -58,8 +58,8 @@ local function path(f, r)
     return table.concat(out)
 end
 
--- Every region there is that wears the picked accent, on hidden frames too.
-local function found(into)
+-- Every region there is that wears the picked accent, on hidden frames too unless seen.
+local function found(into, seen)
     local f = EnumerateFrames()
     while f do
 
@@ -67,7 +67,7 @@ local function found(into)
 
         for _, r in ipairs(rawget(f, "holds") and not f:IsShown() and {} or { f:GetRegions() }) do
             local ok, is = pcall(wears, r)
-            if ok and is and r:GetAlpha() ~= 0 and r:IsShown() then into[path(f, r)] = true end
+            if ok and is and r:GetAlpha() ~= 0 and r:IsShown() and (not seen or f:IsVisible()) then into[path(f, r)] = true end
         end
         f = EnumerateFrames(f)
     end
@@ -136,8 +136,8 @@ local function names(t)
     return out
 end
 
-local function none(what)
-    local left = names(found({}))
+local function none(what, seen)
+    local left = names(found({}, seen))
     T.eq(#left, 0, what .. ": still in the player's accent:\n" .. table.concat(left, "\n"))
 end
 
@@ -167,7 +167,14 @@ local function drill(token, pick)
     ns.Daylight.SetOwn("enabled", true)
     settle()
     T.eq(count(), 1, "one repaint as it comes")
-    none(token .. ", " .. pick .. ", on again")
+    none(token .. ", " .. pick .. ", on again", true)
+
+    -- What PinnoUI's own bars hide waits for its paint until it shows again.
+
+    ns.Daylight.SetOwn("minimap.enabled", false)
+    ns.Daylight.SetOwn("xp.enabled", false)
+    settle()
+    none(token .. ", " .. pick .. ", on again, with Daylight UI's data texts and experience bar")
     T.eq(PW.text(DUI.DB.General().accent), PW.text(general.accent), "the pick is as it was")
     T.eq(PW.text(DUI.DB.General().accentColor), PW.text(general.accentColor))
     T.eq(PW.text(DUI.DB.General().accentGradient), PW.text(general.accentGradient))

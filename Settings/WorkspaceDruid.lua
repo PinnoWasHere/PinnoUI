@@ -187,14 +187,18 @@ local text = {
 
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = changed, set = function() end, defaults = {} }).rows
+-- The look Daylight UI gives the bars, while PinnoUI's is off.
+local THEIRS = { { "UnitFrames.druidbars", "Look", "Border and shadow", shown = function() return not Workspace.ModuleOn("druidbars") end } }
+
 local tabs = {}
 for i, t in ipairs({ { "shows", "What shows", shows }, { "layout", "Layout", layout }, { "look", "Look", look }, { "text", "Text", text } }) do
-    tabs[i] = { id = t[1], label = t[2], rows = rows(t[3]), specimen = DP.Draw, actions = t[1] == "look" and B.actions() or nil }
+    tabs[i] = { id = t[1], label = t[2], rows = ns.WorkspaceTheirs.Rows(rows(t[3]), t[1] == "look" and THEIRS or {}), specimen = DP.Draw, actions = t[1] == "look" and B.actions() or nil }
 end
 
 Workspace.AddModule({
     id = "druidbars", label = "Druid bars", subtitle = "The rage, energy and mana of the forms you are not in",
     enabled = "druidBars.enabled", switch = switch,
+    available = function() return not Daylight.Retail() end,   -- Daylight UI has no druid form bars there
     off = function() return DB.Available() and not DB.On() and "druidOff" or nil end,
     tabs = tabs, preview = { note = DP.NOTE, parts = DP.PARTS },
 })

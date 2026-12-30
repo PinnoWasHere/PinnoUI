@@ -62,6 +62,14 @@ T.test("target type: the Target starts as an NPC with a reaction and a rank; a p
     T.eq(inputs(ns), "class", "the Player page has no type")
 end)
 
+-- A dropdown draws a choice's third value as a texture behind its name, and the game shows a file it lacks in solid green.
+T.test("target type: no input of the card has a texture behind its choice", function()
+    local _, ns = load()
+    for _, list in ipairs({ ns.WorkspacePreview.TYPES, ns.WorkspacePreview.REACTIONS, ns.WorkspacePreview.RANKS }) do
+        for _, ch in ipairs(list) do T.isnil(ch[3], ch[2]) end
+    end
+end)
+
 T.test("target type: Focus and Target of target start as a player and take an NPC of each reaction", function()
     local _, ns = load()
     for _, id in ipairs({ "focus", "targettarget" }) do

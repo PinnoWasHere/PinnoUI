@@ -1,39 +1,44 @@
 local A = require("all_settings")
-local HOME, OWN, HIDES, load, built, section = A.HOME, A.OWN, A.HIDES, A.load, A.built, A.section
+local load, built, section = A.load, A.built, A.section
 
 -- Daylight UI's settings on PinnoUI's pages (PinnoUI/Settings/WorkspaceTheirs.lua; docs/tasks/all-settings.yaml), against the pages the
 -- pinned Daylight UI registers.
 
-for id, at in pairs(HOME) do
-    T.test("all settings: " .. id .. ": each row is on PinnoUI's page once, hidden and at rest as it should be", function()
+-- Daylight UI's pages that PinnoUI's pages take a part of: the settings that part must have. forever: Daylight UI keeps them from retail,
+-- so none is there.
+local PARTS = {
+    { "allunits", "UnitFrames.colors", "colors.healColor colors.absorbColor colors.dispelMagic colors.tapped" },
+    { "allunits", "UnitFrames.extras", "range.enabled range.alpha range.spell range.groupOwn range.alphaGroup" },
+    { "target", "UnitFrames.extras", "combo.anchor combo.side combo.align combo.stretch", forever = true },
+    { "player", "fade", "fadeOnFlight" },
+    { "party", "UnitFrames.raid", "raid.showInParty" },
+    { "party", "UnitFrames.party", "partyPet.enabled partyPet.spot partyPet.width partyPet.height partyPet.color partyPetText.name"
+        .. " party.auras.buffs.hide party.auras.buffs.only party.auras.debuffs.hide" },
+    { "raid", "UnitFrames.raid", "raid.showInParty raid.pets.show raid.pets.at raid.pets.extraWidth raid.pets.extraHeight raid.pets.perLine"
+        .. " raid.auras.buffs.hide raid.auras.buffs.only raid.auras.debuffs.hide" },
+    { "druidbars", "UnitFrames.druidbars", "druid.colors.mana druid.media.bar druid.slantLeft druid.shell.own", forever = true },
+}
+for _, p in ipairs(PARTS) do
+    T.test("all settings: " .. p[1] .. " has the part of " .. p[2] .. " it stands for", function()
         local ns, DUI = load()
-        local O, R = DUI.Options, ns.Daylight.Rows
-        local times, controls = built(ns, at, id)
-        local lacks, n = {}, 0
-        for _, card in ipairs(R.Cards(id)) do
-            for _, row in ipairs(card.rows) do
-                local scope, path = R.Setting(row)
-                local label = tostring(O.Label(row.item))
-                local own = path and ns.Workspace.Presented[scope .. "." .. path] or OWN[id] and OWN[id][label]
-                local made = times[row.item] or 0
-                if made ~= (own and 0 or 1) then lacks[#lacks + 1] = card.name .. " / " .. label .. ": " .. made end
-                local c = controls[row.item]
-                if c then
-                    n = n + 1
-                    local info = R.Read(row)
-                    if not info then
-                        lacks[#lacks + 1] = card.name .. " / " .. label .. ": cannot be read"
-                    elseif row.item.type ~= "text" and c.o.hidden() ~= (info.hidden == true or (HIDES[id] or {})[label] ~= nil) then
-                        lacks[#lacks + 1] = card.name .. " / " .. label .. ": hidden " .. tostring(info.hidden)
-                    end
-                end
-            end
+        local _, controls = built(ns, p[1], p[2])
+        local has = {}
+        for item in pairs(controls) do if item.key then has[item.key] = true end end
+        local lacks = {}
+        for key in p[3]:gmatch("%S+") do
+            if not has[key] and not ns.Workspace.Presented[p[2]:match("^%a+") .. "." .. key] then lacks[#lacks + 1] = key end
         end
-        T.eq(table.concat(lacks, "\n"), "")
-        T.truthy(n > 0, "rows")
-        T.eq(ns.WorkspaceNative.CARDS[at], nil, at .. " sends the player nowhere")
+        T.eq(table.concat(lacks, " "), p.forever and DUI.IS_RETAIL and p[3] or "")
     end)
 end
+
+T.test("all settings: a banner's preview button is on the banner's own section", function()
+    local ns = load()
+    local level, rep = section(ns, "banners", "level"), section(ns, "banners", "rep")
+    local L, R = "Preview the level-up animation", "Preview the reputation banner"
+    T.truthy(level[L] and rep[R], "each has its own")
+    T.falsy(level[R] or rep[L], "and not the other's")
+end)
 
 T.test("all settings: a change saves Daylight UI's own setting, its window's change shows, and the mark resets it", function()
     local ns, DUI = load()
@@ -60,7 +65,10 @@ T.test("all settings: a change saves Daylight UI's own setting, its window's cha
     kept.o.set(250)
     T.eq(DUI:Get("Chat", "historyLines"), 100, "and takes no change then")
 
-    local c2 = section(ns, "chat", "history")
+    -- Daylight UI's own bubble rows are on the page while it draws the bubbles.
+
+    ns.Daylight.SetOwn("windows.otherOn", false)
+    local c2 = section(ns, "chat", "bubbles")
     c2["Bubble background"].o.set(50)
     T.near(DUI:Get("Chat", "bubbleAlpha"), 0.5, 1e-6, "a percent")
 end)
@@ -69,6 +77,7 @@ T.test("all settings: the landing welcome's scale saves before the first landing
     local ns, DUI = load()
     T.isnil(_G.DaylightUIFlightWelcome, "Daylight UI has not made it")
     local c = section(ns, "flight", "timer")["Landing welcome scale"]
+    if DUI.IS_RETAIL then return T.isnil(c, "retail has no landing welcome") end
     c.o.set(1.5)
     T.near(DUI.Movers.PieceScale("qol.welcome"), 1.5, 1e-6)
     T.near(c.o.get(), 1.5, 1e-6)

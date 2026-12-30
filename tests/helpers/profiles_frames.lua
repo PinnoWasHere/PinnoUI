@@ -316,7 +316,7 @@ function F.round(nth, free, raid)
         local was = scenes(DUI)
         for _, id in ipairs({ "PinnoUIPlayerFrame", "PinnoUIThreatPanel", "PinnoUIPlayerSwing", "PinnoUIPlayerCastBar",
             raid and "PinnoUIRaidGroup1HeaderUnit2" or "PinnoUIPartyHeader" }) do
-            local there
+            local there = id == "PinnoUIPlayerSwing" and DUI.IS_RETAIL     -- there is none
             for _, scene in pairs(was) do for at in pairs(scene) do there = there or at:find(id .. " ", 1, true) end end
             T.truthy(there, "fixture: " .. id)
         end

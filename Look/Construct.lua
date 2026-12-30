@@ -1,7 +1,7 @@
 -- Construction accents: the approved corner art of Study 003 (a unit stack) and Study
 -- 004-H (a party member), with 004-F B's unfolding reveal. Pure geometry, no drawing. The
 -- output is a draw list for Render.Execute. Experimental, Lab only, owner approval of the
--- native values pending (docs/reference/look.md).
+-- native values pending (docs/archive/look.md).
 --
 -- Every stroke sits one pixel outside the bodies it frames. Rects are { l, t, r, b } in
 -- whole pixels, y down.
@@ -536,32 +536,6 @@ function Construct.MeterEdge(x, y, w, frac, emphasis)
     if f > 0 then out[#out + 1] = { x = x, y = y, w = f, h = 1, alpha = emphasis } end
     if f < w then out[#out + 1] = { x = x + f, y = y, w = w - f, h = 1, alpha = 0.22 * emphasis } end
     return out
-end
-
--- == 009-P Junction Response (P7-C) ==
---
--- An eligible button's two corner junctions: top left (a leg down the left edge, a run along
--- the top) and bottom right (mirrored). The run is a share of the width by state; the leg is
--- 7/24 of the height. Fixed hitbox; only the junctions move. Reference: 180 ms, opacity by
--- state, none when disabled (009-P supplement, results P7).
-Construct.RESPONSE = {
-    length = { normal = 0.34, hover = 0.48, pressed = 0.24, selected = 0.42, disabled = 0.34 },
-    alpha = { normal = 0.25, hover = 0.8, pressed = 1, selected = 1, disabled = 0 },
-    leg = 7 / 24, duration = 180,
-    -- Production weight (owner pick, 2026-12-05: 2 px over the 1 px reference).
-    weight = 2,
-}
-
--- Rects { x, y, w, h } for both junctions of a w x h px button at run share len and stroke
--- weight px, in whole px.
-function Construct.JunctionResponse(w, h, len, weight)
-    weight = weight or 1
-    local run = max(weight, round(w * len))
-    local leg = max(weight, round(h * Construct.RESPONSE.leg))
-    return {
-        { x = 0, y = 0, w = weight, h = leg }, { x = 0, y = 0, w = run, h = weight },
-        { x = w - weight, y = h - leg, w = weight, h = leg }, { x = w - run, y = h - weight, w = run, h = weight },
-    }
 end
 
 -- The shared close control's × (panel contract 4.1a): two strokes stroke px thick, corner to

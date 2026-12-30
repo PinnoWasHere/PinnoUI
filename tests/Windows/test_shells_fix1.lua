@@ -54,6 +54,26 @@ T.test("shells fix1, 1: each switch that turns the look off gives every box back
     end
 end)
 
+T.test("shells: a box whose pieces retail hides the state of is dressed and given back like any other", function()
+    local DUI, ns = load()
+    local f, s = box(DUI)
+    local before = R.snap(f)
+    local function hide(t)
+        local real = t.IsShown
+        t.IsShown = function(self) return stub.Secret(real(self)) end
+        return function() t.IsShown = nil end
+    end
+    local back = { hide(s.bg), hide(s.lit), hide(s.border.TOP), hide(s.fillet.TOPLEFT) }
+    R.set(ns, "enabled", true)
+    T.truthy(ns.Shells.On(s), "dressed")
+    for _, undo in ipairs(back) do undo() end
+    T.falsy(s.bg:IsShown() or s.border.TOP:IsShown(), "Daylight UI's pieces are out of sight")
+    R.set(ns, "enabled", false)
+    T.falsy(ns.Shells.On(s), "given back")
+    R.sameSnap(before, R.snap(f), "as Daylight UI drew it")
+    R.noErrors()
+end)
+
 T.test("shells fix1, 2: off in a fight gives header lines, the data bar's line and a picked shell style back at once, with no layout", function()
     local DUI, ns = load({ infopanel = true }, require("panelworld").world)
     DUI:Set("general", "accent", "gradient")

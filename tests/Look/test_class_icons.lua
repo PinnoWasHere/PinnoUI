@@ -253,8 +253,35 @@ T.test("class icons: every size of symbol ships, 36 apart from each other, none 
     end
     T.eq(M.ClassSymbol("MAGE", 1), (M.ClassSymbol("MAGE", 16)))
     T.eq(M.ClassSymbol("MAGE", 200), (M.ClassSymbol("MAGE", 64)))
-    T.isnil(M.ClassSymbol("MONK", 27))
+    T.isnil(M.ClassSymbol("TINKER", 27))
     T.isnil(M.ClassSymbol(S("MAGE"), 27))
+end)
+
+T.test("class icons: retail's classes, their specs and Guardian are 17 symbols in files of their own", function()
+    local _, ns = plates()
+    local M = ns.Media
+    local keys = { { "DRUID", 104 } }
+    for _, token in ipairs({ "DEATHKNIGHT", "DEMONHUNTER", "MONK", "EVOKER" }) do
+        keys[#keys + 1] = { token }
+        for _, id in ipairs(M.SPECS[token]) do keys[#keys + 1] = { token, id } end
+    end
+    T.eq(#keys, 17)
+    for _, n in ipairs(M.SYMBOL_SIZES) do
+        local side, seen = n <= 19 and 128 or n <= 40 and 256 or 512, {}
+        for _, k in ipairs(keys) do
+            local file, l, r, t, b = M.ClassSymbol(k[1], n, k[2])
+            T.eq(file, "Interface\\AddOns\\PinnoUI\\Media\\ClassSymbols\\Retail-" .. n .. ".tga")
+            T.truthy(l > 0 and t > 0 and r < 1 and b < 1)
+            T.eq((r - l) * side, n)
+            T.eq((b - t) * side / 2, n)
+            T.falsy(seen[l .. " " .. t], k[1] .. tostring(k[2]))
+            seen[l .. " " .. t] = true
+        end
+        local fh = io.open(stub.PLUGIN_DIR .. "Media/ClassSymbols/Retail-" .. n .. ".tga", "rb")
+        T.truthy(fh, n)
+        T.eq(fh:seek("end"), 18 + 4 * side * side / 2 + 26)
+        fh:close()
+    end
 end)
 
 T.test("class icons: a crowd of plates asks for no new text and little work", function()
@@ -277,7 +304,9 @@ T.test("class icons: a crowd of plates asks for no new text and little work", fu
     local theirs = cost()
     jit.on()
     print(("class icons: %d instructions a plate, Daylight UI alone %d"):format(ours, theirs))
-    T.truthy(ours - theirs < 600, ours .. " against " .. theirs)
+    -- Tests run without LuaJIT's compiler, so every instruction counts: 937 now, 885 before retail's symbols.
+    -- Retail reads the player's spec too: 1257, plus 2 percent.
+    T.truthy(ours - theirs < (DUI.IS_RETAIL and 1290 or 960), ours .. " against " .. theirs)
 end)
 
 -- A player whose spec Daylight UI has read from an inspect: guid -> the tree with the most points.
@@ -318,12 +347,32 @@ T.test("spec icons: each talent tree has its spec, and a tie, a hidden player or
     T.eq(Of("DRUID", "Player-1-A"), 103)
     T.isnil(Of("MAGE", "Player-1-B"))
     T.isnil(Of("MAGE", nil))
-    T.isnil(Of("MONK", "Player-1-A"))
+    T.isnil(Of("TINKER", "Player-1-A"))
     T.isnil(Of("MAGE", S("Player-1-A")))
     T.isnil(Of(S("MAGE"), "Player-1-A"))
     T.eq(Of("MAGE", 64), 64)
     T.isnil(Of("MAGE", 71))
     T.eq(coords(DUI.Style.ClassIcon("MAGE", "Player-1-A")), coords(ns.Media.ClassSymbol("MAGE", 18 * ns.Layout.PxPerUnit(), 63)), "the guild's list")
+end)
+
+T.test("spec icons: on retail the game's spec is asked for, by unit or GUID, and never on Forever", function()
+    local DUI, ns = stub.LoadPlugin({ module = true })
+    local U, Of, asked = DUI:GetModule("UnitFrames").ns.UnitSpec, ns.ClassSpecs.Of, 0
+    U.Of = function(unit, class) asked = asked + 1 return unit == "player" and class == "MONK" and 269 or nil end
+    U.OfGuid = function(guid) asked = asked + 1 return ({ ["Player-1-A"] = 104, ["Player-1-B"] = 1480, ["Player-1-C"] = S(62) })[guid] end
+    if not DUI.IS_RETAIL then
+        Of("MONK", "player")
+        T.eq(asked, 0, "Forever")
+    end
+    DUI.IS_RETAIL = true
+    T.eq(Of("MONK", "player"), 269)
+    T.eq(Of("DRUID", "Player-1-A"), 104)
+    T.eq(Of("DEMONHUNTER", "Player-1-B"), 1480)
+    T.isnil(Of("DRUID", "Player-1-B"), "another class's")
+    T.isnil(Of("MAGE", "Player-1-C"), "a hidden one")
+    T.isnil(Of("MAGE", "Player-1-D"), "not known")
+    T.isnil(Of("MAGE", "sample"))
+    DUI.IS_RETAIL = false
 end)
 
 T.test("spec icons: a plate has them with Daylight UI's unit frames off too", function()

@@ -2,22 +2,25 @@ local stub = require("stub")
 local Client = require("aura_client")
 local P = require("party_world")
 local TW = require("target_world")
+local H = require("pu_harness")
 
--- The aura rows above the Player and the Target stand over the eye art and move with it as a fight opens and closes it, in
--- the fight too (Eyes.lua, PlayerAuras.lua). A party member's buffs follow the last debuff on one line.
+-- The aura rows above the Player and the Target stand over the eye art. As a fight starts they go to where it opens to and
+-- stay there, and after it they come down with it (Eyes.lua, PlayerAuras.lua). A party member's buffs follow the last debuff
+-- on one line.
 
 local function plain(v) return stub.Plain(v) end
 
 local BUFF = { id = 1, icon = "renew", spellId = 1, left = 15, dur = 15, mine = true }
 local DEBUFF = { id = 2, icon = "rend", spellId = 2, left = 12, dur = 12, mine = true, harmful = true }
 
--- The client refuses a container's new anchor in a fight, whatever it hangs off. It counts the tries.
+-- The client refuses a container's new anchor in a fight, whatever it hangs off, but not while the fight's start is told. It
+-- counts the tries.
 local function refuse(set)
     local tries = { n = 0 }
     for _, kind in ipairs({ "debuff", "buff" }) do
         local real = set[kind].SetPoint
         set[kind].SetPoint = function(...)
-            if InCombatLockdown() then
+            if InCombatLockdown() and not stub.enteringCombat then
                 tries.n = tries.n + 1
                 error("refused")
             end
@@ -48,7 +51,7 @@ local function world(who, auras)
 end
 
 -- How far the row's bottom is drawn over the frame's top, in the frame's px: its anchor, the size of the row it hangs off,
--- and how far its own animation carries it.
+-- and how far the client has carried its icons.
 local function over(w, kind)
     local px = w.ns.Geometry.Px(w.f.frame, 1)
     local function stands(c)
@@ -57,27 +60,32 @@ local function over(w, kind)
         T.eq(rel, w.set.debuff, "on the frame, or on the debuffs")
         return stands(rel) + rel.__h + plain(y)
     end
-    local c = w.set[kind]
-    local y, g = stands(c), c.glide
-    if g and g:IsPlaying() then
-        local share = g.move:GetDuration() > 0 and math.min(1, (g.age or 0) / g.move:GetDuration()) or 1
-        y = y + select(2, g.jump:GetOffset()) + select(2, g.move:GetOffset()) * share
-    end
-    return y / px
+    return (stands(w.set[kind]) + (w.carried and w.carried[kind] or 0)) / px
 end
 
 -- How far the row's bottom is over the eye art's top.
 local function gap(w, kind) return over(w, kind) - w.set.lift / w.ns.Geometry.Px(w.f.frame, 1) end
 
--- One frame of dt seconds: the rows' animations, and what moves on the instance's frame.
+-- Notes the groups made on every frame from here on, for how far they carry it.
+local groups = setmetatable({}, { __mode = "k" })
+local make = stub.Widget.CreateAnimationGroup
+stub.Widget.CreateAnimationGroup = function(self, ...)
+    local g = make(self, ...)
+    groups[self] = groups[self] or {}
+    table.insert(groups[self], g)
+    return g
+end
+
+-- One frame of dt seconds. An icon whose own drop has ended is carried by its container's animation again on every frame
+-- (seen in game, 2026-12-30). Then what moves on the instance's frame.
 local function tick(w, dt)
+    w.carried = w.carried or { debuff = 0, buff = 0 }
     for _, kind in ipairs({ "debuff", "buff" }) do
-        local g = w.set[kind].glide
-        if g and g ~= rawget(w, kind) then
-            w[kind] = g
-            hooksecurefunc(g, "Play", function(self) self.age = 0 end)
+        for _, g in ipairs(groups[w.set[kind]] or {}) do
+            for _, a in ipairs(g:IsPlaying() and { g:GetAnimations() } or {}) do
+                if a.GetOffset then w.carried[kind] = w.carried[kind] + select(2, a:GetOffset()) end
+            end
         end
-        if g and g:IsPlaying() then g.age = (g.age or 0) + dt end
     end
     local function run(f)
         if f.__scripts and f.__scripts.OnUpdate then stub.RunOnUpdate(f, dt) end
@@ -109,26 +117,42 @@ local function follow(w, kind)
     return m
 end
 
+-- How visible a row's container is.
+local function seen(w, kind) return w.set[kind]:GetAlpha() end
+local function settled()
+    for _, d in ipairs(H.OnUpdateFrames()) do
+        if d.src:find("Passage", 1, true) then stub.RunOnUpdate(d.frame, 1) end
+    end
+end
+
 for _, who in ipairs({ "player", "target" }) do
-    T.test("aura glide: the " .. who .. "'s buffs rest on the eye art with no debuff up, and ride it up and down", function()
+    T.test("aura glide: the " .. who .. "'s buffs rest on the eye art with no debuff up, stay over it in a fight and come down with it", function()
         local w = world(who)
         local st, k = w.inst.Store(), w.f.px.k / w.ns.Player.REF
         local low, off, travel = over(w, "buff"), gap(w, "buff"), (st["eyes.open"] - st["eyes.rest"]) * k
         T.truthy(off > 0 and off < 20 * k, "close over the resting art: " .. off)
-        for _, step in ipairs({ { true, low + travel, "up" }, { false, low, "down" } }) do
-            fight(w, step[1])
-            local m = follow(w, "buff")
-            T.near(m.last, step[2], 1.01, step[3])
-            T.truthy(m.steps >= 5 and m.long < travel / 3, step[3] .. ": in " .. m.steps .. " steps, the longest " .. m.long)
-            T.truthy(m.most - m.least < 8, step[3] .. ": with the art, " .. m.least .. " to " .. m.most)
-        end
+        stub.timeAnimations = true
+        fight(w, true)
+        T.near(over(w, "buff"), low + travel, 1.01, "where the art opens to")
+        T.truthy(seen(w, "buff") < 0.1, "and fade in there")
+        settled()
+        T.eq(seen(w, "buff"), 1)
+        T.near(follow(w, "buff").long, 0, 1e-6, "still for the whole fight")
+        T.near(gap(w, "buff"), off, 1.01, "as close as at rest")
+        fight(w, false)
+        T.eq(seen(w, "buff"), 1, "no fade where it stood already")
+        local m = follow(w, "buff")
+        T.near(m.last, low, 1.01, "down")
+        T.truthy(m.steps >= 5 and m.long < travel / 3, "in " .. m.steps .. " steps, the longest " .. m.long)
+        T.truthy(m.most - m.least < 8, "with the art, " .. m.least .. " to " .. m.most)
+        stub.timeAnimations = nil
         T.eq(w.tries.n, 0, "no anchor the client would refuse")
         T.eq(stub.lockErrors, 0)
         T.eq(#stub.errors, 0)
         w.back()
     end)
 
-    T.test("aura glide: the " .. who .. "'s buffs stand over a debuff, close up without it, and both rows ride together", function()
+    T.test("aura glide: the " .. who .. "'s buffs stand over a debuff, close up without it, and both rows move together", function()
         local w = world(who, { BUFF, DEBUFF })
         local apart = over(w, "buff") - over(w, "debuff")
         T.truthy(apart > w.set.plan.debuff.h / w.ns.Geometry.Px(w.f.frame, 1), "clear of the icons and their times: " .. apart)
@@ -161,9 +185,9 @@ for _, who in ipairs({ "player", "target" }) do
         fight(w, true)
         T.near(follow(w, "buff").long, 0, 1e-6, "still")
         w.inst.Set("eyes.on", false)
-        tick(w, 0.02)
-        T.truthy(over(w, "buff") < low, "switched off in the fight")
+        T.near(over(w, "buff"), high, 1e-6, "switched off in the fight, it waits")
         fight(w, false)
+        T.truthy(over(w, "buff") < low, "and is down after it")
         w.inst.Set("eyes.on", true)
         T.near(over(w, "buff"), high, 1e-6)
         T.eq(w.tries.n, 0)
@@ -181,45 +205,55 @@ for _, who in ipairs({ "player", "target" }) do
     end)
 end
 
-T.test("aura glide: a fight that ends while the art is on its way up turns the rows with no jump", function()
+T.test("aura glide: a fight that ends while the art is on its way up leaves the rows on the art", function()
     local w = world("player")
-    local low = over(w, "buff")
+    local low, off = over(w, "buff"), gap(w, "buff")
+    stub.timeAnimations = true
     fight(w, true)
+    settled()
     for _ = 1, 5 do tick(w, 0.02) end
-    local at = over(w, "buff")
-    T.truthy(at > low + 5, "part of the way")
     fight(w, false)
-    T.near(over(w, "buff"), at, 1.01, "where it was as the client lets go")
+    T.near(gap(w, "buff"), off, 1.01, "on the art, part of the way up")
+    T.truthy(over(w, "buff") > low + 5)
+    T.truthy(seen(w, "buff") < 0.1, "they fade in there")
+    settled()
+    T.eq(seen(w, "buff"), 1)
     local m = follow(w, "buff")
     T.near(m.last, low, 1.01)
     T.truthy(m.long < 12, "the longest step " .. m.long)
+    stub.timeAnimations = nil
     w.back()
 end)
 
-T.test("aura glide: the interface hidden and shown in a fight finds the rows on the open art", function()
-    local w = world("player")
+T.test("aura glide: no change in a fight moves the rows: other targets, icons that come and go, none at all", function()
+    local w = world("target", { BUFF, DEBUFF })
     fight(w, true)
-    local high = follow(w, "buff").last
-
-    -- The client stops an animation whose frame is hidden.
-
-    UIParent:Hide()
-    for _, kind in ipairs({ "debuff", "buff" }) do w.set[kind].glide:Stop() end
-    UIParent:Show()
-    T.near(over(w, "buff"), high, 1.01)
+    local buff, debuff = over(w, "buff"), over(w, "debuff")
+    for i, auras in ipairs({ { BUFF, DEBUFF }, { DEBUFF }, { BUFF, DEBUFF } }) do
+        TW.retarget(TW.mob({ name = "Hogger", guid = "Creature-0-1-1-1-1-000HOGGER" .. i }))
+        w.Auras(auras)
+        local m = follow(w, "debuff")
+        T.near(m.last, debuff, 1e-6, "the debuffs, target " .. i)
+        T.near(m.long, 0, 1e-6)
+    end
+    T.near(over(w, "buff"), buff, 1e-6)
+    TW.retarget(nil)
+    TW.retarget(TW.mob({ name = "Hogger", guid = "Creature-0-1-1-1-1-0000HOGGER" }))
+    T.near(follow(w, "debuff").last, debuff, 1e-6, "a target after none")
+    T.eq(w.tries.n, 0)
     fight(w, false)
     w.back()
 end)
 
-T.test("aura glide: another target in a fight brings its rows up from the resting art", function()
+T.test("aura glide: a target taken after the fight started finds its rows over the open art", function()
     local w = world("target")
-    local low = over(w, "buff")
+    TW.retarget(nil)
     fight(w, true)
-    local high = follow(w, "buff").last
     TW.retarget(TW.mob({ name = "Hogger", guid = "Creature-0-1-1-1-1-0000HOGGER" }))
-    T.near(over(w, "buff"), low, 1.01, "from the resting art")
-    T.near(follow(w, "buff").last, high, 1.01, "up again")
-    T.eq(w.tries.n, 0)
+    w.Auras({ BUFF })
+    local m = follow(w, "buff")
+    T.near(m.long, 0, 1e-6)
+    T.truthy(gap(w, "buff") > 0, "over the art: " .. gap(w, "buff"))
     fight(w, false)
     w.back()
 end)

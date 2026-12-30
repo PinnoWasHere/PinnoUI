@@ -543,7 +543,7 @@ end
 -- One of Daylight UI's inks over a bar of any color: eased toward the row text's color, so a red amount
 -- reads on a green bar.
 Details.INK_EASE = 0.55
-local function wordInk(v, name) return Style.Mix(Style.Ink(name), v.S["text.color"], Details.INK_EASE) end
+local function wordInk(v, c) return Style.Mix(c, v.S["text.color"], Details.INK_EASE) end
 
 local function spellTip(bar)
     local tip = rawget(_G, "GameTooltip")
@@ -604,7 +604,7 @@ local function fillSpells(v, D, rank, info)
         setCell(v, r, 3, e.share and (e.share .. "%") or "")
         local extra = extraOf(d, info.mode)
         if extra == "Overkill" then setCell(v, r, 4, Meter.Number(D.st, d.overkill))
-        elseif extra then setCell(v, r, 4, Daylight.Text(extra), wordInk(v, extra == "Deadly" and "BAD" or "WARN"))
+        elseif extra then setCell(v, r, 4, Daylight.Text(extra), wordInk(v, Style.Ink(extra == "Deadly" and "BAD" or "WARN")))
         else setCell(v, r, 4, "") end
     end
     return n
@@ -654,20 +654,20 @@ local function fillDeath(v, D, rank, info)
         local r = tableRow(v, n)
         Panel.RowIcon(v.table, n, true, d.icon)
         Panel.RowCells(v.table, n, cs)
-        -- The bar is the health left after the hit: Daylight UI's GOOD over half, WARN to a
+        -- The bar is the health left after the hit: Style.GOOD over half, Daylight UI's WARN to a
         -- quarter, BAD under.
         local hp = plainNumber(d.hp) and d.hp or 0
-        local ink = hp <= 0.25 and "BAD" or hp <= 0.5 and "WARN" or "GOOD"
-        Panel.SetRow(v.table, n, hp, 1, nil, nil, Style.Ink(ink), nil, v.S["text.color"])
+        local ink = hp <= 0.25 and Style.Ink("BAD") or hp <= 0.5 and Style.Ink("WARN") or Style.GOOD
+        Panel.SetRow(v.table, n, hp, 1, nil, nil, ink, nil, v.S["text.color"])
         if type(d.source) == "string" then r.name:SetFormattedText("%s  ·  %s", d.spell or "", d.source)
         else r.name:SetText(d.spell or "") end
         r.bar.spellId = d.id
-        if d.heal then setCell(v, r, 1, "+" .. Meter.Number(D.st, d.amount), wordInk(v, "GOOD"))
-        else setCell(v, r, 1, "-" .. Meter.Number(D.st, d.amount), wordInk(v, "BAD")) end
+        if d.heal then setCell(v, r, 1, "+" .. Meter.Number(D.st, d.amount), wordInk(v, Style.GOOD))
+        else setCell(v, r, 1, "-" .. Meter.Number(D.st, d.amount), wordInk(v, Style.Ink("BAD"))) end
         setCell(v, r, 2, plainNumber(d.hp) and (math.floor(d.hp * 100 + 0.5) .. "%") or "")
         if d.killing then
             local text = d.overkill and string.format(Daylight.Text("Overkill %s"), Meter.Number(D.st, d.overkill)) or Daylight.Text("Killing blow")
-            setCell(v, r, 3, text, wordInk(v, "BAD"))
+            setCell(v, r, 3, text, wordInk(v, Style.Ink("BAD")))
         else setCell(v, r, 3, "") end
         setCell(v, r, 4, string.format("-%.1fs", plainNumber(d.ago) and d.ago or 0))
     end

@@ -29,11 +29,10 @@ local H = require("pu_harness")
 -- unlisted slider shows one.
 
 -- The contract clauses a slider may depart from, each with where it is recorded
--- (docs/tasks/done/slider-interaction-defects.md). A SLIDERS row lists the ones it shows; no row
--- lists one today, so every clause binds every slider.
+-- (docs/tasks/done/slider-interaction-defects.md). A SLIDERS row lists the ones it shows.
 local DEPARTS = {
     -- Stores a changed value later than the frame that drew it, or writes on release.
-    release = "D15 (owner, 2026-12-20): every setting applies live while it changes",
+    release = "D15 (owner, 2026-12-20): every setting applies live while it changes; the game's UI scale resizes Settings under the pointer, so it waits (Controls o.onRelease)",
     -- A changed value that changes the preview's height lays Settings out in full
     -- (Workspace.Refresh calls Workspace.Layout()), every page control reflowed, on each change.
     relayout = "slider-interaction-defects.md item 2; plan accountability-2026-12.md 2.3 ('Settings is"
@@ -259,6 +258,12 @@ local SLIDERS = {
     ["general / Typography / Heading size (px)"] = { "pinno", 263700, "" }, -- 219700
     ["general / Typography / Name size (px)"] = { "pinno", 232000, "" }, -- 193300
     ["general / Typography / Number size (px)"] = { "pinno", 161100, "" }, -- 134200
+
+    -- Daylight UI's own on its other tabs. The measure times 1.2.
+
+    ["general / Borders and glow / Bar brightness"] = { "pinno", 222000, "" }, -- 185000
+    ["general / Fading / Opacity"] = { "pinno", 2608900, "" }, -- 2174100
+    ["general / Scale and motion / UI scale"] = { "pinno", 8700, "release" }, -- 7200
 
     -- The player frame's page (P4c), measured 2026-12-10. Sliders a switch leaves disabled in the
     -- tour's world (the detached bar's width and fade, the by-health stops) are not dragged.
@@ -1156,11 +1161,18 @@ for _, name in ipairs({ "Zone name size", "Coordinates size", "Clock size" }) do
 end
 
 -- Daylight UI's rows on PinnoUI's pages (docs/tasks/all-settings.yaml), the one each tab gives (slidersOf), at their measures plus 5
--- percent.
+-- percent. Six million of a step is Daylight UI's: it dresses its bars, or lays its unit frames out, again after each setting of theirs.
 for name, budget in pairs({
-    ["chat / History and bubbles / Messages kept"] = 490900,
+    ["allunits / Range / Out of range opacity"] = 6571100,
+    ["character / Window / Character window scale"] = 234700,
+    ["chat / History / Messages kept"] = 490900,
     ["chat / Messages / Link tooltip delay"] = 488400,
     ["chat / Whispers / Max whisper tiles"] = 490500,
+    ["combattext / Look / Crit light"] = 24300,
+    ["combattext / Messages / Low health and mana warning at"] = 25500,
+    ["combattext / Streams / Left stream text size"] = 26500,
+    ["cooldowns / Fading / Opacity"] = 6422000,
+    ["cooldowns / Icons / Border thickness"] = 6426000,
     ["datatexts / Panel / Opacity"] = 998300,
     ["datatexts / Texts / Number of data texts"] = 988300,
     ["flight / Flight timer / Flight timer scale"] = 83200,
@@ -1168,6 +1180,14 @@ for name, budget in pairs({
     ["loot / Loot rolls / Result time"] = 102100,
     ["meters / Summary and threat windows / Threat meter rows"] = 1080300,
     ["minimap / Buttons and tracking / Minimap size"] = 1447300,
+    ["npc / Window / NPC window scale"] = 157100,
+    ["personal / Auras / Icon border size"] = 2007800,
+    ["personal / Bars and text / Personal display width"] = 2047400,
+    ["personal / Fading / Opacity"] = 2009300,
+    ["personal / What shows / Personal display left / right"] = 2006400,
+    ["procs / Every alert / Size of all alerts"] = 54700,
+    ["questtracker / Behavior / Opacity"] = 996900,
+    ["target / Combo points / Combo point border"] = 6932700,
 }) do
     SLIDERS[name] = { "pinno", budget, "" }
 end
@@ -1308,7 +1328,8 @@ for _, name in ipairs({ "Background (%)", "Border (%)", "Border size (px)", "Inn
     WINDOW_SLIDERS[#WINDOW_SLIDERS + 1] = "windows / Shared look / " .. name
 end
 for _, name in ipairs({ "Background opacity (%)", "Border opacity (%)", "Shadow opacity (%)", "Header rule opacity (%)", "Header rule size (px)",
-    "Zone name tag (%)", "Tag background (%)" }) do
+    "Zone name tag (%)", "Tag background (%)", "Quests badge (%)", "Tracked quest plate (%)", "Tracked quest edge and pointer opacity (%)",
+    "Tracked quest edge and pointer size (px)", "Other headings badge (%)" }) do
     WINDOW_SLIDERS[#WINDOW_SLIDERS + 1] = "windows / Quest tracker / " .. name
 end
 
@@ -1316,6 +1337,7 @@ end
 -- held frames. test_windows_quests_perf and test_windows_reach_perf hold the populated windows' repaints.
 local RELEASE = {}
 for _, name in ipairs(WINDOW_SLIDERS) do SLIDERS[name], RELEASE[name] = { "pinno", 15000, "" }, 16000 end
+SLIDERS["windows / Spellbook and more / Spellbook scale"] = { "pinno", 200800, "" } -- Daylight UI's own. 167300, times 1.2.
 
 -- The Data bar page's sliders (docs/tasks/databar-page.yaml) in the comic look, at their measures plus 2 percent; its own are in
 -- lag_budgets_comic.lua. Each change saves and draws the bar's preview.
@@ -1461,12 +1483,14 @@ for name, budget in pairs({
 -- Raised with the comic look rows and the page tab they add on the Data bar (1179700), the same way.
 -- Raised with the five Size rows on Enemy nameplates (404200, and 307300 without them), the same way.
 -- Added or measured again with Daylight UI's settings on PinnoUI's pages (docs/tasks/all-settings.yaml), their measures plus 5 percent:
--- those pages and Damage meters.
+-- those pages, Damage meters, Player and Global appearance.
 -- Lowered with one read of the pixel a placed piece (Geometry.At): Profiles (174500), to its measure plus 5 percent.
-local GRIP_BUDGET = { general = 342900, actionbars = 479000, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 173000, target = 119000,
+local GRIP_BUDGET = { general = 433200, actionbars = 479000, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 74000, target = 119000,
     targettarget = 235000, focus = 139000, focustarget = 255400, pet = 125700, arena = 204800, party = 304600, raid = 485000, plates = 412300, minimap = 2108400,
     buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, datatexts = 615900, loot = 616200,
-    flight = 402000, databar = 1203300, druidbars = 2903000 }
+    flight = 402000, databar = 1203300, druidbars = 2903000,
+    allunits = 112800, personal = 301000, combattext = 413800, cooldowns = 207100, procs = 402700,
+    questtracker = 36200, questjournal = 39600, character = 534800, bags = 39700, npc = 366500, auction = 39600, life = 36800 }
 
 -- A budget check: problems when ticks is over budget, or under half of it.
 -- Lowered 2026-12-19 (p3-settings-controls). The Fuse draws its ash as one tiled texture and its
@@ -1863,9 +1887,23 @@ do
     end
 end
 
+-- Whether this file's world plays a druid in cat form from login (DRUID_CAT_FILES).
+local druidCat = false
+
+-- Retail's own budgets, where the measures above are not its own, and the sliders only it has (lag_budgets_retail.lua).
+local RETAIL = os.getenv("PINNOUI_GAME") == "retail" and require("lag_budgets_retail") or nil
+for name, row in pairs(RETAIL and RETAIL.rows or {}) do SLIDERS[name] = row end
+
+-- LAG_MEASURE=1 prints each measure under the key lag_budgets_retail.lua keeps it by.
+local measuring = os.getenv("LAG_MEASURE") ~= nil
+
 local function budgetCheck(what, ticks, budget, problems)
     local floor
+    local key = (druidCat and "cat: " or "") .. what .. "|" .. budget
+    local own = RETAIL and RETAIL.budget[key]
     budget, floor = budgetOf(what, budget)
+    if own then budget, floor = own, own / 2 end
+    if measuring then print(("    MEASURE %s|%d|%d|%d"):format(key, ticks, budget, floor)) end
     if ticks > budget then
         problems[#problems + 1] = ("%s: %d Lua instructions in the worst held frame, budget %d"):format(what, ticks, budget)
     elseif ticks < floor then
@@ -1900,7 +1938,8 @@ local function departures(key, module, tried, found, what, problems)
 end
 
 local PAGES = { "general", "profiles", "meters", "threat", "chat", "xp", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena",
-    "party", "portraits", "raid", "actionbars", "plates", "minimap", "databar", "datatexts", "buffs", "totems", "druidbars", "tooltips", "banners", "loot", "flight", "afk", "windows" }
+    "party", "portraits", "raid", "actionbars", "cooldowns", "plates", "personal", "procs", "combattext", "allunits", "minimap", "databar", "datatexts", "buffs", "totems", "druidbars", "tooltips", "banners", "loot", "flight", "afk",
+    "questtracker", "questjournal", "character", "bags", "npc", "auction", "life", "windows" }
 
 -- Whether this file's world turns the Target on: only a file that sweeps its page (register).
 local targetOn = false
@@ -1925,8 +1964,6 @@ local arenaOn = false
 -- with the window dressed, its hooks and recorders live.
 local windowsOn = false
 
--- Whether this file's world plays a druid in cat form from login (DRUID_CAT_FILES).
-local druidCat = false
 local FRAME = 1 / 60
 local HOOK_EVERY = 100
 
@@ -1947,11 +1984,11 @@ end
 -- PinnoUI's own is listed in n.dui, and the value it replaced, on its first write since
 -- begin(n), is kept in n.prior.
 local function world(module)
-    local needs = ({ loot = { qol = true, skins = true }, flight = { qol = true } })[module] or {}
+    local needs = ({ loot = { qol = true, skins = true }, flight = { qol = true }, cooldowns = { actionbars = true }, procs = { procs = true } })[module] or {}
     local dressed = windowsOn and module == "windows"
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, infopanel = true, login = false,
-        qol = needs.qol, skins = needs.skins, character = dressed or nil,
-        actionbars = module == "totems" or nil, before = function()
+        qol = needs.qol, skins = needs.skins, procs = needs.procs, character = dressed or nil,
+        actionbars = module == "totems" or needs.actionbars, before = function()
         _G.CHAT_FRAMES = { "ChatFrame1" }
         local cf = CreateFrame("ScrollingMessageFrame", "ChatFrame1", UIParent)
         cf.editBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
@@ -1959,6 +1996,7 @@ local function world(module)
         if druidCat then
             stub.units.player = { name = "Leafy", class = "DRUID", isPlayer = true, health = 620, maxHealth = 1000,
                 pct = 62, mana = 300, maxMana = 500, power = 60, maxPower = 100, powerType = 3, powerToken = "ENERGY",
+                maxPowers = { [4] = 5 },
                 guid = "Player-1-0000LEAFY", level = 60 }
             stub.knownSpells[768] = true
             stub.knownSpells[5487] = true
@@ -2006,6 +2044,7 @@ local function world(module)
     end
     DUI:Set("InfoPanel", "meter.enabled", true)
     DUI:Set("InfoPanel", "threat.enabled", true)
+    if module == "personal" then DUI:Set("UnitFrames", "personal.enabled", true) end
     if module == "druidbars" then
         DUI:Set("UnitFrames", "druid.enabled", true)
         ns.Daylight.SetOwn("druidBars.enabled", true)
@@ -2073,11 +2112,11 @@ local function world(module)
     if dressed then
         ns.mod.db.windows.enabled = true
         ns.Windows.Apply()
-        ToggleCharacter("SkillsFrame")
+        ToggleCharacter(DUI.IS_RETAIL and "ReputationFrame" or "SkillsFrame")
         stub.RunTimers()
         DUI.Char.Follow.Tick()
-        local L = DUI.Char.window.pages.skills.list
-        for _, r in ipairs(L.rows) do
+        local L = (DUI.Char.window.pages.skills or {}).list     -- retail has no Skills page
+        for _, r in ipairs(L and L.rows or {}) do
             if r.item and r.item.kind ~= "head" then
                 r:GetScript("OnClick")(r)
                 break
@@ -2186,10 +2225,31 @@ end
 -- One frame: the client's own resize while a StartSizing holds (client.hold), then every shown
 -- OnUpdate. Returns the Lua instructions run by the plugin's OnUpdates and the size scripts the
 -- resize fired.
+--
+-- LAG_SHARE=1 tells whose code the worst frame's work was asked by: "daylight" or "pinno", the fake game's widgets with whoever called them.
+local sharing, shares = os.getenv("LAG_SHARE") ~= nil, { worst = 0 }
+
+local function asker()
+    for level = 3, 60 do
+        local info = debug.getinfo(level, "S")
+        if not info then return "test" end
+        local file = info.source:gsub("\\", "/")
+        if H.IsPluginFile(info.source) then return "pinno" end
+        if file:find("/DaylightUI", 1, true) and not file:find("/tests/", 1, true) then return "daylight" end
+    end
+end
+
 local function step(client)
     stub.Advance(FRAME)
     local ticks = 0
-    local function tick() ticks = ticks + 1 end
+    local by = {}
+    local function tick()
+        ticks = ticks + 1
+        if sharing then
+            local who = asker() or "test"
+            by[who] = (by[who] or 0) + 1
+        end
+    end
     local function counted(fn, ...)
         debug.sethook(tick, "", HOOK_EVERY)
         local ok, problem = pcall(fn, ...)
@@ -2213,6 +2273,7 @@ local function step(client)
             if d.ours then counted(d.fn, d.frame, FRAME) else d.fn(d.frame, FRAME) end
         end
     end
+    if ticks > shares.worst then shares.worst, shares.by = ticks, by end
     return ticks * HOOK_EVERY
 end
 
@@ -2341,6 +2402,7 @@ local function sweep(ns, n, module, s)
     local win, o = ns.Workspace.Window(), c.o
     if (o.disabled and o.disabled()) or (o.hidden and o.hidden()) or not c.hit:IsVisible() then return nil end
     local r = { name = s.name, problems = {}, writes = 0, changes = 0, worst = 0, held = {} }
+    shares = { worst = 0, by = {} }
     local function bad(text) r.problems[#r.problems + 1] = s.name .. ": " .. text end
     local function hold()
         for _, k in ipairs({ "override", "off", "standin", "full" }) do r.held[k] = (r.held[k] or 0) + num(n, k) end
@@ -2408,7 +2470,7 @@ local function sweep(ns, n, module, s)
         sets = 0
         local before, beforeShown = o.get(), shown(c)
         local ticks = step()
-        if ticks > r.worst then r.worst = ticks end
+        if ticks > r.worst then r.worst, r.by = ticks, shares.by end
         r.writes = r.writes + sets
         took()
         if o.get() ~= before or shown(c) ~= beforeShown then
@@ -2581,6 +2643,9 @@ local function sweepModule(module, only, pass, part)
         for _, tabName in ipairs(swept) do
             if name:find(module .. " / " .. tabName .. " / ", 1, true) == 1 then mine = true end
         end
+        for _, prefix in ipairs(RETAIL and RETAIL.absent or {}) do
+            if name:find(prefix, 1, true) == 1 then mine = false end
+        end
         if mine and not met[name] and not elsewhere[name] then
             problems[#problems + 1] = name .. ": in SLIDERS, but no such slider takes input"
         end
@@ -2593,6 +2658,9 @@ local function sweepModule(module, only, pass, part)
         print(("    %s: %s%s, %d writes for %d changes, worst frame %d of %s"):format(r.name, r.kind,
             r.target and " (" .. r.target .. ")" or "", r.writes, r.changes, r.worst,
             rows[r.name] and tostring(rows[r.name][2]) or "none"))
+        if sharing and r.worst > 0 then
+            print(("    SHARE %s|%d|daylight %d%%"):format(r.name, r.worst, ((r.by or {}).daylight or 0) * HOOK_EVERY * 100 / r.worst))
+        end
     end
     table.sort(problems)
     T.eq(table.concat(problems, "\n  "), "", module .. ": held slider drags")
@@ -2661,7 +2729,13 @@ local function customEdge(ns)
     stub.RunTimers()
 end
 
-local FORMER_SETUP = { player = selectAmount, buffs = customEdge }
+-- The housing's sliders rest under Paper tags, the totem timers' first look.
+local function housing(ns)
+    ns.Daylight.SetOwn("totems.look", "graphite")
+    stub.RunTimers()
+end
+
+local FORMER_SETUP = { player = selectAmount, buffs = customEdge, totems = housing }
 
 -- The sliders the comic look leaves off, on the look before it (former_look.lua).
 local function registerFormer(pages)
@@ -3076,6 +3150,9 @@ local function registerSwingLanes()
     end)
 end
 
+-- The pages with no slider.
+local NO_SLIDER = { profiles = true, questjournal = true, bags = true, auction = true, life = true }
+
 -- Every slider that takes input, hidden mid-drag by a tab change (when the page has two tabs)
 -- and by closing Settings.
 local function registerHidden(entries)
@@ -3113,8 +3190,7 @@ local function registerHidden(entries)
             ns.Workspace.Close()
             departures("hidden", module, tried, found, "dragging once back", problems)
             print(("  drag %s hidden mid-drag: %d sliders tried, %d keep dragging"):format(module, #tried, kept))
-            -- Profiles has no slider.
-            T.truthy(module == "general" or module == "profiles" or #tried > 0, module .. ": a slider that takes input")
+            T.truthy(module == "general" or NO_SLIDER[module] or #tried > 0, module .. ": a slider that takes input")
             T.eq(table.concat(problems, "\n  "), "", module .. ": a slider hidden mid-drag")
         end)
     end
@@ -3326,6 +3402,10 @@ local FILES = {
     bi = {},
     bd = {},
     be = {},
+    bp = { "allunits", "personal", "combattext" },
+    bq = { "cooldowns", "procs" },
+    br = {},
+    bs = { "questtracker", "questjournal", "character", "bags", "npc", "auction", "life" },
 }
 
 -- A page too large for one file's CPU budget sweeps some of its tabs in another file: page ->
@@ -3337,14 +3417,14 @@ local FILES = {
 -- (docs/tasks/p1-target.yaml) runs in file h, its Appearance tab in file i (its hidden-mid-drag
 -- cases in file k) and its Cast bar tab in file j. Raid runs in file c, its Auras and Dispel tabs
 -- (R2) in file v. Party runs in file m,
--- with its 32 Cast sliders in file ba alongside general and its Auras tab (with the icon
+-- with its 32 Cast sliders in file br and its Auras tab (with the icon
 -- look's rows, docs/tasks/p2-group-auras.yaml) in file at. The focus runs in file o, its
--- Cast bar tab in file z. The Windows page runs in file j. Global appearance's Cast bars tab runs in file bd, its Panels tab in file be.
+-- Cast bar tab in file z. The Windows page runs in file j. Global appearance's Cast bars tab runs in file bd, its Panels tab in file be, Daylight UI's own tabs in file br.
 -- The Icons tabs run in file bg (Party, Focus) and file bh (Raid, Target). The Target's Threat and damage tab runs in file bi.
 local TAB_SPLIT = { player = { y = { 6 }, d = { 4 }, l = { 7 } }, chat = { e = { 3 } },
-    target = { i = { 4 }, j = { 6 }, bh = { 8 }, bi = { 9 } }, party = { ba = { 7 }, at = { 9 }, bg = { 11 } }, raid = { v = { 8, 9 }, bh = { 10 } },
+    target = { i = { 4 }, j = { 6 }, bh = { 8 }, bi = { 9 } }, party = { br = { 7 }, at = { 9 }, bg = { 11 } }, raid = { v = { 8, 9 }, bh = { 10 } },
     focus = { z = { 8 }, bg = { 9 } },
-    general = { bd = { 3 }, be = { 4 } } }
+    general = { bd = { 3 }, be = { 4 }, br = { 5, 6, 7, 8, 9 } } }
 
 -- A tab too large for one file's CPU budget is swept in parts, slider by slider, as
 -- HIDDEN_MOVED's cases are: page -> { from, to }, from the file TAB_SPLIT or FILES gives the tab,
@@ -3930,6 +4010,7 @@ end
 -- A slider or its number box that draws the live frame or the preview only at its end.
 local function deferred(r)
     local out = {}
+    if SLIDERS[r.name] and SLIDERS[r.name][3] == "release" then return out end -- DEPARTS.release
     for _, g in ipairs({ { "drag", r.drag }, { "typed", r.typed } }) do
         for _, where in ipairs({ "live", "preview" }) do
             local v = g[2][where]

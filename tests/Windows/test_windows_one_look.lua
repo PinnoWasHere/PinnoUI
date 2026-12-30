@@ -32,12 +32,12 @@ local function controls(ns, tab)
     return out, n
 end
 
-T.test("one look: 83 controls at most, a color in reach on every shared layer, and every setting has a control", function()
+T.test("one look: 89 controls at most, 93 on retail, a color in reach on every shared layer, and every setting has a control", function()
     local _, ns = load()
     local shared, n = controls(ns, 1)
     local own, m = controls(ns, 2)
     print(("    %d shared controls, %d for the quest tracker"):format(n, m))
-    T.eq(n + m, 83, "controls")
+    T.eq(n + m, ns.DUI.IS_RETAIL and 93 or 89, "controls")
     local W = ns.Style.WINDOW
     local reached = { enabled = true, dataBarBorder = true,        -- on the Data bar page (test_databar.lua)
         trackerLevels = own["Quest titles by level"] ~= nil }
@@ -54,7 +54,8 @@ T.test("one look: 83 controls at most, a color in reach on every shared layer, a
         reached[l[1] .. "Color"] = l[7] and own[l[2] .. " (%)"].tint ~= nil
         reached[l[1] .. "Size"] = own[l[2] .. " size (px)"] ~= nil
     end
-    reached.trackerLevels = own["Quest titles by level"] ~= nil
+    reached.trackerLevels, reached.trackerTight = own["Quest titles by level"] ~= nil, own["Tighter list"] ~= nil
+    reached.trackerTracked = own["Tracked quest"] ~= nil
     for key in pairs(ns.DEFAULTS.windows) do T.truthy(reached[key], key .. " has a control") end
     R.noErrors()
 end)
@@ -199,13 +200,12 @@ end
 
 T.test("one look: every shared control changes the sample window, and every tracker control the tracker's", function()
     stub.AlphaRule = true
+    local util = rawget(_G, "QuestUtil")
     local ok, err = pcall(function()
         local _, ns = load()
         local W = ns.Style.WINDOW
+        rawset(_G, "QuestUtil", { GetQuestIconOffer = function() return "icon" end, GetQuestIconActive = function() return "icon" end })
         for tab, at in ipairs({ { "window", W.layers }, { "tracker", W.tracker } }) do
-            -- The tracker's heading has its rule while it is on no tag.
-
-            if at[1] == "tracker" then ns.Links.SetGlobal("panel.tag", false) end
             controls(ns, tab)
             T.truthy(ns.WindowPreview.Sample(at[1]).root:IsVisible(), at[1] .. ": drawn with the windows off")
             for _, l in ipairs(at[2]) do
@@ -228,6 +228,7 @@ T.test("one look: every shared control changes the sample window, and every trac
         R.noErrors()
     end)
     stub.AlphaRule = nil
+    rawset(_G, "QuestUtil", util)
     if not ok then error(err, 0) end
 end)
 

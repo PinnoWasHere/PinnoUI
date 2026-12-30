@@ -348,3 +348,21 @@ T.test("fields review 1: a number typed in has the box words have, and the one b
     T.truthy(drawn(r.view, "rule") and not r.box, "beside a slider")
     R.noErrors()
 end)
+
+T.test("fields review 1: a box whose own HasFocus cannot answer until it is built is drawn, and lit once typed in", function()
+    local DUI, ns = load()
+    local b = put(CreateFrame("Frame", nil, room(ns)), UIParent, 200, 24)       -- retail's group finder, Lfg/Retail/Search.lua Holder
+    local lent
+    b.HasFocus = function() return lent.typing end
+    DUI.Widgets.InputLook(b)
+    R.noErrors()
+    lent = { typing = false }
+    stub.RunTimers()
+    local r = housed(ns, b, "the borrowed box")
+    T.falsy(r.box.m.on, "not lit at rest")
+    lent.typing = true
+    b.Ease()
+    b.Paint()
+    T.truthy(r.box.m.on, "the line sweeps in as it is typed in")
+    R.noErrors()
+end)

@@ -1093,7 +1093,8 @@ Player.SELF = {
     follow = Player.FOLLOW, unitEvents = Player.UNIT_EVENTS, events = Player.EVENTS,
     piece = "player", enabled = "player.enabled", powerMover = Player.POWER_MOVER,
     frameName = "PinnoUIPlayerFrame", powerName = "PinnoUIPlayerPowerBar", powerLabel = "PinnoUI player power bar",
-    draws = { cast = true, swing = true, cost = true, regen = true, druidMana = true, resting = true, combat = true,
+    -- Daylight UI has no swing timer on retail (Swing.lua Supported).
+    draws = { cast = true, swing = not Daylight.Retail(), cost = true, regen = true, druidMana = true, resting = true, combat = true,
         pvpTimer = true },
     noun = "player frame", daylightMover = Player.DAYLIGHT_MOVER,
 }
@@ -2016,7 +2017,8 @@ end
 -- so detaching never moves the body; the empty strip takes no clicks (I.Layout). bodyH is the
 -- frame's height without the cast's lane under a row. mirror lays
 -- the row out mirrored (Player.RowGeometry).
-function Player.Geometry(st, k, mirror)
+-- rows: the px retail's class resources take under the power strip, { under, deep } (Resources.lua), or nil.
+function Player.Geometry(st, k, mirror, rows)
     local W = math.max(1, math.floor(st.w * k + 0.5))
     local H = math.max(1, math.floor(st.h * k + 0.5))
     local y2 = math.floor((st.h + st.gap) * k + 0.5)
@@ -2027,7 +2029,7 @@ function Player.Geometry(st, k, mirror)
     local g = { W = W, H = H, y2 = y2, P = math.max(1, y3 - y2), total = (power and not free) and attached or H,
         frameH = power and attached or H, k = k, power = power, free = free, mirror = mirror == true }
     g.bodyH = g.frameH
-    if st.arrangement ~= "stack" then Player.RowGeometry(st, g) end
+    if st.arrangement ~= "stack" then Player.RowGeometry(st, g, rows) end
     return g
 end
 
@@ -2047,7 +2049,9 @@ end
 -- it. Stored widths draw as set at any body width, so strips may overlap each other and run past
 -- the body (D14). An untouched cast fills the room left of the split, at least 1 px. "under" insets
 -- the strips by Player.UNDER and stands the swing under the power strip, over the cast.
-function Player.RowGeometry(st, g)
+-- Class resources (rows) push the swing down by rows.under, and a cast with no gap of its own past rows.deep. The
+-- frame keeps its height, so the body stays where it is.
+function Player.RowGeometry(st, g, rows)
     local k, W, H = g.k, g.W, g.H
     local function snap(u) return math.floor(u * k + 0.5) end
     local castAt = st["cast.at"]
@@ -2066,6 +2070,7 @@ function Player.RowGeometry(st, g)
         foot = math.max(foot, g.y2 + g.P)
     end
     local strip = foot
+    local under, deep = strip + (rows and rows.under or 0), strip + (rows and rows.deep or 0)
     if held then
         local top = snap(st.h + st["cast.gap"])
         local set = rawget(st, "cast.width")
@@ -2073,10 +2078,13 @@ function Player.RowGeometry(st, g)
             or math.max(1, U and W - snap(U.castLess / REF) or inRow and g.x2 - split or W)
         g.cast = { x = U and snap(U.castIn / REF) or 0, y = top, W = cw, H = math.max(1, snap(st["cast.height"])) }
         foot = math.max(foot, top + g.cast.H)
+        if deep > strip and type(rawget(st, "cast.gap")) == "nil" then
+            g.cast.y = math.max(top, deep + snap(Player.UNDER.swingGap / REF))
+        end
     end
     if not onPower then
         local sw = math.max(1, snap(st["swing.width"]))
-        g.swing = { x = W - sw - inset, y = U and strip or foot, W = sw }
+        g.swing = { x = W - sw - inset, y = U and under or math.max(foot, under), W = sw }
     end
     g.foot, g.total, g.frameH, g.bodyH = foot, H, foot, strip
 
@@ -2478,7 +2486,7 @@ local NO_KIDS = {}
 
 -- instance -> its guests (I.SetGuest), the one nearest the frame first: the combo points, then the druid bars.
 local guests = setmetatable({}, { __mode = "k" })
-local GUESTS = { combo = 1, druid = 2, threat = 3, pets = 4 }
+local GUESTS = { combo = 1, resources = 1, druid = 2, threat = 3, pets = 4 }
 
 -- A frame the range can dim, drawn as one picture while on. alone: a Settings Preview's, which Daylight UI does not keep.
 local function fadeWhole(alone, frame, on)
@@ -2909,12 +2917,34 @@ function Player.New(o)
         return PA and PA.Set()
     end
 
-    -- The eye art reaches px over the frame's top now and to in secs seconds (Eyes.lua): the aura rows above ride on it.
-    function I.Lift(px, to, secs)
+    -- The eye art reaches px over the frame's top now (Eyes.lua): the aura rows above stand on it. A guest that rides on
+    -- the art too stands between them.
+    local lifted
+    function I.Lift(px)
         local PA = auras()
-        if not (PA and PA.Lift and f and f.px) then return end
-        local function units(v) return Geometry.Px(f.frame, math.floor(v + 0.5)) end
-        PA.Lift(units(px), units(to), secs)
+        if not (f and f.px) then return end
+        lifted = px
+        local h, over = Geometry.Px(f.frame, math.floor(px + 0.5)), 0
+        for _, g in ipairs(guests[I] or NO_KIDS) do
+            if g.lift then over = over + g.lift(h) end
+        end
+        if PA and PA.Lift then PA.Lift(h + over) end
+    end
+
+    -- A guest's room over the art changed: the aura rows move with it.
+    function I.LiftAgain()
+        if lifted then I.Lift(lifted) end
+    end
+
+    -- A fight starts, and the art opens to px over the frame's top: the aura rows go there, over the guests' full room.
+    function I.Brace(px)
+        local PA = auras()
+        if not (PA and PA.Brace and f and f.px) then return end
+        local over = 0
+        for _, g in ipairs(guests[I] or NO_KIDS) do
+            if g.full then over = over + g.full() end
+        end
+        PA.Brace(Geometry.Px(f.frame, math.floor(px + 0.5)) + over)
     end
 
     function I.AuraRoom()
@@ -2926,8 +2956,16 @@ function Player.New(o)
         end
         if not (f and f.px and (PA or guests[I])) then return end
         local frame, g = f.frame, f.px
-        local head, foot = I.Room()
-        if guests[I] then head, foot = I.GuestRoom(head, foot) end
+        local up, down = I.Room()
+        local head, foot = up, down
+        if guests[I] then
+            head, foot = I.GuestRoom(up, down)
+
+            -- A guest told of the room can lay the frame out again, which changes it.
+
+            local up2, down2 = I.Room()
+            if up2 ~= up or down2 ~= down then head, foot = I.GuestRoom(up2, down2) end
+        end
         if not PA then return end
         local above = PA.Head(head)
         local below = PA.Below(foot, Geometry.Px(frame, g.W), Geometry.Px(frame, g.frameH), Geometry.Px(frame, 1))
@@ -6240,7 +6278,7 @@ function Player.New(o)
             applyBody(Player.Body(st))
         end
         local k = pxPerUnit()
-        local g = Player.Geometry(st, k, mirrored())
+        local g = Player.Geometry(st, k, mirrored(), I.rowRoom and I.rowRoom())
         local T = f.arch == "v2" and TV or Player.TEXT
         frame:SetSize(Geometry.Px(frame, g.W), Geometry.Px(frame, g.frameH))
         if o.button then
@@ -6413,6 +6451,10 @@ function Player.New(o)
     end
 
     local function onEvent(_, e, a1, a2, a3)
+
+        -- The header can empty this slot on the same event, before the tile hears it.
+
+        if D.member and not U then return end
         if D.aggro and (e == "UNIT_THREAT_SITUATION_UPDATE" or e == "PLAYER_REGEN_ENABLED"
             or e == "UNIT_THREAT_LIST_UPDATE") then
             if D.threat == "mob" then
@@ -7636,6 +7678,14 @@ function Player.New(o)
         end
         if not ns.IsOn("enabled") or not ns.IsOn(D.enabled) then
             why = not ns.IsOn("enabled") and "PinnoUI is turned off (Enabled)" or "the " .. noun .. " is off"
+            Daylight.Give(piece)
+            return stop()
+        end
+
+        -- A unit whose frame stays Daylight UI's in this game, and why.
+
+        if D.stays then
+            why = D.stays
             Daylight.Give(piece)
             return stop()
         end

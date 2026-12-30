@@ -286,6 +286,8 @@ end
 -- under a gesture (a fight's end) and show another value. Controls.Dragging() is the slider held
 -- now; Controls.Gesturing() is true while any gesture runs; Controls.OnGestureEnd(fn) hears each
 -- gesture's end. A keep with a done() stores its value itself: done runs last, however the gesture ended.
+-- A control with o.onRelease stores its last input alone, as the gesture ends (the game's UI scale resizes
+-- Settings itself, under the pointer).
 local dragging
 local gestures = 0
 local gestureEnds = {}
@@ -326,6 +328,10 @@ local function gestureSet(c, g, v, typed)
     if typed then v = entry(c, v) elseif c.kind == "slider" or c.kind == "stepper" then v = clamp(c, v) end
     local new = not same(v, g.input)
     g.input = v
+    if c.o.onRelease then
+        g.waits = new or g.waits
+        return false
+    end
     if Controls.Set(c, v, g.held, new, typed) then
         g.wrote = true
         return true
@@ -339,6 +345,7 @@ local function gestureEnd(c, g)
     if g.ended then return end
     g.ended = true
     gestures = math.max(0, gestures - 1)
+    if g.waits and live(c) and not same(g.input, g.from) then g.wrote = Controls.Set(c, g.input, g.held, true, true) end
     if g.wrote and g.keep and same(g.input, g.from) then ns.Daylight.Run(g.keep.undo) end
     if g.keep and g.keep.done then ns.Daylight.Run(g.keep.done) end
     for _, fn in ipairs(gestureEnds) do ns.Daylight.Run(fn, c, g.wrote) end
@@ -348,6 +355,7 @@ end
 -- is written after it: the value a control shows may not be the one saved. A control without one,
 -- or whose undo raised, stores the first value through the binding.
 local function gestureRevert(c, g)
+    g.waits = false
     if not g.wrote then return end
     if g.keep and ns.Daylight.Run(g.keep.undo) then
         g.wrote = false
@@ -689,11 +697,11 @@ local function lightPart(c, b, on)
     end)
 end
 
--- Lights a control while the mouse is over its hit area (c.hover, c.light). paced: its Refresh moves to c.hover in its own time.
-local function hoverable(c, paced)
+-- Lights a control while the mouse is over its hit area (c.hover, c.light).
+local function hoverable(c)
     local function point(on)
         c.hover = on
-        if paced then c:Refresh() else ns.Passage.Light(c, on, relit) end
+        ns.Passage.Light(c, on, relit)
     end
     c.hit:SetScript("OnEnter", function() Controls.ClearForeignTip(c.hit); point(true); reasonShow(c) end)
     c.hit:SetScript("OnLeave", function() point(false); reasonHide(c) end)
@@ -937,37 +945,50 @@ function Controls.PageHead(parent)
     return c
 end
 
--- == Button (059-J .button, .livecontrols button) ==
+-- == Buttons ==
 
--- o: label, run(), kind ("plain", "primary" or "flat"), disabled(), selected() (a flat one drawn
--- picked), desc, reason(). A graded plate with its top right corner rounded, or, flat, an outlined
--- box; the rim takes the accent under the pointer.
+-- Paints button c's leaning plate over r (px in its frame): an ink line round it, gold for the main action, and a line in the accent
+-- inside it while lit (a share, 0 to 1). Each corner hangs from the nearest corner of the plate's box, so one that only moves or gets
+-- wider needs a new box and no new paint.
+local function plate(c, r, main, lit)
+    local C, B, acc = Style.COMIC, Style.COMIC.button, Style.Accent()
+    local W, H, line, host = r.w, r.h, Layout.Px(B.line, c.s), c.view.layer
+    local at = r.x .. ":" .. r.y .. ":" .. W
+    local key = table.concat({ H, c.s, lit, Style.ToHex(acc), Geometry.Px(c.frame, 1), W < 2 * H and W or "wide" }, ":")
+    local same = c.drawn == key
+    if same and c.drawnAt == at then return end
+    c.drawn, c.drawnAt = key, at
+    if not c.cell then
+        c.cell = Render.Cell(host, "ARTWORK", 0)
+        c.ring = Render.Ink(host, "ARTWORK", 2)
+    end
+    c.cell.box:ClearAllPoints()
+    Geometry.At(c.cell.box, c.frame, r.x, r.y, W, H)
+    if same then return end
+    local lean = H * B.lean
+    Render.CellPaint(c.cell, W, H, lean, "plate", { color = main and Style.Toward(C.gold, B.mainLit, lit) or Style.Toward(B.fill, B.lit, lit), alpha = 1 },
+        { color = C.ink, alpha = 1, size = line })
+    Render.InkPaint(c.ring, c.cell.box, W, H, { { lean, 0 }, { W, 0 }, { W - lean, H }, { 0, H } }, -line - Layout.Px(2, c.s), -line,
+        acc, main and 0 or lit)
+end
+
+-- Draws button c as it is now: its plate and its words, weaker while it takes no input.
+local function paintButton(c, main)
+    local a = strength(c)
+    plate(c, c.rect, main, live(c) and c.light or 0)
+    c.view.layer:SetAlpha(a)
+    inkText(c.text, main and Style.Letters(Style.COMIC.gold) or Style.SHELL.text, a)
+end
+
+-- o: label, run(), kind ("plain" or "primary", the gold main action), disabled(), desc, reason().
 function Controls.Button(parent, o)
     local c = base(parent, { disabled = o.disabled, desc = o.desc, reason = o.reason, run = o.run }, "button")
-    c.kindOf = o.kind or "plain"
     c.text = Render.Text(c.frame, "GameFontHighlightSmall", Style.SHELL.text)
     c.text:SetText(o.label or "")
     c.hit = CreateFrame("Button", nil, c.frame)
     c.hit:SetAllPoints(c.frame)
     c.hit:SetScript("OnClick", function() if live(c) then o.run() end end)
     hoverable(c)
-
-    -- A leaning plate with an ink line: gold for the primary action, an accent line inside while lit (a share, 0 to 1).
-    function c:Plate(r, lit, acc)
-        local C, B = Style.COMIC, Style.COMIC.button
-        local W, H, line = r.w, r.h, Layout.Px(B.line, self.s)
-        local lean, host = H * B.lean, self.view.layer
-        if not self.cell then
-            self.cell = Render.Cell(host, "ARTWORK", 0)
-            self.ring = Render.Ink(host, "ARTWORK", 2)
-            self.cell.box:SetAllPoints(self.frame)
-        end
-        local main = self.kindOf == "primary"
-        Render.CellPaint(self.cell, W, H, lean, "plate", { color = main and Style.Toward(C.gold, B.mainLit, lit) or Style.Toward(B.fill, B.lit, lit), alpha = 1 },
-            { color = C.ink, alpha = 1, size = line })
-        Render.InkPaint(self.ring, self.cell.box, W, H, { { lean, 0 }, { W, 0 }, { W - lean, H }, { 0, H } }, -line - Layout.Px(2, self.s), -line,
-            acc, main and 0 or lit)
-    end
 
     -- The width it takes whole at local scale s.
     function c:Need(s)
@@ -982,7 +1003,7 @@ function Controls.Button(parent, o)
         h = h or Layout.Px(Style.SHELL.button.height, s)
         f:ClearAllPoints()
         Geometry.At(f, parent, x, y, w, h)
-        Render.Font(self.text, self.font, k(self, self.kindOf == "flat" and "small" or "text"))
+        Render.Font(self.text, self.font, k(self, "text"))
         self.text:ClearAllPoints()
         self.text:SetPoint("CENTER", f, "CENTER", 0, 0)
         self.rect = { x = 0, y = 0, w = w, h = h }
@@ -991,21 +1012,7 @@ function Controls.Button(parent, o)
     end
 
     function c:Refresh()
-        local r = self.rect
-        if not r then return end
-        local on, acc = live(self), Style.Accent()
-        local picked = o.selected ~= nil and o.selected() == true
-        local lit = picked and 1 or on and self.light or 0
-        local key = table.concat({ r.w, r.h, self.s, lit, Style.ToHex(acc), Geometry.Px(self.frame, 1) }, ":")
-        if self.drawn ~= key then
-            self.drawn = key
-            if self.kindOf == "flat" then Render.Execute(self.view, Shell.Button("c", r.w, r.h, self.s, self.kindOf, lit, acc))
-            else self:Plate(r, lit, acc) end
-        end
-        local a = strength(self)
-        self.view.layer:SetAlpha(a)
-        local ink = picked and Style.AccentInk() or self.kindOf == "primary" and Style.COMIC.ink or Style.SHELL.text
-        inkText(self.text, ink, a)
+        if self.rect then paintButton(self, o.kind == "primary") end
     end
     return c
 end
@@ -2136,15 +2143,10 @@ function Controls.Seal(parent, o)
     return c
 end
 
--- == Action: Structural Edge, or Junction Response ==
+-- == Action: a button in a settings row ==
 
--- o: label (the button's text), run(). 009-P Junction Response (owner, 2026-12-05): corner
--- junctions whose run and opacity follow normal, hover, pressed, selected and disabled
--- (Construct.RESPONSE), moving over 180 ms from where they are drawn, at once with motion
--- off. o.weight (px, default Construct.RESPONSE.weight), o.selected(), o.state (a fixed state,
--- for Lab specimens). o.primary: a primary action shows its junctions at rest; any other is
--- quiet (Selective) and shows them from hover on. o.response = "edge" draws the earlier
--- Structural Edge (Lab comparison). o.text: the button's text, with o.label beside it as any row's. In a card its body takes the shell's button color. o.desc and o.reason() give its tooltip, live and disabled.
+-- o: label (the button's text), run(), primary (the gold main action), disabled(), hidden(). o.text: the button's text, with o.label
+-- beside it as any row's. o.desc and o.reason() give its tooltip, live and disabled.
 function Controls.Action(parent, o)
     local c = base(parent, { label = o.text and o.label, disabled = o.disabled, hidden = o.hidden, desc = o.desc, reason = o.reason }, "action")
     c.o.run = o.run
@@ -2153,10 +2155,7 @@ function Controls.Action(parent, o)
     if c.label then c.label:SetText(o.label) end
     c.hit = CreateFrame("Button", nil, c.frame)
     c.hit:SetScript("OnClick", function() if live(c) then o.run() end end)
-    c.hit:SetScript("OnMouseDown", function() c.pressed = true; c:Refresh() end)
-    c.hit:SetScript("OnMouseUp", function() c.pressed = false; c:Refresh() end)
-    hoverable(c, true)
-    c.driver = CreateFrame("Frame", nil, c.frame)
+    hoverable(c)
     function c:Layout(x, y, w, s)
         self.s = s
         local f = self.frame
@@ -2177,58 +2176,10 @@ function Controls.Action(parent, o)
         self:Refresh()
         return top + cp
     end
-    function c:State()
-        if o.state then return o.state end
-        if not live(self) then return "disabled" end
-        if self.pressed and self.hover then return "pressed" end
-        if self.hover then return "hover" end
-        if o.selected and o.selected() then return "selected" end
-        return "normal"
-    end
-    -- The junctions at run share len and opacity a, in the button's rect; none at 0, so a button at rest is its body.
-    local function junctions(self, len, a, dim)
-        local r = self.rect
-        local list = { item("body", r.x, r.y, r.w, r.h, "action", dim, "BACKGROUND", 0) }
-        for i, q in ipairs(a > 0 and Construct.JunctionResponse(r.w, r.h, len, o.weight or Construct.RESPONSE.weight) or {}) do
-            list[#list + 1] = item("j" .. i, r.x + q.x, r.y + q.y, q.w, q.h, "accent", a, "ARTWORK", 0)
-        end
-        draw(self, list, { accent = Style.Accent(), action = self.card and Style.SHELL.button.top or nil })
-    end
     function c:Refresh()
         if not self.rect then return end
-        local r = self.rect
-        local a = strength(self)
-        inkText(self.text, Style.PANEL.text, a)
-        if self.label then relabel(self, a) end
-        if o.response == "edge" then
-            local lit = self.hover and live(self)
-            local edge = lit and 1 or Style.KIT.actionLine
-            draw(self, {
-                item("body", r.x, r.y, r.w, r.h, lit and "hover" or "action", a, "BACKGROUND", 0),
-                item("edge", r.x, r.y + r.h - 1, r.w, 1, "accent", edge * a, "ARTWORK", 0),
-            }, { accent = Style.Accent() })
-            return
-        end
-        local R = Construct.RESPONSE
-        local state = self:State()
-        local toL, toA = R.length[state], R.alpha[state]
-        if state == "normal" and not o.primary then toA = 0 end
-        local motionOn = o.motionOn or function() return ns.Daylight.MotionOn() end
-        local fromL, fromA = self.len or toL, self.alpha or toA
-        if not motionOn() or (fromL == toL and fromA == toA) then
-            self.driver:SetScript("OnUpdate", nil)
-            self.len, self.alpha = toL, toA
-            junctions(self, toL, toA, a)
-            return
-        end
-        local ms = 0
-        self.driver:SetScript("OnUpdate", function(drv, elapsed)
-            ms = ms + (elapsed or 0) * 1000
-            local t = Construct.EaseInOut(math.min(ms / R.duration, 1))
-            self.len, self.alpha = fromL + (toL - fromL) * t, fromA + (toA - fromA) * t
-            junctions(self, self.len, self.alpha, a)
-            if ms >= R.duration then drv:SetScript("OnUpdate", nil) end
-        end)
+        if self.label then relabel(self, strength(self)) end
+        paintButton(self, o.primary)
     end
     return c
 end

@@ -48,7 +48,8 @@ local MANA = { 0, "MANA" }
 -- What a fixture that is not the player can be (D15's Target type), an NPC's reactions, each with its UnitReaction,
 -- and its ranks, by UnitClassification's answer. A tapped one is hostile and someone else's.
 WPv.TYPES = { { "npc", "NPC" }, { "player", "Player" } }
-WPv.REACTIONS = { { "hostile", "Hostile", 2 }, { "neutral", "Neutral", 4 }, { "friendly", "Friendly", 5 }, { "tapped", "Tapped", 2 } }
+WPv.REACTIONS = { { "hostile", "Hostile", unit = 2 }, { "neutral", "Neutral", unit = 4 }, { "friendly", "Friendly", unit = 5 },
+    { "tapped", "Tapped", unit = 2 } }
 WPv.RANKS = { { "normal", "Normal" }, { "rare", "Rare" }, { "elite", "Elite" }, { "rareelite", "Rare elite" }, { "worldboss", "Boss" } }
 
 -- The notes under the preview (059-J previewNote).
@@ -84,11 +85,16 @@ WPv.NOTE = {
     material = "Shared health material.",
     cast = "One bar for each state. A cast bar's own settings remain its own.",
     panel = "A meter and an experience bar with no settings of their own.",
+    ending = "Totem timers. The middle one goes each time you change a setting.",
     profiles = "What the picked profile holds.",
     texts = "Sample texts under a still of the map. The panel's place is not shown.",
     loot = "Sample loot. Its place and how it moves are not shown.",
     rolls = "Sample rolls: one still open, one just won.",
     theirMeters = "The main meter's look. Daylight UI draws the summary and threat windows.",
+    theirs = "Daylight UI's own sample, without PinnoUI's look.",
+    theirPets = "Daylight UI's own party member, for the bar of their pet.",
+    unseen = "A sample. These settings show only in the game.",
+    unseenBar = "Bar 1 and sample icons. The bag bar and the menu are not shown.",
     details = "Sample fight. Its tabs work here; Report and Close do not.",
     native = "Live sample. Native layout and behavior are not simulated.",
     none = "This page has no preview.",
@@ -310,7 +316,7 @@ local function percent(p, curve)
 end
 
 local REACTION = {}
-for _, r in ipairs(WPv.REACTIONS) do REACTION[r[1]] = r[3] end
+for _, r in ipairs(WPv.REACTIONS) do REACTION[r[1]] = r.unit end
 
 -- What an NPC has in place of a player fixture's own values: Study 029's specimen, its name, a boss's level hidden
 -- as the game hides it. Its class art stands for the game's picture of it (Portrait.Fallback).
@@ -918,8 +924,8 @@ function WPv.Column(parent)
         get = WPv.Scene, set = WPv.SetScene })
     col.health = Controls.Seal(frame, { label = "Health", bare = true, boxes = WPv.COLUMN.statesGap, choices = choicesOf(stateChoices),
         get = WPv.Health, set = WPv.SetHealth })
-    col.hit = Controls.Button(frame, { label = "Hit", kind = "flat", run = function() WPv.Hit() end })
-    col.heal = Controls.Button(frame, { label = "Heal", kind = "flat", run = function() WPv.Heal() end })
+    col.hit = Controls.Button(frame, { label = "Hit", run = function() WPv.Hit() end })
+    col.heal = Controls.Button(frame, { label = "Heal", run = function() WPv.Heal() end })
     col.heading = Controls.Section(frame, { title = function() return col.cardTitle end, framed = true,
         right = function() return Layout.Px(WPv.COLUMN.padX, col.heading.s) end })
 

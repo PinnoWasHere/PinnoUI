@@ -457,9 +457,9 @@ local function ink(fs, color, share)
     o.color, o.share = color, share or 1
     if color then
         given(fs, o)
-    elseif o.now then
-        o.now = nil
-        K.Quietly(Render.TextColor, fs, o.base, o.base[4])
+    else
+        inks[fs] = nil                              -- its next color is read afresh
+        if o.now then K.Quietly(Render.TextColor, fs, o.base, o.base[4]) end
     end
 end
 
@@ -511,7 +511,7 @@ function Page.Line(list, route, gap)
     end
 end
 
-local function dark(on) return Style.InkOn({ on }, { C.ink, 0 }, { C.white, 1 }) end
+local dark = Style.Letters
 Page.Dark = dark
 
 -- Chip b's plate, picked by share on and lit by the pointer by share lit. o: the chip's pieces (WindowLists.lua).
@@ -532,18 +532,25 @@ function Page.Chip(b, o, on, lit)
     ink(b.text, Style.Toward(v.controlText.color, dark(v.tab.color), on), 1)
 end
 
+local tones = setmetatable({}, WEAK)                -- button -> { fill, size }: what its page gives it
+
+-- Button b's fill is the color f(b) gives, while it gives one. size: its words', where they have less room.
+function Page.Tone(b, f, size) tones[b] = { fill = f, size = size } end
+
 -- Button b's words in the title font, and the fill it has in place of the look's: gold for the main action, red for a harmful one.
-function Page.Label(b, route)
-    local fs = b.text
+-- live: it can be clicked.
+function Page.Label(b, route, live)
+    local fs, own = b.text, tones[b]
     if type(fs) ~= "table" or not fs.GetFont then return nil end
-    Sheet.Face(fs, route, HEAD.words)
+    Sheet.Face(fs, route, own and own.size or HEAD.words)
     local v = K.values
     local main = rawget(b, "main") == true
+    local tone = not main and own and own.fill and own.fill(b) or nil
     local fill = main and { color = v.buttonPrimary.color, alpha = v.buttonPrimary.alpha }
+        or tone and { color = tone, alpha = v.button.alpha }
         or rawget(b, "toneInk") and { color = Style.HARM, alpha = v.button.alpha } or nil
-    local live = b:IsEnabled() == true
     K.Mark(fs, "ink", route, function() ink(fs, nil) end)
-    if not live then ink(fs, nil) else ink(fs, main and dark(fill.color) or v.controlText.color, 1) end
+    if not live then ink(fs, nil) else ink(fs, (main or tone) and dark(fill.color) or v.controlText.color, 1) end
     return live and fill or nil
 end
 
@@ -561,6 +568,7 @@ local function wordsOf(b)
             if r:GetObjectType() == "FontString" then out[#out + 1] = r end
         end
     end
+    if type(b.tag) == "table" and type(b.tag.text) == "table" then out[#out + 1] = b.tag.text end
     return out
 end
 
@@ -576,11 +584,14 @@ end
 
 local function unpick(o)
     Render.CellAway(o.cell)
+    if o.well then o.well:Hide() end
     for fs in pairs(o.words) do ink(fs, nil) end
     for fs, w in pairs(o.coded) do
         local now = fs:GetText()
         if not ns.Windows.Secret(now) and now == w[2] then K.Quietly(fs.SetText, fs, w[1]) end
     end
+    if o.mark then K.Quietly(Render.Paint, o.mark.of, o.mark.color, o.mark.alpha) end
+    o.mark = nil
     wipe(o.words)
     wipe(o.coded)
 end
@@ -592,22 +603,45 @@ local function drawPick(b, o, share)
         return unpick(o)
     end
     W, H = W / unit, H / unit
-    Render.CellPaint(o.cell, W, H, math.min(H * 0.2, 9), "plate", { color = v.tab.color, alpha = K.Shown(v.tab) * share },
+    Render.CellPaint(o.cell, W, H, math.min(H * 0.2, o.lean), "plate", { color = v.tab.color, alpha = K.Shown(v.tab) * share },
         { color = C.ink, alpha = share, size = C.button.line })
+
+    -- A bar on the row keeps its dark track.
+
+    if type(b.bar) == "table" and b.bar.track then
+        if not o.well then
+            o.well = Render.Solid(b, "BACKGROUND", 4)
+            o.well:SetAllPoints(b.bar)
+        end
+        Render.Paint(o.well, C.ink, share)
+        o.well:SetShown(b.bar:IsShown())
+    end
     local word = dark(v.tab.color)
     for _, fs in ipairs(wordsOf(b)) do
         o.words[fs] = true
         bare(o, fs)
         ink(fs, word, share)
     end
+
+    -- A currency's check for the backpack.
+
+    local mark = b.bonus
+    if type(mark) == "table" and mark.GetVertexColor then
+        if not o.mark then
+            local r, g, bl, a = mark:GetVertexColor()
+            o.mark = { of = mark, color = { r, g, bl }, alpha = a }
+        end
+        K.Quietly(Render.Paint, mark, Style.Toward(o.mark.color, word, share), 1)
+    end
 end
 
 -- Row b picked or not, on route. key: what the row shows, so a row handed to another thing changes with it at once.
-function Page.Pick(b, pick, edge, route, on, key)
+-- lean: the most px its plate leans.
+function Page.Pick(b, pick, edge, route, on, key, lean)
     local o = picks[b]
     if not o and not on then return end
     if not o then
-        o = { cell = Render.Cell(b, "BACKGROUND", 2), words = {}, coded = {} }
+        o = { cell = Render.Cell(b, "BACKGROUND", 2), words = {}, coded = {}, lean = lean or 9 }
         o.cell.box:SetAllPoints(b)
         o.ground = K.Ground(b, function()
             Passage.Forget(o)
@@ -825,6 +859,13 @@ end
 function STAND.bank(f, n) return { foot = n.Window.EDGE + n.Window.FOOTER + n.Window.GAP / 2 } end
 STAND.viewer = STAND.bank
 function STAND.npc() return { foot = AT.foot } end
+
+-- Retail's group finder: the list of its pages, and the card or the filters beside the open one.
+function STAND.other(f, n)
+    local p = f.pages[f.current]
+    local side = p and (p.side == "filter" and p.panel or p.card)
+    return { left = n.rail, right = type(side) == "table" and side:IsShown() and side or nil }
+end
 
 -- The words on the foot strip: FEET[id](f, n) gives each its role, and what lays the strip again at their new widths. Button words have a face
 -- of their own.

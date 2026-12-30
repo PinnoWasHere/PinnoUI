@@ -376,7 +376,7 @@ function W:auras(m)
                 a = { icon = "frost", left = a.left, dur = a.dur, dispel = kind, cure = kind ~= nil }
             end
             out[#out + 1] = { id = (harmful and 10000 or 0) + i, icon = ns.Media.AURA_SAMPLE[a.icon], left = a.left, dur = a.dur,
-                spellId = a.heal and G.HEAL or 900000 + i, control = a.control == true, count = a.count, harmful = harmful, dispel = a.dispel, mine = a.mine == true, boss = a.boss == true,
+                spellId = a.heal and G.HEAL or 900000 + i, control = a.control == true, count = a.count, harmful = harmful, dispel = a.dispel, mine = a.mine == true, heal = a.heal == true, boss = a.boss == true,
                 iCanDispel = harmful and a.cure == true, purge = false }
         end
     end
@@ -596,6 +596,9 @@ function W:diff()
     Client.Update(units)
     private(ns, private_)
     local out = {}
+
+    -- With raid frames used in a party the live party is not drawn (Party.Why), so there is nothing to compare.
+    if not self.raid and #list == 0 and self.DUI:Get("UnitFrames", "raid.showInParty") == true then return out end
     local order, shown = {}, {}
     for i, e in ipairs(list) do order[i] = e.m.index end
     for _, fx in ipairs(self:group().order) do shown[#shown + 1] = fx.index end
@@ -709,10 +712,15 @@ function G.sweep(p)
         local twice = {}
         for _, e in ipairs(w:controls()) do
             local at = e.section .. " / " .. e.label
-            if twice[at] then w.missed[#w.missed + 1] = tab .. " / " .. at .. " is there twice" end
-            twice[at] = true
+            if not (e.c.o.hidden and e.c.o.hidden()) then
+                if twice[at] then w.missed[#w.missed + 1] = tab .. " / " .. at .. " is there twice" end
+                twice[at] = true
+            end
         end
-        local function taken(e) return e.label ~= "Copy from" end
+
+        -- PinnoUI's groups have no big defensives, so Daylight UI's lists for them show with its own frames alone.
+
+        local function taken(e) return e.label ~= "Copy from" and e.section ~= "Big defensives" end
         local done = w:sweep(w.id, { only = taken })
         for _, e in ipairs(w:controls()) do
             local at = e.section .. " / " .. e.label

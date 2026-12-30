@@ -1499,6 +1499,19 @@ end
 
 Render.SoftQuad = softQuad
 
+-- Draws texture t as a straight stroke at any angle, w0 px wide at point a and w1 at b (px from region at's top left, y down), its long
+-- sides smooth. unit: a px in the texture's units.
+function Render.Stroke(t, at, a, b, w0, w1, unit)
+    local dx, dy, wide = b[1] - a[1], b[2] - a[2], math.max(w0, w1, 1)
+    local long = math.sqrt(dx * dx + dy * dy)
+    t:SetShown(long > 0)
+    if long <= 0 then return end
+    local k = (wide + 2) / wide / 2 / long
+    local x0, y0, x1, y1 = dy * k * w0, -dx * k * w0, dy * k * w1, -dx * k * w1
+    Render.Quad(t, at, { { a[1] - x0, a[2] - y0 }, { b[1] - x1, b[2] - y1 }, { a[1] + x0, a[2] + y0 }, { b[1] + x1, b[2] + y1 } }, unit)
+    softEnds(t, wide)
+end
+
 -- Colors line t with its class's cell of Media.CLASS_LINES, picked by secret class id. False when the client refuses.
 local function classCell(t, id, a)
     local P = Media.CLASS_LINES
@@ -1573,6 +1586,51 @@ function Render.InkAway(o)
     if not o.on then return end
     o.on = false
     for _, t in ipairs(o.quads) do t:Hide() end
+end
+
+-- A flat fill on frame host, in layer at sublevel sub, for the shapes Render.Ink draws a line round.
+function Render.Fan(host, layer, sub) return { host = host, layer = layer or "BACKGROUND", sub = sub or 0, parts = {} } end
+
+-- Whether the way from a over b to c turns right (y down), as at every corner of a clockwise shape that bulges.
+local function turns(a, b, c) return (b[1] - a[1]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[1] - b[1]) > 0 end
+
+-- Fills polygon pts (px from region at's top left, clockwise, y down) with color c at alpha a. mid: a point inside that sees every corner. The
+-- parts meet along lines from mid, two sides to a part where the shape bulges. In a solid fill they lap by half a px, so no rounding opens a
+-- gap between them. The edge is not smooth: a line covers it (Render.InkPaint).
+function Render.FanPaint(o, at, pts, mid, c, a)
+    if a <= 0 then return Render.FanAway(o) end
+    local unit, lap = Geometry.Px(o.host, 1), a >= 1 and 0.5 or 0
+    local key = { unit, lap, mid[1], mid[2] }
+    for _, p in ipairs(pts) do key[#key + 1], key[#key + 2] = p[1], p[2] end
+    key = table.concat(key, ":")
+    if o.key ~= key or o.at ~= at then
+        o.key, o.at, o.n = key, at, 0
+        local i, count = 1, #pts
+        while i <= count do
+            local p, q, r = pts[i], pts[i % count + 1], pts[(i + 1) % count + 1]
+            local pair = i < count and turns(mid, p, q) and turns(p, q, r) and turns(q, r, mid) and turns(r, mid, p)
+            local from, last = pair and q or p, pair and r or q
+            local dx, dy = last[1] - from[1], last[2] - from[2]
+            local past = lap / math.max(math.sqrt(dx * dx + dy * dy), 0.01)
+            last = { last[1] + dx * past, last[2] + dy * past }
+            o.n = o.n + 1
+            local t = o.parts[o.n]
+            if not t then
+                t = Render.Unsnapped(Render.Solid(o.host, o.layer, o.sub))
+                o.parts[o.n] = t
+            end
+            Render.Quad(t, at, { p, mid, pair and q or last, last }, unit)
+            i = i + (pair and 2 or 1)
+        end
+    end
+    for i, t in ipairs(o.parts) do
+        t:SetShown(i <= o.n)
+        Render.Paint(t, c, a)
+    end
+end
+
+function Render.FanAway(o)
+    for _, t in ipairs(o.parts) do t:Hide() end
 end
 
 -- A leaning cell on frame host, in layer at sublevel sub: a fill, and an ink line on the sides that meet no border. Whoever draws it
@@ -1679,6 +1737,11 @@ function Render.BarEnd(b, H, c, a, lean, dots, ink, open)
         ink.alpha * a)
 end
 
+-- Bar b's leaning end at opacity a (it may be secret), for a second bar lying over b: two ends' dots would mix their colors.
+function Render.BarEndFade(b, a)
+    if b.leanEnd then b.leanEnd.clip:SetAlpha(a) end
+end
+
 local OPEN = { corner = 3, tab = 4 }                -- a cell's first side with no line
 
 -- Paints cell o over its box, W by H px: its right end leans lean px in to the bottom. shape "corner" stands in a box's top left corner
@@ -1713,6 +1776,26 @@ function Render.CellAway(o)
     if not o then return end
     o.fill:Hide()
     Render.InkAway(o.ink)
+end
+
+-- Icon t as a leaning picture in cell o, W by H px and leaning lean px: a line round it in color line (nil: white) and an ink one round that.
+-- far: how far the picture stands in, in px.
+function Render.LeanIcon(o, t, W, H, lean, far, line)
+    local px = Geometry.Px(o.host, 1)
+    Render.CellPaint(o, W, H, lean, "plate", { color = line or Style.COMIC.white, alpha = 1 }, { color = Style.COMIC.ink, alpha = 1, size = 3 })
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", o.box, "TOPLEFT", far * px, -far * px)
+    t:SetPoint("BOTTOMRIGHT", o.box, "BOTTOMRIGHT", -far * px, far * px)
+    t:SetTexCoord(unpack(Render.ICON_CROP))
+    local top, foot = lean * (1 - far / H) * px, lean * far / H * px
+    for i, x in ipairs({ top, foot, -foot, -top }) do t:SetVertexOffset(i, x, 0) end
+end
+
+-- Cell o gone, and icon t upright and whole. Whoever draws it places it again.
+function Render.LeanIconAway(o, t)
+    Render.CellAway(o)
+    for i = 1, 4 do t:SetVertexOffset(i, 0, 0) end
+    Render.WholeIcon(t)
 end
 
 -- One line round a body and the rail that stands over it, drawn on frame host (Render.RoundPaint). body, rail: their frames.
@@ -2062,6 +2145,54 @@ local function fadeDots(H, width, pitch)
     local image, rows = Media.COMIC.fades[best], H * best / width
     local whole = math.max(1, math.floor(rows + 0.5))
     return image.file, (whole - rows) / 2 / image.rows, (whole + rows) / 2 / image.rows
+end
+
+-- The plate behind the quest you track, on frame host: a leaning slab, a band of color along its left end and dots growing to its right
+-- (TrackerMark.lua). Whoever draws it places o.box, the region it covers.
+function Render.Strip(host)
+    local function slab(sub) return Render.Unsnapped(Render.Solid(host, "BACKGROUND", sub)) end
+    return { host = host, box = Render.Area(host, "BACKGROUND", 0), fill = slab(0), dots = slab(1), band = slab(2) }
+end
+
+-- Paints strip o over its box, W by H px and leaning lean px: look { color, alpha } its ground, mark the same for its band, band px wide, and
+-- its dots, over its last wide px at dots of the band's opacity and pitch px apart.
+function Render.StripPaint(o, W, H, lean, look, mark, band, wide, dots, pitch)
+    local px = Geometry.Px(o.host, 1)
+    wide = math.max(1, math.min(wide, W - lean))
+    local key = table.concat({ W, H, lean, band, wide, pitch, px }, ":")
+    if o.key ~= key then
+        o.key = key
+        Render.Slab(o.fill, o.host, o.box, W, H, lean, 0)
+        Render.SoftQuad(o.band, o.box, W, H, { { lean, 0 }, { lean + band, 0 }, { band, H }, { 0, H } }, px)
+        local file, from, to = fadeDots(H, wide, pitch)
+        o.dots:SetTexture(file, "CLAMP", "REPEAT")
+        o.dots:SetTexCoord(1, 0, from, to)
+        Render.Quad(o.dots, o.box, { { W - wide, 0 }, { W - lean - wide, H }, { W, 0 }, { W - lean, H } }, px)
+    end
+    Render.Paint(o.fill, look.color, look.alpha)
+    Render.Paint(o.band, mark.color, band > 0 and mark.alpha or 0)
+    Render.Paint(o.dots, mark.color, mark.alpha * dots)
+end
+
+-- A pointer to the right on frame host: a notched arrow in an ink line. Whoever draws it places o.box, the region it covers.
+function Render.Pointer(host)
+    local function half() return Render.Unsnapped(Render.Solid(host, "ARTWORK", 2)) end
+    return { host = host, box = Render.Area(host, "ARTWORK", 0), ink = Render.Ink(host, "ARTWORK", 1), top = half(), foot = half() }
+end
+
+-- Paints pointer o over its box, W by H px, in look { color, alpha }: its head head px long, the notch at its left notch px deep, its line ink px.
+function Render.PointerPaint(o, W, H, head, notch, ink, look)
+    local px, mid = Geometry.Px(o.host, 1), H / 2
+    local key = table.concat({ W, H, head, notch, px }, ":")
+    if o.key ~= key then
+        o.key = key
+        Render.Quad(o.top, o.box, { { 0, 0 }, { notch, mid }, { W - head, 0 }, { W, mid } }, px)
+        Render.Quad(o.foot, o.box, { { notch, mid }, { 0, H }, { W, mid }, { W - head, H } }, px)
+    end
+    Render.InkPaint(o.ink, o.box, W, H, { { 0, 0 }, { W - head, 0 }, { W, mid }, { W - head, H }, { 0, H }, { notch, mid } }, -1, ink,
+        Style.COMIC.ink, look.alpha)
+    Render.Paint(o.top, look.color, look.alpha)
+    Render.Paint(o.foot, look.color, look.alpha)
 end
 
 -- The share of its landing in which the spark grows in; it settles in the rest.
@@ -4479,6 +4610,13 @@ function Render.Icon(parent, layer)
     return t
 end
 
+-- The PinnoUI logo on parent, and its height as n physical px on frame f (Media.LOGO).
+function Render.Logo(parent) return parent:CreateTexture(nil, "ARTWORK") end
+function Render.SizeLogo(t, f, n)
+    t:SetTexture(Media.LOGO[n <= 64 and 64 or 128])
+    t:SetSize(Geometry.Px(f, n * Media.LOGO.aspect), Geometry.Px(f, n))
+end
+
 -- The whole picture on icon t, as the client draws a private aura's.
 function Render.WholeIcon(t) t:SetTexCoord(0, 1, 0, 1) end
 
@@ -4487,6 +4625,14 @@ function Render.SetIcon(t, icon)
     if type(icon) == "nil" then t:Hide() return end
     t:SetTexture(icon)
     t:Show()
+end
+
+-- Puts one of the game's own pictures on texture t, whole. art: "atlas:<name>" or "file:<path>".
+function Render.GameArt(t, art)
+    local kind, name = art:match("^(%a+):(.+)$")
+    if kind == "atlas" then return t:SetAtlas(name) end
+    Render.WholeIcon(t)
+    t:SetTexture(name)
 end
 
 -- A font string on parent in a game font object, colored c { r, g, b }.
@@ -4977,6 +5123,22 @@ function Render.TextSplitLevel(fs, level)
     end
 end
 
+-- What the string already has as it is first split: its copies take their font, justification and words from the
+-- calls the twin kept, and a twin made only now has heard none. The words may be secret and are handed on whole.
+local GIVEN = { { "font", "SetFontObject", "GetFontObject" }, { "justifyH", "SetJustifyH", "GetJustifyH" },
+    { "justifyV", "SetJustifyV", "GetJustifyV" }, { "wrap", "SetWordWrap", "CanWordWrap" }, { "text", "SetText", "GetText" } }
+
+local function hearLate(fs)
+    local tw = Render.TextTwin(fs)
+    for _, g in ipairs(GIVEN) do
+        local v = fs[g[3]](fs)
+        if type(v) ~= "nil" then tw.kept[g[1]] = { clear = plainCall(1, v), g[2], 1, v } end
+    end
+    if not tw.kept.font then tw.kept.font = { clear = false, "SetFont", 3, fs:GetFont() } end
+    tw.stale = true
+    return tw
+end
+
 -- Splits fs at the fill edge of status bar bar: dark (its own color) over the fill, cream c
 -- ({ r, g, b }) at alpha a (plain, a setting) everywhere else. bar nil puts fs back whole.
 function Render.TextSplit(fs, bar, c, a)
@@ -4993,7 +5155,7 @@ function Render.TextSplit(fs, bar, c, a)
         end
         return
     end
-    tw = tw or Render.TextTwin(fs)
+    tw = tw or hearLate(fs)
     local sp = tw.sp
     if sp and sp.bar ~= bar then
         Render.TextSplit(fs, nil)
@@ -7611,6 +7773,50 @@ function Render.ComboAway(t)
     t.bar:SetAlpha(1)
     if t.full then t.full:SetAlpha(1) end
 end
+end
+
+-- == A pip Daylight UI fills and cuts, in PinnoUI's line ==
+
+-- PinnoUI's pieces on pip, over its bar's fill: a line round its leaning shape and a light along the top of the fill. The
+-- light hangs on the fill, so nothing reads it, and is on the bar, so it dims with it. Daylight UI cuts it with the fill
+-- (Daylight.Resources.Cut).
+function Render.PipLine(pip, bar)
+    local function over(parent)
+        local f = CreateFrame("Frame", nil, parent)
+        f:SetAllPoints(pip)
+        f:EnableMouse(false)
+        return f
+    end
+    local front, lit = over(pip), over(bar)
+    return { pip = pip, bar = bar, front = front, lit = lit, light = Render.Solid(lit, "ARTWORK", 1), line = Render.Ink(front, "OVERLAY", 0) }
+end
+
+-- Paints pieces t. pts: the pip's corners in px (clockwise, y down), W by H px. o: line { color, alpha, size } in px, or nil
+-- for none, and light { color, alpha, size }, its height a part of the pip's.
+function Render.PipLinePaint(t, W, H, pts, o)
+    local fill = t.bar:GetStatusBarTexture()
+    t.lit:SetFrameLevel(t.bar:GetFrameLevel() + 3)
+    t.front:SetFrameLevel(t.bar:GetFrameLevel() + 4)
+    t.lit:Show()
+    t.front:Show()
+    if o.line then
+        local size = Render.ComboInsets(W, H, o.line.size, 0)
+        Render.InkPaint(t.line, t.pip, W, H, pts, -size, 0, o.line.color, o.line.alpha)
+    else
+        Render.InkAway(t.line)
+    end
+    local tall = Geometry.Snap(H * o.light.size)
+    t.light:ClearAllPoints()
+    t.light:SetPoint("TOPLEFT", fill, "TOPLEFT")
+    t.light:SetPoint("TOPRIGHT", fill, "TOPRIGHT")
+    t.light:SetHeight(Geometry.Px(t.pip, math.max(1, tall)))
+    Render.Paint(t.light, o.light.color, o.light.alpha)
+    t.light:SetShown(tall > 0 and o.light.alpha > 0)
+end
+
+function Render.PipLineAway(t)
+    t.lit:Hide()
+    t.front:Hide()
 end
 
 -- == Thin ring: the window border on another's shell (docs/tasks/p3-tooltips.yaml) ==

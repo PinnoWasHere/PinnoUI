@@ -260,7 +260,7 @@ T.test("parts lists: the skill bar takes the track and class pair at Daylight UI
     T.eq(bar:GetHeight(), DUI.Widgets.BAR_H)
     T.eq(bar.track:IsShown(), false)
     L.paints(ns.Windows.StandIn(bar.track), ns.Style.Hex("777980"), 0.30, "track")
-    local pair = ns.Style.WindowValues(function() end, select(2, UnitClass("player"))).fill.pair
+    local pair = ns.Style.WindowValues(function() end, (select(2, UnitClass("player")))).fill.pair
     local g = bar.fill.__gradient
     R.near({ g[2].r, g[2].g, g[2].b }, pair[2], "fill start")
     R.near({ g[3].r, g[3].g, g[3].b }, pair[1], "fill end")

@@ -128,11 +128,19 @@ T.test("fields review 2, 5: a secret color or opacity is never compared, and goe
     local meta, is, opacity, asked = getmetatable(stub.Secret(1)), issecretvalue, nil, false
     meta.__eq = function() error("attempt to compare a secret value") end
     _G.issecretvalue = function(v)
-        asked = asked or rawequal(v, opacity)
+        asked = asked or opacity ~= nil and rawequal(v, opacity)
         return is(v)
     end
+
+    -- The client calls a secret number a number.
+
+    local kind = type
+    _G.type = function(v)
+        if opacity ~= nil and rawequal(v, opacity) then return "number" end
+        return kind(v)
+    end
     stub.onReset = stub.onReset or {}
-    stub.onReset[#stub.onReset + 1] = function() meta.__eq, _G.issecretvalue = nil, is end
+    stub.onReset[#stub.onReset + 1] = function() meta.__eq, _G.issecretvalue, _G.type = nil, is, kind end
     t.line.GetVertexColor = function(...)
         local r, g, b, a = color(...)
         return stub.Secret(r), stub.Secret(g), stub.Secret(b), stub.Secret(a)

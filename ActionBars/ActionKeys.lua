@@ -8,7 +8,7 @@ local Style, Media, Geometry, Render, Daylight = ns.Style, ns.Media, ns.Geometry
 -- those pieces PinnoUI's art and places, and puts the key on a tag. So a proc, a press, the pointer, range and an empty slot
 -- stay Daylight UI's to show.
 --
--- K, a look (ActionBars.Keys): { shape ("lean", "cut" or nil), line and ink (px), inkColor, lit, tag, tagText }.
+-- K, a look (ActionBars.Keys): { shape ("lean", "cut" or nil), line and ink (px), lineColor, inkColor, lit, tag, tagText }.
 
 local ActionKeys = {}
 ns.ActionKeys = ActionKeys
@@ -141,22 +141,32 @@ end
 
 -- == A button ==
 
+-- Gives the shape pieces st their art: inner inside the border, outer for the line and the shadow, band for the ink.
+local function skin(st, inner, outer, band)
+    st.shapeMask:SetTexture(inner.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    st.shapeHole:SetTexture(inner.hole, "CLAMPTOWHITE", "CLAMPTOWHITE")
+    st.shapeShadow:SetTexture(outer.file)
+    st.shapeOuter:SetTexture(outer.file)
+    st.shapeBand:SetTexture(band.file)
+    st.shapeBg:SetTexture(inner.file)
+end
+
+-- Gives the pieces st one art of shape for a box across px wide, 64 when that is not known.
+function ActionKeys.Paper(st, shape, across)
+    local art = Media.Nearest(Media.KEYS[shape], across or 64)
+    skin(st, art, art, art)
+end
+
 -- Daylight UI's shape pieces st on btn, W x H units, in look K: PinnoUI's art and places. w gets the
 -- shape, its box's width in px (across), its room on each side and the art inside the line.
 local function dressShape(btn, st, w, K, W, H)
     local wide, edge = W * Style.KEYS[K.shape].wide, K.line + K.ink
     w.wide, w.shape, w.across = wide, K.shape, (W + 2 * wide) / Geometry.Px(btn, 1)
-    local art, outer = artOf(w, edge), artOf(w, 0)
-    w.art = art
+    w.art = artOf(w, edge)
 
     -- The line, the ink inside it, and the background, the first two open in the middle.
 
-    st.shapeMask:SetTexture(art.file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    st.shapeHole:SetTexture(art.hole, "CLAMPTOWHITE", "CLAMPTOWHITE")
-    st.shapeShadow:SetTexture(outer.file)
-    st.shapeOuter:SetTexture(outer.file)
-    st.shapeBand:SetTexture(artOf(w, K.line).file)
-    st.shapeBg:SetTexture(art.file)
+    skin(st, w.art, artOf(w, 0), artOf(w, K.line))
     place(st.shapeMask, btn, wide, edge)
     place(st.shapeHole, btn, wide, edge)
     place(st.shapeOuter, btn, wide, 0)
@@ -174,7 +184,8 @@ end
 -- For the Cooldown Manager's icons (CooldownKeys.lua).
 ActionKeys.Art, ActionKeys.Place, ActionKeys.Face, ActionKeys.Shape, ActionKeys.Tag, ActionKeys.TagShown = artOf, place, face, dressShape, dressTag, tagShown
 
--- Daylight UI just drew button btn in look K. o: st its pieces, icon, overlays the washes over it, cds its cooldowns, count, and
+-- Daylight UI just drew button btn in look K. o: st its pieces, icon, overlays the washes over it, cds its cooldowns, count, countAt
+-- { point, x, y } its place on the button, which retail can hide from GetPoint, shade the shade at the icon's edges where it is to go, and
 -- crop(aspect) the icon's crop.
 function ActionKeys.Dress(btn, o, K)
     local st = o.st
@@ -192,6 +203,8 @@ function ActionKeys.Dress(btn, o, K)
     local S, edge = Style.KEYS[K.shape], K.line + K.ink
     dressShape(btn, st, w, K, W, H)
     local wide, art = w.wide, w.art
+    w.shade = o.shade
+    if w.shade then w.shade:Hide() end
 
     -- The picture and its washes are drawn wider than the button, and the mask gives them its shape.
 
@@ -209,12 +222,10 @@ function ActionKeys.Dress(btn, o, K)
 
     -- The count moves in from the bottom right corner, which leans away or is cut.
 
-    if o.count and o.count.GetPoint then
-        local point, at, to, x, y = o.count:GetPoint(1)
-        if point == "BOTTOMRIGHT" then
-            o.count:ClearAllPoints()
-            o.count:SetPoint(point, at, to, x - W * S.count, y)
-        end
+    local at = o.countAt
+    if o.count and at and at[1] == "BOTTOMRIGHT" then
+        o.count:ClearAllPoints()
+        o.count:SetPoint(at[1], btn, at[1], at[2] - W * S.count, at[3])
     end
     dressTag(btn, st.key, w, K, H)
     tagAlpha(w, w.alpha or 1)
@@ -225,6 +236,7 @@ end
 function ActionKeys.Undress(st)
     local w = worn[st]
     if not (w and w.K) then return end
+    if w.shade then w.shade:Show() end
     if w.icon then
         widen(w.icon, 0)
         for _, t in pairs(w.overlays) do widen(t, 0) end
@@ -238,6 +250,22 @@ function ActionKeys.Undress(st)
         for _, t in ipairs(w.tag.all) do t:Hide() end
     end
     worn[st] = { tag = w.tag }
+end
+
+-- A small plate on frame f in the lines of look K, for the tab over a list of the bar's. No K puts it away.
+local plates = setmetatable({}, { __mode = "k" })
+function ActionKeys.Plate(f, K)
+    if not K then return Render.PlacardAway(plates[f]) end
+    local W, H = Geometry.SizePx(f)
+    if not W then return end
+    plates[f] = plates[f] or Render.Placard(f, "BACKGROUND", 0)
+    local o, D, C = plates[f], Style.KEYS, Style.COMIC
+    local edge = K.line + K.ink
+    W, H = math.max(1, W - 2 * edge), math.max(1, H - 2 * edge)
+    Geometry.At(o.box, f, edge, edge, W, H)
+    local lean = K.shape == "lean" and H * C.button.lean or 0
+    Render.PlacardPaint(o, W, H, lean, lean, { color = C.button.fill, alpha = 1 }, { ink = K.ink, inkColor = K.inkColor, white = K.line,
+        whiteColor = K.lineColor, x = W * D.dropX, y = H * D.dropY, shadow = C.drop.color, shadowAlpha = C.drop.alpha })
 end
 
 -- Daylight UI just colored the border of pieces st. The line has that color, and the ink inside it keeps its own.

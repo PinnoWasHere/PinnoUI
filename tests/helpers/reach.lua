@@ -9,7 +9,7 @@ local R = {}
 -- Daylight UI and PinnoUI loaded on before (a world's setup); version is DUI.VERSION.
 function R.load(before, opts)
     opts = opts or {}
-    local DUI, ns = stub.LoadPlugin({ module = true, bags = opts.bags, before = function()
+    local DUI, ns = stub.LoadPlugin({ module = true, bags = opts.bags, game = opts.game, before = function()
         stub.addonMeta.DaylightUI = { Version = opts.version or require("pu_harness").PIN.version }
         before()
     end })

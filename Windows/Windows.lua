@@ -14,7 +14,7 @@
 --   switch is on, once the window is ready (its tabs and pages exist). Each piece below depends on its own hook:
 --     tab    the picked tab's line, on Daylight UI's own tabs only, unless another painter claims tabs
 --     line   section rules on Daylight UI's own pages
---     draw   the selected row's wash and edge
+--     draw   list rows: the picked one's plate, their words and their headings
 --     bar    list progress bars (progress): tracks under PinnoUI's stand-ins, own-progress fills,
 --            standings' fills at the fill opacity, a fill's MOD-blend shading hidden at 0
 --     pet    the Pet page's XP bar (progress), painted by the page itself
@@ -138,7 +138,8 @@ local MX = { kind = setmetatable({}, WEAK), painter = {}, owed = {}, claims = {}
 -- Daylight UI's pieces the hooks dressed, with the arguments Daylight UI painted them with, so a
 -- setting or scale change dresses them again without Daylight UI refilling anything.
 local seen = { tab = setmetatable({}, WEAK), line = setmetatable({}, WEAK), draw = setmetatable({}, WEAK),
-    bar = setmetatable({}, WEAK), pet = setmetatable({}, WEAK), stats = setmetatable({}, WEAK) }
+    bar = setmetatable({}, WEAK), pet = setmetatable({}, WEAK), stats = setmetatable({}, WEAK),
+    week = setmetatable({}, WEAK) }
 
 -- What WindowLists.lua shares with this file: its hooks (hook name -> its handle) while they dress,
 -- the rows' hover washes it takes at their first hover (lazy: wash -> its hook's name), and the
@@ -863,8 +864,16 @@ LX.TitleAway = function(b)
     quietly(DW.PlainFace, t.fs, false)
     giveBack(t.fs, "spot")
     giveBack(t.fs, "rise")
+    LX.TitleHome(t)
     if t.had then quietly(t.fs.SetTextColor, t.fs, t.had[1], t.had[2], t.had[3], t.had[4]) end
     LX.Sheet.Level(b)
+end
+
+-- Takes the title off body b and follows its text no more. TitleAway alone waits for the text to be fit for a tag again.
+LX.TitleDrop = function(b)
+    if not b.title then return end
+    LX.TitleAway(b)
+    b.spare, b.title = b.title.cell, nil
 end
 
 -- The hover of a housing or tile o: its heat, 0 to 1, eases to where the pointer asks (Passage.Light) and paint(heat) draws it.
@@ -899,7 +908,7 @@ LX.LayTag = function(t, b, inset, W, H, lean, look)
         t.at = w
         t.cell.box:SetSize(w, H)
         Render.CellPaint(t.cell, w / px, H / px, lean / px, "corner", { color = look.color, alpha = look.alpha * t.alpha },
-            { color = Style.COMIC.ink, alpha = t.alpha, size = line })
+            { color = Style.COMIC.ink, alpha = t.alpha * (t.look and look.alpha or 1), size = line })
     end
     LX.EaseWide(t, W, px)
 end
@@ -907,6 +916,12 @@ end
 -- How far window title t stands over its place in Daylight UI's header.
 LX.Lifted = function(t)
     return marked(t.fs, "rise") and select(5, t.fs:GetPoint(1)) == t.y and t.y - t.own or 0
+end
+
+-- How far words whose middle is mid units under the top of a tag H units high go up to stand in the middle of its color. px: a px in its units.
+LX.TitleUp = function(H, mid, px)
+    local C = Style.COMIC.tag
+    return math.max(0, mid - (H * (1 - C.lift / 2) - C.line * px) / 2)
 end
 
 -- Stands window title t up units over its place in Daylight UI's header.
@@ -917,8 +932,39 @@ LX.LiftTitle = function(t, up)
     local own = y - LX.Lifted(t)
     if up <= 0 and own == y then return end
     mark(fs, "rise", "public", function() fs:SetPoint(p, to, at, x, t.own) end)
-    t.own, t.y = own, own + math.max(0, up)
+    t.own, t.y = own, own + up
     quietly(fs.SetPoint, fs, p, to, at, x, t.y)
+end
+
+-- How strongly the words over t's own text show: as the text would, in its row.
+local function wordsAlpha(t)
+    local row = t.fs:GetParent()
+    t.b.words:SetAlpha(row:IsShown() and t.alpha * row:GetAlpha() or 0)
+end
+
+-- Draws title t on the window, up units over its own text, in color c. Daylight UI's list cuts off what stands over its first row, so the
+-- text itself cannot go up. It stays where it is, unseen.
+LX.TitleOver = function(t, up, c)
+    local fs, b = t.fs, t.b
+    b.words = b.words or Render.Text(t.f)
+    Render.Face(b.words, fs:GetFont())
+    b.words:SetShadowColor(fs:GetShadowColor())
+    b.words:SetText(fs:GetText())
+    b.words:ClearAllPoints()
+    b.words:SetPoint("TOPLEFT", fs, "TOPLEFT", 0, up)
+    Render.TextColor(b.words, c)
+    local function follow() if b.title and b.title.over then wordsAlpha(b.title) end end
+    for _, name in ipairs({ "SetAlpha", "Show", "Hide", "SetShown" }) do MX.HookOnce(fs:GetParent(), name, follow) end
+    t.over = true
+    quietly(fs.SetAlpha, fs, 0)
+    wordsAlpha(t)
+end
+
+LX.TitleHome = function(t)
+    if not t.over then return end
+    t.over = nil
+    t.b.words:SetAlpha(0)
+    quietly(t.fs.SetAlpha, t.fs, t.alpha)
 end
 
 -- The title of a window built to its drawing: its words, wide units long, in a tag of one height in the window's corner.
@@ -947,14 +993,14 @@ end
 
 LX.PaintTitle = function(b)
     local t = b.title
-    local look = t and ns.Links.TitleTag()
+    local look = t and (t.look or ns.Links.TitleTag())
     if not look then return LX.TitleAway(b) end
     local fs, f = t.fs, t.f
     local okW, wide = guard(fs.GetUnboundedStringWidth, fs)
     local okR, own = guard(fs.GetWidth, fs)
     local okT, top = guard(b.GetTop, b)
     local okL, left = guard(b.GetLeft, b)
-    if Style.WINDOW.drawn[idOf[f]] then return LX.CornerTitle(t, b, look, okW and wide) end
+    if Style.WINDOW.drawn[idOf[f]] or Style.WINDOW.pages[f:GetName()] then return LX.CornerTitle(t, b, look, okW and wide) end
     local okB, foot = guard(fs.GetBottom, fs)
     local okX, x = guard(fs.GetLeft, fs)
     if not (okW and okR and okT and okL and okB and okX and readable(wide) and readable(own) and readable(top) and readable(left)
@@ -968,10 +1014,8 @@ LX.PaintTitle = function(b)
     if H <= 0 then return LX.TitleAway(b) end
     local lean = H * C.tag.lean
     local W = x - left + math.min(wide, own) + pad + lean - inset
-
-    -- The words stand in the middle of what is yellow over them and under them.
-
-    LX.LiftTitle(t, top - foot - fs:GetHeight() / 2 - inset - (H * (1 - C.tag.lift / 2) - C.tag.line * px) / 2)
+    local up = LX.TitleUp(H, top - foot - fs:GetHeight() / 2 - inset, px)
+    if not t.look then LX.LiftTitle(t, up) end
     LX.LayTag(t, b, inset, W, H, lean, look)
     local fresh = not t.on
     if fresh then
@@ -982,6 +1026,7 @@ LX.PaintTitle = function(b)
     t.on = true
     if fresh then return LX.PaintTitle(b) end           -- its new font has another width
     local c = look.text
+    if t.look then LX.TitleOver(t, up, c) end
     quietly(fs.SetTextColor, fs, c[1], c[2], c[3], 1)
     LX.Sheet.Level(b)
 end
@@ -1012,7 +1057,7 @@ end
 
 local function faded(fs, a)
     local t = titles[fs]
-    if not t then return end
+    if mine > 0 or not t then return end
     t.alpha = readable(a) and a or 1
     moved(fs)
 end
@@ -1035,8 +1080,9 @@ ns.me.On("StyleChanged", function()
     end
 end)
 
--- Title text fs of window f on body b, px reference px high (nil: Daylight UI's size).
-LX.Title = function(b, f, fs, px)
+-- Title text fs of window f on body b, px reference px high (nil: Daylight UI's size). look: its tag's { color, alpha, text }, nil: the title
+-- tags' own.
+LX.Title = function(b, f, fs, px, look)
     if type(fs) ~= "table" or type(fs.GetUnboundedStringWidth) ~= "function" then return end
     if b.title and b.title.fs ~= fs then LX.TitleAway(b) end
     if not titles[fs] then
@@ -1045,10 +1091,10 @@ LX.Title = function(b, f, fs, px)
         MX.HookOnce(fs, "SetAlpha", faded)
     end
     if not (b.title and b.title.fs == fs) then
-        b.title = { fs = fs, f = f, b = b, cell = b.title and b.title.cell, alpha = titles[fs] and titles[fs].alpha or still(fs) }
+        b.title = { fs = fs, f = f, b = b, cell = b.title and b.title.cell or b.spare, alpha = titles[fs] and titles[fs].alpha or still(fs) }
         titles[fs] = b.title
     end
-    b.title.px = px
+    b.title.px, b.title.look = px, look
     LX.PaintTitle(b)
     moved(fs)
 end
@@ -1625,46 +1671,18 @@ local function section(tex, a)
     if not may("line") or type(tex) ~= "table" or not tex.SetVertexColor or not onOwnPage(tex) then return end
     seen.line[tex] = a
     check(keep(tex, Char.PaintLine, tex, a))
-    local v = values.section
+    local row = tex:GetParent()
+    local v = type(row) == "table" and row.pick and values.inkRule or values.section     -- a list's heading, or a stat group's
     recolor(tex, "line", Char.PaintLine, tex, a)
     quietly(Render.Paint, tex, v.color, shown(v))
     size(tex, "line", v.size)
 end
 
--- A row's own color stays its own: a statistics category's (item.tint), or on Reputation the
--- standing's (item.rightColor, Reputation.lua 68-71). The wash and edge take the layers' alphas and
--- sizes.
-local function rgbOf(t)
-    if type(t) == "table" and type(t[1]) == "number" and type(t[2]) == "number" and type(t[3]) == "number" then
-        return t
-    end
-    return nil
-end
-
-local function tintOf(item, standing)
-    return rgbOf(item.tint) or (standing and rgbOf(item.rightColor)) or nil
-end
-
--- The selected rows, each painted by its own painters: no list is drawn again to keep or give
--- back a row's paint.
+-- List L's rows, after Daylight UI drew them.
 local function draw(L)
     if not may("draw") or type(L) ~= "table" or type(L.rows) ~= "table" or not ownPages()[L.page] then return end
     seen.draw[L] = true
-    local wash, edge = values.wash, values.edge
-    local standing = Char.Pages().reputation == L.page
-    for _, r in ipairs(L.rows) do
-        local item = r.item
-        if type(item) == "table" and item.kind ~= "head" and item.key ~= nil and item.key == L.selectedKey
-            and type(r.pick) == "table" and type(r.mark) == "table" then
-            check(keep(r.pick, Char.PaintPick, r) and keep(r.mark, Char.PaintMark, r))
-            local tint = tintOf(item, standing)
-            recolor(r.pick, "draw", Char.PaintPick, r)
-            recolor(r.mark, "draw", Char.PaintMark, r)
-            quietly(Render.Paint, r.pick, tint or wash.color, shown(wash))
-            quietly(Render.Paint, r.mark, tint or edge.color, shown(edge))
-            size(r.mark, "draw", edge.size, r, true)
-        end
-    end
+    LX.Sheet.Rows(L)
 end
 
 -- Whether a fill's shading is a MOD-blend texture (another addon's bar texture: Options/Widgets.lua
@@ -1835,8 +1853,8 @@ end
 --   own   the player's own progress (Daylight UI's "accent" key): the class pair, or its color
 --         with "Gradient bars" off
 --   pet   the Pet page's XP bar: the class pair, as its own painter always draws a pair
---   rep   a standing (REP_* keys): Daylight UI's colors and gradient at the fill's opacity
---   nil   Daylight UI's own color and opacity (a statistics category's)
+--   rep   a standing or any other color of a list's own: Daylight UI's colors and gradient at the fill's opacity
+--   nil   Daylight UI's own color and opacity
 -- The fill's texture shading follows the fill's opacity wherever the fill does. painter and args
 -- give the fill back as Daylight UI drew it.
 --   pair  a quest objective's bar: the class pair
@@ -1882,8 +1900,7 @@ end
 
 local function kindOf(key)
     if key == "accent" then return "own" end
-    if type(key) == "string" and key:sub(1, 4) == "REP_" then return "rep" end
-    return nil
+    return "rep"
 end
 
 -- A list bar painted by List.PaintBar.
@@ -1897,6 +1914,17 @@ local function bar(b, key, rgb)
     args[1], args[2] = key, rgb
     local kind = kindOf(key)
     progress(b, "bar", kind, kind == "own" and Char.PaintOwnFill or Char.PaintFill, args)
+
+    -- The end takes the color the fill has there.
+
+    local r, v = recs[b.fill], values.fill
+    if kind == "own" then
+        LX.Sheet.BarEnd(b, Char.GradientBars() and v.pair[1] or v.color, shown(v))
+    elseif kind and r and r.grad and r.go ~= "VERTICAL" then
+        LX.Sheet.BarEnd(b, { r.h1, r.h2, r.h3 }, shown(v))
+    elseif kind and r then
+        LX.Sheet.BarEnd(b, r.grad and Style.Mix({ r.l1, r.l2, r.l3 }, { r.h1, r.h2, r.h3 }, 0.5) or { r.v1, r.v2, r.v3 }, shown(v))
+    end
 end
 
 -- The Pet page's XP bar, painted by the page's own Refresh (Widgets.BarAccent), not List.PaintBar.
@@ -2011,6 +2039,7 @@ local function dressPage(p)
     if type(p) ~= "table" then return end
     for _, pane in ipairs({ p.pane or false, p.stats or false }) do
         if type(pane) == "table" and type(pane.bg) == "table" then hide(pane.bg, "page") end
+        if pane then LX.Sheet.Pane(pane) end
     end
     if type(p.cards) == "table" then
         for _, c in pairs(p.cards) do
@@ -2037,6 +2066,13 @@ local function stats(p)
     LX.Sheet.Stats(p)
 end
 
+-- Retail's week on the Character page, after Daylight UI filled it.
+LX.Week = function(p)
+    if not may("week") or type(p) ~= "table" or not ownPages()[p] then return end
+    seen.week[p] = true
+    LX.Sheet.Week(p)
+end
+
 local function page()
     if may("page") then dressPages() end
 end
@@ -2047,7 +2083,8 @@ LX.Head = {
     tabs = function() if may("tabs") then LX.Sheet.Tabs(Char.Frame()) end end,
 }
 
-local CALLBACKS = { header = LX.Head.header, tabs = LX.Head.tabs, tab = tab, line = section, draw = draw, bar = bar, slot = slot, page = page, pet = pet, stats = stats }
+local CALLBACKS = { header = LX.Head.header, tabs = LX.Head.tabs, tab = tab, line = section, draw = draw, bar = bar, slot = slot, page = page, pet = pet, stats = stats,
+    week = LX.Week }
 
 -- A hook callback that fails (an error, or a piece it could not keep) is counted, and its pieces
 -- are dressed again on a later try.
@@ -2095,6 +2132,9 @@ local function redress(roles)
     end
     if all or roles.stats then
         for p in pairs(seen.stats) do inChar(again, stats, p) end
+    end
+    if all or roles.week then
+        for p in pairs(seen.week) do inChar(again, LX.Week, p) end
     end
     if all or roles.line then
         for tex, a in pairs(seen.line) do inChar(again, section, tex, a) end
@@ -2488,9 +2528,10 @@ local BUTTON_PARTS = { "outline", "band", "fill", "lit" }
 local EDGES = { "top", "bottom", "left", "right" }
 local OFF_DIM = 0.42                                -- 043-C's disabled action (.action.test-disabled)
 
+-- An off button of the journal's footer stays enabled for a controller (Options/Widgets.lua 580-586, Daylight UI 3.5): b.off tells.
 local function enabled(b)
     local ok, e = guard(b.IsEnabled, b)
-    return ok and e == true
+    return ok and e == true and rawget(b, "off") ~= true
 end
 
 -- A border of four strips inside a region's edge (a button, a reward tile, a picked tile's wash),
@@ -2617,8 +2658,9 @@ end
 -- A button's housing in the look v (nil: the windows').
 local function paintButton(b, o, v)
     showOwn(o)
-    local fill = not v and o.route and LX.Page.Drawn(b) and LX.Page.Label(b, o.route) or nil
-    drawButton(b, o, v or values, enabled(b), rawget(b, "main") == true, fill)
+    local live = enabled(b)
+    local fill = not v and o.route and LX.Page.Drawn(b) and LX.Page.Label(b, o.route, live) or nil
+    drawButton(b, o, v or values, live, rawget(b, "main") == true, fill)
     if not v then ns.WindowButtons.Light(b, true, o.leans) end
 end
 
@@ -3313,7 +3355,7 @@ local function dressTab(b, o)
     if drawn then return LX.Page.Tab(b, o.route) end
     local v = values.tab
     if rawget(b, "picked") then
-        QX.TabLine(line, rest, b, o.route, v, DW.PaintAccent, line, 1)
+        QX.TabLine(line, rest, b, o.route, v, DW.PaintTabLine, line, b)
     else
         giveBack(line, "color")
         QX.rests[rest] = b
@@ -3429,15 +3471,15 @@ local function dressBox()
 end
 
 -- How far the tint of tracker header hf stands in from its sides and top to start inside the body's border. The first
--- header lies on the list itself (Rows.lua pins it), along the body's top; the others lie lower, in the clip.
+-- header lies along the body's top (TrackerLook.lua Tops); the others lie lower.
 LX.HeaderInset = function(hf, v)
     local T, px, top = Q.Tracker(), boxReach()
     if not (T and px) then return 0, 0 end
-    return LX.Inset(hf, v, px), hf:GetParent() == T.content and LX.Inset(hf, v, top) or 0
+    return LX.Inset(hf, v, px), LX.Tracker.Tops(hf) and LX.Inset(hf, v, top) or 0
 end
 
--- The tracker's header (Rows.Paint's header block): its rule recolored and sized, and a tint from
--- its top down to the rule.
+-- The tracker's header (Rows.Paint's header block): its rule in its badge's color beside the badge (TrackerLook.lua), and a tint
+-- from its top down to where Daylight UI has the rule.
 local headerTints = setmetatable({}, WEAK)
 
 local function dressHeader(hf)
@@ -3446,10 +3488,10 @@ local function dressHeader(hf)
     qseen.header[hf] = true
     local v = values.tracker
     local T = Q.Tracker()
-    LX.Tracker.Header(hf, T and bodies[T.holder], T ~= nil and hf:GetParent() == T.content)
+    LX.Tracker.Header(hf, T and bodies[T.holder])
     check(keep(r, Q.PaintHeaderRule, r))
     recolor(r, "qrow", Q.PaintHeaderRule, r)
-    check(quietly(Render.Paint, r, v.rule.color, shown(v.rule)))
+    check(quietly(Render.Paint, r, LX.Tracker.Badge(hf.block and hf.block.id, v).color, shown(v.rule)))
     size(r, "qrow", v.rule.size)
     local t = headerTints[hf]
     if not t then
@@ -3460,7 +3502,7 @@ local function dressHeader(hf)
     local x, y = LX.HeaderInset(hf, v)
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", hf, "TOPLEFT", x, -y)
-    t:SetPoint("BOTTOMRIGHT", r, "TOPRIGHT", -x, 0)
+    t:SetPoint("BOTTOMRIGHT", hf, "TOPRIGHT", -x, -Q.HeaderFoot(hf.block or {}))
     ownPaint(t, v.header)
 end
 
@@ -3844,7 +3886,9 @@ local GROUP = {
         { lit = { "tile", "button" }, strip = { "tile" }, stroke = { "tile" } }),
     tracker = groups({ body = { "box" }, border = { "box", "header" }, shadow = { "box" }, trackerBody = { "box" }, trackerBorder = { "box", "header" },
         trackerShadow = { "box" }, header = { "header" }, rule = { "header" }, trackerRule = { "header" },
-        trackerTag = { "tag" }, trackerZone = { "zone" }, hover = { "hover" } }, BARS),
+        trackerQuests = { "header", "tracked" }, trackerCampaign = { "header", "tracked" }, trackerWorld = { "header", "tracked" },
+        trackerBonus = { "header", "tracked" }, trackerPlate = { "tracked" }, trackerPoint = { "tracked" }, trackerTracked = { "tracked" },
+        trackerTight = { "tight" }, trackerOther = { "header" }, trackerMark = { "mark" }, trackerTag = { "tag" }, trackerZone = { "zone" }, hover = { "hover" } }, BARS),
     card = { body = { "card" }, border = { "card" }, shadow = { "card" }, trackerBody = { "card" },
         trackerBorder = { "card" }, trackerShadow = { "card" }, section = { "card" } },
 }
@@ -3943,6 +3987,9 @@ redressPieces = function(surface, only)
                 end
             end
             if qhooks.qrow and only == "zone" then QX.quests(again, LX.Tracker.Zones) end
+            if qhooks.qrow and only == "mark" then QX.quests(again, LX.Tracker.Marks) end
+            if qhooks.qrow and only == "tracked" then QX.quests(again, LX.Tracker.Tracked) end
+            if qhooks.qrow and (not only or only == "tight") then QX.quests(again, LX.Tracker.Tight) end
             if qpaints.questrow and qpaints.questrow ~= PENDING and (not only or only == "tag" or only == "hover" or only == "bar") then
                 for f in pairs(qseen.row) do
                     if not only or visible(f) then QX.quests(again, dressRow, f, only) end
@@ -4812,9 +4859,9 @@ do
 -- Anything else reaches every window.
 local BODY = { body = true, border = true, shadow = true, header = true, strip = true, stroke = true }
 local LINES = { topLine = "topLine", rule = "rule" }
-local ROLES = { tab = { "tab" }, section = { "line", "page" }, wash = { "draw" }, track = { "bar", "pet" },
+local ROLES = { tab = { "tab", "draw" }, section = { "line", "page" }, track = { "bar", "pet" },
     fill = { "bar", "pet" }, rarity = { "slot" }, emptySlot = { "slot" }, buttonEdge = { "slot" }, footer = { "page" }, side = { "page", "stats" },
-    strip = { "page", "stats" }, stripHead = { "stats" }, stroke = { "page", "stats" }, stage = { "page" }, controlText = { "stats", "slot" },
+    strip = { "page", "stats" }, stripHead = { "stats" }, stroke = { "page", "stats", "line" }, stage = { "page" }, controlText = { "stats", "slot" },
     quietText = { "slot" } }
 local reach
 
@@ -5043,9 +5090,7 @@ end
 
 end
 
--- Takes the windows, gives them back, or paints again after the setting at path changed (nil:
--- every setting).
-function Windows.Apply(path)
+local function apply(path)
     Windows.Migrate()
     tries, askable = 0, true
     if not ns.ModuleOn("windows") then
@@ -5054,4 +5099,11 @@ function Windows.Apply(path)
     end
     if on then return Windows.Repaint(path) end
     start()
+end
+
+-- Takes the windows, gives them back, or paints again after the setting at path changed (nil:
+-- every setting).
+function Windows.Apply(path)
+    apply(path)
+    if ns.WindowMap then ns.WindowMap.Sync() end
 end

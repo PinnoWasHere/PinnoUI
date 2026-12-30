@@ -100,10 +100,15 @@ local function resetPosition(parent)
         end })
 end
 
+-- Daylight UI's own switch for raid goes with PinnoUI's, from this click alone
+-- (Daylight.SyncNativeSwitch; see WorkspaceSecondary.lua's WS.Switch for the full reasoning).
 local function switch(parent)
     local function on() return ns.IsOn("raid.enabled") end
     local function set(v)
-        ns.Daylight.SetOwn("raid.enabled", v == true)
+        v = v == true
+        if v then ns.Daylight.SyncNativeSwitch("raid", true) end
+        ns.Daylight.SetOwn("raid.enabled", v)
+        if not v then ns.Daylight.SyncNativeSwitch("raid", false) end
         Workspace.Refresh()
     end
     return Controls.Check(parent, { label = "PinnoUI raid", get = on, set = set,
@@ -119,7 +124,7 @@ local labels = { paper = "Paper tags", quiet = "Quiet Helpful", daylight = "Dayl
 
 -- The preview: the page's own tiles on fixtures (WorkspaceGroupPreview.lua). States and Icons give them
 -- states of their own.
-local GP = ns.WorkspaceGroupPreview
+local GP, Theirs = ns.WorkspaceGroupPreview, ns.WorkspaceTheirs
 local group = GP.Raid("raid.preview")
 
 -- A held slider stores each value it passes (D15); a change to the secure layout waits for
@@ -374,20 +379,40 @@ body, edges, text, states, dispel, power = sized(body), sized(edges), sized(text
 local SUBTITLE = 'Raid 10, Raid 20 and Raid 40 keep their own settings and place. PinnoUI’s raid also shows in a '
     .. 'party with Daylight UI’s “Show raid frames in party”.'
 
+-- Daylight UI's cards of the size the page edits: each size has a page of its own there, as Raid 10's while it follows that.
+local function sizes(...)
+    local out = {}
+    for _, key in ipairs({ "raid", "raid20", "raid40" }) do
+        local entry = { "UnitFrames." .. key, ... }
+        entry.shown = function() return setup() == key end
+        out[#out + 1] = entry
+    end
+    return out
+end
+
+-- The lists of spells the raid's auras hide or keep to.
+local listed = sizes("Debuffs", "Crowd control", "Buffs", "Big defensives")
+for _, entry in ipairs(listed) do GP.Lists("raid", B, entry) end
+
+local tabs = GP.Tabs(group, GP.RAID, {
+    { id = "general", label = "General", rows = Theirs.Rows(general, { GP.InParty() }) },
+    { id = "body", label = "Health", rows = body, actions = B.actions("health") },
+    { id = "edges", label = "Edges", rows = edges, actions = B.actions("edges") },
+    { id = "text", label = "Text", rows = text, actions = B.actions("text") },
+    { id = "power", label = "Power", rows = power, actions = B.actions("power") },
+    { id = "states", label = "States", rows = states },
+    { id = "prediction", label = "Prediction", rows = sized(B.rows(predictions)) },
+    { id = "auras", label = "Auras", rows = Theirs.Rows(sized(B.rows(auras)), listed) },
+    { id = "dispel", label = "Dispel", rows = dispel },
+    { id = "icons", label = "Icons", rows = sized(B.rows(ns.WorkspaceIcons.Rows("raid", setup))) },
+}, { "states", "icons" })
+local petsDraw, petsHeight = Theirs.Sample("UnitFrames.raid", 200, 420)
+tabs[#tabs + 1] = { id = "pets", label = "Pets", rows = Theirs.Rows(sized(function() return {} end), sizes("Pets")), specimen = petsDraw,
+    specimenHeight = petsHeight, preview = { note = "theirs" } }
+
 Workspace.AddModule({
     id = "raid", label = "Raid",
     enabled = "raid.enabled", switch = switch,
     subtitle = function() return stopped() or SUBTITLE end,
-    tabs = GP.Tabs(group, GP.RAID, {
-        { id = "general", label = "General", rows = general },
-        { id = "body", label = "Health", rows = body, actions = B.actions("health") },
-        { id = "edges", label = "Edges", rows = edges, actions = B.actions("edges") },
-        { id = "text", label = "Text", rows = text, actions = B.actions("text") },
-        { id = "power", label = "Power", rows = power, actions = B.actions("power") },
-        { id = "states", label = "States", rows = states },
-        { id = "prediction", label = "Prediction", rows = sized(B.rows(predictions)) },
-        { id = "auras", label = "Auras", rows = sized(B.rows(auras)) },
-        { id = "dispel", label = "Dispel", rows = dispel },
-        { id = "icons", label = "Icons", rows = sized(B.rows(ns.WorkspaceIcons.Rows("raid", setup))) },
-    }, { "states", "icons" }),
+    tabs = tabs,
 })

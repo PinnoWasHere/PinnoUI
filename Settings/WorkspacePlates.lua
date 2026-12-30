@@ -339,6 +339,14 @@ local rail = B.rows({
 
 local draw = ns.WorkspacePlatePreview.Draw
 
+-- Daylight UI's settings of the plates' other parts, under its own sample of the page the section's first card is on.
+local Theirs = ns.WorkspaceTheirs
+local function section(id, label, ...)
+    local cards = { ... }
+    local specimen, height = Theirs.Sample(cards[1][1], 240, 420)
+    return { id = id, label = label, rows = Theirs.Rows(nil, cards), specimen = specimen, specimenHeight = height, preview = { note = "theirs" } }
+end
+
 Workspace.AddModule({
     id = "plates", label = "Enemy nameplates",
     enabled = "plates.enabled", switch = switch,
@@ -349,5 +357,15 @@ Workspace.AddModule({
         { id = "body", label = "Body", rows = body, specimen = draw.body },
         { id = "rail", label = "Rail", rows = rail, specimen = draw.rail, actions = B.actions("text") },
         { id = "combo", label = "Combo points", rows = combo, specimen = draw.combo, preview = { note = "platePoints", parts = ns.WorkspacePlatePreview.PARTS } },
+        section("place", "Size and place", { "Nameplates.plates", Theirs.REST },
+            { "Nameplates.target", "Sizing", "Target highlight", "Target arrows", "Combo points", "Other plates", "Out of range", "Not in the fight", "Your focus", Theirs.REST }),
+        section("texts", "Texts and marks", { "Nameplates.bars", "Name", "Health text", "Level", "Guild names", "NPC jobs", "Enemy's target", "Quest mark", "DoT skull", "Raid marker",
+            labels = { levelColor = "Daylight UI's level color", levelCustom = "Daylight UI's custom level color" } }),
+        section("mobs", "Special mobs", { "Nameplates.bars", "Special mobs", "Execute range", "Execute icon", "Health bar", "Power bar", "Bar animation", Theirs.REST,
+            labels = { questColor = "Daylight UI's quest color" } }),
+        section("threat", "Threat", { "Nameplates.threat", Theirs.REST }),
+        section("cast", "Cast bar", { "Nameplates.cast", Theirs.REST }),
+        section("auras", "Auras", { "Nameplates.auras", Theirs.REST }),
+        section("friendly", "Friendly plates", { "Nameplates.friendly", Theirs.REST }),
     },
 })

@@ -101,19 +101,28 @@ end
 
 -- == One button ==
 
-local hears
+local hears, again
 
 -- By the name of a window the button is in. air: units left free over and under the housing, for the game menu stacks its buttons with no
 -- gap; they stay where the game puts them.
 WindowButtons.WAYS = { GameMenuFrame = { air = 3 } }
 
+local fills = setmetatable({}, WEAK)                -- a button of a game window's page -> what gives its fill
+
+-- Button b's fill is what tone(live) gives, { color, alpha }, or nil for the shared look's.
+function WindowButtons.Fill(b, tone)
+    fills[b] = tone
+    if known[b] and known[b].on then again(known[b]) end
+end
+
 local function draw(r)
     r.live, r.main = DB.State(r.d)
+    local tone = fills[r.d.frame]
     r.o.over, r.unit = r.over, DB.Unit(r.d)
     local way
     for _, name in ipairs(r.chain and r.chain.names or {}) do way = way or WindowButtons.WAYS[name] end
     r.o.air = way and way.air
-    K.DrawButton(r.d.frame, r.o, values, r.live, r.main)
+    K.DrawButton(r.d.frame, r.o, values, r.live, r.main, tone and tone(r.live) or nil)
     DB.Ink(r.d.frame, r.d.trace, values.lit.color, r.o.leans, r.o.moves)
     DB.Wash(r.d, r.o.moves, r.o.hot)
 end
@@ -233,7 +242,7 @@ local function heard()
     return on
 end
 
-local function again(r)
+again = function(r)
     if r.on and heard() then guard(bring, r) end
 end
 

@@ -39,6 +39,10 @@ local function styles(line)
 
     if path:find("^DUI%.Style%.%a+%^heldFonts%.") then return true end
 
+    -- Its record of the texts it made is weak too, and only looked up in (Style.lua FollowDots, 3.5).
+
+    if path:find("^DUI%.Style%.%a+Dots%^own%.") then return true end
+
     -- A Rich card's layout asks for one look at its tags a frame later, which finds none (Daylight.lua card).
 
     return line:find("^timer: begun by Daylight UI, Panel%.lua$") ~= nil or path:find("^timer%^p%f[^%w_]") ~= nil
@@ -149,9 +153,10 @@ function M.page(page)
         local wrong = {}
         for name, from in pairs(spy.from) do
 
-            -- Daylight UI's builder of a row of points asks for the player's class, which only retail's rows use (Nameplates Combo.lua).
+            -- Daylight UI's builder of a row of points asks for the player's class, and on retail for as many points as the player has.
 
-            if not (name == "UnitClass" and from:find("^Combo%.lua")) then wrong[#wrong + 1] = "live read: " .. name .. " from " .. from end
+            local points = name == "UnitClass" and from:find("^Combo%.lua") or name == "UnitPowerMax" and from:find("^ResourceKinds%.lua")
+            if not points then wrong[#wrong + 1] = "live read: " .. name .. " from " .. from end
         end
         for _, line in pairs(found) do wrong[#wrong + 1] = "changed: " .. line end
         for path, n in pairs(I.Holding({ [w.ns.Workspace.Window().world.frame] = true })) do

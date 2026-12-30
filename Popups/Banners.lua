@@ -117,10 +117,19 @@ local function last(fs)
     return n ~= nil and n <= get("pullLast") or not tostring(s):find("%d")
 end
 
+-- The color of the card fs stands on where good news filled it: a met objective's, a finished quest's or a return to life's. nil elsewhere.
+local function goodCard(p, key, fs, v)
+    if p.id == "quest" then
+        return p.kind == "done" and v.DoneBar.color or p.kind == "complete" and v.Ready.color or nil
+    end
+    return p.id == "death" and key == "Name" and DB.Returned(fs:GetText()) and v.Back.color or nil
+end
+
 local function inkOf(p, key, fs, k, v)
     local l = v[key]
     if p.id == "pull" and key == "Number" and last(fs) then l = v.Last end
-    if p.id == "quest" and key == "Words" and p.kind == "complete" then return Style.COMIC.ink end
+    local card = goodCard(p, key, fs, v)
+    if card then return Style.Letters(card) end
     return l.theirs and k.color or l.color
 end
 
@@ -151,14 +160,29 @@ local function dressText(p, fs, key, v)
 
     local size = math.floor(v[key].size * DB.TextScale() * 4 + 0.5) / 4
     p.px[key] = size / Geometry.Px(p.frame, 1)
-    local plain, outline = layer.plain or p.kind == "complete" and key == "Words", get("outline")
-    Render.Font(fs, face, size / Geometry.Px(fs, 1), { outline = plain and "" or layer.bold and outline ~= "" and "THICKOUTLINE" or outline,
-        shadow = { color = get("shadowColor"), alpha = plain and 0 or get("shadowAlpha"), x = B.shadow.x, y = B.shadow.y } })
+    local outline = get("outline")
+    local function lettered()
+        local plain = layer.plain or goodCard(p, key, fs, v) ~= nil
+        Render.Font(fs, face, size / Geometry.Px(fs, 1), { outline = plain and "" or layer.bold and outline ~= "" and "THICKOUTLINE" or outline,
+            shadow = { color = get("shadowColor"), alpha = plain and 0 or get("shadowAlpha"), x = B.shadow.x, y = B.shadow.y } })
+    end
+    lettered()
     function k.paint() Render.TextColor(fs, inkOf(p, key, fs, k, v)) end
     function k.words()
         reword(fs, k, key == "Gains" and function(s) return Style.GainText(s, v.Gain.color) end or key == "Tagged" and natural or Style.PlainText)
     end
-    if not p.alert then function k.after() arrange(p) end end       -- an alert writes its texts every frame, and measures none
+
+    -- An alert writes its texts every frame, and measures none.
+
+    if not p.alert then
+        function k.after()
+            if p.id == "death" and key == "Name" then
+                lettered()
+                k.paint()
+            end
+            arrange(p)
+        end
+    end
     k.words()
     k.paint()
     veil(fs, v[key].alpha)
@@ -677,7 +701,7 @@ function Banners.Parts(id) return parts[id] end
 function Banners.Apply()
     for _, b in ipairs(B.banners) do
         local id = b[1]
-        local want = wanted(id)
+        local want = not b.apart and wanted(id)
         if want then
             dressAll(id)
         elseif on[id] then

@@ -88,7 +88,7 @@ T.test("classdark: the default darkness reaches 4.5:1 on both ends of every pair
         end
     end
     table.sort(below)
-    T.eq(table.concat(below, " "), "HOSTILE NONE SHAMAN WARLOCK", "the pairs black itself cannot reach 4.5:1 on")
+    T.eq(table.concat(below, " "), "DEATHKNIGHT DEMONHUNTER HOSTILE NONE SHAMAN WARLOCK", "the pairs black itself cannot reach 4.5:1 on")
     T.near(S.TEXT_DARK.darkness, 0.9, 1e-9, "the measured darkness")
 
     -- 0.89 leaves Friendly's end under 4.5:1: 0.9 is the least whole percent that reaches every reachable pair.

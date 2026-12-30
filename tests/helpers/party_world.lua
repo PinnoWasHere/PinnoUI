@@ -93,4 +93,9 @@ function W.Private(root)
     return found
 end
 
+-- A test unit's name as the game has it: retail has no family names.
+function W.Named(name)
+    return DaylightUI.IS_RETAIL and name:match("^%S+") or name
+end
+
 return W

@@ -20,6 +20,9 @@ local function fixed() return P.missing() or InCombatLockdown() or WS.Locked(ins
 
 local SWITCH = { "arena.enabled", "PinnoUI PvP frames",
     "PinnoUI's frames for a battleground's flag and orb carriers in place of Daylight UI's. Off gives Daylight UI's back as they were." }
+if Carriers.STAYS then
+    SWITCH[3] = "No effect on retail: Daylight UI's arena frames stay, with their trinkets, diminishing returns, casts and auras."
+end
 
 local general = B.rows(WS.General(P, SWITCH[1], SWITCH[2], SWITCH[3], {
     { WS.ResetPosition(P, fixed) },

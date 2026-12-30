@@ -12,7 +12,7 @@ local KINDS = { "fn", "number", "string", "table" }
 local function needs(DUI, Fit)
     local list, byKey = {}, {}
     for _, p in ipairs(Fit.PARTS) do
-        for _, set in ipairs({ { p.core, nil, "off" }, { p.own, p.at, "off" }, { p.pages, p.at, "some" } }) do
+        for _, set in ipairs({ { p.core, nil, "off" }, { p.own, p.at, "off" }, { p.at and p.pages, p.at, "some" } }) do
             for _, need in ipairs(set[1] or {}) do
                 for _, kind in ipairs(KINDS) do
                     for key in (need[kind] or ""):gmatch("%S+") do

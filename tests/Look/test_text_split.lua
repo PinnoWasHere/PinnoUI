@@ -347,3 +347,24 @@ T.test("text split: the target of target, Party and Raid split their Class (dark
     T.falsy(ns3.Render.TextSplitState(ns3.Raid.Tile(1).Frame().text.name).on, "a set name color is Solid and whole")
     RW.Clean()
 end)
+
+T.test("text split: a text written before its first split gives its copies its words, font and place", function()
+    local _, ns = load()
+    local R = ns.Render
+    local bar = R.Bar(UIParent, "Flat")
+    bar:SetSize(100, 20)
+    local fs = R.Text(bar, nil, { 0, 0, 0 })
+    fs:SetJustifyH("RIGHT")
+    R.Font(fs, nil, 12)
+    fs:SetText(stub.Secret("41%"))
+    R.TextSplit(fs, bar, { 1, 1, 1 })
+    local n = 0
+    for side, c in pairs(R.TextSplitState(fs).copies) do
+        n = n + 1
+        T.eq(stub.Text(c), "41%", side)
+        T.eq(c:GetFontObject(), fs:GetFontObject(), side)
+        T.eq((c:GetPoint(1)), "TOPRIGHT", side)
+    end
+    T.truthy(n > 0, "it splits")
+    T.eq(table.concat(stub.errors, "\n"), "")
+end)

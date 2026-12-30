@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 120107
 ## Title: PinnoUI (DaylightUI Plugin)
 ## Notes: Construction-first visual art for Daylight UI: a look of its own.
 ## Author: PinnoWasHere
@@ -32,7 +32,6 @@ Settings\Controls.lua
 Settings\WorkspaceSpine.lua
 Settings\WorkspaceSearch.lua
 Settings\WorkspaceReveal.lua
-Settings\WorkspaceNative.lua
 Meter\Meter.lua
 Meter\MeterHover.lua
 Meter\MeterDetails.lua
@@ -45,6 +44,7 @@ Settings\Workspace.lua
 Settings\WorkspaceTheirs.lua
 Settings\WorkspaceMeter.lua
 Settings\WorkspaceThreat.lua
+Settings\WorkspaceBubbles.lua
 Settings\WorkspaceChat.lua
 ActionBars\ActionKeys.lua
 ActionBars\CooldownKeys.lua
@@ -68,6 +68,7 @@ UnitFrames\Secondary.lua
 UnitFrames\TargetTarget.lua
 UnitFrames\Focus.lua
 UnitFrames\FocusTarget.lua
+UnitFrames\HealerMana.lua
 UnitFrames\Pet.lua
 UnitFrames\Carriers.lua
 UnitFrames\Combo.lua
@@ -82,11 +83,13 @@ UnitFrames\GroupTarget.lua
 UnitFrames\Eyes.lua
 UnitFrames\CombatEdge.lua
 Look\Passage.lua
+Look\Ending.lua
 Windows\ButtonMotion.lua
 Nameplates\Plates.lua
 Buffs\Buffs.lua
 Buffs\Totems.lua
 UnitFrames\Druid.lua
+UnitFrames\Resources.lua
 Windows\Windows.lua
 Windows\WindowText.lua
 Windows\WindowLine.lua
@@ -95,11 +98,22 @@ Windows\WindowPage.lua
 Windows\WindowCards.lua
 Windows\WindowTalents.lua
 Windows\TrackerLook.lua
+Windows\TrackerMark.lua
 Windows\WindowLists.lua
 Windows\WindowBags.lua
 Windows\WindowSocial.lua
+Windows\WindowFinder.lua
+Windows\WindowMap.lua
 Tooltips\TipLook.lua
 Tooltips\Tooltips.lua
+Windows\GamePage.lua
+Windows\WindowProfessions.lua
+Windows\BubbleShape.lua
+Windows\BubbleTalk.lua
+Windows\WindowCollections.lua
+Windows\WindowJournals.lua
+Windows\WindowWardrobe.lua
+Windows\WindowPets.lua
 Windows\Bubble.lua
 Windows\Shells.lua
 Windows\WindowButtons.lua
@@ -109,6 +123,8 @@ Popups\RollCards.lua
 Popups\LootFeed.lua
 Popups\Banners.lua
 Popups\FlightLook.lua
+Popups\HeadLook.lua
+Popups\TimelineLook.lua
 InfoBars\DataBar.lua
 InfoBars\DataBarLook.lua
 Popups\AfkLook.lua
@@ -121,6 +137,7 @@ Settings\WorkspaceXP.lua
 Settings\WorkspacePreview.lua
 Settings\WorkspaceCastPreview.lua
 Settings\WorkspacePanelPreview.lua
+Settings\WorkspaceEndingPreview.lua
 Settings\WorkspaceUnitParts.lua
 Settings\WorkspacePlatePreview.lua
 Settings\WorkspaceBuffsPreview.lua
@@ -161,4 +178,5 @@ Settings\WorkspaceDataBar.lua
 Settings\WorkspaceAfkPreview.lua
 Settings\WorkspaceAfk.lua
 Settings\WorkspaceProfiles.lua
+Settings\Shortcuts.lua
 Warm.lua

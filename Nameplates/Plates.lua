@@ -536,7 +536,7 @@ local function onMask(r, mk)
 end
 
 -- Cuts Daylight UI's texture r on the bar to the body's leaning ends (Render.PlateCut). One whose masks cannot be
--- followed stays whole.
+-- followed stays whole. True when the masks on r changed.
 local function lean(s, r, reverse)
     if refused(r) then
         s.refused = true
@@ -544,7 +544,9 @@ local function lean(s, r, reverse)
     end
     if not DP.HookText(r, "AddMaskTexture", onMask) then return end
     s.leans[r] = true
+    local n = r:GetNumMaskTextures()
     if not Render.PlateCut(s.tex, r, true, reverse) then s.refused = true end
+    return r:GetNumMaskTextures() ~= n
 end
 
 -- Someone else showed or hid a held region: kept for release and hidden again while the skin
@@ -1978,7 +1980,7 @@ local function draw(s)
             if not upright(s, r) then s.refused = true end
         end
     else
-        lean(s, s.fill, spec.reverse)
+        if lean(s, s.fill, spec.reverse) and DP.Stops(s.fill) then DP.LayStops(s.tex.bar) end
         for _, t in pairs(s.classes or {}) do lean(s, t, spec.reverse) end
     end
     if spec.well.alpha > 0 and s.backHooked then hold(s, s.back) else let(s, s.back) end

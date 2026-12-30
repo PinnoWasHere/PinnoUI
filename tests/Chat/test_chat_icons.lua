@@ -126,7 +126,7 @@ local function click(ns, side, key)
     stub.RunTimers()
 end
 
-T.test("chat icons: each icon's click reaches Daylight UI's public action for it; the menu is the game's own button", function()
+T.test("chat icons: each icon's click reaches Daylight UI's public action for it, but Chat options; the menu is the game's own button", function()
     local ns, fx = load({ tabs = true })
     local calls = {}
     local real = ns.API.ChatAction
@@ -135,9 +135,9 @@ T.test("chat icons: each icon's click reaches Daylight UI's public action for it
         if name == "lock" then return real(name) end
         return true
     end
-    for _, k in ipairs({ "whispers", "copy", "lock", "options" }) do click(ns, false, k) end
-    for _, k in ipairs({ "lock", "options" }) do click(ns, true, k) end
-    T.eq(table.concat(calls, ","), "whispers,copy,lock,options,lock,options", "API.ChatAction, by name")
+    for _, k in ipairs({ "whispers", "copy", "lock" }) do click(ns, false, k) end
+    click(ns, true, "lock")
+    T.eq(table.concat(calls, ","), "whispers,copy,lock,lock", "API.ChatAction, by name")
     T.falsy(ns.Daylight.Chat.Setting("locked"), "the two lock clicks flipped it twice")
     click(ns, false, "lock")
     ns.ChatPanel.Follow()

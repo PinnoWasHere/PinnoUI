@@ -252,6 +252,10 @@ function U.load(o)
     w = setmetatable({ DUI = told, ns = ns, own = { name = "Pinno", class = o.class or "MAGE", level = 60 },
         state = { hp = U.HEALTH.combat, form = o.form or "caster" } }, W)
     U.measured(ns)
+
+    -- Retail's class resources rest: their page says the preview does not show them.
+
+    for _, kind in ipairs(ns.Daylight.Resources.Kinds()) do DUI:Set("UnitFrames", "resources." .. kind.id .. ".enabled", false) end
     U.icons = {}
     for _, h in ipairs(ns.PlayerSwing.HANDS) do U.icons[h.slot] = ns.Media.WEAPON_SAMPLE[h.key] end
     for _, rung in ipairs(ns.PlayerSwing.RANGE_ITEMS) do

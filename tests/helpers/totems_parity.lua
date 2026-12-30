@@ -74,6 +74,13 @@ function L.load(o)
             if t.slot == slot then return true, "Totem", GetTime() - (t.dur - t.left), t.dur, "" end
         end
     end
+    _G.GetTotemDuration = function(slot)
+        for _, t in ipairs(TP.SLOTS) do
+            if t.slot == slot then
+                return { GetTotalDuration = function() return t.dur end, GetRemainingDuration = function() return t.left end }
+            end
+        end
+    end
     _G.TotemFrame:Show()
 
     -- Everything that fades is held shown (Daylight UI's own "show all"), with no easing.
@@ -81,6 +88,7 @@ function L.load(o)
     DUI:Set("general", "motion", false)
     DUI.Fade.showAll = true
     ns.mod.db.totems.enabled = o.on ~= false
+    if o.look then ns.mod.db.totems.look = o.look end
     ns.Totems.Apply()
     stub.RunTimers()
     T.eq(#stub.errors, 0, tostring(stub.errors[1]))

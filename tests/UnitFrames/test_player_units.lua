@@ -139,7 +139,7 @@ T.test("units: the target draws no swing, cost, regeneration, druid mana, restin
     local inst, f = targetOf(ns, { fixture = fixture })
     T.eq(inst.ClassToken(), "DRUID", "a player target has its class")
     T.eq(#inst.Parts(), 6, "the cast bar, the portrait, the eyes, the combat edge, the raid marker and the signals only")
-    T.eq(#ns.Player.Production.Parts(), 5, "the player keeps its cast bar, swing timer, portrait, eyes and combat edge")
+    T.eq(#ns.Player.Production.Parts(), DaylightUI.IS_RETAIL and 4 or 5, "the player keeps its cast bar, swing timer (Forever only), portrait, eyes and combat edge")
     T.falsy(inst.ShowsMana(), "no nested druid mana")
     T.falsy(inst.RegenOn())
     inst.Cost(133)

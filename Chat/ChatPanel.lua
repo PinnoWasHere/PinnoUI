@@ -257,8 +257,8 @@ function ChatPanel.Edit() return inst and inst.store or ChatPanel.Store() end
 --   line are set to alpha 0. Daylight UI colors them and never sets their alpha (Box.lua
 --   1528-1529, 1812-1816; Convo.lua 227-228, 277-278). The three accent lines are hidden too,
 --   because a gradient accent draws through alpha 0 in the client.
--- - While PinnoUI's field holds the typing box, every input shell is set to alpha 0. No
---   channel is read.
+-- - While PinnoUI's field holds the typing box, every input shell is hidden and set to alpha 0.
+--   The shell lies over the field, and a gradient on it draws through alpha 0. No channel is read.
 --
 -- Each piece is covered after every chat paint, after each paint pass once every painter has
 -- run, after a new painter's first paint, after Daylight UI dresses a window (each pass, and as a
@@ -278,6 +278,11 @@ local function hideShell(s)
     if type(s) ~= "table" or not (s.Hide and s.IsShown) then return end
     if shells[s] == nil then shells[s] = s:IsShown() == true end
     s:Hide()
+end
+
+local function showShell(s)
+    if shells[s] ~= nil then s:SetShown(shells[s]) end
+    shells[s] = nil
 end
 
 local function showShells()
@@ -326,8 +331,13 @@ local function cover(parts)
     hide(parts.rule)
     hide(Daylight.Chat.SideRule())
     hide(Daylight.Chat.CardLine())
-    if inst.fieldOn and type(parts.inputs) == "table" then
-        for _, shell in ipairs(parts.inputs) do hide(shell) end
+    for _, shell in ipairs(type(parts.inputs) == "table" and parts.inputs or {}) do
+        if inst.fieldOn then
+            hideShell(shell)
+            hide(shell)
+        else
+            showShell(shell)
+        end
     end
 end
 
@@ -802,8 +812,9 @@ end
 
 -- The settings listener. The chat switch going off clears refused and lost. Any other chat
 -- setting is Daylight UI's own (size, text, tabs): PinnoUI's window is redrawn round its lines
--- at once, drawing only, and the run follows.
+-- at once, drawing only, and the run follows. The speech bubbles are no part of the window.
 local function onSetting(scope, path)
+    if scope == "Chat" and type(path) == "string" and path:find("^bubble") then return end
     if scope == "PinnoUI" and (path == "party.enabled" or path == "raid.enabled") then return end
     if scope == "PinnoUI" and (path == "enabled" or path == "chat.enabled") and not wanted() then
         sticky, fieldBlock = nil, nil

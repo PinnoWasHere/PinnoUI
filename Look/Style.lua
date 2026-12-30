@@ -402,7 +402,7 @@ function Style.Color(spec, unit)
 end
 
 -- ------------------------------------------------------------------------------------
--- Junction art. Experimental, Lab only, owner approval pending (docs/reference/look.md).
+-- Junction art. Experimental, Lab only, owner approval pending (docs/archive/look.md).
 
 -- The neutral architectural accent, the Lab's color baseline.
 Style.JUNCTION_NEUTRAL = Style.Hex("d9cfba")
@@ -465,7 +465,6 @@ end
 -- 1.2 (D13, docs/tasks/p3-settings-scale.yaml); a size it has no counterpart for is 1.2 times
 -- the 009 one.
 Style.PANEL.line = Style.Hex("444444")     -- dropdown and field bottom line
-Style.PANEL.action = Style.Hex("292929")   -- Structural Edge action
 Style.PANEL.field = Style.Hex("151515")    -- embedded fields, slider track, checkbox well
 Style.PANEL.step = Style.Hex("aaaaaa")     -- step symbols at rest (mixed with the accent)
 Style.PANEL.spine = Style.Hex("181818")    -- workspace spine band and specimen well (L3 SVG)
@@ -549,10 +548,8 @@ do
         -- .desc: its padding, its line and the share of a wrapped line its text fills.
         note = { top = 8, line = 17, bottom = 6, fill = 0.92 },
 
-        -- .button, .button.primary (its colors are shares of the accent over the plain ones) and
-        -- .livecontrols button.
-        button = { height = 39, radius = { 5, 12, 5, 5 }, pad = 14, top = H("343d46"), foot = H("181e25"),
-            primary = { top = { H("181e25"), 0.17 }, foot = { H("11161c"), 0.1 }, rim = 0.45 } },
+        -- A button's height and the room beside its words. Its colors are Style.COMIC.button.
+        button = { height = 39, pad = 14 },
 
         -- .previewworld's corner radii and the ink line inside its rim.
         world = { radius = { 12, 24, 12, 12 } },
@@ -594,7 +591,7 @@ Style.KIT = {
     text = 16, small = 14, heading = 18, control = 31, gap = 14, columnGap = 31,
     track = 5, handle = 10, fill = 0.6, edgeRest = 0.22,
     check = 19, checkInner = 10,
-    actionLine = 0.75, stepMix = 0.35, chevron = 8,
+    stepMix = 0.35, chevron = 8,
     -- 059-J's control identity, its px x 1.2: the Fuse's ash line, its dash and dash period
     -- (2 px on, 3 off, rounded), the track's side inset and height, the ember, its core and its
     -- glow (box-shadow 8 px, 9 held); the ember's hover scale (a ratio); the Engraved entry's
@@ -1092,7 +1089,9 @@ Style.M028 = {
         MAGE = { Style.Hex("32e5ff"), Style.Hex("009fd1") }, PALADIN = { Style.Hex("ff92cc"), Style.Hex("e7509f") },
         ROGUE = { Style.Hex("ffdf49"), Style.Hex("eab308") }, WARRIOR = { Style.Hex("e6b17e"), Style.Hex("ba7d48") },
         WARLOCK = { Style.Hex("c084ff"), Style.Hex("9348e8") }, PRIEST = { Style.Hex("f5fcff"), Style.Hex("c2d7e2") },
-        HUNTER = { Style.Hex("b6df63"), Style.Hex("80a52f") },
+        HUNTER = { Style.Hex("b6df63"), Style.Hex("80a52f") }, DEATHKNIGHT = { Style.Hex("dc2f4c"), Style.Hex("c41c40") },
+        DEMONHUNTER = { Style.Hex("b548dc"), Style.Hex("9632c0") }, MONK = { Style.Hex("1fe59a"), Style.Hex("10bd7c") },
+        EVOKER = { Style.Hex("3fae97"), Style.Hex("2c9480") },
     },
     well = Style.Hex("1a2022"),
     border = { size = 1.5, alpha = 1 },
@@ -1131,6 +1130,12 @@ Style.KEYS = {
     tab = { over = 0.043, inset = 0.05, text = 0.98 },
     beat = 0.9, dip = { to = 0.9, time = 0.2 },
 }
+
+-- The one green for good news: ready, finished, raised, friendly, uncommon.
+Style.GOOD = Style.Hex("6fe07a")
+
+-- The health of a battle pet on retail's Pet Journal.
+Style.PET_HEALTH = Style.Hex("3fae55")
 
 -- == The comic look (Studies 066 to 069; the owner's Color cut) ==
 --
@@ -1171,6 +1176,17 @@ Style.COMIC = {
         pop = { every = 1.6, ring = 0.55, tick = 0.4, grow = 0.5, rise = 0.06, from = 1.5, reach = 8, wide = 2.6, off = 4, fly = 5, half = 2.6,
             ticks = { { turn = -0.59, long = 9 }, { turn = 0, long = 12 }, { turn = 0.59, long = 9 } } },
     },
+    -- How a thing that runs out goes (Ending.lua). lasts: each style's seconds while Daylight UI's NORMAL is normal s. most: how many play at
+    -- once; one more only fades. Lengths are shares of the
+    -- thing's width, turns in radians clockwise from the right. dot: the radius of a big and a small one, and their ink. shards: where each
+    -- flies, how far and how long it is. tip and fall: how far a deflating one turns and drops. air: the strokes of its air.
+    ending = {
+        normal = 0.2, lasts = { quick = 0.24, burst = 0.34, deflate = 0.36, fade = 0.12 }, most = 4, heart = Style.Hex("fffdf4"),
+        dot = { big = 0.077, small = 0.053, ink = 0.03 },
+        shards = { { turn = -2.5, far = 1, long = 0.3 }, { turn = -0.75, far = 1.08, long = 0.333, dark = true }, { turn = 0.35, far = 0.98, long = 0.267 },
+            { turn = 2.25, far = 1.02, long = 0.267, dark = true }, { turn = -1.55, far = 0.9, long = 0.233 } },
+        tip = math.rad(34), fall = { x = 0.167, y = 0.367 }, air = { -2.75, -2.35, -1.95 }, airWide = 0.167,
+    },
     -- A meter bar's leaning end: its lean and its dots' opacity as shares of the bar's own, its ink line's size, the rows of dots in their
     -- picture and the least px a row takes.
     barEnd = { lean = 0.25, dots = 0.6, line = 3, rows = 6, row = 4 },
@@ -1184,7 +1200,7 @@ Style.COMIC = {
     paper = Style.Hex("f5f3ea"), gold = Style.Hex("ffcf49"), text = Style.Hex("fff4df"), white = Style.Hex("ffffff"),
     reactions = {
         HOSTILE = { Style.Hex("c8473d"), Style.Hex("7d1f1b") }, NEUTRAL = Style.M028.reactions.NEUTRAL,
-        FRIENDLY = { Style.Hex("6fce7a"), Style.Hex("2f8a45") },
+        FRIENDLY = { Style.GOOD, Style.Hex("2f8a45") },
     },
     resources = {
         MANA = { Style.Hex("3f7ff0"), Style.Hex("2a5fc4") }, ENERGY = { Style.Hex("f0c13a"), Style.Hex("c9971c") },
@@ -1200,7 +1216,7 @@ Style.PLACARD = { ink = 4, white = 2, x = 5, y = 6, lean = 0.29, inkColor = Styl
 -- the track to their color. line: the ink line at a part's end, px. gap: from the bar to a text beside it, up: to one over it, px. before and
 -- after: the room those texts take, in text sizes. On the data bar's top edge (dock): its height and the ink line under it, px, and its parts' lean.
 Style.XP_COMIC = { pitch = 4.5, under = 0.4, line = 2.5, gap = 8, up = 5, before = 6, after = 8, dock = { high = 10, line = 4, lean = 0.9 },
-    lean = 0.3, rim = 1.5, border = 2.5, shadow = 4, text = 13, banked = Style.Hex("7ee787") }
+    lean = 0.3, rim = 1.5, border = 2.5, shadow = 4, text = 13, banked = Style.GOOD }
 
 -- The loot feed's ribbons (LootFeed.lua): their fill, the quality stripe's width as a share of their height, the ink round their icon in
 -- px, and the room between two in Daylight UI's units.
@@ -1219,13 +1235,18 @@ Style.HARM = Style.Hex("c93a32")
 -- line, thin, halo, ink: px on a panel drawn px high. drop: how far the accent stands out behind one with some points, a share of its height.
 -- crop: the icon's own edge left out. rows and dots: the rows of dots over a locked one, the lowest of their picture, and their opacity. plate: the rank's, in shares of
 -- the panel's height, wide in shares of its own. link: tuck is how far a link's ends go under a tile. band: the heading, in Daylight UI's
--- units. pop: the burst as the last point goes in: its radius from and by, shares of a tile's height, the share of its time it takes to
+-- units. run: the star along a gold link (Study 079): the seconds it takes, those to the next, and those each row waits after the one over
+-- it; it starts edge of a tile from the tile's middle. star: its radius, turn: radians a second, grow: seconds to its size. tail: how far it
+-- reaches behind, back: from the star's middle, wide and ink: its width at the star and the line round it, px as line's. land: the burst
+-- at the end. pop: the burst as the last point goes in: its radius from and by, shares of a tile's height, the share of its time it takes to
 -- its peak, how soon it is solid and how far right of the middle it stands. climb: the dots' height, a share of the tree's, and what each point adds, up to most.
 Style.TALENT = {
     drawn = 52, size = 0.86, wide = 1.17, lean = 0.25, line = 5.5, thin = 3.5, halo = 8, ink = 2.5, drop = 0.19, crop = 0.07, rows = 9, dots = 0.85,
-    staged = Style.Hex("6fe07a"), lockedPlate = Style.Hex("1c1d22"), lockedWord = Style.Hex("6b6d78"),
+    staged = Style.GOOD, lockedPlate = Style.Hex("1c1d22"), lockedWord = Style.Hex("6b6d78"),
     plate = { high = 0.42, wide = 1.8, line = 3, word = 0.3, least = 11, x = 0.06, y = 0.2 },
     link = { line = 4, ink = 3, tuck = 0.1, off = Style.Hex("5d5f6b") },
+    run = { time = 0.8, rest = 1.9, wait = 0.35, ease = 1.6, edge = 0.56, star = 12, turn = 5, grow = 0.1, tail = 30, back = 3, wide = 5.2, ink = 2.25,
+        land = { time = 0.3, peak = 0.3, reach = 11 } },
     band = { high = 27, low = 32, line = 4, x = 12, name = 19, points = 23 },
     pop = { from = 0.62, by = 0.3, peak = 0.4, solid = 1.6, x = 0.04 },
     climb = { from = 0.085, by = 0.0255, most = 12, alpha = 0.14 },
@@ -1280,6 +1301,10 @@ Style.EYES = {
         HUNTER = { aspect = 2.7877, x = 0.36, y = 0.5, zoom = 1.08, rest = 0.52 },
         WARLOCK = { aspect = 2.8339, x = 0.51, y = 0.54, zoom = 1.08, rest = 0.56 },
         DRUID = { aspect = 2.8497, x = 0.5, y = 0.52, zoom = 1.08, rest = 0.54 },
+        DEATHKNIGHT = { aspect = 3.2405, x = 0.52, y = 0.55, zoom = 1.08, rest = 0.57 },
+        DEMONHUNTER = { aspect = 3.2542, x = 0.55, y = 0.58, zoom = 1.08, rest = 0.6 },
+        MONK = { aspect = 3.2611, x = 0.52, y = 0.54, zoom = 1.08, rest = 0.56 },
+        EVOKER = { aspect = 3.2611, x = 0.52, y = 0.62, zoom = 1.08, rest = 0.64 },
         HUMANOID = { aspect = 4.0738, x = 0.47, y = 0.51, zoom = 1.08, rest = 0.53 },
         BEAST = { aspect = 2.808, x = 0.6, y = 0.49, zoom = 1.08, rest = 0.51 },
         UNDEAD = { aspect = 2.8235, x = 0.5, y = 0.39, zoom = 1.08, rest = 0.41 },
@@ -1917,7 +1942,7 @@ Style.CAST = {
         channel = { Style.Hex("7fdcf5"), Style.Hex("7fdcf5"), Style.Hex("7fdcf5") },
         protected = { Style.Hex("8b949c"), Style.Hex("8b949c"), Style.Hex("8b949c") },
         interrupted = { Style.Hex("8b2226"), Style.Hex("8b2226"), Style.Hex("8b2226") },
-        completed = { Style.Hex("5fd07c"), Style.Hex("5fd07c"), Style.Hex("5fd07c") },
+        completed = { Style.GOOD, Style.GOOD, Style.GOOD },
     },
     stopAt = 0.78,
     rim = { protected = Style.Hex("a9b4bd"), interrupted = Style.Hex("f79582") },
@@ -2053,12 +2078,10 @@ Style.CHAT = {
 }
 
 -- The tag round the channel's name in the typing field (ChatField.lua): its lean as a share of its height, the room beside the name and
--- before the words in reference px, and its ink line in px. Its letters are text, or light on a color whose Style.Light is under dark,
--- where the two are equally easy to read.
-Style.CHAT_TAG = { lean = 0.28, pad = 5, gap = 6, inset = 4, text = Style.Hex("111111"), light = Style.Hex("f7f7f7"), dark = 0.24,
+-- before the words in reference px, and its ink line in px. text: its dark letters. light: its letters on a color black cannot be read on,
+-- off white because the field knows its own letters from the game's by their color, and the game's /say is white.
+Style.CHAT_TAG = { lean = 0.28, pad = 5, gap = 6, inset = 4, text = Style.COMIC.ink, light = Style.Hex("f7f7f7"),
     lines = setmetatable({ ink = 2, white = 0, x = 0, y = 0, shadowAlpha = 0 }, { __index = Style.PLACARD }) }
-
-function Style.ChatTagText(c) return Style.Light(c) > Style.CHAT_TAG.dark and Style.CHAT_TAG.text or Style.CHAT_TAG.light end
 
 -- The Settings Preview's sample chat line colors (guild, party, say).
 Style.CHAT_SAMPLE = { guild = { 0.25, 1, 0.25 }, party = { 0.67, 0.67, 1 }, say = { 1, 1, 1 } }
@@ -2213,12 +2236,15 @@ Style.TYPE = {
 
 -- The words in Daylight UI's windows (WindowText.lua; Study 071): each role's face (Media.WindowFile) and size in reference px. A
 -- text with no role is "body" at the size Daylight UI gives it. foot: the words on a window's foot strip, in the font of the buttons beside
--- them; footCount: the talent points left before them.
+-- them; footCount: the talent points left before them. title: the name a recipe page is about; amount: a
+-- standing, a rank or a count at a row's end; subject and standing: the same two on the pane beside a list.
 Style.WINDOW_TEXT = {
     body = { face = "body" }, name = { face = "strong", size = 17 }, line = { face = "body", size = 15 },
     enchant = { face = "body", size = 14 }, stat = { face = "body", size = 16 }, value = { face = "numbers", size = 16 },
     level = { font = "pinlineDisplay", size = 16 }, foot = { font = "pinlineDisplay", size = 17 },
     footCount = { font = "pinlineDisplay", size = 24 }, tab = { font = "AsapCondensed700", size = 17 },
+    title = { font = "pinlineDisplay", size = 22 }, amount = { font = "pinlineDisplay", size = 18 },
+    subject = { font = "pinlineDisplay", size = 25 }, standing = { font = "pinlineDisplay", size = 19 },
 }
 
 -- The Character window's header (Study 071), in reference px: the strip's foot, the page's top, the middle its words stand on, the
@@ -2229,10 +2255,10 @@ Style.WINDOW_HEAD = { foot = 50, page = 54, mid = 27, tabs = 418, clear = 34, ga
 Style.WINDOW_PAPER = setmetatable({ ink = 3, white = 2, x = 0, y = 0, shadowAlpha = 0 }, { __index = Style.PLACARD })
 
 -- A raised stat's color.
-Style.RAISED = Style.Hex("7ee787")
+Style.RAISED = Style.GOOD
 
 -- An item quality's color in the comic look, by quality. One not here keeps the game's.
-Style.QUALITY = { [1] = Style.Hex("f5f3ea"), [2] = Style.Hex("6fe07a"), [3] = Style.Hex("6fb0ff"), [4] = Style.Hex("c79bff"),
+Style.QUALITY = { [1] = Style.Hex("f5f3ea"), [2] = Style.GOOD, [3] = Style.Hex("6fb0ff"), [4] = Style.Hex("c79bff"),
     [5] = Style.Hex("ffb054") }
 
 do
@@ -2387,6 +2413,9 @@ function Style.InkOn(grounds, first, second)
     end
     return best
 end
+
+-- The letters on a color c: ink, or white where black cannot be read on it.
+function Style.Letters(c, white) return Style.InkOn({ c }, { Style.COMIC.ink, 0 }, { white or Style.COMIC.white, 1 }) end
 
 -- The default shadow color and opacity of a text: the unit texts' black for every source. A
 -- split Class (dark) text casts it on both sides.
@@ -2958,7 +2987,7 @@ Style.PORTRAIT = {
 -- 072's red, gold and green), size px, gap px left of
 -- the body. 042-A draws no mood; these are PinnoUI's.
 Style.PET_HAPPINESS = { MOODS = { "unhappy", "content", "happy" }, size = 26, gap = 4,
-    colors = { Style.Hex("f0453f"), Style.Hex("ffcf49"), Style.Hex("4fd06a") } }
+    colors = { Style.Hex("f0453f"), Style.Hex("ffcf49"), Style.GOOD } }
 
 -- The percent's size in px for a body h px tall (s42tile's fs).
 function Style.SecondaryValueSize(h)
@@ -3160,13 +3189,25 @@ local BLACK, C = Style.Hex("000000"), Style.COMIC
 -- zone: a zone name's tag. units is Daylight UI's default zone name size, at which the name is size reference px high. The tag's height, its
 -- lean and the room past the name at each end are shares of the name's height. top and gap: the room over and under a tagged name in its row,
 -- in Daylight UI's units.
-Style.TRACKER = { headUnits = 12, zone = { units = 10, size = 16, high = 1.35, lean = 0.36, pad = 0.4, top = 5, gap = 6,
+-- badge: a heading's, cut as a zone's tag: its name's size reference px, and the gap units at each end of its line. kinds: Daylight UI's
+-- section -> its badge's layer; any other section has "other". mark: a quest's symbol, gap: beside the word of a ready one, in units.
+-- corner: a heading at the top of the list is a block in the box's corner, and quests have no symbol. Forever's list is so (below).
+-- tight: the shorter list's sizes in place of these, title a share of a corner block's, and rooms, Daylight UI's own numbers for it
+-- (Daylight.Windows.Quests.Room).
+-- tracked: the mark of the quest you track, in px at a title of size px. The plate goes out px past the row at each side, leans as a row up to
+-- cap px high does, and has dots over its last px. The pointer is wide by high with a notch, its tip gap px from the row, at an edge of edge px.
+Style.TRACKER = { headUnits = 12, badge = { size = 17, gap = 6 }, mark = 14, gap = 5,
+    kinds = { campaign = "campaign", quests = "quests", world = "world", bonus = "bonus" }, zone = { units = 10, size = 16, high = 1.35, lean = 0.36, pad = 0.4, top = 5, gap = 10,
     lines = setmetatable({ ink = 2, white = 0, x = 0, y = 0, shadowAlpha = 0 }, { __index = Style.PLACARD }) },
-    title = C.text, ready = Style.Hex("6fe07a"), quiet = Style.Hex("bdb7a6"), headLift = 0.35 }
+    title = C.text, ready = Style.GOOD, quiet = Style.Hex("bdb7a6"), headLift = 0.35,
+    tight = { badge = 15, zone = 14, title = 0.88, mark = 13, top = 3, gap = 5,
+        rooms = { LEADING = 2, LINE_GAP = 0, HEADER_PAD = 2, HEADER_GAP = 2, ["QUEST_GAP.normal"] = 4 } },
+    tracked = { size = 17, out = 8, lean = 0.28, cap = 30, dots = { wide = 110, alpha = 0.16, pitch = 6 },
+        pointer = { edge = 7, wide = 32, high = 22, head = 11, notch = 7, gap = 3, ink = 3 } } }
 
 -- A rich tooltip card (TipLook.lua): the kinds with a color band and which of the card's light pair is their color, the kinds whose level is
 -- a unit's, the room beside its words, under the name and under the band in the card's units, the ink lines' sizes in px (the band's, a
--- tag's, a rule's), and how light a color takes ink on it.
+-- tag's, a rule's), and how light a band or a tag is at least.
 Style.TIP = { banded = { unit = 2, mob = 2, item = 1, compare = 1 }, leveled = { unit = true, mob = true }, pad = 12, under = 3, gap = 10,
     line = 3, chip = 2, rule = 2, dark = 0.3 }
 
@@ -3229,10 +3270,19 @@ Style.WINDOW = {
         { "trackerBody", "Background", C.panelAlpha },
         { "trackerBorder", "Border", 1 },
         { "trackerShadow", "Shadow", 0 },
-        { "trackerRule", "Header rule", 0, 2, 6 },
+        { "trackerQuests", "Quests badge", 1, nil, nil, "own", C.gold },
+        { "trackerCampaign", "Campaign badge", 1, nil, nil, "own", Style.Hex("b58cff"), retail = true },
+        { "trackerWorld", "World Quests badge", 1, nil, nil, "own", Style.Hex("4fd2ee"), retail = true },
+        { "trackerBonus", "Bonus Objectives badge", 1, nil, nil, "own", Style.Hex("ff8dbd"), retail = true },
+        { "trackerOther", "Other headings badge", 1, nil, nil, "own", Style.Hex("8fabff") },
+        { "trackerRule", "Header rule", 0.5, 2, 6 },
+        { "trackerMark", "Quest symbols", 1, retail = true },
         { "trackerZone", "Zone name tag", 1, nil, nil, "own", C.paper },
+        { "trackerPlate", "Tracked quest plate", 1, nil, nil, "own", Style.Hex("34363f") },
+        { "trackerPoint", "Tracked quest edge and pointer", 1, 7, 14 },
         { "trackerTag", "Tag background", 0.30, nil, nil, "own", Style.Hex("6a9de5") },
     },
+    tracked = { { "plate", "Plate" }, { "pointer", "Pointer" } },
     opacities = {
         { "searchWash", "Picked chip wash", 0.18, of = "searchFocus" },
         { "sliderHotGlow", "Slider handle glow while dragged", 0.47, of = "sliderHot" },
@@ -3255,6 +3305,14 @@ Style.WINDOW = {
             rule = { "rule", alphaOf = "trackerRule", sizeOf = "trackerRule" },
             chip = { "chip", alphaOf = "trackerTag", colorOf = "trackerTag" },
             zone = { "chip", alphaOf = "trackerZone", colorOf = "trackerZone" },
+            quests = { "chip", alphaOf = "trackerQuests", colorOf = "trackerQuests" },
+            campaign = { "chip", alphaOf = "trackerCampaign", colorOf = "trackerCampaign" },
+            world = { "chip", alphaOf = "trackerWorld", colorOf = "trackerWorld" },
+            bonus = { "chip", alphaOf = "trackerBonus", colorOf = "trackerBonus" },
+            other = { "chip", alphaOf = "trackerOther", colorOf = "trackerOther" },
+            mark = { "chip", alphaOf = "trackerMark" },
+            plate = { "chip", alphaOf = "trackerPlate", colorOf = "trackerPlate" },
+            point = { "chip", alphaOf = "trackerPoint", sizeOf = "trackerPoint" },
         },
 
         -- The quest journal is a pane inside the world map: ink lines and no outer line or shadow, which the map has round both.
@@ -3296,10 +3354,22 @@ Style.WINDOW = {
     },
     kinds = { map = "gamewindow" },
 
+    -- The game's own windows built to their drawing (GamePage.lua): a tab is a word or a leaning plate in the header, and a dropdown a box.
+
+    pages = { CollectionsJournal = true },
+
     -- The windows built to their own drawing: their header and their words' font are PinnoUI's.
 
     drawn = { character = true, npc = true, craft = true, bank = true, viewer = true, book = true, guild = true, social = true },
 }
+
+-- Retail's group finder is built to its drawing (WindowFinder.lua; Study 078), behind the switch of everything else, whose files dress the
+-- pages it has no drawing for.
+if rawget(_G, "DaylightUI") and DaylightUI.IS_RETAIL then
+    Style.WINDOW.hosts.DaylightUILfg = "other"
+    Style.WINDOW.drawn.other = true
+    for _, w in ipairs(Style.WINDOW.windows) do if w[1] == "other" then w[3] = "character" end end
+end
 
 -- The layers a search or typing box draws (WindowLists.lua, paintSearch).
 Style.FIELD = { "search", "fieldEdge", "fieldOver", "fieldOverLine", "fieldOn", "searchFocus", "keyline" }
@@ -3308,6 +3378,19 @@ do
 
 local W = Style.WINDOW
 local LAYER, SURFACE, SINCE = {}, {}, {}
+
+-- Only retail's list has these kinds of quests and the symbols. Forever's keeps its block in the corner, and no line under a heading.
+
+if not (type(DaylightUI) == "table" and DaylightUI.IS_RETAIL == true) then
+    for i = #W.tracker, 1, -1 do
+        local l = W.tracker[i]
+        if l[1] == "trackerRule" then l[3] = 0 end
+        if l.retail then table.remove(W.tracker, i) end
+    end
+    for _, kind in ipairs({ "campaign", "world", "bonus", "mark" }) do W.surfaces.tracker[kind] = nil end
+    Style.TRACKER.corner, Style.TRACKER.mark, Style.TRACKER.zone.gap, Style.TRACKER.tight.gap = true, nil, 6, 4
+end
+
 for _, list in ipairs({ W.layers, W.opacities, W.tracker }) do
     for _, l in ipairs(list) do LAYER[l[1]] = l end
 end
@@ -3354,6 +3437,10 @@ function Style.WindowDefaults()
     -- Quest titles in the color of their level, as the game's own are.
 
     out.trackerLevels = false
+
+    -- The mark of the tracked quest, one of Style.WINDOW.tracked, and the shorter list.
+
+    out.trackerTracked, out.trackerTight = W.tracked[1][1], false
     return out
 end
 
@@ -3453,6 +3540,8 @@ function Style.WindowValues(get, class, only, into)
         pieces(list, out[name])
     end
     if only == nil or only.trackerLevels then out.levelTitles = read("trackerLevels") == true end
+    if only == nil or only.trackerTight then out.tight = read("trackerTight") == true end
+    if only == nil or only.trackerTracked then out.tracked = Style.WindowPlain("trackerTracked", read("trackerTracked"), W.tracked[1][1]) end
     for _, look in ipairs({ out, out.tracker }) do look.border.keyline, look.border.drop = out.keyline, out.drop end
     return out
 end
@@ -3468,6 +3557,7 @@ end
 -- What a windows setting of that key changes: the set of layers (Style.WindowValues' only), or nil for a
 -- key of no layer. A size reaches every layer that shares it.
 function Style.WindowReach(key)
+    if key == "trackerTracked" or key == "trackerTight" then return { [key] = true } end
     for _, what in ipairs({ "Alpha", "Color", "Source", "Size" }) do
         local layer = key:sub(-#what) == what and key:sub(1, -#what - 1) or nil
         if layer and LAYER[layer] then
@@ -3496,6 +3586,10 @@ function Style.WindowPlain(key, v, default)
         if key:sub(-5) == "Alpha" then return numOf(v, default, 0, 1) end
         local l = LAYER[key:sub(1, -5)]
         return numOf(v, default, 0, l and l[5])
+    end
+    if key == "trackerTracked" then
+        for _, way in ipairs(W.tracked) do if v == way[1] then return v end end
+        return default
     end
     if type(default) == "string" then
         if v == "class" or v == "custom" then return v end
@@ -3529,8 +3623,8 @@ end
 do
 
 local C = Style.COMIC
-local TEXT, INK, PAPER, GOLD, GRAY = C.text, Style.Hex("111111"), C.paper, C.gold, Style.GRAPHITE
-local KEY, WELL, RED, GREEN, GOOD = C.button.fill, Style.Hex("0b0c0e"), Style.Hex("c9352f"), Style.Hex("3fae55"), Style.Hex("7ee787")
+local TEXT, INK, PAPER, GOLD, GRAY = C.text, C.ink, C.paper, C.gold, Style.GRAPHITE
+local KEY, WELL, RED, GOOD = C.button.fill, Style.Hex("0b0c0e"), Style.Hex("c9352f"), Style.GOOD
 local VIOLET = Style.Hex("8a4fd8")
 
 local function layer(l, o)
@@ -3581,7 +3675,7 @@ Style.BANNERS = {
             { "Words", "Objective", "name", 1, 16, 32, TEXT },
             { "Count", "Count", "name", 1, 16, 32, TEXT },
             { "Bar", "Bar", "bar", 1, nil, nil, GRAY, from = "class" },
-            { "DoneBar", "Finished objective", "tint", nil, nil, nil, GREEN },
+            { "DoneBar", "Finished objective", "tint", nil, nil, nil, GOOD },
             { "Ready", "Finished quest", "tint", nil, nil, nil, GOOD },
         } },
         { "pull", "Pull timer", {
@@ -3594,14 +3688,14 @@ Style.BANNERS = {
         { "rep", "Reputation", {
             card("Card", "Card", WELL, { of = "Faction", tall = 1.67, pad = 1, wide = 275, bar = true, with = "Tagged" }),
             { "Faction", "Faction", "name", 1, 20, 40, TEXT },
-            { "Bar", "Bar", "bar", 1, nil, nil, GREEN, from = "daylight" },
+            { "Bar", "Bar", "bar", 1, nil, nil, GOOD, from = "daylight" },
             layer(tag(GOOD), { from = "daylight" }),
             tagged("Standing", 15),
             glow(),
         } },
         { "death", "Death", {
             card("Card", "Card", RED, { of = "Name", tall = 1.38, pad = 0.83 }),
-            { "Back", "Back to life", "tint", nil, nil, nil, GREEN },
+            { "Back", "Back to life", "tint", nil, nil, nil, GOOD },
             { "Name", "Main words", "name", 1, 35, 72, TEXT },
             tag(PAPER),
             tagged("Small words", 14),
@@ -3623,6 +3717,50 @@ Style.BANNERS = {
         } },
     },
 }
+
+-- Retail's talking head (HeadLook.lua; Study 078, look A). It is on the Text banners page and has none of the banners' cards, so Banners.lua
+-- leaves it alone (apart). HEAD, in Daylight UI's units but for divide, over and mark, which are px: line and small: the voice line's height
+-- in the two sizes, over the ink line on it. ground: the panel behind the head, a share of the head's width, and lean its edge's, a share of the
+-- height; dark: how far its color goes to ink under the dots. least: the smallest the words shrink to. tag: the name tag's height and the room
+-- at its ends, in letter sizes, and how much of it stands over the bar, and its share in the small version. mark: a line's mark, wide, high, lean and apart, and the room round them.
+Style.HEAD = { line = 11, small = 7, over = 4, ground = 0.9, lean = 0.2, dark = 0.45, divide = 5, least = 10, tag = { tall = 1.5, pad = 0.6, up = 0.57, small = 0.87 },
+    mark = { w = 16, h = 13, lean = 6, step = 17, pad = 11 }, off = Style.Hex("565a68"), well = Style.Hex("0b0c0e") }
+
+-- Retail's boss timeline (TimelineLook.lua; Study 078), apart too. Shares are of the track's thickness, or of an icon's side for an icon's; ink,
+-- white, line, pitch and gap are px. solid: how much of the last seconds is flat red, before dots pitch apart. crop: an icon's own edge left out.
+-- dim: a waiting or held icon's opacity. row: a line of names, and words: the width a name is given, in letter sizes. room: what the names take round the track in the preview, in
+-- Daylight UI's units. finish: the bar where abilities land, wide, out past the track on each side, by outside its end. tag: tall and pad in
+-- letter sizes, grow how much larger it is full grown, over and side how far it lies on the icon. cut: where the slash crosses the icon's top
+-- and foot, how far the halves part, rise and fall, the slash's width and how far it runs past the icon.
+Style.TIMELINE = { ink = 3, white = 2, lean = 0.3, solid = 0.42, pitch = 6, crop = 0.07, dim = 0.6, gap = 9, row = 1.15, words = 7.5, room = 90, held = "Held",
+    tick = { ink = 5, line = 2, gap = 10 }, finish = { wide = 0.4, out = 0.35, lean = 0.2, by = 0.2 }, icon = { ink = 2, white = 2, lean = 0.2 },
+    tag = { ink = 2, tall = 1.4, pad = 0.4, grow = 0.3, over = 0.2, side = 0.3 },
+    cut = { top = 0.58, foot = 0.42, apart = 0.53, rise = 0.35, fall = 0.4, slash = 0.12, past = 0.4 } }
+if rawget(_G, "DaylightUI") and DaylightUI.IS_RETAIL then
+    table.insert(Style.BANNERS.banners, { "head", "Talking head", {
+        card("Card", "Panel", Style.Hex("15161a"), { of = "Words" }),
+        { "Ground", "Behind the head", "tint", 1, nil, nil, GRAY, from = "class", fill = true },
+        { "Words", "Words", "words", 1, 14, 24, TEXT },
+        tag(GOLD),
+        tagged("Name", 14),
+        { "Mark", "Marks of the lines so far", "tint", nil, nil, nil, GOLD },
+        { "Bar", "Voice line", "bar", 1, nil, nil, GRAY, from = "class" },
+    }, apart = true })
+    table.insert(Style.BANNERS.banners, { "timeline", "Boss timeline", {
+        card("Card", "Track", WELL, { of = "Name" }),
+        { "Hot", "About to land", "tint", 1, nil, nil, Style.Hex("e8443a") },
+        { "Name", "Ability names", "words", 1, 13, 32, TEXT },
+        tag(PAPER),
+        tagged("Time left", 12),
+        { "HotWords", "Time about to land", "tint", nil, nil, nil, INK },
+        { "Held", "Tag of a held ability", "tint", nil, nil, nil, KEY },
+        { "Status", "Queued and blocked", "tint", nil, nil, nil, GOLD },
+        { "Line", "Line round an icon", "tint", nil, nil, nil, C.white },
+        { "Mark", "Marks on the track", "tint", 1, nil, nil, Style.Hex("8d8c86") },
+        { "Second", "Seconds beside the track", "name", 1, 12, 24, TEXT },
+        { "End", "Bar where they land", "tint", 1, nil, nil, PAPER },
+    }, apart = true })
+end
 
 -- The banners settings as defaults. <id> is a banner's, <layer> its layer's key: <id>On, <id><layer>Alpha, Size, Color, and Source where the
 -- color can follow the class or Daylight UI; a bar's Texture. A color that is a setting of Daylight UI's has neither.
@@ -3664,7 +3802,7 @@ function Style.BannerValues(get, b, token, picked)
         local source = l.from and (get(key .. "Source") or l.from)
         local theirs = l.setting and picked and picked(l.setting)
         if theirs then v.color, source = theirs, nil end
-        if source == "class" then v.color = kind == "bar" and pair[2] or Style.ClassTextColor(token) end
+        if source == "class" then v.color = (kind == "bar" or l.fill) and pair[2] or Style.ClassTextColor(token) end
         v.theirs = source == "daylight"
         for k in pairs(l.alert or {}) do v[k] = get(b[1] .. k) end
         out[l[1]] = v
@@ -3721,7 +3859,7 @@ end
 
 do
 local C = Style.COMIC
-local BLACK, INK = Style.Hex("08090c"), Style.Hex("111111")
+local BLACK, INK = Style.Hex("08090c"), C.ink
 
 local function lines(ink, white, x, y, alpha)
     return { ink = ink, white = white, x = x, y = y, shadow = C.drop.color, shadowAlpha = alpha }
@@ -3785,4 +3923,62 @@ function Style.AfkLayer(get, l, token)
     end
     return color, alpha, Style.Mix(color, C.white, Style.AFK.light)
 end
+end
+
+-- == Speech bubbles (Windows/Bubble.lua) ==
+--
+-- As drawn for words high px high; everything but the lines grows with them. wrap: where a line of words ends. loud: how much bigger a yell's
+-- words are. shaped: the looks that give each kind of talk a shape and paper of its own (forms, grounds). ends: a leaning panel's colored end,
+-- cap px wide. drop: its shadow's place. tag: the name's, at: from the body's top left corner.
+--
+-- layers: { key, name, color, opacity or nil for words, the looks that have it }. The settings are <key>Color and <key>Alpha.
+
+do
+local C = Style.COMIC
+local PAPER, DARK, SHAPED = "balloon shapes names", "lean dark", "shapes names"
+
+Style.BUBBLE = {
+    high = 22, wrap = 290, loud = 1.12, cap = 9, drop = { 5, 6 },
+    looks = { { "names", "Shapes with a name tag" }, { "shapes", "A shape for each kind" }, { "balloon", "Classic balloon" },
+        { "lean", "Leaning panel" }, { "dark", "Dark balloon" } },
+    shaped = { shapes = true, names = true },
+    forms = { yell = "burst", npc = "parchment", emote = "box" },
+    grounds = { yell = "Yell", npc = "Npc" },
+    ends = { yell = "YellEnd", party = "Party", npc = "NpcEnd" },
+    words = { say = "Say", yell = "Yell", party = "Party", npc = "Npc", emote = "Emote" },
+    tag = { words = 16, high = 23, pad = 13, line = 3,
+        at = { balloon = { -4, -15 }, burst = { -10, -26 }, parchment = { -4, -17 }, box = { -4, -15 } } },
+    layers = {
+        { "Paper", "Paper", C.paper, 1, PAPER },
+        { "Yell", "Yell burst", Style.Hex("ffe25a"), 1, SHAPED },
+        { "Npc", "NPC paper", Style.Hex("f3dca4"), 1, SHAPED },
+        { "Dark", "Dark background", C.panel, 1, DARK },
+        { "Line", "Outline", C.ink, 1, PAPER .. " " .. DARK },
+        { "Edge", "White line", C.white, 1, DARK },
+        { "Party", "Party line", Style.Hex("4d8dff"), 1, SHAPED .. " lean" },
+        { "YellEnd", "Yell end", Style.Hex("ff5a4c"), 1, "lean" },
+        { "NpcEnd", "NPC end", C.gold, 1, "lean" },
+        { "Shadow", "Shadow", C.drop.color, 0.8, "lean" },
+        { "Tag", "Name tag", C.gold, 1, "names" },
+        { "TextSay", "Say words", C.ink, nil, PAPER },
+        { "TextYell", "Yell words", Style.Hex("c3201b"), nil, PAPER },
+        { "TextParty", "Party words", Style.Hex("1f56b8"), nil, "balloon" },
+        { "TextNpc", "NPC words", Style.Hex("6b4a00"), nil, PAPER },
+        { "TextEmote", "Emote words", Style.Hex("a8480f"), nil, PAPER },
+        { "DarkSay", "Say words on dark", C.text, nil, DARK },
+        { "DarkYell", "Yell words on dark", Style.Hex("ff6a5c"), nil, DARK },
+        { "DarkParty", "Party words on dark", Style.Hex("8fb8ff"), nil, DARK },
+        { "DarkNpc", "NPC words on dark", Style.Hex("ffe27a"), nil, DARK },
+        { "DarkEmote", "Emote words on dark", Style.Hex("ff9d5c"), nil, DARK },
+    },
+}
+end
+
+-- The bubbles settings as defaults. The line sizes are px, nameSize a share.
+function Style.BubbleDefaults()
+    local out = { look = "names", lineSize = 3.5, edgeSize = 2.5, partySize = 5, nameSize = 1 }
+    for _, l in ipairs(Style.BUBBLE.layers) do
+        out[l[1] .. "Color"], out[l[1] .. "Alpha"] = { l[3][1], l[3][2], l[3][3] }, l[4]
+    end
+    return out
 end

@@ -1,37 +1,15 @@
 -- Settings pages of Daylight UI's settings alone (WorkspaceTheirs.lua), for the parts PinnoUI has no settings of its own for:
--- data texts, loot and the flight timer. Each has its preview (DECISIONS D15).
+-- what every unit frame shares, the Cooldown Manager, the personal display, proc alerts, combat text, data texts, loot and the
+-- flight timer, quests, windows and the small helpers. Each has its preview (DECISIONS D15).
 
 local _, ns = ...
 if not ns.ready then return end
 
-local Daylight, Geometry, Theirs, Workspace, WPv = ns.Daylight, ns.Geometry, ns.WorkspaceTheirs, ns.Workspace, ns.WorkspacePreview
-local DL, Rows = Daylight.LootFeed, Daylight.Rows
+local Daylight, Theirs, Workspace = ns.Daylight, ns.WorkspaceTheirs, ns.Workspace
+local DL = Daylight.LootFeed
 local REST = Theirs.REST
 
--- A sample's draw and height functions. make(root) gives lay(), which lays the sample out under root and answers its width and
--- height in root's units, or nil. scale() is what it is drawn at beside General's; tall is its height before it is first drawn.
-local function preview(movers, scale, tall, make)
-    local stage, root, lay = WPv.NewStage(movers, true), nil, nil
-    local function draw()
-        if not root then
-            root = CreateFrame("Frame", nil, stage.frame)
-            root:SetPoint("TOPLEFT", stage.frame, "TOPLEFT")
-        end
-        root:SetScale(scale())
-        lay = lay or make(root)
-        local w, h
-        if lay then w, h = lay() end
-        if not w then return false end
-        root:SetSize(w, h)
-        local px = Geometry.Px(root, 1)
-        return math.ceil(w / px), math.ceil(h / px)
-    end
-    return function(frame) stage.Draw(frame, draw) end, function(s)
-        return WPv.Tall(math.floor(tall * scale() / Geometry.Px(UIParent, 1) + 0.5), 5, s)
-    end
-end
-
-local feedDraw, feedHeight = preview({ DL.MOVER }, function() return Daylight.Mover.Scale(DL.MOVER) end, 260, function(root)
+local feedDraw, feedHeight = Theirs.Preview({ DL.MOVER }, function() return Daylight.Mover.Scale(DL.MOVER) end, 260, function(root)
     local rows = {}
     return function()
         local shown, w, h = DL.DrawSample(rows, root, ns.Style.LOOT.gap)
@@ -40,12 +18,7 @@ local feedDraw, feedHeight = preview({ DL.MOVER }, function() return Daylight.Mo
     end
 end)
 
-local rollsDraw, rollsHeight = preview({}, function() return 1 end, 260, function(root)
-    local frame, lay = Rows.Sample("Skins.rolls", root)
-    if frame then frame:SetPoint("TOPLEFT", root, "TOPLEFT") end
-    return lay
-end)
-
+local rollsDraw, rollsHeight = Theirs.Sample("Skins.rolls", 260)
 local flightDraw, flightHeight = ns.WorkspaceBannersPreview.Of("flight")
 local mapDraw, mapHeight = ns.WorkspaceMinimapPreview.Draw, ns.WorkspaceMinimapPreview.Height
 
@@ -68,6 +41,141 @@ Workspace.AddModule({
 })
 Workspace.AddModule({
     id = "flight", label = "Flight timer", subtitle = "The time left on a flight path, and the welcome on landing",
+    available = function() return not ns.Daylight.Retail() end,   -- Daylight UI has no flight timer there
     preview = { note = "banner" },
     tabs = { { id = "timer", label = "Flight timer", rows = Theirs.Rows(nil, { { "QoL.flight", REST } }), specimen = flightDraw, specimenHeight = flightHeight } },
+})
+
+-- == Unit frames ==
+
+-- A section of cards. specimen, height and note are its preview's; class: it has the class and state pickers of a unit's.
+local function section(id, label, cards, specimen, height, note)
+    return { id = id, label = label, rows = Theirs.Rows(nil, cards), specimen = specimen, specimenHeight = height, preview = { note = note } }
+end
+
+-- The same under Daylight UI's own sample of page.
+local function sampled(id, label, cards, page, tall)
+    local specimen, height = Theirs.Sample(page, tall, 420)
+    return section(id, label, cards, specimen, height, "theirs")
+end
+
+local frame = ns.WorkspacePlayer.DrawSpecimen
+Workspace.AddModule({
+    id = "allunits", label = "All unit frames", subtitle = "What the unit frames share: click-casting, aura lists, colors, range and cast bars",
+    tabs = {
+        section("clicks", "Click-casting", { { "UnitFrames.clickcast", REST } }, frame, nil, "unseen"),
+        section("lists", "Aura lists", { { "UnitFrames.auralists", REST } }, frame, nil, "unseen"),
+        section("colors", "Heals and dispels", { { "UnitFrames.colors", "Heals and shields", "Dispel types", "Dead, offline and NPCs", "Aggro", "Ghost bar" } },
+            frame, nil, "unseen"),
+        section("range", "Range", { { "UnitFrames.extras", "Range fade" } }, frame, nil, "unseen"),
+        sampled("casts", "Cast bars", { { "UnitFrames.castbars", REST } }, "UnitFrames.castbars", 160),
+        section("leader", "Leader tools", { { "UnitFrames.leader", REST } }, frame, nil, "unseen"),
+    },
+})
+
+-- == Combat ==
+
+local bar, CDM, PERSONAL = ns.WorkspaceBarPreview.Draw, "cdm.layout", "UnitFrames.personal"
+Workspace.AddModule({
+    id = "cooldowns", label = "Cooldown Manager", subtitle = "Daylight UI's icons and bars for your cooldowns and buffs",
+    tabs = {
+        section("layout", "Layout", { { CDM, "Cooldown Manager", "Profiles", REST } }, bar, nil, "bar"),
+        section("icons", "Icons", { { CDM, "Look", "Icon look", "Icon text", "Cooldown shade", "Bar animation" } }, bar, nil, "bar"),
+        section("fade", "Fading", { { CDM, "Opacity & fade" } }, bar, nil, "bar"),
+    },
+})
+Workspace.AddModule({
+    id = "personal", label = "Personal display", subtitle = "Your health and power under your character",
+    tabs = {
+        sampled("shows", "What shows", { { PERSONAL, "Personal display", "Combo points", "Docked bars", REST } }, PERSONAL, 200),
+        sampled("bars", "Bars and text", { { PERSONAL, "Bars", "Text", "Border and shadow", "Bar animation" } }, PERSONAL, 200),
+        sampled("auras", "Auras", { { PERSONAL, "Debuffs", "Buffs", "Icon borders" } }, PERSONAL, 200),
+        sampled("fade", "Fading", { { PERSONAL, "Opacity & fade" } }, PERSONAL, 200),
+    },
+})
+Workspace.AddModule({
+    id = "procs", label = "Proc alerts", subtitle = "The art beside your character when an ability lights up",
+    tabs = {
+        sampled("alerts", "Alerts", { { "Procs.alerts", REST } }, "Procs.alerts", 260),
+        sampled("every", "Every alert", { { "Procs.general", REST } }, "Procs.alerts", 260),
+    },
+})
+Workspace.AddModule({
+    id = "combattext", label = "Combat text", subtitle = "Daylight UI's scrolling combat text, and the numbers over your enemies",
+    tabs = {
+        sampled("look", "Look", { { "combattext", "Look", "Crits", "Numbers", REST } }, "combattext", 220),
+        sampled("streams", "Streams", { { "combattext", "Left stream", "Right stream", "Top stream" } }, "combattext", 220),
+        sampled("messages", "Messages", { { "combattext", "Hits on you", "Healing and power", "Notices" } }, "combattext", 220),
+        sampled("damage", "Damage numbers", { { "damage", REST } }, "damage", 220),
+    },
+})
+
+-- == Quests ==
+
+local WP = ns.WindowPreview
+
+-- The same under the Windows page's sample window, or its quest tracker.
+local function windowed(id, label, cards, tracker)
+    return section(id, label, cards, tracker and WP.Tracker or WP.Window, tracker and WP.TrackerPx or WP.WindowPx, "unseen")
+end
+
+local TRACKER = "Quests.tracker"
+Workspace.AddModule({
+    id = "questtracker", label = "Quest tracker", subtitle = "What the quest tracker shows, how it is laid out and what a click does",
+    tabs = {
+        windowed("layout", "Layout", { { TRACKER, "Layout", "Text", "Borders and background" } }, true),
+        windowed("behavior", "Behavior", { { TRACKER, "Behavior", "Quest progress pop-up", REST },
+            -- The game's own tracker, a page Daylight UI has while its tracker is off.
+            { "InfoPanel.tracker", REST, quiet = true } }, true),
+        windowed("colors", "Colors", { { "Quests.colors", REST } }, true),
+        windowed("fade", "Fading", { { TRACKER, "Opacity & fade" } }, true),
+    },
+})
+Workspace.AddModule({
+    id = "questjournal", label = "Quest log and map", subtitle = "The quest log beside the map, and the way to your quests in the world",
+    tabs = {
+        windowed("map", "Map", { { "Quests.map", REST } }),
+        section("marker", "Marker and arrow", { { "Quests.navigation", REST } }, frame, nil, "unseen"),
+    },
+})
+
+-- == Windows ==
+
+Workspace.AddModule({
+    id = "character", label = "Character", subtitle = "The character window",
+    tabs = { windowed("window", "Window", { { "Character.window", REST } }) },
+})
+Workspace.AddModule({
+    id = "bags", label = "Bags and bank", subtitle = "Your bags, the bank and your other characters' things",
+    tabs = {
+        windowed("bags", "Bags", { { "Bags.bags", REST } }),
+        windowed("bank", "Bank", { { "Bags.bags_bank", REST } }),
+        windowed("alts", "Alts", { { "Bags.bags_viewer", REST } }),
+        windowed("groups", "Groups", { { "Bags.bags_categories", REST } }),
+    },
+})
+Workspace.AddModule({
+    id = "npc", label = "Vendors and dialogue", subtitle = "The window for quests, talk, vendors and trainers",
+    tabs = { windowed("window", "Window", { { "NPC.window", REST } }) },
+})
+Workspace.AddModule({
+    id = "auction", label = "Auction house", subtitle = "The auction window, how you buy and sell, and the prices it remembers",
+    tabs = {
+        windowed("window", "Window", { { "AuctionHouse.window", REST } }),
+        windowed("trade", "Buying and selling", { { "AuctionHouse.trade", REST } }),
+        windowed("prices", "Prices", { { "AuctionHouse.prices", REST } }),
+    },
+})
+
+-- == Quality of life ==
+
+local LIFE = "QoL.qol"
+Workspace.AddModule({
+    id = "life", label = "Quality of life", subtitle = "Small helpers: looting, quests, the cursor, resting and battlegrounds",
+    tabs = {
+        section("everyday", "Everyday", { { LIFE, "Items and loot", "Quests and NPCs", "Combat log", "Error messages", "Game and camera", REST } }, frame, nil, "unseen"),
+        section("resting", "Cursor and resting", { { LIFE, "Cursor ring", "Resting" } }, frame, nil, "unseen"),
+        section("battlegrounds", "Battlegrounds", { { LIFE, "Battlegrounds", "Battleground borders and background" } }, frame, nil, "unseen"),
+        section("scenes", "Scenes", { { "QoL.scenes", REST } }, frame, nil, "unseen"),
+    },
 })

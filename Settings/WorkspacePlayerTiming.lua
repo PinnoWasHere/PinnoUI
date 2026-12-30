@@ -139,6 +139,28 @@ local function build(Player, WT)
         end
     end
 
+    -- "Show cast bar"/"Show swing timer": the one control that actually decides whether this bar
+    -- draws, so it is the one that carries Daylight UI's own switch for it (Daylight.SyncNativeSwitch;
+    -- see WorkspaceSecondary.lua's WS.Switch for the full reasoning). what is the piece's
+    -- Daylight.Take id (nil for a shared cast bar with none of its own, castPiece false: the focus).
+    local function toggleNative(label, keyOf, what, needs)
+        return function(parent)
+            local b = bind(keyOf)
+            local function set(v)
+                v = v == true
+                if what and v then Daylight.SyncNativeSwitch(what, true) end
+                b.set(v)
+                if what and not v then Daylight.SyncNativeSwitch(what, false) end
+            end
+            local reset = { isDefault = b.reset.isDefault, run = function()
+                if what then Daylight.SyncNativeSwitch(what, true) end      -- the bars are on by default
+                b.reset.run()
+            end }
+            return Controls.Check(parent, { label = label, get = b.get, set = set, reset = reset, source = B.source(keyOf), disabled = off(needs),
+                reason = reasonOf(needs) })
+        end
+    end
+
     local function opacity(label, key, needs) return amount(label, key, 0, 100, 5, 100, needs) end
 
     -- A bar's own fade (castFade, swingFade), written through Player.SetFade, with Daylight UI's
@@ -366,6 +388,10 @@ local function build(Player, WT)
 
     -- == Cast bar ==
 
+    -- The piece this page's cast bar stands in for (Daylight.Take), nil for a shared cast bar
+    -- with none of its own (castPiece false: the focus).
+    local castWhat = D.castPiece ~= false and (D.castPiece or "playerCastbar") or nil
+
     local function castFree(s) return s["cast.at"] == "free" end
 
     -- A mirrored frame's attached bar takes its fill's direction too; otherwise a bar on its own.
@@ -498,7 +524,7 @@ local function build(Player, WT)
     local shared = (Player.description or {}).castPiece == false
     local castSpec = {
         "Cast bar",
-        { toggle("Show cast bar", "cast.on"), pick("Cast bar position", "cast.at", CAST_AT),
+        { toggleNative("Show cast bar", "cast.on", castWhat), pick("Cast bar position", "cast.at", CAST_AT),
             pick("Hangs", "cast.from", CAST_FROM, castFromPower) },
         { extent("Cast bar height", "cast.height", SET["cast.height"].lo, SET["cast.height"].hi),
             amount("Gap above", "cast.gap", 0, 10, 0.5), extent("Cast bar width", "cast.width", SET["cast.width"].lo,
@@ -620,7 +646,7 @@ local function build(Player, WT)
 
     local swingSpec = {
         "Swing timer",
-        { toggle("Show swing timer", "swing.on"), toggle("Main hand", "swing.main"), toggle("Off hand", "swing.off") },
+        { toggleNative("Show swing timer", "swing.on", "swing"), toggle("Main hand", "swing.main"), toggle("Off hand", "swing.off") },
         { toggle("Ranged", "swing.ranged"), pick("Swing timer visible", "swing.visibility", VISIBLE),
             toggle("Attached to the frame", "swing.attach") },
         { pick("Look", "swing.look", LOOKS), extent("Lane height", "swing.height", SET["swing.height"].lo, SET["swing.height"].hi, LANES),

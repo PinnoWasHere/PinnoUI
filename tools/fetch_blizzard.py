@@ -1,6 +1,7 @@
 """Download the game's own UI code the tests run, into tests/blizzard/.
 
     python tools/fetch_blizzard.py
+    python tools/fetch_blizzard.py --game retail    # retail's, into tests/blizzard_retail/
 
 The fake game the tests use is Daylight UI's, and so is the list of the game's
 files it needs and the pinned commit of Gethe/wow-ui-source they come from. This
@@ -17,7 +18,7 @@ from urllib import error as urlerror
 from urllib import request as urlrequest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-OUT = os.path.join(ROOT, "tests", "blizzard")
+TESTS = os.path.join(ROOT, "tests")
 
 
 def daylight_root():
@@ -25,7 +26,7 @@ def daylight_root():
     env = os.environ.get("DUI_ROOT")
     candidates = [env] if env else [
         os.path.join(ROOT, ".daylight", "DaylightUI"),
-        os.path.join(ROOT, "..", "..", "DaylightUI-worktrees", "pinlineui-pin-3.4", "DaylightUI"),
+        os.path.join(ROOT, "..", "..", "DaylightUI-worktrees", "pinlineui-pin-3.5", "DaylightUI"),
     ]
     for path in candidates:
         if path and os.path.isfile(os.path.join(path, "DaylightUI.toc")):
@@ -54,7 +55,8 @@ def main():
     spec = importlib.util.spec_from_file_location("daylight_fetch_blizzard", script)
     fetch = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fetch)
-    fetch.OUT = OUT
+    fetch.TESTS = TESTS
+    fetch.OUT = os.path.join(TESTS, "blizzard")
     fetch.get = get
     fetch.main()
 

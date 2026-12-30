@@ -115,7 +115,7 @@ local function everyWindow(ns, what)
 end
 
 local function openCharacter(DUI)
-    ToggleCharacter("SkillsFrame")
+    ToggleCharacter(DUI.IS_RETAIL and "ReputationFrame" or "SkillsFrame")
     DUI.Char.Follow.Tick()
     stub.RunTimers()
     T.truthy(DaylightUICharacter:IsShown(), "fixture: the Character window open")
@@ -143,10 +143,11 @@ T.test("windows reach review 3: Character settings of other roles and the NPC sw
     openCharacter(DUI)
     DUI.Char.Window.ShowPage("character")
     stub.RunTimers()
-    DUI.Char.Window.ShowPage("skills")
+    local page = DUI.IS_RETAIL and "reputation" or "skills"
+    DUI.Char.Window.ShowPage(page)
     stub.RunTimers()
     local b = picked()
-    T.truthy(b and b.id == "skills", "fixture: Skills picked")
+    T.truthy(b and b.id == page, "fixture: the page picked")
     b.line:SetVertexColor(0.9, 0.8, 0.7, 0.71)
     T.near(R.vc(b.line)[4], 0.71, 1e-6, "fixture: the later painter's tab line")
     local before = calls

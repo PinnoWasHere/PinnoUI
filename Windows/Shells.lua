@@ -40,7 +40,8 @@ end
 local QUESTS = { { "^DaylightUIQuestJournal", "journal" }, { "^DaylightUIQuestTracker", "tracker" }, { "^DaylightUIQuestDetails", "card" } }
 
 local function windowId(name)
-    if Style.WINDOW.hosts[name] then return Style.WINDOW.hosts[name] end
+    local id = Style.WINDOW.hosts[name]
+    if id and id ~= "other" then return id end
     for _, q in ipairs(QUESTS) do if name:find(q[1]) then return q[2] end end
 end
 
@@ -93,7 +94,7 @@ end
 Shells.LEFT_OUT = {
     { id = "slots", why = "A bag or bank slot. WindowBags.lua draws it, and touches a secure slot only out of a fight.", early = DS.Slot },
     { id = "window", why = "One of the 14 windows, or a piece inside one. Windows.lua draws it, behind that window's own switch.",
-        test = function(_, _, chain) return Shells.Window(chain) ~= nil end },
+        test = function(_, _, chain) return Shells.Window(chain) ~= nil or Style.WINDOW.hosts[chain.own] ~= nil end },
     { id = "own", why = "PinnoUI's own frames, and the samples in its settings.", names = { "^PinnoUI" } },
     { id = "pretty", why = "PrettyTooltip's panels and Equipped tabs. Their border is the item's or both spell schools' color.",
         test = function(_, frame, chain) return DS.Pretty(frame, chain[2]) end },
@@ -125,7 +126,8 @@ Shells.LEFT_OUT = {
     { id = "buffs", why = "PinnoUI's buff bars draw them.", test = function(s) return DS.Section(s) == "Buffs" end,
         held = function() return ns.Buffs.State() == "on" end },
     { id = "chat", why = "While PinnoUI's chat is drawn, it hides these or keeps them as its own look has them.",
-        names = { "^DaylightUIChat$", "^DaylightUIChatPanel", "^DaylightUIChatSide" }, test = function(s) return DS.Section(s) == "Chat" end,
+        names = { "^DaylightUIChat$", "^DaylightUIChatPanel", "^DaylightUIChatSide", "^ChatFrame%d+EditBox$" },
+        test = function(s) return DS.Section(s) == "Chat" end,
         but = Shells.Whisper, held = function() return ns.ChatPanel.State() == "taken" end },
     { id = "threat", why = "PinnoUI's threat window stands in for it.", names = { "^DaylightUIThreatMeter" },
         held = function() return Daylight.Holds("threat") end },
@@ -134,6 +136,8 @@ Shells.LEFT_OUT = {
         held = function() return ns.RepBar.On() end },
     { id = "loot", why = "The loot feed's ribbons are placards (LootFeed.lua).", names = { "^DaylightUILootFeed$" },
         held = function() return ns.LootFeed.On() end },
+    { id = "head", why = "Retail's talking head is a placard of its own (HeadLook.lua).", test = function(_, frame) return Daylight.Head.Owns(frame) end,
+        held = function() return ns.HeadLook.On() end },
     { id = "minimap", why = "PinnoUI's minimap hides the box round the map.",
         test = function(s, _, chain) return inside(chain, "^DaylightUIInfoPanel$") and DS.MapBox(s) end,
         held = function() return ns.Minimap.State() == "on" end },
@@ -150,6 +154,7 @@ local on = false
 local values                                        -- the shared look (Windows.Values)
 local hooks, paints                                 -- while on
 local answers = setmetatable({}, WEAK)              -- shell -> its chain, with row: the kind it is, or false
+local draw
 local boxes = setmetatable({}, WEAK)                -- shell -> { box, hid, drawn, on, cut }
 local worn = setmetatable({}, WEAK)                 -- shell -> a look of its own in place of the shared one, false: Daylight UI's (Shells.Wear)
 local lines = setmetatable({}, WEAK)                -- a line of Daylight UI's -> what it is and how Daylight UI last drew it (below)
@@ -195,10 +200,17 @@ function Shells.On(s) return boxes[s] ~= nil and boxes[s].on == true end
 -- PinnoUI's box on shell s, or nil. Read only.
 function Shells.Box(s) return boxes[s] and boxes[s].box end
 
--- PinnoUI's outline and fill (ns.Bubble) of the speech bubble shell s is, or nil. Read only.
+-- PinnoUI's drawing (ns.Bubble) of the speech bubble shell s is, or nil. Read only.
 function Shells.Bubble(s)
     local b = boxes[s] and boxes[s].bubble
     return b and b.on and b.ours or nil
+end
+
+-- Draws every bubble on the screen again: one of their settings changed.
+function Shells.Bubbles()
+    for s, r in pairs(boxes) do
+        if r.on and r.bubble then guard(draw, s, r) end
+    end
 end
 
 -- How many shells wear the look now. Read only.
@@ -249,41 +261,27 @@ local function edge(s, r)
     DS.Glow(s, s, s, pair and pair[1] or c, pair and pair[2] or c)
 end
 
-local draw
+-- How far under its bubble Daylight UI has the tail's tip, in its units (Chat Bubbles.lua 24-25), and the size a bubble pops up from.
+local TIP, POP = 10, 0.3
 
--- A speech bubble's tail, in units: as wide as it is high. Its cut corner is this share of the bubble's height and no bigger than the tail,
--- so it stays clear of the words.
-local TAIL, CUT = 10, 0.29
-
--- The bubble's shape for ns.Bubble.Lay, or nil when its size cannot be read. The tail starts under the middle, over the speaker's head,
--- and keeps clear of the cut corner. A gap there of less than half the tail is closed, so the two angled lines run as one. A bubble of
--- a letter or two has no room for both and keeps its corner.
-local function bubbleShape(s, r)
-    local w, h = DS.BubbleSize(r.bubble)
-    if not w then return nil end
-    local tail = Geometry.Snap(TAIL / Geometry.Px(s, 1))
-    local cut = r.drawn.corner > 0 and math.min(tail, Geometry.Snap(h * CUT)) or 0
-    local far = w - cut - tail
-    if cut > 0 and far < tail / 2 then cut, far = 0, w - tail end
-    local tip = math.max(0, math.min(Geometry.Snap(w / 2), far))
-    if far - tip < tail / 2 then tip = math.max(0, far) end
-    return { w = w, h = h, cut = cut, tip = tip, tail = tail }
-end
-
--- Draws bubble s as one outline round box and tail, in place of the box, Daylight UI's accent line and its tail. With Daylight UI's accent
--- line on the speaker's class, a known speaker's color is the outline's.
+-- Draws speech bubble s (Bubble.lua) in place of the box, Daylight UI's accent line and its tail. A new one pops up from the speaker while
+-- Daylight UI fades it in.
 local function drawBubble(s, r)
-    local b, d = r.bubble, r.drawn
-    local shape = bubbleShape(s, r)
-    if not shape then return false end
-    local line, speaker, c = values.border, DS.Speaker(s), DS.Signal(s)
-    b.ours = b.ours or ns.Bubble.New(s)
-    ns.Bubble.Lay(b.ours, shape, d.border and line.size or 0)
-    ns.Bubble.Paint(b.ours, values.body.color, d.back and (d.own or values.body.alpha) or 0,
-        speaker and Style.ClassColor(speaker) or c or line.color, not speaker and c and d.alpha or line.alpha)
+    local b = r.bubble
+    local new = b.new
+    if new then b.who, b.new = ns.BubbleTalk.Of(b.text, unpack(b.color)), false end
+    b.ours = b.ours or ns.Bubble.New(s, b.words)
+    b.painting = true
+    local done = guard(ns.Bubble.Draw, b.ours, b.text, b.who, DS.BubbleWords(b), b.frame, -Geometry.Snap(TIP / Geometry.Px(b.frame, 1)))
+    b.painting = false
+    if not done then
+        ns.Bubble.Away(b.ours)
+        return false
+    end
     Render.BoxAway(r.box)
     DS.BubbleOwn(b, false)
     b.on = true
+    if new and b.frame:GetAlpha() == 0 then ns.Passage.Size(b.frame, POP, POP, "BOTTOM") end
     return true
 end
 
@@ -300,19 +298,28 @@ end
 
 local titles = setmetatable({}, WEAK)               -- shell -> the title Daylight UI's paint of its window told
 
--- The title on a box, on a tag as every window's (Windows.lua): a window's, or the game menu's own text. on false: as it was.
+-- The title of the game's own window f, for those whose title is on a tag: the game menu, and those with a page (GamePage.lua).
+local function gameTitle(f)
+    if f == rawget(_G, "GameMenuFrame") then return type(f.Header) == "table" and f.Header.Text or nil end
+    if ns.GamePage.Of(f) then return type(f.TitleContainer) == "table" and f.TitleContainer.TitleText or nil end
+end
+
+-- The title on a box, on a tag as every window's (Windows.lua): a window's, or one of those. on false: as it was.
 local function title(s, r, on)
     local f, K = s:GetParent(), ns.Windows.Kit
-    local fs = titles[s]
-    if f == rawget(_G, "GameMenuFrame") and type(f.Header) == "table" then fs = f.Header.Text end
+    local fs = f and gameTitle(f) or titles[s]
+    local page = f and ns.GamePage.Of(f)
+    if page and s == DS.Of(f) then page.Stand(f, on) end
     if on and fs and (fs ~= titles[s] or DW.Claimed("title", "window") == false) then
         if not r.tag then
             r.tag = CreateFrame("Frame", nil, s)
             r.tag:SetAllPoints(s)
         end
         K.Title(r.tag, f, fs)
+        if page and page.Titled then page.Titled(r.tag.title) end
     elseif r.tag then
         K.TitleAway(r.tag)
+        if page and page.Titled then page.Titled(nil) end
     end
 end
 
@@ -706,6 +713,7 @@ stop = function()
     for s, r in pairs(boxes) do
         if r.on then guard(give, s, r) end
     end
+    ns.BubbleTalk.Listen(false)
     DS.RedrawBubbles()
 end
 
@@ -738,6 +746,7 @@ local function start()
     if not hooks then return end
     on = true
     listen()
+    ns.BubbleTalk.Listen(true)
     for _, s in ipairs(DS.All()) do guard(bring, s) end
     paints = {}
     for kind in pairs(LINES) do paints[#paints + 1] = DW.Paint(painter(kind), kind) end

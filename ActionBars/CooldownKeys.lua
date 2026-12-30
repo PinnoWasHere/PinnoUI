@@ -447,6 +447,11 @@ local function lift(w, o, by)
     w.lifted = by > 0 and o or nil
 end
 
+-- Gives pieces st the art of look K's shape, at the size they last had. Their places stay.
+function CooldownKeys.Cover(st, K)
+    Keys.Paper(st, K.shape, worn[st] and worn[st].across)
+end
+
 -- Daylight UI just drew the icon of pieces st in look K. o: host its frame, W and H in units, icon its picture, overlays the washes
 -- over it, cds its cooldowns, over the frames that go up a level so the tab fits under them, look the numbers' { size, color, x, y, font,
 -- outline } and key, a key's size, counts its counts by their spot; item for one that follows a spell, always for one that only ever

@@ -109,6 +109,38 @@ T.test("controls: a slider drag stores each changed value as it draws it (D15)",
     g.done()
 end)
 
+T.test("controls: a slider that waits for its release stores once, when it is let go or typed in full", function()
+    local g = gesture(50, { onRelease = true })
+    g.down(0.25)
+    g.frame(0.4)
+    T.eq(g.s.field:GetText(), "40", "the readout follows the drag")
+    T.eq(g.b.sets, 0, "nothing is stored while held")
+    g.up()
+    T.eq(g.b.v, 40)
+    T.eq(g.b.sets, 1, "one set, at the release")
+    g.button = true
+    g.down(0.9)
+    g.frame(0.4)
+    g.up()
+    T.eq(g.b.sets, 1, "back on the value it began on, nothing is stored")
+
+    local field = g.s.field
+    local function type(text)
+        field:SetFocus()
+        field:SetText(text)
+        field:GetScript("OnTextChanged")(field, true)
+    end
+    type("7")
+    type("70")
+    T.eq(g.b.v, 40, "nor while a number is typed")
+    field:GetScript("OnEscapePressed")(field)
+    T.eq(g.b.sets, 1, "Escape stores nothing")
+    type("70")
+    field:GetScript("OnEnterPressed")(field)
+    T.eq(g.b.v, 70, "Enter stores it")
+    g.done()
+end)
+
 T.test("controls: a slider hidden mid-drag keeps its last value and does not drag once shown", function()
     local g = gesture(50)
     g.down(0.25)
@@ -599,71 +631,88 @@ end)
 
 -- == 009-P Junction Response ==
 
-T.test("junction response: corner junctions in whole px, run by state, leg 7/24 of the height", function()
-    local ns = load()
-    local C = ns.Construct
-    local q = C.JunctionResponse(90, 24, C.RESPONSE.length.normal, 1)
-    T.eq(#q, 4)
-    T.eq(q[2].w, 31, "34% of 90")
-    T.eq(q[1].h, 7, "7 of 24")
-    T.eq(q[4].x, 90 - 31, "bottom right run ends at the right edge")
-    T.eq(C.JunctionResponse(90, 24, C.RESPONSE.length.hover, 2)[2].h, 2, "weight 2")
-end)
+-- The colors of a button's plate and how many sides of its accent line show.
+local function plateOf(c)
+    local n = 0
+    for _, t in ipairs(c.ring.quads) do if t:IsShown() then n = n + 1 end end
+    return { c.cell.fill:GetVertexColor() }, n
+end
 
-T.test("junction response: an action follows hover, press, selection and disabled; motion off is immediate", function()
+T.test("controls: a row's button leans like any other: dark at rest, a line in the accent under the pointer, gold as the main action", function()
     local ns, parent = load()
-    local selected, off = false, false
-    local a = ns.Controls.Action(parent, { label = "Apply", run = function() end, primary = true,
-        selected = function() return selected end, disabled = function() return off end,
-        motionOn = function() return false end })
+    local S, off = ns.Style, false
+    local C = S.COMIC
+    local a = ns.Controls.Action(parent, { label = "Move up", run = function() end, disabled = function() return off end })
     a.font = "general"
-    a:Layout(0, 0, 90, 1)
-    local R = ns.Construct.RESPONSE
-    T.eq(a.len, R.length.normal)
-    T.eq(a.alpha, R.alpha.normal)
+    a:Layout(0, 0, 200, 1)
+    local fill, lines = plateOf(a)
+    T.rgb(fill, C.button.fill, "dark at rest")
+    T.eq(lines, 0, "no line at rest")
     a.hit:GetScript("OnEnter")(a.hit)
-    T.eq(a.len, R.length.hover, "hover extends")
-    a.hit:GetScript("OnMouseDown")(a.hit)
-    T.eq(a.len, R.length.pressed, "press compresses")
-    a.hit:GetScript("OnMouseUp")(a.hit)
+    fill, lines = plateOf(a)
+    T.rgb(fill, C.button.lit, "lighter under the pointer")
+    T.eq(lines, 4, "with a line on each side")
     a.hit:GetScript("OnLeave")(a.hit)
-    selected = true
-    a:Refresh()
-    T.eq(a.len, R.length.selected, "selection settles")
+    T.eq(select(2, plateOf(a)), 0, "and away with it")
     off = true
     a:Refresh()
-    T.eq(a.alpha, 0, "disabled: no decorative junction")
+    a.hit:GetScript("OnEnter")(a.hit)
+    T.eq(select(2, plateOf(a)), 0, "off: it does not light")
+    T.truthy(a.view.layer:GetAlpha() < 1, "and is drawn weaker")
+
+    local go = ns.Controls.Action(parent, { label = "Add window", primary = true, run = function() end })
+    go.font = "general"
+    go:Layout(0, 0, 200, 1)
+    T.rgb((plateOf(go)), C.gold, "the main action is gold")
+    T.rgb({ go.text:GetTextColor() }, C.ink, "with black letters")
 end)
 
-T.test("junction response: with motion on it moves over 180 ms from where it is drawn", function()
-    local ns, parent = load()
-    local a = ns.Controls.Action(parent, { label = "Apply", run = function() end, response = "junction",
-        motionOn = function() return true end })
-    a.font = "general"
-    a:Layout(0, 0, 90, 1)
-    local R = ns.Construct.RESPONSE
-    a.hit:GetScript("OnEnter")(a.hit)
-    local tick = a.driver:GetScript("OnUpdate")
-    T.truthy(tick, "animating")
-    tick(a.driver, 0.09)
-    T.truthy(a.len > R.length.normal and a.len < R.length.hover, "halfway between")
-    local mid = a.len
-    a.hit:GetScript("OnLeave")(a.hit)
-    a.driver:GetScript("OnUpdate")(a.driver, 0.001)
-    T.truthy(math.abs(a.len - mid) < 0.01, "an interruption continues from the drawn length")
-    a.driver:GetScript("OnUpdate")(a.driver, 0.2)
-    T.eq(a.len, R.length.normal, "settles exactly")
-end)
+-- Where each corner of a button's plate stands, in px from the plate's top left.
+local function cornersOf(c)
+    local out, unit = {}, c.unit
+    local W, H = c.rect.w, c.rect.h
+    local function add(name, t)
+        local at = {}
+        for n = 1, t:GetNumPoints() do
+            local point, _, to, x, y = t:GetPoint(n)
+            at[point] = { (to:find("RIGHT") and W or 0) + x / unit, (to:find("BOTTOM") and H or 0) - y / unit }
+        end
+        local a, b = at.TOPLEFT, at.BOTTOMRIGHT
+        for i, corner in ipairs({ { a[1], a[2] }, { a[1], b[2] }, { b[1], a[2] }, { b[1], b[2] } }) do
+            local o = t.__vertexOffsets[i]
+            out[#out + 1] = ("%s %d: %.2f %.2f"):format(name, i, corner[1] + o[1] / unit, corner[2] - o[2] / unit)
+        end
+    end
+    add("fill", c.cell.fill)
+    for i, t in ipairs(c.cell.ink.quads) do add("ink " .. i, t) end
+    for i, t in ipairs(c.ring.quads) do add("ring " .. i, t) end
+    return table.concat(out, "\n")
+end
 
-T.test("junction response: a secondary action is quiet at rest and shows its junctions on hover, 2 px by default", function()
+T.test("controls: a lit button that gets wider or moves stands as one drawn there, with no new paint; a narrow one is drawn again", function()
     local ns, parent = load()
-    local a = ns.Controls.Action(parent, { label = "Reset", run = function() end, motionOn = function() return false end })
-    a.font = "general"
-    a:Layout(0, 0, 90, 1)
-    T.eq(a.alpha, 0, "quiet at rest")
-    a.hit:GetScript("OnEnter")(a.hit)
-    T.eq(a.alpha, ns.Construct.RESPONSE.alpha.hover, "junctions on hover")
-    T.eq(ns.Construct.RESPONSE.weight, 2)
+    local R = ns.Render
+    local function button(w, x)
+        local c = ns.Controls.Action(parent, { label = "Move up", run = function() end })
+        c.font = "general"
+        c:Layout(x or 0, 0, w, 1)
+        c.hit:GetScript("OnEnter")(c.hit)
+        c.unit = ns.Geometry.Px(c.frame, 1)
+        return c
+    end
+    local c = button(200)
+    local paint, paints = R.CellPaint, 0
+    R.CellPaint = function(...) paints = paints + 1; return paint(...) end
+    for _, w in ipairs({ 201, 330, 260 }) do
+        c:Layout(5, 0, w, 1)
+        T.eq(paints, 0, w .. " px wide: no paint")
+        T.eq(cornersOf(c), cornersOf(button(w, 5)), w .. " px wide")
+        paints = 0
+    end
+    c:Layout(5, 0, 30, 1)
+    T.eq(paints, 1, "too narrow for its corners to keep their sides")
+    T.eq(cornersOf(c), cornersOf(button(30, 5)), "30 px wide")
+    R.CellPaint = paint
 end)
 
 -- == The shared close control (panel contract 4.1a) ==
@@ -1244,7 +1293,7 @@ T.test("controls: a button runs, says why it is off and draws a line in the acce
     T.eq(ran, 1, "off: a click does nothing")
 end)
 
-T.test("controls: an action's junctions and a stepper's signs take the class accent (p3-settings-accent-followup)", function()
+T.test("controls: a stepper's signs take the class accent (p3-settings-accent-followup)", function()
     local ns, parent = load()
     ns.Style.Accent = function() return { 0.67, 0.83, 0.45 } end
     local b = bound(5)
@@ -1254,8 +1303,4 @@ T.test("controls: an action's junctions and a stepper's signs take the class acc
     local want = ns.Style.StepColor({ 0.67, 0.83, 0.45 }, false)
     T.near((st.plus.text:GetTextColor()), want[1], 1e-6, "the stepper's sign")
     T.near((st.field:GetTextColor()), ns.Style.SHELL.text[1], 1e-6, "its number in the text color, not the game's gold")
-    local a = ns.Controls.Action(parent, { label = "Go", primary = true, run = function() end })
-    a.font = "general"
-    a:Layout(0, 0, 200, 1)
-    T.near((a.view.jk.j1:GetVertexColor()), 0.67, 1e-6, "the action's junctions")
 end)

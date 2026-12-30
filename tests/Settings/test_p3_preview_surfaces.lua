@@ -6,7 +6,7 @@ local stub = require("stub")
 -- the parity files'.
 
 local PAGES = {
-    { "plates", "Body", 930000, function() return require("plates_parity").load() end },
+    { "plates", "Body", os.getenv("PINNOUI_GAME") == "retail" and 1008000 or 930000, function() return require("plates_parity").load() end },
     { "buffs", nil, 525000, function() return require("buffs_parity").load() end },
     { "actionbars", "Look", 1330000, function() return require("bars_parity").load() end },
     { "tooltips", nil, 560000, function() return require("tooltips_parity").load("rich") end },

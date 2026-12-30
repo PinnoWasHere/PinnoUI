@@ -233,8 +233,9 @@ function B.Refused() return refused end
 
 -- == Paper tags ==
 
--- A weapon's imbue is a plain button of Daylight UI's with no cooldown, which writes its time and stacks itself.
-local function weaponLayer(btn, parts, rec)
+-- A weapon's imbue and a test mode icon are plain buttons of Daylight UI's with no cooldown, which write their time and
+-- stacks themselves.
+local function plainLayer(btn, parts, rec)
     if not rec.over then
         local w = { over = CreateFrame("Frame", nil, btn) }
         w.over:SetAllPoints(btn)
@@ -253,7 +254,9 @@ local function paperParts(btn, parts, info, rec)
     local L, w, h = layers[btn] or nil, Daylight.Buffs.SizeOf(btn)
     local o = { icon = parts.icon, shade = parts.shade, cd = parts.cooldown, buff = info.bar == "buffs", w = w, h = h,
         time = L and L.time or parts.duration, count = L and L.count or parts.count, over = L and L.over or rec.over }
-    if not parts.cooldown then o.sample = { time = true, count = parts.count:IsShown() or nil } end
+    if not parts.cooldown then
+        o.sample = { time = info.timed ~= false or nil, count = parts.count:IsShown() or nil, dispel = info.dispel }
+    end
     return o
 end
 
@@ -271,7 +274,7 @@ end
 local function paperDress(btn, parts, info, rec, P)
     if not Daylight.Buffs.SizeOf(btn) then return false end
     if not parts.cooldown then
-        weaponLayer(btn, parts, rec)
+        plainLayer(btn, parts, rec)
     elseif not lift(btn, parts, info, true) then
         return false
     end
@@ -398,7 +401,10 @@ local function stop()
     Daylight.Buffs.Off(handle)
     handle, source = nil, nil
     Daylight.Buffs.Room(nil)
-    ns.PlayerAuras.After("buffs:restore", restore)
+    ns.PlayerAuras.After("buffs:restore", function()
+        restore()
+        if not on then Daylight.Buffs.OnTest(nil) end
+    end)
 end
 
 -- The painter claims nothing. A change of look or edge source starts it again: API.Off repaints every
@@ -416,6 +422,7 @@ local function start()
     handle = Daylight.Buffs.Paint(function(btn, parts, info) paint(btn, parts, info) end, {})
     if not handle then source, on = nil, false else follow() end
     Daylight.Buffs.Room(handle and paper and room or nil)
+    Daylight.Buffs.OnTest(handle and paint or nil)
 end
 
 -- Takes the bars, gives them back, or paints again after a setting changed.

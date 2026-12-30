@@ -165,3 +165,117 @@ T.test("action keys: a redraw draws a tag again only when its look changed", fun
     end
     T.truthy(found, "the tag has it")
 end)
+
+T.test("action keys: a count whose place the game hides still moves in from the leaning corner", function()
+    local _, ns, AB = load("plain")
+    local btn = first(AB)
+    btn.Count.GetPoint = function() return stub.Secret("BOTTOMRIGHT"), btn, stub.Secret("BOTTOMRIGHT"), stub.Secret(-2), stub.Secret(3) end
+    ns.mod.db.actionbars.style = "lean"
+    ns.ActionBars.Apply()
+    stub.RunTimers()
+    btn.Count.GetPoint = nil
+    local L, W = AB.Skin.LookFor("main"), btn:GetWidth()
+    local point, at, _, x, y = btn.Count:GetPoint(1)
+    T.eq(point, "BOTTOMRIGHT")
+    T.eq(at, btn)
+    T.near(x, -2 + L.countX - W * ns.Style.KEYS.lean.count, 1e-6)
+    T.near(y, 3 + L.countY, 1e-6)
+end)
+
+-- == The totem bar ==
+
+-- A shaman's totem bar, with what Daylight UI's fake game leaves out of it: the recall button, the game's frame over both end buttons
+-- (MultiCastActionBarFrame.xml), and the open list with its two arrows. The list's first button is the "no totem" choice.
+local function totemBar()
+    local ABW = require("abworld")
+    local function dressed(name, size, parent)
+        local b = _G[name] or CreateFrame("Button", name, parent)
+        b:SetSize(size, size)
+        b.icon = b.icon or b:CreateTexture()
+        for _, k in ipairs({ "Normal", "Highlight", "Pushed", "Checked" }) do
+            local tex = b:CreateTexture()
+            b["Get" .. k .. "Texture"] = function() return tex end
+        end
+        return b
+    end
+    local DUI, ns = stub.LoadPlugin({ module = true, actionbars = true, before = function()
+        ABW.world()
+        for _, name in ipairs({ "MultiCastSummonSpellButton", "MultiCastRecallSpellButton" }) do
+            local b = dressed(name, 30, MultiCastActionBarFrame)
+            _G[name .. "Highlight"] = b:CreateTexture()
+        end
+        for i = 1, 2 do dressed("MultiCastFlyoutButton" .. i, 24, MultiCastFlyoutFrame).icon:SetTexture(i == 1 and 310727 or 136052) end
+        for _, which in ipairs({ "Open", "Close" }) do
+            CreateFrame("Button", "MultiCastFlyoutFrame" .. which .. "Button", MultiCastFlyoutFrame):SetSize(28, 18)
+        end
+        stub.SetUnits({ player = { name = "Me", class = "SHAMAN", friend = true } })
+    end })
+    stub.SetScreen(2560, 1440, 0.64)
+    stub.RunTimers()
+    local AB = stub.actionbars
+    AB.Totems.Apply()
+    local function wear(style, on)
+        ns.mod.db.actionbars.style, ns.mod.db.actionbars.enabled = style, on
+        ns.ActionBars.Apply()
+        stub.RunTimers()
+    end
+    return ns, AB, wear, DUI
+end
+
+local ENDS = { "MultiCastSummonSpellButton", "MultiCastRecallSpellButton" }
+local ALL = { ENDS[1], ENDS[2], "MultiCastActionButton1", "MultiCastActionButton4", "MultiCastFlyoutButton1", "MultiCastFlyoutButton2" }
+
+T.test("action keys: every totem bar button leans, with no dark frame over the end buttons and no shade at the edges", function()
+    local ns, AB, wear = totemBar()
+    wear("lean", true)
+    for _, name in ipairs(ALL) do
+        local st = AB.Skin.GetParts(_G[name])
+        T.truthy(st and st.shapeOuter:GetTexture():find("KeyLean-", 1, true), name)
+        T.falsy(st.shade:IsShown(), name .. "'s shade")
+    end
+    for _, name in ipairs(ENDS) do T.eq(_G[name .. "Highlight"]:GetAlpha(), 0, name) end
+    T.truthy(select(2, first(AB)).shade:IsShown(), "the action bars keep theirs")
+    wear("cut", true)
+    for _, name in ipairs(ALL) do
+        T.truthy(AB.Skin.GetParts(_G[name]).shapeOuter:GetTexture():find("KeyCut-", 1, true), name .. " follows the look")
+    end
+    wear("cut", false)
+    for _, name in ipairs(ALL) do
+        T.isnil(AB.Skin.GetParts(_G[name]).shape, name .. " is Daylight UI's again")
+        T.truthy(AB.Skin.GetParts(_G[name]).shade:IsShown(), name)
+    end
+    for _, name in ipairs(ENDS) do T.eq(_G[name .. "Highlight"]:GetAlpha(), 1, name) end
+end)
+
+T.test("action keys: the list's empty choice is a whole button", function()
+    local _, AB, wear = totemBar()
+    local st = AB.Skin.GetParts(MultiCastFlyoutButton1)
+    wear("plain", true)
+    T.near(st.egB, AB.Skin.EMPTY_ALPHA, 1e-6, "Daylight UI's is see-through")
+    wear("lean", true)
+    T.eq(st.egB, 1)
+    T.eq(MultiCastFlyoutButton1.icon:GetAlpha(), 0, "and shows no picture")
+    T.near(AB.Skin.EMPTY_ALPHA, 0.45, 1e-6, "for the totem bar alone")
+end)
+
+T.test("action keys: the arrow tabs are plates in the bar's lines, and Daylight UI's again when off", function()
+    local ns, AB, wear, DUI = totemBar()
+    local tabs = { AB.Totems.chevrons.Open.tab, AB.Totems.chevrons.Close.tab }
+    local function drawn(tab)
+        for _, r in ipairs({ tab:GetRegions() }) do
+            local c = ns.Style.COMIC.button.fill
+            local x, y, z = r:GetVertexColor()
+            if r:IsShown() and math.abs((x or 0) - c[1]) + math.abs((y or 0) - c[2]) + math.abs((z or 0) - c[3]) < 1e-3 then return true end
+        end
+        return false
+    end
+    for i, tab in ipairs(tabs) do T.falsy(drawn(tab), "none before the look, " .. i) end
+    for _, on in ipairs({ true, false, true }) do
+        wear("lean", on)
+        for i, tab in ipairs(tabs) do
+            T.eq(DUI.Style.GetShell(tab):GetAlpha(), on and 0 or 1, "Daylight UI's box " .. i)
+            T.eq(drawn(tab), on, "the plate " .. i)
+        end
+    end
+    T.eq(#stub.errors, 0, tostring(stub.errors[1]))
+end)

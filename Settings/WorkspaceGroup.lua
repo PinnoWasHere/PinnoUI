@@ -8,10 +8,15 @@ local B = Workspace.Binder({ store = Party.Settings, set = Party.Set, defaults =
     stored = function() return ns.Layout.Peek("party") end, own = Party.Own, link = "party",
     missing = function() return false end, changed = Workspace.Refresh })
 
+-- Daylight UI's own switch for party goes with PinnoUI's, from this click alone
+-- (Daylight.SyncNativeSwitch; see WorkspaceSecondary.lua's WS.Switch for the full reasoning).
 local function switch(parent)
     local function on() return ns.IsOn("party.enabled") end
     local function set(v)
-        ns.Daylight.SetOwn("party.enabled", v == true)
+        v = v == true
+        if v then ns.Daylight.SyncNativeSwitch("party", true) end
+        ns.Daylight.SetOwn("party.enabled", v)
+        if not v then ns.Daylight.SyncNativeSwitch("party", false) end
         Workspace.Refresh()
     end
     return Controls.Check(parent, { label = "PinnoUI party", get = on, set = set,
@@ -26,7 +31,7 @@ local labels = { paper = "Paper tags", quiet = "Quiet Helpful", daylight = "Dayl
 
 -- The preview: the page's own tiles on fixtures (WorkspaceGroupPreview.lua). States, Cast and Icons
 -- each give them states of their own.
-local GP = ns.WorkspaceGroupPreview
+local GP, Theirs = ns.WorkspaceGroupPreview, ns.WorkspaceTheirs
 local group = GP.Party("party.preview")
 
 -- Use the same property for validation, reset marks and control bounds. A held slider stores
@@ -297,21 +302,33 @@ for _, name in ipairs(ns.Player.PREDICT_LAYERS) do
         field("predict." .. name .. "Alpha", layerName[name] .. " opacity") }
 end
 
+local PARTY = "UnitFrames.party"
+local lists = GP.Lists("party", B, { PARTY, "Debuffs", "Crowd control", "Buffs", "Big defensives" })
+
+local tabs = GP.Tabs(group, GP.PARTY, {
+    { id = "general", label = "General", rows = Theirs.Rows(general, { GP.InParty() }) },
+    { id = "body", label = "Health", rows = body, actions = B.actions("health") },
+    { id = "edges", label = "Edges", rows = edges, actions = B.actions("edges") },
+    { id = "states", label = "States", rows = states },
+    { id = "rail", label = "Rail", rows = rail, actions = B.actions("rail") },
+    { id = "power", label = "Power", rows = power, actions = B.actions("power") },
+    { id = "cast", label = "Cast", rows = B.rows(cast), actions = B.actions("cast") },
+    { id = "predict", label = "Prediction", rows = B.rows(predictions) },
+    { id = "auras", label = "Auras", rows = Theirs.Rows(B.rows(auras), { lists }) },
+    { id = "dispel", label = "Dispel", rows = dispel },
+    { id = "icons", label = "Icons", rows = B.rows(ns.WorkspaceIcons.Rows("party")) },
+}, { "states", "cast", "icons" })
+
+local petsDraw, petsHeight = Theirs.Sample(PARTY, 200, 420)
+local targetsDraw, targetsHeight = Theirs.Sample("UnitFrames.partyTarget", 160, 420)
+tabs[#tabs + 1] = { id = "pets", label = "Pets", rows = Theirs.Rows(nil, { { PARTY, "Pets" } }), specimen = petsDraw, specimenHeight = petsHeight,
+    preview = { note = "theirPets" } }
+tabs[#tabs + 1] = { id = "targets", label = "Targets", rows = Theirs.Rows(nil, { { "UnitFrames.partyTarget", Theirs.REST } }), specimen = targetsDraw,
+    specimenHeight = targetsHeight, preview = { note = "theirs" } }
+
 Workspace.AddModule({
     id = "party", label = "Party",
     enabled = "party.enabled", switch = switch,
     subtitle = 'PinnoUI steps aside for “Show raid frames in party” in Daylight UI.',
-    tabs = GP.Tabs(group, GP.PARTY, {
-        { id = "general", label = "General", rows = general },
-        { id = "body", label = "Health", rows = body, actions = B.actions("health") },
-        { id = "edges", label = "Edges", rows = edges, actions = B.actions("edges") },
-        { id = "states", label = "States", rows = states },
-        { id = "rail", label = "Rail", rows = rail, actions = B.actions("rail") },
-        { id = "power", label = "Power", rows = power, actions = B.actions("power") },
-        { id = "cast", label = "Cast", rows = B.rows(cast), actions = B.actions("cast") },
-        { id = "predict", label = "Prediction", rows = B.rows(predictions) },
-        { id = "auras", label = "Auras", rows = B.rows(auras) },
-        { id = "dispel", label = "Dispel", rows = dispel },
-        { id = "icons", label = "Icons", rows = B.rows(ns.WorkspaceIcons.Rows("party")) },
-    }, { "states", "cast", "icons" }),
+    tabs = tabs,
 })

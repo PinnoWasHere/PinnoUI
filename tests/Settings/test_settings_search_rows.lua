@@ -1,7 +1,7 @@
 local stub = require("stub")
 
 -- The search's index (PinnoUI/Settings/WorkspaceSearch.lua) against the pages as they are built: every row
--- of every page, from any maker, is in it at its place, and reading them builds and saves nothing.
+-- of every page, from any maker, is in it at its place (a line of text, with no name, is not), and reading them builds and saves nothing.
 
 local function text(v, seen)
     if type(v) ~= "table" then return tostring(v) end
@@ -51,11 +51,12 @@ T.test("search rows: every control of every page is in the index, read without m
             for r, line in ipairs(tab.rows({ child = child })) do
                 for c, ctl in ipairs(line.controls or {}) do
                     if ctl then
-                        local label = ctl.o.label or ctl.text:GetText()
+                        local label = ctl.o.label or ctl.text and ctl.text:GetText() or ""
                         if type(label) == "function" then label = label() end
                         local row = at[table.concat({ m.id, t, r, c }, ":")]
+                        local name = ns.Controls.SplitUnit(label)
                         seen = seen + 1
-                        if not row or row.label ~= (ns.Controls.SplitUnit(label)) then missing[#missing + 1] = m.id .. "/" .. tab.id .. "/" .. label end
+                        if (row and row.label or "") ~= name then missing[#missing + 1] = m.id .. "/" .. tab.id .. "/" .. label end
                     end
                 end
             end

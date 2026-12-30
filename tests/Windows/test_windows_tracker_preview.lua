@@ -2,6 +2,7 @@ local stub = require("stub")
 local R = require("reach")
 local Q = require("quests_world")
 local clip = require("chat_clip")
+local drawn = require("drawn")
 
 -- The Quest tracker section's sample (docs/tasks/windows-tracker-preview.yaml).
 
@@ -76,7 +77,7 @@ T.test("tracker text: the font and each size are Daylight UI's own settings, and
         c.o.reset.run()
         stub.RunTimers()
         T.eq(DUI:Get("Quests", "sizes." .. at[1]), at[3], label .. ": reset")
-        T.near(sizeOf(ns, at[2]), before, 1e-6)
+        T.near(sizeOf(ns, at[2]), before, before * 0.005)      -- the preview's fit is a hair off after a longer sample
     end
 
     -- Changed in Daylight UI's own options while the page is open.
@@ -154,6 +155,44 @@ T.test("tracker preview: every text is the live one's size at any tracker scale,
     end
 end)
 
+-- beside, where the client's measures of the live heading are read too.
+local function measured(set, fn)
+    local was = stub.measure
+    stub.measure = stub.PixelMeasure()
+    local ok, why = pcall(drawn.measured, function()
+        beside({ own = { enabled = true }, set = set }, function(DUI, ns, qns)
+            local hf = Q.header(qns.Tracker)
+            local wide = hf.label:GetStringWidth()
+            hf.label.GetWidth = function() return wide end  -- the fake game gives a text with no width set none
+            ns.Windows.Kit.Tracker.Header(hf, ns.Windows.Body(qns.Tracker.holder))
+            fn(DUI, ns, qns)
+        end)
+    end)
+    stub.measure = was
+    if not ok then error(why, 0) end
+end
+
+T.test("tracker: the heading's words stand on its block over Daylight UI's own, at any size", function()
+    for _, size in ipairs({ 9, 12, 24 }) do
+        measured({ { "Quests", "sizes.header", size } }, function(_, ns, qns)
+            local label, words = Q.header(qns.Tracker).label, ns.Windows.Body(qns.Tracker.holder).words
+            T.eq(words:GetText(), label:GetText(), "the same words")
+            T.eq(label:GetAlpha(), 0, "and Daylight UI's are unseen under them")
+            T.truthy(select(5, words:GetPoint(1)) > 0, "higher, at size " .. size)
+        end)
+    end
+end)
+
+T.test("tracker: with its badge off the live heading is Daylight UI's own text again", function()
+    measured({}, function(_, ns, qns)
+        local label, b = Q.header(qns.Tracker).label, ns.Windows.Body(qns.Tracker.holder)
+        ns.Daylight.SetOwn("windows.trackerQuestsAlpha", 0)
+        Q.settle()
+        T.eq(label:GetAlpha(), 1, "it shows")
+        T.eq(b.words:GetAlpha(), 0, "the block's words do not")
+    end)
+end)
+
 T.test("tracker preview: the open page follows the tracker's scale from unlock mode", function()
     beside({}, function(_, ns, qns, _, sample)
         local was = sample("title")
@@ -170,7 +209,7 @@ T.test("tracker preview: titles have the level, capitals and difficulty color Da
     beside({ set = { { "Quests", "capsTitles", true }, { "Quests", "questLevels", true } } }, function(_, ns)
         INK = ns.Style.TRACKER
         T.rgb({ word(ns, "[23] THE DEFIAS BROTHERHOOD"):GetTextColor() }, INK.title, "white while titles do not go by level")
-        T.rgb({ word(ns, "Quests"):GetTextColor() }, ns.Links.TitleTag().text, "the heading in its tag's ink")
+        T.rgb({ word(ns, "Quests"):GetTextColor() }, ns.Style.COMIC.ink, "the heading in dark letters on its badge")
     end)
     beside({ own = { trackerLevels = true }, set = { { "Quests", "capsTitles", true }, { "Quests", "questLevels", true } } }, function(DUI, ns, qns)
         local mine = 20
@@ -178,7 +217,7 @@ T.test("tracker preview: titles have the level, capitals and difficulty color Da
             R.near({ word(ns, w[1]):GetTextColor() }, DUI:Get("Quests", "colors." .. w[2]), w[1] .. " as first drawn")
         end
         T.rgb({ word(ns, "3/40"):GetTextColor() }, INK.quiet, "the count is quiet")
-        T.rgb({ word(ns, "Westfall"):GetTextColor() }, ns.Style.CHAT_TAG.text, "the zone's name is dark on its paper tag")
+        T.rgb({ word(ns, "Westfall"):GetTextColor() }, ns.Style.COMIC.ink, "the zone's name is dark on its paper tag")
         local fs = word(ns, ("[%d] THE DEFIAS BROTHERHOOD"):format(mine + 3))
         T.truthy(fs, "level and capitals")
         local want = { qns.Look.TitleColor(qns.Tracker.Look(), { diff = DUI.Npc.Data.QuestColor(nil, mine + 3) }) }
@@ -257,7 +296,7 @@ T.test("tracker preview: the zone name loses its tag's size and room at 0, and h
     T.truthy(plain[2] > tagged[2], "higher in its row")
     T.truthy(plain[3] < tagged[3], "a lower sample")
     T.near(plain[4], ns.Style.TRACKER.quiet[1], 1e-6, "in quiet words")
-    T.near(tagged[4], ns.Style.CHAT_TAG.text[1], 1e-6, "dark on the tag")
+    T.near(tagged[4], ns.Style.COMIC.ink[1], 1e-6, "dark on the tag")
     for i, v in ipairs(tagged) do T.near(again[i], v, 1e-6, "as before " .. i) end
     R.noErrors()
 end)

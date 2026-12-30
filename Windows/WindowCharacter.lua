@@ -5,6 +5,7 @@
 --   both have them and fade where only one does.
 -- - Tab: the picked tab's leaning plate. Daylight UI eases a pick (the tab's lit), and the plate comes and goes with it.
 -- - Stats: a box round each stat group. Its foot glides as a group folds.
+-- - Week: retail's nine Great Vault marks as small leaning plates, no wider than their label leaves room for.
 -- - Level: the level line, on the plate beside the title's tag (WindowLine.lua).
 -- - Empty: the dark well over an empty gear slot's picture.
 --
@@ -26,8 +27,12 @@ local WEAK = { __mode = "k" }
 -- The sheet's sizes in Daylight UI's units. tab: the plate's height and how far it reaches past the word's box. box: what a stat box's title
 -- stands in from its side and the room its top gives up to the box above. row: how much further in a stat's words stand than Daylight UI
 -- has them. stage: the dots' square. stats: how much higher the boxes start than Daylight UI has them. name: a gear name's length beside a
--- column, in reference px.
-local AT = { tab = { high = 24, out = 14 }, box = { pad = 10, top = 4, foot = 1 }, row = 5, stage = 158, stats = 12, name = 222 }
+-- column, in reference px. mark: a Great Vault mark's height and least height, the gaps between two marks and between two rows' marks as shares
+-- of its height, and the room after the label. lean: the most px a picked row's plate leans, less than its words stand in. icon: the px of
+-- the ink round a row's icon and along a bar's end.
+local AT = { tab = { high = 24, out = 14 }, box = { pad = 10, top = 4, foot = 1 }, row = 5, stage = 158, stats = 12, name = 222,
+    lean = 5, icon = 2,
+    mark = { high = 14, least = 8, gap = 0.2, group = 0.45, clear = 12 } }
 Sheet.AT = AT
 
 local function px(f, n) return Geometry.Px(f, n) end
@@ -241,7 +246,7 @@ function Sheet.Tab(b, route, out)
     o.ground:Show()
     Render.CellPaint(o, W, H, H * C.button.lean, "plate", { color = v.color, alpha = a * lit },
         { color = C.ink, alpha = lit, size = C.button.line })
-    local word = Style.InkOn({ v.color }, { C.ink, 0 }, { C.white, 1 })
+    local word = Style.Letters(v.color)
     K.Mark(b.text, "ink", route, function() ownPaint(b) end)
     Render.TextColor(b.text, Style.Toward(Style.PANEL.dim, word, lit), 1)
 end
@@ -441,6 +446,126 @@ local function group(content, name, g)
     end
 end
 
+-- == The list pages' words (Reputation, Currency and the others on Character/List.lua) ==
+
+local edges = setmetatable({}, WEAK)                -- a row's icon -> its ink edge
+
+local function iconEdge(r, on)
+    local o = edges[r.icon]
+    if not on then return o and Render.OutlineAway(o) end
+    if not o then
+        o = Render.Outline(r, "ARTWORK", 1)
+        edges[r.icon] = o
+    end
+    K.Mark(r.icon, "edge", "draw", function() Render.OutlineAway(o) end)
+    Render.OutlinePaint(o, r.icon, Style.COMIC.ink, 1, AT.icon)
+end
+
+-- The leaning end of list bar b's fill in color c at alpha a, with its dots.
+function Sheet.BarEnd(b, c, a)
+    local E, high = Style.COMIC.barEnd, plain(b:GetHeight())
+    if not high then return end
+    K.Mark(b, "end", "bar", function() Render.BarEnd(b, nil) end)
+    Render.BarEnd(b, high / px(b, 1), c, a, E.lean, E.dots, { color = Style.COMIC.ink, alpha = 1, size = AT.icon })
+end
+
+-- The rows of list L: a heading in the title font in its own letters, a name in the names' face, and what stands at a row's end in the title font.
+-- The picked row stands on the leaning plate, and an icon has an ink edge.
+function Sheet.Rows(L)
+    for _, r in ipairs(L.rows) do
+        local item = r.item
+        if type(item) == "table" then
+            local picked = item.kind ~= "head" and item.key ~= nil and item.key == L.selectedKey
+            K.Page.Pick(r, r.pick, r.mark, "draw", picked, item.key, AT.lean)
+            iconEdge(r, item.icon ~= nil)
+            Text.Role(r.text, "name")
+            Text.Role(r.right, "amount")
+            if item.kind == "head" and type(item.text) == "string" then
+                local fs = r.head
+                K.Page.Words(fs, "draw", (item.folded and "+  " or "-  ") .. item.text)
+                Sheet.Face(fs, "draw", Style.TYPE.title.size)
+                K.Mark(fs, "ink", "draw", function() K.Page.Ink(fs, nil) end)
+                K.Page.Ink(fs, Style.Mix(K.values.tab.color, Style.COMIC.white, 0.35), 1)
+            end
+        end
+    end
+end
+
+-- The pane beside a list: what it is about, its standing or amount, and the words under its bar.
+function Sheet.Pane(P)
+    if type(P.title) ~= "table" or type(P.sub) ~= "table" or type(P.toggles) ~= "table" then return end
+    Text.Roles({ [P.title] = "subject", [P.sub] = "standing", [P.barText] = "line" })
+end
+
+-- == The Great Vault's marks ==
+--
+-- Retail's stats column (Character/StatColumn.lua) hangs nine marks over the end of the vault's row, three for each kind of content, and its
+-- label runs on under them.
+
+local trays = setmetatable({}, WEAK)                -- the vault's row -> its marks here
+
+function Sheet.Marks(row) return trays[row] end
+
+local function trayOf(row)
+    local o = trays[row]
+    if o then return o end
+    local f = CreateFrame("Frame", nil, row)
+    f:SetAllPoints(row)
+    f:EnableMouse(false)
+    f:Hide()
+    o = { frame = f }
+    for i = 1, #row.pips do o[i] = { cell = Render.Cell(f, "ARTWORK", 0) } end
+    trays[row] = o
+    return o
+end
+
+-- The marks' height in units with room units for all nine: a mark is as wide as it is high, plus its lean.
+local function markHigh(room, lean)
+    local M = AT.mark
+    return math.max(M.least, math.min(M.high, room / (9 + lean + 6 * M.gap + 2 * M.group)))
+end
+
+function Sheet.Week(p)
+    local row = type(p.stats) == "table" and type(p.stats.week) == "table" and p.stats.week.vault
+    if type(row) ~= "table" or type(row.pips) ~= "table" or #row.pips ~= 9 or type(row.data) ~= "table" then return end
+    local wide, M, C, v = plain(row:GetWidth()), AT.mark, Style.COMIC, K.values
+    if not (wide and wide > 0) then return end
+    local on = row.data.waiting ~= true and type(row.data.rows) == "table"
+    for _, pip in ipairs(row.pips) do K.Hide(pip, "week") end
+    local o, lean, unit = trayOf(row), C.button.lean, px(row, 1)
+    K.Mark(row, "marks", "week", function() Passage.Frame(o.frame, false) end)
+    Passage.Frame(o.frame, on)
+    if not on then return K.GiveBack(row.label, "spot") end
+
+    local high = markHigh(wide - (plain(row.label:GetUnboundedStringWidth()) or 0) - M.clear, lean)
+    local across = high * (1 + lean)
+    local x = wide
+    for i = 9, 1, -1 do
+        local m = o[i]
+        x = x - across
+        m.cell.box:ClearAllPoints()
+        m.cell.box:SetPoint("LEFT", row, "LEFT", x, 0)
+        m.cell.box:SetSize(across, high)
+        if i > 1 then x = x + high * (lean - (i % 3 == 1 and M.group or M.gap)) end
+        local line = row.data.rows[math.ceil(i / 3)]
+        local done = type(line) == "table" and plain(line.done) or 0
+        local function draw(m, share)
+            Render.CellPaint(m.cell, across / unit, high / unit, high / unit * lean, "plate",
+                { color = Style.Toward(v.button.color, v.tab.color, share), alpha = 1 }, { color = C.ink, alpha = 1, size = 2 })
+        end
+        local lit = (i - 1) % 3 < done
+        draw(m, Passage.Lit(m))
+        Passage.Light(m, lit, draw)
+    end
+
+    -- A label in a longer language ends before the first mark.
+
+    K.KeepSpot(row.label, "week")
+    row.label:ClearAllPoints()
+    row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
+    row.label:SetPoint("RIGHT", row, "LEFT", x - M.clear / 2, 0)
+end
+
 -- == Empty gear slots ==
 
 local wells = setmetatable({}, WEAK)                -- gear slot -> the well over its picture
@@ -568,6 +693,7 @@ end
 function Sheet.Stats(p)
     local pane = p.stats
     if type(pane) ~= "table" or type(pane.groups) ~= "table" or type(pane.content) ~= "table" then return end
+    if pane.column then return end                      -- retail's column has no groups to box
     local fresh = false
     for _, g in pairs(pane.groups) do
         for _, r in ipairs(g.rows) do

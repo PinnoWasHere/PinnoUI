@@ -215,6 +215,7 @@ end
 T.test("global links: a global edit repaints every running single frame at once, in a fight too", function()
     local _, ns = load({ on = { "player", "target", "targettarget", "focus", "focustarget", "pet", "arena" } })
     local reset = {}
+    if os.getenv("PINNOUI_GAME") == "retail" then SINGLE.arena = nil end      -- Daylight UI's arena frames stay on retail
     for id, name in pairs(SINGLE) do
         T.truthy(ns.Player[name].Running(), id .. " runs")
         reset[id] = function(k) return ns.Player[name].Reset(k) end

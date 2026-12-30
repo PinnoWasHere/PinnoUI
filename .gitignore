@@ -4,5 +4,6 @@ Thumbs.db
 __pycache__/
 # The game's UI code for the tests (python tools/fetch_blizzard.py). Blizzard's, never committed.
 tests/blizzard/
+tests/blizzard_retail/
 # A Daylight UI checkout for the tests (see CONTRIBUTING.md). Daylight UI's, never committed.
 .daylight/

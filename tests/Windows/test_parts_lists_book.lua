@@ -128,13 +128,13 @@ T.test("parts book: talents on leaning panels, their links and their trees' head
                 T.eq(o.under:IsShown(), state == "part", state .. ": the accent behind")
                 if state == "max" and not Book.Staged(b.node) then R.near(R.vc(o.line), C.gold, "gold when full") end
                 if state == "part" then R.near(R.vc(o.line), C.white, "white with some points") end
-                T.truthy(b.badge:IsShown(), state .. ": its rank")
+                T.eq(b.badge:IsShown(), b.node.bought == nil or b.node.max ~= 1 or b.node.bought > 0, state .. ": its rank")
             end
         end
         for _, a in ipairs(box.links) do
             local o = Trees.Link(a)
             T.truthy(o[1].fill:IsShown(), "a link")
-            T.isnil(a.head:GetTexture(), "with no arrowhead")
+            if a.line then T.falsy(a.head:IsShown(), "a straight link has no arrowhead") else T.isnil(a.head:GetTexture(), "with no arrowhead") end
             R.near(R.vc(o[1].fill), a.from.rank < a.from.max and ns.Style.TALENT.link.off or a.to.rank > 0 and C.gold or C.paper, "in its talents' color")
             open = open + 1
         end

@@ -16,6 +16,7 @@ local function facts(t)
         UnitClassBase = "the player's class never changes; each parity file has a test for other classes",
         UnitName = "the character's name, for his saved settings", UnitFullName = "the character's name, for his saved settings",
         InCombatLockdown = "in a fight Daylight UI holds a change back, and both sides take it after",
+        GetRealmName = "the realm's ruleset, asked on retail for the alts to list",
     }
     for k, v in pairs(t) do all[k] = v end
     return all
@@ -45,6 +46,12 @@ local COMMON = {
     ["PinnoUI:instances.general.text.color"] = { "a setting", "Global appearance's; the state with names that follow tries it" },
     ["PinnoUI:instances.general.schema"] = { "a setting", "the version its store was saved with, which nobody picks" },
 }
+
+-- What retail's code reads besides.
+COMMON["InfoPanel:data.hearthClick"] = { "a setting", "what a click on the hearthstone's text does, which Daylight UI asks in a box" }
+for _, name in ipairs({ "Agility", "Arcane Intellect", "Battle Shout", "Blessing of Might", "Power Word: Fortitude", "Power Word: Shield" }) do
+    COMMON["Buffs:learned." .. name] = { "a setting", "Daylight UI's note of who casts the buff, which nobody picks" }
+end
 local function excused(t) return setmetatable(t, { __index = COMMON }) end
 
 -- An old profile's key, carried over and dropped as the profile loads.

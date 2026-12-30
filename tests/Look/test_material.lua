@@ -612,7 +612,7 @@ T.test("material: the pair resolver answers class, reaction and resource, nil wi
     T.rgb(S.MaterialPair("resource", "MANA")[1], S.Hex("3f7ff0"), "Mana starts bright")
     T.rgb(S.MaterialPair("reaction", "FRIENDLY")[2], S.Hex("2f8a45"), "Friendly ends dark")
     T.isnil(S.MaterialPair("resource", "FOCUS"), "a resource with no approved pair")
-    T.isnil(S.MaterialPair("class", "DEATHKNIGHT"), "a class with no approved pair")
+    T.isnil(S.MaterialPair("class", "BOGUS"), "a class with no approved pair")
     T.isnil(S.MaterialPair("reaction", stub.Secret("HOSTILE")), "a secret key")
     T.isnil(S.MaterialPair("resource", nil), "no key")
     T.isnil(S.MaterialPair("other", "MANA"), "an unknown kind")

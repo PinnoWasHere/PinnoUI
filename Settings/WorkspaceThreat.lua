@@ -108,11 +108,19 @@ local PLACEMENT = function()
 end
 local PIGMENTS = function() return { { "class", "Class color" }, { "graphite", "Graphite" }, { "custom", "Custom" } } end
 
--- The module's switch, in the header and on its first page.
+-- The module's switch, in the header and on its first page. Daylight UI's own switch for threat
+-- goes with PinnoUI's, from this click alone (Daylight.SyncNativeSwitch; see
+-- WorkspaceSecondary.lua's WS.Switch for the full reasoning).
 local function switch(parent)
     return Controls.Check(parent, { label = "PinnoUI threat",
         get = function() return ns.IsOn("threat.enabled") end,
-        set = function(v) Daylight.SetOwn("threat.enabled", v == true); changed() end,
+        set = function(v)
+            v = v == true
+            if v then Daylight.SyncNativeSwitch("threat", true) end
+            Daylight.SetOwn("threat.enabled", v)
+            if not v then Daylight.SyncNativeSwitch("threat", false) end
+            changed()
+        end,
         reset = Workspace.DaylightReset("PinnoUI", "threat.enabled") })
 end
 

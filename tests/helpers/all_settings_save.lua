@@ -5,13 +5,17 @@ local A = require("all_settings")
 
 -- Rows that do not read back what they are set to here, by their English label.
 local ELSEWHERE = {
+    ["Copy look from"] = "a pick for the button beside it, saved nowhere",
     ["Enable damage meter"] = "PinnoUI's meter stands in once Daylight UI's is on",
+    ["Micro menu size"] = "the game's own, in its Edit Mode layout",
     ["Minimap icon size"] = "the game's own, in its Edit Mode layout",
     ["Rotate as you turn"] = "a setting of the game's own",
+    ["Track new quests automatically"] = "a setting of the game's own",
 }
 
 -- What is off as Daylight UI ships and rests a page's rows, by the page's id.
-local SWITCHES = { ["InfoPanel.xp"] = { "InfoPanel", "rep.enabled" } }
+local SWITCHES = { ["UnitFrames.personal"] = { "UnitFrames", "personal.enabled" }, ["UnitFrames.partyTarget"] = { "UnitFrames", "partyTarget.enabled" },
+    ["InfoPanel.xp"] = { "InfoPanel", "rep.enabled" } }
 
 -- The game's chat colors, kept as it keeps them.
 local function chatColors()
@@ -43,7 +47,7 @@ return function(part)
     local ids = {}
     for id in pairs(A.HOME) do ids[#ids + 1] = id end
     table.sort(ids)
-    for i = part, #ids, 2 do
+    for i = part, #ids, 3 do
         local id, at = ids[i], A.HOME[ids[i]]
         T.test("all settings: " .. id .. ": each row the player can change now saves the change, and its undo takes it back", function()
             local info0, change0 = ChatTypeInfo, ChangeChatColor

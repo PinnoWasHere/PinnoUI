@@ -83,7 +83,7 @@ T.test("totems page: with Daylight UI's timers off the page says so beside the s
     T.truthy(card.note.frame:IsShown(), "the line is in sight")
     T.eq(win.inputs.note:GetText(), NOTE.totemsOff)
     T.eq(win.specimen:GetAlpha(), w.ns.Workspace.OFF.alpha, "dimmed")
-    T.truthy(w.ns.WorkspaceTotemsPreview.Row().houses[w.ns.WorkspaceTotemsPreview.Row().timers[1]].frame:IsVisible(), "drawn")
+    T.truthy(w.ns.WorkspaceTotemsPreview.Row().houses[w.ns.WorkspaceTotemsPreview.Row().timers[1]].host:IsVisible(), "drawn")
     T.truthy(entry(w, "Size").o.disabled() and entry(w, "Timers X").o.disabled(), "what it needs rests")
     T.eq(entry(w, "Size").o.reason(), "Daylight UI's totem timers are off.")
     switch.o.set(true)
@@ -108,12 +108,14 @@ T.test("totems page: every row of Daylight UI's shows and saves whichever bar is
             ["Only enemies"] = "totemTimersFade.targetEnemy", Delay = "totemTimersFade.delay" },
     }
 
+    if w.DUI.IS_RETAIL then rows.Timers["Color by element"] = nil end      -- a summon has no element there
+
     -- Every setting Daylight UI has for its timers, so a new one is missed here.
 
     local held = {}
     for _, tab in pairs(rows) do for _, path in pairs(tab) do held[path] = true end end
     for _, row in ipairs(w.ns.API.SettingRows("ActionBars")) do
-        if row.path:find("^totemTimers") then T.truthy(held[row.path], row.path .. " is on the page") end
+        if row.path:find("^totemTimers") and not (w.DUI.IS_RETAIL and row.path == "totemTimersElements") then T.truthy(held[row.path], row.path .. " is on the page") end
     end
     for tab, list in pairs(rows) do
         w:open("totems", tab)
@@ -233,24 +235,22 @@ T.test("totems page: a place typed as a fight starts is taken when it ends; the 
     clean()
 end)
 
-T.test("totems page: while the timers fade with a group, the Fade card says so and opens that page", function()
+T.test("totems page: while the timers fade with a group, the Fade card says so and opens the page of the group", function()
     local w = L.load()
     w:open("totems", "Fade")
     T.eq(heading(w, 1).heading:GetText(), "Fade")
-    T.truthy(action(w, "Open Daylight UI's Fade page").o.hidden())
+    T.truthy(action(w, "Open Global appearance, Fading").o.hidden())
     w.DUI:Set("general", "fadeGroups", { { id = 1, name = "Bars", members = { ["ActionBars:totemTimersFade"] = true },
         fade = { mode = "never", alpha = 0, delay = 0, mouseover = false, opacity = 1 } } })
     stub.RunTimers()
-    T.eq(heading(w, 1).note.o.text, "The timers fade with the group Bars, which is set on Daylight UI's Fade page.")
+    T.eq(heading(w, 1).note.o.text, "The timers fade with the group Bars, which is set on Global appearance, Fading.")
     T.truthy(entry(w, "Opacity").o.hidden(), "Daylight UI hides the timers' own rows")
-    local open = action(w, "Open Daylight UI's Fade page")
+    local open = action(w, "Open Global appearance, Fading")
     T.falsy(open.o.hidden())
-    local shown
-    local show = w.DUI.OptionsPanel.Show
-    w.DUI.OptionsPanel.Show = function(page) shown = page end
     open.o.run()
-    w.DUI.OptionsPanel.Show = show
-    T.truthy(shown and w.DUI.Options.GetPage(shown), "a page that is there: " .. tostring(shown))
+    local win = w.ns.Workspace.Window()
+    T.eq(win.shown, "general")
+    T.eq(w.ns.Workspace.TabLabels("general")[win.tab], "Fading")
     clean()
 end)
 
@@ -264,7 +264,7 @@ T.test("totems page: the preview touches no timer of the game's, on any class, w
         w:open("totems", "Look")
         local row = w.ns.WorkspaceTotemsPreview.Row()
         for i, btn in ipairs(row.timers) do
-            T.truthy(row.houses[btn].frame:IsVisible(), "timer " .. i .. " drawn")
+            T.truthy(row.houses[btn].host:IsVisible(), "timer " .. i .. " drawn")
             T.eq(w.ns.Totems.Houses()[btn], nil, "and not among the live ones")
             seen = seen + 1
         end
@@ -274,7 +274,7 @@ T.test("totems page: the preview touches no timer of the game's, on any class, w
         stub.RunTimers()
         w.ns.Daylight.SetOwn("totems.enabled", false)
         stub.RunTimers()
-        T.truthy(row.houses[row.timers[1]].frame:IsShown(), "the switch does not take the sample's housing")
+        T.truthy(row.houses[row.timers[1]].host:IsShown(), "the switch does not take the sample's housing")
         clean()
     end
 end)

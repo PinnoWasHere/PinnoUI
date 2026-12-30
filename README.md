@@ -1,5 +1,7 @@
 # PinnoUI (DaylightUI Plugin)
 
+![PinnoUI](.github/logo.png)
+
 A comic book look for [Daylight UI](https://github.com/dayightt/DaylightUI) on WoW: Forever.
 Daylight UI does the work; PinnoUI draws the frames, bars, windows and icons.
 

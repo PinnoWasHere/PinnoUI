@@ -9,6 +9,9 @@ local load, plain, diff, section, open, group = GW.load, GW.plain, GW.diff, GW.s
 local band, click, percent, names, tileOf, picture = GW.band, GW.click, GW.percent, GW.names, GW.tileOf, GW.picture
 local firstDiff, turns, healRows = GW.firstDiff, GW.turns, GW.healRows
 
+-- The sections under Daylight UI's own sample, which loads its own art.
+local THEIRS = { Pets = true, Targets = true }
+
 T.test("groups: Party, Raid and Portraits draw a preview on every section, dimmed while off", function()
     local _, ns = load()
     ns.Daylight.SetOwn("portraits.enabled", false)      -- the portraits ship on
@@ -231,7 +234,7 @@ T.test("groups: building and drawing every preview registers no Daylight UI list
         open(ns, p)
         for _, b in ipairs(T.sections(ns.Workspace.Window())) do
             click(b)
-            for _, tile in pairs(group(ns).tiles) do T.isnil(tile.Frame().rangeDriver, p .. ": a range driver") end
+            for _, tile in pairs((group(ns) or { tiles = {} }).tiles) do T.isnil(tile.Frame().rangeDriver, p .. ": a range driver") end
         end
         ns.Workspace.Close()
     end
@@ -264,8 +267,10 @@ T.test("groups: every texture a preview names was loaded before its page", funct
         open(ns, p)
         drawn()
         for _, b in ipairs(T.sections(ns.Workspace.Window())) do
-            click(b)
-            drawn()
+            if not THEIRS[b.text:GetText()] then
+                click(b)
+                drawn()
+            end
         end
         ns.Workspace.Close()
     end
@@ -446,6 +451,9 @@ T.test("groups: Portraits draws its art, off or on, and follows its settings", f
     T.truthy(box and box:IsVisible(), "Party: a member's portrait")
 end)
 
+-- What Daylight UI's own sample raid tile listens for on retail, where it shows another phase (TileInfo.lua TI.Register).
+local THEIRS = { UNIT_PHASE = true, UNIT_CTR_OPTIONS = true, UNIT_OTHER_PARTY_CHANGED = true, UNIT_MAX_HEALTH_MODIFIERS_CHANGED = true }
+
 T.test("groups: no preview reads a unit, registers an event, takes a template or writes a store", function()
     local DUI, ns = load({ on = { "party", "raid" } })
     local pages = { { "party" }, { "raid" }, { "portraits" } }
@@ -496,7 +504,9 @@ T.test("groups: no preview reads a unit, registers an event, takes a template or
             T.eq(table.concat(asked, "\n"), "", at .. "an input")
         end
         local function walk(fr)
-            T.falsy(next(fr.__events or {}) or next(fr.__unitEvents or {}), p[1] .. ": an event")
+            for _, heard in ipairs({ fr.__events or {}, fr.__unitEvents or {} }) do
+                for event in pairs(heard) do T.truthy(fr.test and THEIRS[event], p[1] .. ": an event: " .. event) end
+            end
             T.falsy(tostring(fr.__template):find("Secure"), p[1] .. ": a secure template")
             for _, kid in ipairs({ fr:GetChildren() }) do walk(kid) end
         end

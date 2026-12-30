@@ -498,6 +498,33 @@ GP.RAID = {
 }
 ns.WorkspaceIcons.Places("raid", GP.RAID)
 
+-- entry (WorkspaceTheirs.Rows) with Daylight UI's lists of spells that scope's auras, "party" or "raid", hide or keep to. PinnoUI's rows
+-- follow the lists, so while PinnoUI draws the group they show as they would with Daylight UI's frames on and as many icons as here.
+function GP.Lists(scope, B, entry)
+    local of = {}
+    entry.only = {}
+    for _, name in ipairs({ "debuffs", "cc", "buffs", "defensives" }) do
+        local row = scope .. ".auras." .. name
+        entry.only[row .. ".hide"], entry.only[row .. ".only"] = true, true
+    end
+    for kind, name in pairs(ns.PlayerAuras.ROWS) do
+        local row = scope .. ".auras." .. name
+        of[row .. ".hide"], of[row .. ".only"] = { kind, row .. ".show" }, { kind, row .. ".show" }
+    end
+    function entry.as(row)
+        local at = of[row.item.key]
+        if not at or not ns.Daylight.Holds(scope) then return nil end
+        return { [scope .. ".enabled"] = true, [at[2]] = (B.store()[at[1] .. ".count"] or 0) > 0 }
+    end
+    return entry
+end
+
+-- An entry with Daylight UI's switch for its raid frames in a party, which PinnoUI's raid follows too.
+function GP.InParty()
+    return { "UnitFrames.raid", "Frame", only = { ["raid.showInParty"] = true },
+        as = function() return ns.Daylight.Holds("raid") and { ["raid.enabled"] = true } or nil end }
+end
+
 -- Gives a page's tabs group g's preview, whose parts open places. lineups names the sections with states of their own.
 function GP.Tabs(g, places, tabs, lineups)
     for _, t in ipairs(tabs) do

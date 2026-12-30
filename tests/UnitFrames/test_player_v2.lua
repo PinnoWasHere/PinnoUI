@@ -133,10 +133,10 @@ T.test("player v2: class cases: a pair, the dark ink, an unknown class, a hidden
     T.truthy(P.Set("health.mode", "dark"))
     T.truthy(near3(f.material.identity.color, R.cream), "cream outside Chromatic")
 
-    _, ns = load({ unit = { class = "DEATHKNIGHT" } })
+    _, ns = load({ unit = { class = "BOGUS" } })
     f = ns.Player.Frame()
     lo, hi = ends(f.health:GetStatusBarTexture())
-    local c = ns.Style.ClassColor("DEATHKNIGHT")
+    local c = ns.Style.ClassColor("BOGUS")
     T.truthy(near3(lo, c) and near3(hi, c), "a class with no Study 027 pair: its class color at both ends")
 
     _, ns = load({ unit = { class = stub.Secret("MAGE") } })

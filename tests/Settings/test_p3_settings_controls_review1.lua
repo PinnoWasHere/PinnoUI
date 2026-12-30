@@ -293,6 +293,7 @@ T.test("review1 seal rows: exactly the rows plan 2.4 names are Seals", function(
         "arena / Health / Chromatic colors",
         "focus / Health / Chromatic colors",
         "focustarget / Health / Chromatic colors",
+        "general / Endings / Style",
         "general / Panels / Main button highlight",
         "general / Panels / Panel border color",
         "meters / Appearance / Border color",

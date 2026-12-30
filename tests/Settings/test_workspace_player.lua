@@ -7,6 +7,7 @@ local stub = require("stub")
 -- instance of its own on fixture values with no secure button and no unit events.
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Swing timer" }
+if os.getenv("PINNOUI_GAME") == "retail" then TABS[#TABS] = "Class resources" end
 
 local function unit()
     return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
@@ -157,7 +158,7 @@ T.test("player page: every bound control writes its key, survives a store round 
         local o = c.o
         local mover = e.label == "Scale %"
         if o and o.reset and o.set and o.get and not (o.disabled and o.disabled()) and e.tab ~= 5 and not mover
-            and not o.fade and not o.daylight then
+            and not o.fade and not o.daylight and TABS[e.tab] ~= "Class resources" then
 
             -- From the default: first adoption may have set a value another() would pick back.
 

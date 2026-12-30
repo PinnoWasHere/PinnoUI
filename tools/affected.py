@@ -6,6 +6,7 @@ From the repo root:
     python tools/affected.py --files PinnoUI.lua  these files only
     python tools/affected.py --list ...              say which tests and why, run nothing
     python tools/affected.py --all                   the whole suite
+    python tools/affected.py --quick ...             any of these without the sweeps
 
 The selection is quick feedback, not coverage. It comes from the tests themselves, as
 Daylight UI's does: a changed file runs the tests that name it, the tests that use its
@@ -14,6 +15,9 @@ checks that read every shipped file. Nothing is registered anywhere: a new test 
 by its name and by what it mentions. Every test loads the whole plugin, so only the whole
 suite proves a change. Run it once before you open a pull request (luajit tests/run.lua
 --par, or --all here); a change to a file others are built on says so.
+
+The sweeps (tests/Sweeps/ and tests/Parity/) try every setting and are slow. --quick leaves
+them out, except one you changed yourself.
 
 A mistyped option, a base git cannot read, a path that names nothing, and a run in which not
 every selected test file ran all end with an error, never with success.
@@ -51,7 +55,9 @@ FAMILIES = [
 HARNESS = {"tests/pu_harness.lua", "tests/run.lua", "tests/pin.lua", "tests/files.lua"}
 IGNORED = (".github/", ".daylight/", "tests/blizzard/")
 DOCUMENT = (".md", ".csv", ".json", ".yaml", ".yml", ".txt")
-OPTIONS = {"--list": 0, "--all": 0, "--since": 1, "--files": None}
+# The folders of the sweeps, as tests/run.lua has them.
+SWEEPS = ("Sweeps", "Parity")
+OPTIONS = {"--list": 0, "--all": 0, "--quick": 0, "--since": 1, "--files": None}
 
 
 class SelectionError(Exception):
@@ -120,7 +126,7 @@ def lua_files(top):
 
 
 def test_files(dirs):
-    """name -> { text, requires } for every test file in the given tests folders.
+    """name -> { text, requires, sweep } for every test file in the given tests folders.
     requires holds every helper a test reaches, through other helpers too."""
     found, helpers = {}, {}
     for d in dirs:
@@ -139,7 +145,7 @@ def test_files(dirs):
                 if m not in reach:
                     reach.add(m)
                     todo.extend(helpers.get(m, ()))
-            found[prefix + f[:-4]] = {"text": text, "requires": reach}
+            found[prefix + f[:-4]] = {"text": text, "requires": reach, "sweep": sub in SWEEPS}
     return found
 
 
@@ -230,13 +236,23 @@ def pick(files, tests):
     return picked, wide
 
 
-def report_and_run(files, picked, wide, only_list, cwd, runner="tests/run.lua", every=None, run_all=False):
+def without_sweeps(files, picked, tests):
+    """picked without the sweeps, but for one that is itself a changed file."""
+    changed_names = {os.path.basename(f)[:-4] for f in files if f.endswith(".lua")}
+    return {n: why for n, why in picked.items() if not tests[n]["sweep"] or n in changed_names}
+
+
+def report_and_run(files, picked, wide, only_list, cwd, runner="tests/run.lua", every=None, run_all=False, quick=False):
     """Says what was selected and why, runs it, and checks that it ran. every lists the test
     files of the whole suite. 0 only when every selected test file ran and passed, or when
     nothing in the change needs a test."""
+    if quick:
+        print("The sweeps are left out (--quick): this does not prove a finished change.")
+        picked = without_sweeps(files, picked, every)
+        every = [n for n in every if not every[n]["sweep"]]
     if run_all:
-        print("The whole suite.")
-        cmd = ["luajit", runner, "--par"]
+        print("Every test file but the sweeps." if quick else "The whole suite.")
+        cmd = ["luajit", runner, "--par"] + (["--quick"] if quick else [])
         expected = sorted(every) if every is not None else None
     elif picked:
         print("Quick selection, %d test file(s) for %d changed file(s):" % (len(picked), len(files)))
@@ -399,7 +415,8 @@ def main(argv):
         print("Nothing changed.")
         return 0
     picked, wide = pick(files, tests)
-    return report_and_run(files, picked, wide, args["list"], ROOT, every=tests, run_all=args["all"])
+    return report_and_run(files, picked, wide, args["list"], ROOT, every=tests, run_all=args["all"],
+                          quick=args["quick"])
 
 
 if __name__ == "__main__":

@@ -30,6 +30,23 @@ end
 -- x to the nearest whole px. A half goes up, also when a scale's fraction leaves it a hair short.
 local function whole(x) return math.floor(x + 0.5 + 1e-6) end
 
+-- The ink's and the rim's thickness round an icon W px wide, both together, and the ink past the icon, in px.
+local function shareOf(W, share) return share > 0 and math.max(1, whole(W * share)) or 0 end
+local function edges(P, W)
+    local line, rim = shareOf(W, P.line), shareOf(W, P.rim)
+    return line, rim, rim + line, math.max(1, line)
+end
+
+-- The icon whose art is exactly art px wide in look P: its width, the frame inside it and the ink past it, in px. Shares
+-- that leave no room for an art stop at WIDEST arts.
+local WIDEST = 8
+function AuraPaper.Around(P, art)
+    for W = art, WIDEST * art do
+        local _, _, edge, out = edges(P, W)
+        if W - 2 * edge >= art or W == WIDEST * art then return W, edge, out end
+    end
+end
+
 local function frame(parent, level)
     local f = CreateFrame("Frame", nil, parent)
     f:SetAllPoints(parent)
@@ -262,6 +279,36 @@ local function drawDrain(btn, m, o, P)
     end
 end
 
+local function box(half) return { { -half, -half }, { -half, half }, { half, -half }, { half, half } } end
+
+-- An icon in look P as flat pieces, for the way it goes (Ending.lua): the one whose art is art px wide and shows icon. drained: its ink is
+-- all the way down. words: its time, which may be secret.
+function AuraPaper.Pieces(P, art, icon, drained, words)
+    local W, edge, out = AuraPaper.Around(P, art)
+    local _, rim = edges(P, W)
+    local half, color = W / 2, P.edge or P.color
+    local list = {}
+    local function add(pts, c, a) list[#list + 1] = { pts = pts, color = c, alpha = a } end
+    if edge > 0 then add(box(half + out), P.ink) end
+    if rim > 0 then
+        add(box(half), color)
+        if edge > rim then add(box(half - rim), P.ink) end
+    end
+    list[#list + 1] = { pts = box(half - edge), icon = icon }
+    if drained and P.drainAlpha > 0 then add(box(half - edge), P.drain, P.drainAlpha) end
+    local T = whole(art * P.tag)
+    if P.tagged and T >= 1 then
+        local x, y, w = edge - out - half, half - edge, art + 2 * out
+        local pts = { { x, y }, { x + w, y }, { x + w - T * Style.AURA.paper.lean, y + T }, { x, y + T } }
+        local ink = Construct.Grow(pts, out)
+        add({ ink[1], ink[4], ink[2], ink[3] }, P.ink)
+        add({ pts[1], pts[4], pts[2], pts[3] }, color, P.alpha)
+        local S = Style.AURA.paper
+        list.words = { text = words, font = Media.FontFile(P.font), x = -T * S.lean / 2, y = y + T / 2, size = math.max(1, T * S.textSize), color = P.text }
+    end
+    return list, W
+end
+
 -- A copy of look P: the caller's colors may be the settings' own tables, which change in place.
 local function copy(P)
     if type(P) ~= "table" then return P end
@@ -318,10 +365,8 @@ function AuraPaper.Dress(btn, q, o, P)
     local S = Style.AURA.paper
     local px = Geometry.Px(btn, 1)
     local W = o.w / px
-    local function part(share) return share > 0 and math.max(1, whole(W * share)) or 0 end
-    local line, rim = part(P.line), part(P.rim)
-    local edge, out = rim + line, math.max(1, line)
-    local art, C = W - 2 * edge, part(P.count)
+    local line, rim, edge, out = edges(P, W)
+    local art, C = W - 2 * edge, shareOf(W, P.count)
     local T = whole(art * P.tag)
     local tagged = P.tagged and T >= 1 and (not o.sample or o.sample.time ~= nil)
     q.paper = q.paper or build(btn, o, tagged)

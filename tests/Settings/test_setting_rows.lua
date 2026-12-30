@@ -91,6 +91,48 @@ T.test("setting rows: kept inside KeepRows until a change or a write, read each 
     T.eq(n.info, 2, "closed: each read asks again")
 end)
 
+T.test("setting rows: a row of Daylight UI's pages is read once inside KeepRows too, and a change shows at once", function()
+    local DUI, ns = world()
+    local D = ns.Daylight
+    local row
+    for _, card in ipairs(D.Rows.Cards("InfoPanel.panel")) do
+        for _, r in ipairs(card.rows) do
+            local info = D.Rows.Read(r)
+            if not row and info and info.type == "toggle" and not info.hidden and not info.disabled then row = r end
+        end
+    end
+    T.truthy(row, "a switch on the page")
+    local get, reads = DUI.Options.Get, 0
+    DUI.Options.Get = function(...) reads = reads + 1; return get(...) end
+    D.Rows.Read(row)
+    local one = reads
+    D.Rows.Read(row)
+    T.eq(reads, 2 * one, "outside: each read asks")
+    reads = 0
+    D.KeepRows(function()
+        local was = D.Rows.Read(row).value
+        D.Rows.Read(row)
+        T.eq(reads, one, "kept")
+        T.truthy(D.Rows.Set(row, not was), "the change takes")
+        T.eq(D.Rows.Read(row).value, not was, "and shows")
+    end)
+    DUI.Options.Get = get
+end)
+
+T.test("setting rows: the two ends of a gradient leave the row they share as it is", function()
+    local _, ns = world()
+    local pair = { lo = { 1, 0, 0 }, hi = { 0, 1, 0 } }
+    local shared = { type = "gradient", label = "Bar", value = pair }
+    ns.Daylight.Rows.Read = function() return shared end
+    local parent = CreateFrame("Frame", nil, UIParent)
+    local lo = ns.Workspace.GradientEnd({}, "lo", "Dark end")(parent)
+    local hi = ns.Workspace.GradientEnd({}, "hi", "Light end")(parent)
+    T.deq(lo.o.get(), { 1, 0, 0 })
+    T.deq(hi.o.get(), { 0, 1, 0 })
+    T.eq(shared.value, pair)
+    T.eq(shared.type, "gradient")
+end)
+
 T.test("setting rows: a pass scope's rows are its single reads, and one pass costs less than three", function()
     local _, ns = world()
     local API = ns.API

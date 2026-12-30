@@ -123,9 +123,10 @@ end, function()
 end)
 
 -- Whether the live row of points would show on the player's target: a rogue's always, a druid's in
--- cat form. The Combo points tab shows it on any class.
+-- cat form, on retail every class resource counted in points. The Combo points tab shows it on any class.
 local function pointed(tab)
     local WPv = ns.WorkspacePreview
+    if Daylight.Retail() then return tab.points or Daylight.Plates.RetailPoints(WPv.OwnClass()) end
     return tab.points or WPv.OwnClass() == "ROGUE" or WPv.OwnForm() == "cat"
 end
 

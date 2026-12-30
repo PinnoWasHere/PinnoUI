@@ -134,4 +134,14 @@ function M.pad(on)
     end
 end
 
+-- Journal f of the quest module qns stands where controller mode puts it: inside the map up to
+-- Daylight UI 3.4, beside it from 3.5, where Journal.Inside is gone.
+function M.padSpot(qns, f)
+    if qns.Journal.Inside then
+        T.eq(f:GetParent(), QuestMapFrame, "fixture: the journal inside the map")
+    else
+        T.truthy(f:GetParent() ~= QuestMapFrame, "fixture: the journal beside the map")
+    end
+end
+
 return M

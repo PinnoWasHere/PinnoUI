@@ -292,9 +292,10 @@ function Threat.Shell(p, st, s, o, g)
     return band
 end
 
--- Your standing's color for the percent in the header (Daylight UI's GOOD, WARN, BAD).
-local LEVEL = { safe = "GOOD", warn = "WARN", aggro = "BAD" }
+-- Your standing's color for the percent in the header (Style.GOOD, and Daylight UI's WARN and BAD).
+local LEVEL = { warn = "WARN", aggro = "BAD" }
 local function levelColor(level)
+    if level == "safe" then return Style.GOOD end
     local colors = ns.API.Colors and ns.API.Colors()
     local c = level and type(colors) == "table" and colors[LEVEL[level]]
     return type(c) == "table" and c or Style.PANEL.text

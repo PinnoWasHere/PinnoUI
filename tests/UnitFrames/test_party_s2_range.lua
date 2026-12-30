@@ -6,7 +6,7 @@ T.test("party S2: Quickblade follows the range switch before and during a test",
     DUI:Set("UnitFrames", "range.enabled", false)
     DUI.SetTestMode(true)
     local f = ns.Party.Sample(4).Frame()
-    T.eq(stub.Text(f.rail.name), "Quickblade Vane")
+    T.eq(stub.Text(f.rail.name), W.Named("Quickblade Vane"))
     T.eq(stub.Plain(f.frame:GetAlpha()), 1, "Quickblade with range fade off")
     T.falsy(f.frame.fadeWhole)
     DUI:Set("UnitFrames", "range.enabled", true)

@@ -24,15 +24,12 @@ local function load()
             settings[path] = value
             DUI.Fire("SettingChanged", scope, path, value)
         elseif scope == "PinnoUI" then
-            -- A switch path ("chat.enabled") is kept where ns.Get reads it; any other path
-            -- stands for the meter's switch.
+            -- A switch path ("chat.enabled") is kept where ns.Get reads it. A path with no
+            -- group of its own (a SyncNativeSwitch hold, "xpbar.nativeHeld") still fires the
+            -- change; nothing in this fixture reads it back.
             local group, key = path:match("^(%w+)%.(%w+)$")
-            if group and type(ns.mod.db[group]) == "table" then
-                ns.mod.db[group][key] = value
-                DUI.Fire("SettingChanged", scope, path, value)
-            else
-                ns.mod.db.meter.enabled = value
-            end
+            if group and type(ns.mod.db[group]) == "table" then ns.mod.db[group][key] = value end
+            DUI.Fire("SettingChanged", scope, path, value)
             ns.Meter.Apply()
         end
         return true
@@ -470,17 +467,6 @@ T.test("workspace: G4 after opt-out the module's controls stay editable and only
     ns.Workspace.Close()
 end)
 
-T.test("workspace: Return to Daylight opens Daylight UI's Home page", function()
-    local ns, DUI = load()
-    local page
-    DUI.API.OpenOptions = function(id) page = id; return true end
-    ns.Workspace.Open("meters")
-    local win = ns.Workspace.Window()
-    win.back:GetScript("OnClick")(win.back)
-    T.eq(page, "home")
-    T.falsy(ns.Workspace.IsOpen())
-end)
-
 T.test("workspace: windows are added, renamed, moved and removed through Daylight UI, removal after asking", function()
     local ns = load()
     local calls = {}
@@ -820,7 +806,9 @@ T.test("general font: the Global appearance page sits first, with Typography's f
         for _, c in ipairs(row.controls or {}) do if c and c.label then labels[#labels + 1] = T.label(c) end end
     end
     T.eq(table.concat(labels, "|"), "#Body text|Font|Window font|Body size (px)|Text color|Muted text color|#Headings|Heading font"
-        .. "|Heading size (px)|#Names and numbers|Numbers font|Name size (px)|Number size (px)|Value color|#Managed in Daylight")
+        .. "|Heading size (px)|#Names and numbers|Numbers font|Name size (px)|Number size (px)|Value color"
+        .. "|#Font|Font|Use this font everywhere|Daylight UI's window font|Use my language's font|Use this font for the game's text|Text outline"
+        .. "|Text shadow|Health and power numbers|Distances|#Names|Roleplay names")
     T.truthy(win.actions.reset.frame:IsShown(), "and Reset section in the footer")
     ns.Workspace.Close()
 end)
@@ -897,11 +885,11 @@ T.test("settings framework: the window's text draws PinnoUI's General font and f
         ns.Workspace.Open("general")
         win = ns.Workspace.Window()
     end)
-    for name, fs in pairs({ subtitle = win.subtitle, status = win.status, back = win.back.text }) do
+    for name, fs in pairs({ subtitle = win.subtitle, status = win.status }) do
         T.eq(seen[fs], general, name .. " drawn in General")
     end
     -- 059-J's bold italic: the same family's face while General is Asap Condensed.
-    for name, fs in pairs({ title = win.title, brand = win.brand, preview = win.inputs.title,
+    for name, fs in pairs({ title = win.title, preview = win.inputs.title,
         card = win.page.rows[1].section.heading }) do
         T.eq(seen[fs], M.Fonts.AsapCondensed700Italic, name .. " drawn in the heading face")
     end
@@ -1294,21 +1282,37 @@ T.test("workspace: the module switches save through the public me.Set, as the pl
     local viewSet = ns.me.Set
     ns.me.Set = function(...) wrote[#wrote + 1] = select(2, ...) .. "=" .. tostring(select(3, ...)); return viewSet(...) end
 
+    -- native: the piece's own Daylight.SyncNativeSwitch id, for a switch that carries Daylight
+    -- UI's own switch with it (WorkspaceSecondary.lua's WS.Switch). nativeStart pins the native
+    -- switch's own value right before the click, since opening a page can itself move it (the
+    -- live preview's own reads and applies): true writes nothing, false writes "<native>.nativeHeld".
+    local function nativePath(id)
+        local meterId = id:match("^meter:(.+)$")
+        return meterId and ns.Daylight.Meter.Path(meterId) .. ".enabled" or id .. ".enabled"
+    end
+
     local want, wantSources = {}, {}
-    for _, c in ipairs({ { "meters", "PinnoUI meter", "meter" }, { "threat", "PinnoUI threat", "threat" },
-        { "chat", "PinnoUI chat", "chat" }, { "xp", "PinnoUI experience bar", "xp" } }) do
+    for _, c in ipairs({ { "meters", "PinnoUI meter", "meter", "meter:main", true }, { "threat", "PinnoUI threat", "threat", "threat", false },
+        { "chat", "PinnoUI chat", "chat" }, { "xp", "PinnoUI experience bar", "xp", "xpbar", false } }) do
         ns.Workspace.Open(c[1])
         local sw = ns.Workspace.Window().switch
         T.truthy(sw, c[2] .. " is presented")
         ns.Controls.Set(sw, false)
         T.eq(ns.Get(c[3] .. ".enabled"), false, c[2] .. " turns off")
+        -- Pinned right before the turn-on click, the same moment SyncNativeSwitch itself reads
+        -- it, so the page's own opening has no say in which branch this test takes.
+        if c[4] then ns.Daylight.SetSetting("InfoPanel", nativePath(c[4]), c[5]) end
         ns.Controls.Set(sw, true)
         T.eq(ns.Get(c[3] .. ".enabled"), true, c[2] .. " turns on")
         ns.Workspace.Close()
-        for _, v in ipairs({ "false", "true" }) do
-            want[#want + 1] = c[3] .. ".enabled=" .. v
-            wantSources[#wantSources + 1] = c[3] .. ".enabled@plugin:PinnoUI"
+        want[#want + 1] = c[3] .. ".enabled=false"
+        wantSources[#wantSources + 1] = c[3] .. ".enabled@plugin:PinnoUI"
+        if c[4] and not c[5] then
+            want[#want + 1] = c[4] .. ".nativeHeld=true"
+            wantSources[#wantSources + 1] = c[4] .. ".nativeHeld@plugin:PinnoUI"
         end
+        want[#want + 1] = c[3] .. ".enabled=true"
+        wantSources[#wantSources + 1] = c[3] .. ".enabled@plugin:PinnoUI"
     end
     T.eq(table.concat(wrote, ","), table.concat(want, ","), "each switch goes through me.Set")
     T.eq(table.concat(sources, ","), table.concat(wantSources, ","), "each change is the plugin's own")

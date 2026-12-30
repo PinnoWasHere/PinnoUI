@@ -81,6 +81,10 @@ function BW.world(open)
         _G.C_Item = _G.C_Item or {}
         C_Item.GetItemInfo = function(link) return "name", link, 2, 10, 1, "Armor", "Cloth", 1, "", 1, 1, 4, 1, 1 end
         C_Item.GetItemQualityColor = function(q) return 0.1 * q, 0.5, 0.9 end
+        -- Retail asks whether a slot's item stays with the account until it is worn. None here does.
+        _G.ItemLocation = { CreateFromBagAndSlot = function(_, bag, slot) return { bag = bag, slot = slot } end }
+        C_Item.DoesItemExist = function(at) return C_Container.GetContainerItemInfo(at.bag, at.slot) ~= nil end
+        C_Item.IsBoundToAccountUntilEquip = function() return false end
         _G.GetMoney = function() return 9592 end
         _G.GetMoneyString = function(m) return "money:" .. m end
         _G.NUM_CONTAINER_FRAMES = 7

@@ -153,7 +153,7 @@ end)
 
 -- A lower-case name read from the globals is Lua's, the client's, or a local used outside its block, which is nil in the game.
 local PLAIN = {}
-for name in ([[assert coroutine debugprofilestop error geterrorhandler getmetatable hooksecurefunc ipairs issecretvalue issecurevariable
+for name in ([[assert coroutine date debugprofilestop error geterrorhandler getmetatable hooksecurefunc ipairs issecretvalue issecurevariable
     math next pairs pcall rawequal rawget rawset select setmetatable string tContains table time tonumber tostring type unpack wipe
     xpcall]]):gmatch("%S+") do PLAIN[name] = true end
 

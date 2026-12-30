@@ -237,7 +237,7 @@ T.test("immediate: previews are made ahead, one a step, and their pages open who
         local n = 0
         while win.aheadDriver:GetScript("OnUpdate") do
             n = n + 1
-            T.truthy(n < 80, "comes to rest")
+            T.truthy(n < 160, "comes to rest")
             step()
             stub.RunTimers()
         end

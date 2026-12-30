@@ -141,8 +141,14 @@ T.test("group auras: party buffs are your heals and shields, as Daylight UI's ow
     stub.units.player.class = "PRIEST"
     ns.Daylight.SetOwn("party.enabled", true)
     local S = set(ns, ns.Party.Tile(1))
-    T.eq(groups(S.buff), "heals HELPFUL|PLAYER 4")
+    T.eq(groups(S.buff), DUI.IS_RETAIL and "heals HELPFUL|PLAYER|RAID_IN_COMBAT 4" or "heals HELPFUL|PLAYER 4")
     local cand = S.buff.container.__groups.heals.opts.candidateFilters
+    if DUI.IS_RETAIL then       -- the game says which spells there, for every class
+        T.isnil(cand.includeSpellIDs, "no list of ours")
+        T.truthy(cand.excludeSpellIDs[1229451], "the player's Hidden list")
+        P.Clean()
+        return
+    end
     T.truthy(cand.includeSpellIDs[139] and cand.includeSpellIDs[17], "Renew and Power Word: Shield")
     T.falsy(cand.includeSpellIDs[1243], "no Fortitude")
     T.truthy(cand.excludeSpellIDs[1229451], "the player's Hidden list")
@@ -166,8 +172,8 @@ T.test("group auras: party buffs are your heals and shields, as Daylight UI's ow
 end)
 
 T.test("group auras: a class with no heal or shield shows no party buff, as in Daylight UI", function()
-    local _, ns = P.Load({ buffs = "heals" })
-    T.eq(groups(set(ns, ns.Party.Tile(1)).buff), "")
+    local DUI, ns = P.Load({ buffs = "heals" })
+    T.eq(groups(set(ns, ns.Party.Tile(1)).buff), DUI.IS_RETAIL and "heals HELPFUL|PLAYER|RAID_IN_COMBAT 4" or "")
     P.Clean()
 end)
 

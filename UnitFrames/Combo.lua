@@ -261,6 +261,8 @@ local function levelOn(I)
     return math.max(f.text.layer:GetFrameLevel(), f.powerLayer and f.powerLayer:GetFrameLevel() or 0) + 1
 end
 
+C.LevelOn = levelOn
+
 -- Stands row at level, each pip one over it with its parts at their own distances, then the row's
 -- lights. Every level is set from the row's, since a new parent can level the row alone.
 local function raise(row, level)

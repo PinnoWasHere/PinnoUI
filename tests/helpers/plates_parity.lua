@@ -50,7 +50,10 @@ function L.load(o)
             if type(curve) == "table" and curve.Evaluate then return curve:Evaluate(share) end
             return share * 100
         end
-        _G.UnitPower = function(u) return stub.units[u] and stub.units[u].power or 0 end
+        _G.UnitPower = function(u, kind)
+            if u == "player" and kind ~= nil and kind > 3 then return stub.comboPoints or 0 end   -- retail's points
+            return stub.units[u] and stub.units[u].power or 0
+        end
         _G.UnitPowerMax = function(u) return stub.units[u] and stub.units[u].maxPower or 0 end
         _G.UnitPowerType = function(u)
             if stub.units[u] and stub.units[u].powerToken == "MANA" then return 0, "MANA" end
@@ -178,6 +181,8 @@ function L:diff()
             for _, b in ipairs(type(row) == "table" and row.buttons or {}) do b:Hide() end
         end
         local live = { frames = { p }, names = { plate = p, skin = ns.Plates.States()[p] } }
+        local held = stub.nameplates.Combo.row
+        if held and held.plate == p then live.names["plate.comboRow"] = held end
         local sample = { frames = { d.p }, names = { plate = d.p, skin = d.skin } }
 
         -- The outline's light goes round and round: both are put at one moment of its lap.

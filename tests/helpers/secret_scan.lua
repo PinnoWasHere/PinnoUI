@@ -103,11 +103,18 @@ M.SCANS = {
     -- Its side and role come from Told, which answers nothing for a hidden one.
 
     { "coverage", "Daylight.lua", "function Daylight.UnitIcons.Draw(", {} },
+    { "coverage", "UnitFrames/HealerMana.lua", "local function healer(", { "there", "role", "me" } },
+    { "coverage", "UnitFrames/HealerMana.lua", "function HM.Healers(", {} },
+    { "coverage", "UnitFrames/HealerMana.lua", "local function paint(", { "cur", "max", "pct", "name" } },
     { "coverage", "UnitFrames/FrameIcons.lua", "local function flagged(", { "unit" } },
     { "coverage", "UnitFrames/Carriers.lua", "local function about(", { "unit" } },
     { "coverage", "UnitFrames/Carriers.lua", 'watch:SetScript("OnEvent", function(_, _, unit)', { "unit" } },
     { "coverage", "UnitFrames/FrameIcons.lua", "    local function whose()", {} },
     { "coverage", "Daylight.lua", "function Daylight.Dots.Left(unit)", { "left" } },
+    { "coverage", "UnitFrames/Player.lua", "    local function powerPercent(kind)", {} },
+    { "coverage", "UnitFrames/Resources.lua", "local function drawn(row)", { "a" } },
+    { "coverage", "UnitFrames/Resources.lua", "local function cap(h)", { "v", "max" } },
+    { "coverage", "UnitFrames/Resources.lua", "local function paint(h, a)", { "picked" } },
     { "coverage", "Daylight.lua", "function Daylight.Dots.Is(unit, key)", { "key", "mine" } },
     { "coverage", "UnitFrames/TargetSignals.lua", "    function P.Threat(level, pct)", { "pct" } },
     { "coverage", "UnitFrames/TargetSignals.lua", "    function P.Health(swapped)", { "now", "most" } },
@@ -355,6 +362,8 @@ M.SCANS = {
     { "totems", "Buffs/Totems.lua", "local function slotOf(btn)", { "slot", "GetID()" } },
     { "totems", "Buffs/Totems.lua", "local function element(btn)", { "slot", "GetID()" } },
     { "totems", "Buffs/Totems.lua", "local function room(btn, icon)", { "spacing", "bw", "iw", "GetWidth()", "unit" } },
+    { "totems", "Buffs/Totems.lua", "local function seen(btn, slot)", { "x", "y", "k", "own", "level", "start", "duration" } },
+    { "totems", "Daylight.lua", "function Daylight.Totems.TimeText(btn, slot)", { "start", "duration", "GetText()" } },
 }
 
 -- == Source ==

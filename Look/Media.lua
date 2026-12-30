@@ -34,6 +34,9 @@ Media.WEAPON_SAMPLE = {
     ranged = "Interface\\Icons\\INV_Weapon_Bow_07",
 }
 
+-- A weapon's enchantment has no item to show (retail's Appearances).
+Media.ENCHANT = "Interface\\Icons\\INV_Enchant_Disenchant"
+
 -- A game icon that stands for a creature's own face where a preview has no unit.
 -- The icon Daylight UI gives the druid bars' mana row in its Form icons layout.
 Media.DRUID_MANA = "Interface\\Icons\\INV_Misc_Gem_Sapphire_02"
@@ -175,12 +178,15 @@ for _, px in ipairs(Media.SHAPES.soft.sizes) do Media.SHAPES.soft[px] = ROOT .. 
 -- end; fade dots shrinking away past a fill; inkDots the dots under an aura icon's ink, rows down and across over the image. Masks over the eye panel's box: panel[side] its
 -- inside, dots[side] its printed dots, cut[side] its two parts either side of an interrupt's cut.
 -- pop: a talent's burst, its ink baked in, box of its radius from the middle to a side.
+-- spark: the star along a talent's line and the burst where it lands, made the same way.
 -- corner: dots growing into the bottom right corner of a square.
 -- burst is a sheet of drawings, each aspect wide over its height: star is the star's share of that
 -- width and x how far the star's middle stands ahead of the drawing's. shatter is an interrupt's sheet, each drawing
 -- its left, right, top and bottom: the slash, the flash, the crack (it runs back from its right end) and four shards, the
 -- last two dark ones with a colored edge. button is the sheet of a button's motion: two runs of dots shrinking to the left of a front, wide
--- px long on a button 32 px tall and drawn for its slant, a band with soft sides and a tick.
+-- px long on a button 32 px tall and drawn for its slant, a band with soft sides and a tick. ending is the sheet of what a thing that ends
+-- leaves, by its cells from the top left: a burst and its heart, an outline at three widths, a dot, a shard and a stroke that point right.
+-- box: from a cell's middle to its side, in radii of its drawing.
 Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8] = 4, [10] = 4 }, fade = ROOT .. "Media\\Comic\\Fade.tga",
     evenDots = { file = ROOT .. "Media\\Comic\\EvenDots.tga", cols = 64, rows = 8 },
     inkDots = { file = ROOT .. "Media\\Comic\\InkDots.tga", rows = 4, across = 8 },
@@ -190,11 +196,13 @@ Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8]
             { 0.5, 0.75, 0.25, 0.5 }, { 0.75, 1, 0.25, 0.5 } } },
     button = { file = ROOT .. "Media\\Comic\\Button.tga", hover = { 0, 1, 0, 0.5, wide = 128 }, trail = { 0, 0.375, 0.5, 1, wide = 48 },
         band = { 0.40625, 0.46875, 0.5, 1 }, tick = { 0.5, 0.75, 0.5, 0.75 } },
+    ending = { file = ROOT .. "Media\\Comic\\Ending.tga", cols = 4, rows = 2, box = 1.3, burst = 1, heart = 2, rings = { 3, 4, 5 }, dot = 6, shard = 7, stroke = 8 },
     star = { fill = ROOT .. "Media\\Comic\\StarFill.tga", line = ROOT .. "Media\\Comic\\StarLine.tga", wide = 1.62, high = 1.25 },
     panel = { left = ROOT .. "Media\\Comic\\Panel-L.tga", right = ROOT .. "Media\\Comic\\Panel-R.tga" },
     corner = ROOT .. "Media\\Comic\\Corner.tga",
     rise = { file = ROOT .. "Media\\Comic\\Rise.tga", rows = 16, across = 8 },
     pop = { file = ROOT .. "Media\\Comic\\Pop.tga", box = 1.3 },
+    spark = { file = ROOT .. "Media\\Comic\\Spark.tga", box = 1.25, land = ROOT .. "Media\\Comic\\Land.tga", landBox = 1.22 },
     dots = { left = ROOT .. "Media\\Comic\\PanelDots-L.tga", right = ROOT .. "Media\\Comic\\PanelDots-R.tga" },
     cut = { left = { ROOT .. "Media\\Comic\\Cut-L1.tga", ROOT .. "Media\\Comic\\Cut-L2.tga" },
         right = { ROOT .. "Media\\Comic\\Cut-R1.tga", ROOT .. "Media\\Comic\\Cut-R2.tga" } } }
@@ -277,6 +285,9 @@ for _, corner in ipairs({ "TL", "TR", "BR", "BL" }) do
         Media.SHELL.outer[corner][n] = ROOT .. "Media\\Shell\\Outer-" .. corner .. "-" .. n .. ".tga"
     end
 end
+
+-- The PinnoUI logo on one line (tools/logo.py), 4 times as wide as high, by its height in texels.
+Media.LOGO = { aspect = 4, [64] = ROOT .. "Media\\Logo\\Logo-64.tga", [128] = ROOT .. "Media\\Logo\\Logo-128.tga" }
 
 -- The corner image to draw r px large: kind "round" or "outer", corner "TL", "TR", "BR" or "BL".
 function Media.Corner(kind, corner, r)
@@ -631,16 +642,19 @@ function Media.MailIcon(n)
     return path .. tail, { fill = path .. "Fill" .. tail, light = path .. "Light" .. tail, dark = path .. "Dark" .. tail }, path .. "Shade" .. tail, 2 * math.floor(n * Media.MAIL.ratio / 2 + 0.5), n <= 32 and 32 or 64
 end
 
--- The class portraits: collections of the nine Classic classes, 256 px opaque square art, masked and housed at
--- run time. The comic look's two come first (tools/comic_portraits.py), then Study 058-B's four in its order.
+-- The class portraits: collections of 256 px opaque square art, masked and housed at run time. The comic look's two come
+-- first (tools/comic_portraits.py), then Study 058-B's four in its order. Every one has the nine Classic classes, and the
+-- comic look's two the retail ones too.
 Media.PORTRAIT_COLLECTIONS = { "Figure", "Eyes", "ClassInk", "HeavyInk", "CelInk", "Halftone" }
 Media.PORTRAIT_NAMES = { Figure = "Splash figure", Eyes = "Comic eyes", ClassInk = "Class Ink", HeavyInk = "Heavy Ink", CelInk = "Cel Ink", Halftone = "Halftone" }
 Media.PORTRAIT_CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+Media.RETAIL_CLASSES = { "DEATHKNIGHT", "DEMONHUNTER", "MONK", "EVOKER" }
+local RETAIL_ART = { Figure = true, Eyes = true }
 Media.PORTRAITS = {}
 for _, c in ipairs(Media.PORTRAIT_COLLECTIONS) do
     local set = {}
-    for _, token in ipairs(Media.PORTRAIT_CLASSES) do
-        set[token] = ROOT .. "Media\\Portraits\\" .. c .. "\\" .. token .. ".tga"
+    for _, list in ipairs({ Media.PORTRAIT_CLASSES, RETAIL_ART[c] and Media.RETAIL_CLASSES or {} }) do
+        for _, token in ipairs(list) do set[token] = ROOT .. "Media\\Portraits\\" .. c .. "\\" .. token .. ".tga" end
     end
     Media.PORTRAITS[c] = set
 end
@@ -674,7 +688,7 @@ for _, c in ipairs(Media.PORTRAIT_COLLECTIONS) do
     round[c] = {}
     for _, n in ipairs(Media.ROUND_ICONS) do
         local set = {}
-        for _, token in ipairs(Media.PORTRAIT_CLASSES) do
+        for token in pairs(Media.PORTRAITS[c]) do
             set[token] = ROOT .. "Media\\PortraitIcons\\" .. c .. "\\" .. token .. "-round-" .. n .. ".tga"
         end
         round[c][n] = set
@@ -685,20 +699,28 @@ function Media.RoundIcon(collection, token, px)
     return round[collection][px <= 32 and 32 or px <= 64 and 64 or 128][token]
 end
 
--- The class and spec symbols (tools/class_symbols.py): Symbols-<n>.tga has all 36 at n px, six to a row, the classes in
--- PORTRAIT_CLASSES' order and then each one's specs, each in a cell of n + 2 px. A class's specs are the game's ids in the order of
--- its talent trees.
+-- The class and spec symbols (tools/class_symbols.py): Symbols-<n>.tga has Forever's 36 at n px, six to a row, the classes in
+-- PORTRAIT_CLASSES' order and then each one's specs, each in a cell of n + 2 px. Retail-<n>.tga has what only retail has the same
+-- way, half as high, with Guardian last. A class's specs are the game's ids, first those of Forever's talent trees in their order.
 Media.SPECS = { WARRIOR = { 71, 72, 73 }, PALADIN = { 65, 66, 70 }, HUNTER = { 253, 254, 255 }, ROGUE = { 259, 260, 261 },
-    PRIEST = { 256, 257, 258 }, SHAMAN = { 262, 263, 264 }, MAGE = { 62, 63, 64 }, WARLOCK = { 265, 266, 267 }, DRUID = { 102, 103, 105 } }
+    PRIEST = { 256, 257, 258 }, SHAMAN = { 262, 263, 264 }, MAGE = { 62, 63, 64 }, WARLOCK = { 265, 266, 267 }, DRUID = { 102, 103, 105, 104 },
+    DEATHKNIGHT = { 250, 251, 252 }, DEMONHUNTER = { 577, 581, 1480 }, MONK = { 268, 269, 270 }, EVOKER = { 1467, 1468, 1473 } }
 Media.SYMBOL_SIZES = { 16, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 36, 40, 48, 64 }
-local SHEETS, CELL = {}, {}
-for _, n in ipairs(Media.SYMBOL_SIZES) do
-    SHEETS[n] = { file = ROOT .. "Media\\ClassSymbols\\Symbols-" .. n .. ".tga", side = n <= 19 and 128 or n <= 40 and 256 or 512 }
+local SHEETS, CELL = {}, {}                         -- set -> size -> its file; class or spec -> its set and place there
+local function symbolSet(set, classes, tall)
+    SHEETS[set] = {}
+    for _, n in ipairs(Media.SYMBOL_SIZES) do
+        local side = n <= 19 and 128 or n <= 40 and 256 or 512
+        SHEETS[set][n] = { file = ROOT .. "Media\\ClassSymbols\\" .. set .. "-" .. n .. ".tga", side = side, high = side * tall }
+    end
+    for i, token in ipairs(classes) do
+        CELL[token] = { set, i - 1 }
+        for k = 1, 3 do CELL[Media.SPECS[token][k]] = { set, #classes + (i - 1) * 3 + k - 1 } end
+    end
 end
-for i, token in ipairs(Media.PORTRAIT_CLASSES) do
-    CELL[token] = i - 1
-    for k, spec in ipairs(Media.SPECS[token]) do CELL[spec] = #Media.PORTRAIT_CLASSES + (i - 1) * 3 + k - 1 end
-end
+symbolSet("Symbols", Media.PORTRAIT_CLASSES, 1)
+symbolSet("Retail", Media.RETAIL_CLASSES, 0.5)
+CELL[104] = { "Retail", 16 }
 
 -- The symbol of a spec, or of its class when spec is nil, for an icon px screen pixels high: the smallest sheet that is not drawn
 -- larger than it is (the largest past them all) and its coordinates there. Nil for a class with none or a secret one.
@@ -714,9 +736,9 @@ function Media.ClassSymbol(token, px, spec)
             break
         end
     end
-    local sheet = SHEETS[size]
-    local x, y = cell % 6 * (size + 2) + 1, math.floor(cell / 6) * (size + 2) + 1
-    return sheet.file, x / sheet.side, (x + size) / sheet.side, y / sheet.side, (y + size) / sheet.side
+    local sheet, at = SHEETS[cell[1]][size], cell[2]
+    local x, y = at % 6 * (size + 2) + 1, math.floor(at / 6) * (size + 2) + 1
+    return sheet.file, x / sheet.side, (x + size) / sheet.side, y / sheet.high, (y + size) / sheet.high
 end
 
 -- The game's shield art the heal predictions wear (Daylight UI's UF.OVERSHIELD names the same).
@@ -764,7 +786,7 @@ function Media.SettingsFiles()
             out[#out + 1] = v
         end
     end
-    add({ Media.SHAPES, Media.SHELL, Media.SURFACE, Media.Bars, Media.Backs, Media.Shades,
+    add({ Media.SHAPES, Media.SHELL, Media.LOGO, Media.SURFACE, Media.Bars, Media.Backs, Media.Shades,
         Media.COMIC, Media.DISC, Media.WORDS, Media.SHIELD, Media.SHIELD_GLOW, Media.GRIP, Media.AURA_SAMPLE, Media.WEAPON_SAMPLE, Media.CREATURE_FACE,
         Media.BUFF_SAMPLE, Media.TOTEM_SAMPLE, Media.BAR_SAMPLE, Media.TIP_SAMPLE, Media.MAP_ARROW })
     for key in pairs(Media.ICONS) do

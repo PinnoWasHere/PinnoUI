@@ -1,13 +1,21 @@
--- PinnoUI's totem timers (Study 042-B B Graphite Instrument; docs/tasks/p2-totems.yaml): the
--- game's timers as Daylight UI places and dresses them above its player frame, wearing a graphite
--- housing of PinnoUI's. It ships off behind its own switch (totems.enabled).
+-- PinnoUI's totem timers: the game's timers as Daylight UI places and dresses them above its player
+-- frame, in one of two looks (totems.look). Paper tags (Study 082 A) draws them as the buffs are drawn.
+-- The graphite housing (Study 042-B B; docs/tasks/p2-totems.yaml) stands round Daylight UI's own icon.
+--
+-- When a totem goes, its timer ends as Global appearance, Endings says (Look/Ending.lua), and the timers beside it hold their places until
+-- then and slide over.
 --
 -- Daylight UI keeps everything the timers do: the game's order (fire, earth, water, air), the
 -- times, expiry and removal, the right click that destroys a totem, the mover, size, gap, the
 -- time's place and size, the sweep, the fade and whether edges take the element's color. PinnoUI
--- draws only on two frames of its own on each timer. Nothing of the game's is set, hooked, moved or
--- reparented, and no field is written on a game frame; the pass follows Daylight UI's own
+-- draws only on frames of its own on each timer, and an animation carries a timer that slides. Nothing of
+-- the game's is set, hooked, placed or reparented, and no field is written on a game frame; the pass follows Daylight UI's own
 -- (Daylight.Totems.OnSkin), which runs after each of the game's timer updates.
+--
+-- Paper tags lays AuraPaper's icon over the whole timer, its art exactly on the game's, so the frame
+-- grows outwards and the timers stand further apart (Daylight.Totems.Room). The tag and rim take the
+-- element's color, and the ink comes down over the art as the time runs out. Daylight UI's edge and
+-- text frames are clear under it, and get their opacity back with the other look.
 --
 -- The housing, from the outside in: a hard drop, a faint glow in the element's color, the
 -- graphite perimeter over Daylight UI's edge, and under the icon a pigment strip in the element's
@@ -23,7 +31,7 @@
 local _, ns = ...
 if not ns.ready then return end
 
-local Daylight, Style, Render, Geometry = ns.Daylight, ns.Style, ns.Render, ns.Geometry
+local Daylight, Style, Render, Geometry, AuraPaper, Ending, Passage = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.AuraPaper, ns.Ending, ns.Passage
 local S = Style.TOTEMS
 
 local M = {}
@@ -52,13 +60,13 @@ local function rgb(key, fallback)
 end
 
 local on = false
-local byElement = true          -- Daylight UI's "Color by element", read once per pass
+local theirs = {}               -- Daylight UI's settings of the timers, read once per pass
 local houses = setmetatable({}, { __mode = "k" }) -- timer button -> its housing
 
 function M.State() return on and "on" or "off" end
 
--- The housings made so far (button -> { frame, back, edge, pigment, glow, shadow }). A layer is
--- nil until it first draws. Read only.
+-- The housings made so far (button -> { frame, back, edge, pigment, glow, shadow }, and under Paper tags
+-- { host, art, over, time, paper (AuraPaper's parts) }). A layer is nil until it first draws. Read only.
 function M.Houses() return houses end
 
 function M.Available() return Daylight.Totems.Available() end
@@ -82,9 +90,9 @@ local function slotOf(btn)
     return nil
 end
 
--- The element of a timer's slot (1 fire, 2 earth, 3 water, 4 air), or nil.
+-- The element of a timer's slot (1 fire, 2 earth, 3 water, 4 air), or nil, also while Daylight UI colors none.
 local function element(btn)
-    local i = slotOf(btn)
+    local i = theirs.elements and slotOf(btn)
     return i and S.elements[i] or nil
 end
 
@@ -206,11 +214,7 @@ local function drop(h, f, back, sx, sp, d, c, a)
     end
 end
 
--- set: the housings btn's is kept in.
-local function dress(btn, set)
-    local icon, tex = iconOf(btn)
-    if not icon then return end
-    local h = set[btn] or make(btn, set)
+local function house(btn, h, icon, tex)
     local f, back = h.frame, h.back
 
     -- The perimeter over Daylight UI's edge (icon + 1) and under its time text (icon + 3); the
@@ -235,7 +239,7 @@ local function dress(btn, set)
     f:SetPoint("TOPLEFT", tex, "TOPLEFT", -EX, E)
     f:SetPoint("BOTTOMRIGHT", tex, "BOTTOMRIGHT", EX, -E - P)
 
-    local e = byElement and element(btn) or nil
+    local e = element(btn)
     local edge = rgb("edgeColor", S.edge)
     ring(h, "edge", f, f, "BORDER", 0, EX, E, edge, num("edgeAlpha", 1), true)
 
@@ -268,31 +272,298 @@ local function dress(btn, set)
     back:Show()
 end
 
-local function readElements() byElement = Daylight.Setting("ActionBars", "totemTimersElements") ~= false end
+-- == Paper tags ==
+
+-- The Paper tags look of a timer of element e, or nil under the other look.
+local function paperOf(e)
+    if get("look") ~= "paper" then return nil end
+    local P = ns.PlayerAuras.PaperLook(function(key, d)
+        if key == "count" then return 0 end         -- a totem has no stacks
+        local name = "paper" .. key:sub(1, 1):upper() .. key:sub(2)
+        if type(d) == "table" then return rgb(name, d) end
+        return math.max(0, num(name, d))
+    end, { tagged = theirs.showTime, edge = e and rgb(e.key, e.lo) or rgb("paperColor", Style.AURA.paper.color) })
+    if not theirs.swipe then P.drainAlpha = 0 end
+    return P
+end
+
+-- An icon width that is not a positive number reads as 22, as in room.
+local function artPx(f, iw)
+    if not (plain(iw) and iw > 0) then iw = 22 end
+    return Geometry.Snap(iw / Geometry.Px(f, 1))
+end
+
+-- The units a timer's Paper tags frame takes over Daylight UI's edge, on both sides (Daylight.Totems.Room).
+local function apart(f, iw)
+    local P = paperOf()
+    if not P then return 0 end
+    local art = artPx(f, iw)
+    local W, _, out = AuraPaper.Around(P, art)
+    return math.max(0, W + 2 * out - art - 2 * NATIVE_EDGE) * Geometry.Px(f, 1)
+end
+
+-- What AuraPaper asks of the client's aura buttons, for a frame of ours.
+local Host = {
+    SetDurationBar = function(self, bar) self.bar = bar end,
+    ClearDurationBar = function(self) self.bar = nil end,
+    AddAuraShownAnimation = function(self, group) self.arrive = group end,
+}
+
+local TICK = 0.1        -- s between two writes of the time, as Daylight UI's
+
+local up            -- slot -> how the timer of each totem down at the last pass looked (seen), nil before the first
+
+local function makePaper(btn, h)
+    local host = CreateFrame("Frame", nil, btn)
+    for name, f in pairs(Host) do host[name] = f end
+    h.host, h.art = host, Render.Icon(host)
+    h.over = CreateFrame("Frame", nil, host)
+    h.over:SetAllPoints(host)
+    h.time = Render.Text(h.over)
+end
+
+-- The ink's bar runs on the totem's own time, which the client keeps for it while it is secret.
+local function runInk(bar, slot)
+    local d = slot and GetTotemDuration(slot)
+    bar:SetShown(d ~= nil)
+    if d then bar:SetTimerDuration(d, Enum.StatusBarInterpolation.Immediate, Enum.StatusBarTimerDirection.ElapsedTime) end
+end
+
+local function clear(parts, a)
+    if not parts then return end
+    parts.ring:SetAlpha(a)
+    parts.top:SetAlpha(a)
+end
+
+-- Draws timer btn in look P. sample: { ring, top (Daylight UI's pieces), left, dur (s), text } of a preview's timer.
+local function tag(btn, h, icon, tex, P, sample)
+    local parts = sample or Daylight.Totems.Parts(btn, function(f) return f == h.frame or f == h.back or f == h.host end)
+    if not parts then return end
+    if not h.host then makePaper(btn, h) end
+    h.frame:Hide()
+    h.back:Hide()
+    clear(parts, 0)
+    h.parts = parts
+
+    local host, px = h.host, Geometry.Px(btn, 1)
+    local W, edge = AuraPaper.Around(P, artPx(btn, icon:GetWidth()))
+    local level = icon:GetFrameLevel()
+    if plain(level) then host:SetFrameLevel(level + 2) end
+    host:ClearAllPoints()
+    host:SetPoint("TOPLEFT", tex, "TOPLEFT", -edge * px, edge * px)
+    host:SetSize(W * px, W * px)
+    host:Show()
+    Render.SetIcon(h.art, tex:GetTexture())
+    AuraPaper.Dress(host, h, { icon = h.art, cd = host, time = h.time, over = h.over, w = W * px, h = W * px,
+        sample = { time = P.tagged or nil } }, P)
+
+    local slot = slotOf(btn)
+    if sample then
+        h.time:SetText(sample.text)
+        if host.bar then
+            host.bar:SetMinMaxValues(0, sample.dur)
+            host.bar:SetValue(sample.dur - sample.left)
+        end
+        return
+    end
+    if host.bar then Daylight.Guarded(runInk, host.bar, slot) end
+    local wait = 0
+    local function write()
+        local words, was = Daylight.Totems.TimeText(btn, slot), up and up[slot]
+        h.time:SetText(words)
+        if type(was) == "table" and btn:IsShown() then was.words = words end
+    end
+    write()
+    host:SetScript("OnUpdate", P.tagged and function(_, dt)
+        wait = wait + dt
+        if wait < TICK then return end
+        wait = 0
+        write()
+    end or nil)
+end
+
+-- Takes Paper tags off a timer.
+local function untag(h)
+    if not h.host then return end
+    h.host:Hide()
+    clear(h.parts, 1)
+end
+
+-- == The pass ==
+
+-- set: the housings btn's is kept in. sample: as tag takes it.
+local function dress(btn, set, sample)
+    local icon, tex = iconOf(btn)
+    if not icon then return end
+    local h = set[btn] or make(btn, set)
+    local P = paperOf(element(btn))
+    if P then return tag(btn, h, icon, tex, P, sample) end
+    untag(h)
+    house(btn, h, icon, tex)
+end
+
+local slides = {}   -- slot -> its timer's way to its place { x, y (UIParent's units it starts off by), hold, since }
+local movers = setmetatable({}, { __mode = "k" })   -- timer button -> the animation that carries it
+
+-- How timer btn looks and stands: x and y its art's middle in UIParent's units. Nil where that is not plain or it is out of sight.
+local function seen(btn, slot)
+    local icon, tex = iconOf(btn)
+    if not (icon and icon:IsVisible()) then return nil end
+    local x, y = tex:GetCenter()
+    local k = icon:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local own, level = btn:GetAlpha(), icon:GetFrameLevel()
+    if not (plain(x) and plain(y) and plain(k) and plain(own) and plain(level)) then return nil end
+    local start, duration = select(3, GetTotemInfo(slot))
+    return { x = x * k, y = y * k, art = artPx(btn, icon:GetWidth()), icon = tex:GetTexture(), element = element(btn),
+        alpha = own * Passage.Held(btn), strata = btn:GetFrameStrata(), level = level + 6,
+        words = Daylight.Totems.TimeText(btn, slot), ends = plain(start) and plain(duration) and start + duration or nil }
+end
+
+-- The housing as flat pieces, as AuraPaper.Pieces gives a tag's: its edge, the strip and the icon.
+local function housePieces(e, art, icon)
+    local half, E = art / 2, math.max(0, num("edgeSize", S.edgeSize))
+    local alpha = num("pigmentAlpha", 1)
+    local strip = ns.Switch("totems.pigment", true) and alpha > 0 and math.max(0, num("pigmentSize", S.pigmentSize)) or 0
+    local edge = rgb("edgeColor", S.edge)
+    local color = e and rgb(e.key, e.lo) or edge
+    local function rect(l, t, r, b) return { { l, t }, { l, b }, { r, t }, { r, b } } end
+    local list = {}
+    if E > 0 then list[1] = { pts = rect(-half - E, -half - E, half + E, half + strip + E), color = edge, alpha = num("edgeAlpha", 1) } end
+    if strip > 0 then list[#list + 1] = { pts = rect(-half, half, half, half + strip), color = color, alpha = alpha } end
+    list[#list + 1] = { pts = rect(-half, -half, half, half), icon = icon }
+    return list, art + 2 * E, color
+end
+
+-- Ends the timer that looked as was. Its ink is down when its time was up, and while the game keeps the time secret.
+local function finish(was, dx, dy)
+    local P = paperOf(was.element)
+    local parts, width, color
+    if P then
+        parts, width = AuraPaper.Pieces(P, was.art, was.icon, theirs.swipe and (was.ends == nil or GetTime() > was.ends - 1), was.words)
+        color = P.edge
+    else
+        parts, width, color = housePieces(was.element, was.art, was.icon)
+    end
+    return Ending.Play(UIParent, parts, { x = was.x + dx, y = was.y + dy, width = width, color = color, alpha = was.alpha,
+        strata = was.strata, level = was.level })
+end
+
+-- How far slot's timer still shows from its place, in UIParent's units, and how long it still holds there.
+local function off(slot)
+    local s = slides[slot]
+    if not s then return 0, 0, 0 end
+    local t = GetTime() - s.since - s.hold
+    local lasts = Passage.Seconds()
+    local left = t <= 0 and 1 or t < lasts and (1 - t / lasts) ^ 2 or 0
+    return s.x * left, s.y * left, math.max(0, -t)
+end
+
+-- Shows btn, slot's timer, x and y units of UIParent's off its place for hold s, then slides it there.
+local function slide(btn, slot, x, y, hold)
+    local g = movers[btn]
+    if not g then
+        g = btn:CreateAnimationGroup()
+        g.away, g.home = g:CreateAnimation("Translation"), g:CreateAnimation("Translation")
+        g.away:SetOrder(1)
+        g.away:SetDuration(0)
+        g.home:SetOrder(2)
+        g.home:SetSmoothing("OUT")
+        movers[btn] = g
+    end
+    local k = UIParent:GetEffectiveScale() / btn:GetEffectiveScale()
+    g.away:SetOffset(x * k, y * k)
+    g.away:SetEndDelay(hold)
+    g.home:SetOffset(-x * k, -y * k)
+    g.home:SetDuration(Passage.Seconds())
+    g:Play()
+    slides[slot] = { x = x, y = y, hold = hold, since = GetTime() }
+end
+
+-- What changed since the last pass: a totem that went ends, and the timers that stay slide to where the game put them. The game fills
+-- its timers again with every update, so a button may hold another totem now.
+local function moved(now, buttons)
+    for _, g in pairs(movers) do g:Stop() end
+    local hold, changed = 0, false
+    for slot, was in pairs(up or {}) do
+        if not now[slot] then
+            changed = true
+            if type(was) == "table" then
+                local dx, dy = off(slot)
+                hold = math.max(hold, finish(was, dx, dy))
+            end
+            slides[slot] = nil
+        end
+    end
+    for slot in pairs(now) do changed = changed or up ~= nil and not up[slot] end
+    for slot, btn in pairs(buttons) do
+        local was, is = up and up[slot], now[slot]
+        local dx, dy, wait = off(slot)
+        slides[slot] = nil
+        if type(was) == "table" and type(is) == "table" and (changed or dx ~= 0 or dy ~= 0) and Passage.Moves() then
+            local x, y, px = was.x + dx - is.x, was.y + dy - is.y, Geometry.Px(UIParent, 1)
+            if math.abs(x) >= px or math.abs(y) >= px then slide(btn, slot, x, y, math.max(hold, wait)) end
+        end
+    end
+end
+
+-- A totem put down since the last pass drops in, one that went ends and the others slide over. The game fills its timers again with
+-- every update, so a timer that comes up says nothing by itself.
+local function follow(buttons)
+    local now, at = {}, {}
+    for _, btn in ipairs(buttons) do
+        local slot = btn:IsShown() and slotOf(btn)
+        if slot then
+            now[slot], at[slot] = seen(btn, slot) or true, btn
+            local h = houses[btn]
+            local group = h and h.host and h.host:IsShown() and h.host.arrive
+            if group and up and not up[slot] then group:Play() end
+        end
+    end
+    moved(now, at)
+    up = now
+end
 
 -- Every timer the game holds now, dressed. A timer the game hides takes its housing with it.
 local function dressAll()
     if not on then return end
     local tf = rawget(_G, "TotemFrame")
     if type(tf) ~= "table" or not tf.GetChildren then return end
-    readElements()
-    for _, btn in ipairs({ tf:GetChildren() }) do Daylight.Run(dress, btn, houses) end
+    theirs = Daylight.Totems.Timers()
+    local buttons = { tf:GetChildren() }
+    for _, btn in ipairs(buttons) do Daylight.Run(dress, btn, houses) end
+    Daylight.Run(follow, buttons)
 end
 
 -- Houses the Settings Preview's timers (WorkspaceTotemsPreview.lua), each with a game timer's Icon and slot, on a
--- frame with TotemFrame's spacing. samples: their housings, kept apart from the game's timers'.
-function M.PaintSample(timers, samples)
-    readElements()
-    for _, btn in ipairs(timers) do dress(btn, samples) end
+-- frame with TotemFrame's spacing. samples: their housings, kept apart from the game's timers'. facts: each one's sample (tag).
+function M.PaintSample(timers, samples, facts)
+    theirs = Daylight.Totems.Timers()
+    for i, btn in ipairs(timers) do dress(btn, samples, facts[i]) end
+end
+
+-- The room the preview's timers take, as the live ones do (Daylight.Totems.DrawSample).
+M.Apart = apart
+
+local spaced = false        -- the live timers stand apart for Paper tags
+
+-- Spaces the live timers for the look. Daylight UI's pass is run only when that changes something.
+local function space(paper)
+    Daylight.Totems.Room(paper and apart or nil)
+    if paper or spaced then Daylight.Totems.Refit() end
+    spaced = paper
 end
 
 local function stop()
-    on = false
+    on, up = false, nil
     Daylight.Totems.OnSkin(nil)
+    for _, g in pairs(movers) do g:Stop() end
+    slides = {}
     for _, h in pairs(houses) do
         h.frame:Hide()
         h.back:Hide()
+        untag(h)
     end
+    space(false)
 end
 
 -- Takes the timers, gives them back, or paints again after a setting changed. In a fight the
@@ -304,4 +575,5 @@ function M.Apply()
     on = true
     if not Daylight.Totems.OnSkin(dressAll) then return stop() end
     dressAll()
+    space(get("look") == "paper")
 end

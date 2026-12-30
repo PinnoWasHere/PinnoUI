@@ -1411,7 +1411,7 @@ local function build(Player, WP)
     local drawCombo
     if D.unit == "target" then drawCombo, WP.ComboPreview = previewOf(".combopreview", { combo = true }) end
 
-    return { general = general, layout = layout, content = content, appearance = appearance, visibility = visibility,
+    return { pick = pick, toggle = toggle, color = color, amount = amount, opacity = opacity, general = general, layout = layout, content = content, appearance = appearance, visibility = visibility,
         icons = D.unit == "target" and rows(ns.WorkspaceIcons.Rows("target")) or nil,
         signals = D.unit == "target" and rows(ns.WorkspaceSignals.Rows({ color = color, amount = amount, opacity = opacity })) or nil, draw = drawSpecimen, drawCombo = drawCombo }
 end
@@ -1433,8 +1433,90 @@ local function placesOf(id)
         combo = { page = "target", section = "combo", row = "Size and place" },
     }
 end
+local Theirs = ns.WorkspaceTheirs
 WP.PLACES = placesOf("player")
 WP.PLACES.swing = { page = "player", section = "swing", row = "Swing timer" }
+
+-- Retail's class resources (UnitFrames Resources.lua): a card for each your class has, and skyriding's charges.
+-- Where a row on the frame stands and what it takes its height from are PinnoUI's own.
+local resources
+if Daylight.Retail() then
+    local PLACES = { { "beside", "Beside the power bar" }, { "power", "Under the power bar" },
+        { "frame", "Under it, as wide as the frame" }, { "above", "Above the frame" } }
+
+    -- The resource a row of Daylight UI's is for, and the setting's name in it.
+    local function part(row) return (row.item.key or ""):match("^resources%.(%w+)%.(.+)$") end
+    local function onFrame(id) return Daylight.Resources.OnFrame(id) and Units.StoodIn() == true end
+    local function own(id, name) return (Units.Settings())["res." .. id .. "." .. name] end
+
+    local function after(row)
+        local id, name = part(row)
+        local label = id and row.item.label:match("^(.*) position$")
+        if name == "anchor" and label then
+            local function stands() return Daylight.Resources.OnFrame(id) end
+            local out = { pages.pick(label .. " place", "res." .. id .. ".place", function() return PLACES end, stands),
+                pages.toggle(label .. " as tall as the power bar", "res." .. id .. ".match",
+                    function() return stands() and own(id, "place") ~= "above" end) }
+            if id == "mana" then out[3] = pages.toggle("Show extra mana bar at full mana", "res.mana.full", stands) end
+            return out
+        end
+    end
+
+    -- Daylight UI's side gives way to the place, and its height to the power bar's.
+    local function shown(row)
+        local id, name = part(row)
+        if not id or not onFrame(id) then return true end
+        if name == "side" then return false end
+        return name ~= "height" or own(id, "place") == "above" or own(id, "match") ~= true
+    end
+
+    -- Daylight UI has a fade only for a row on its own, and PinnoUI fades one on its frame too.
+    local function as(row)
+        local id, name = part(row)
+        if id and (name == "ownFade" or name:find("^fade%.")) and onFrame(id) then
+            return { ["resources." .. id .. ".anchor"] = "free" }
+        end
+    end
+
+    -- The fade rows carry the resource's name, since the swing timer has the same ones on this page.
+    local labels = {}
+    for _, kind in ipairs(Daylight.Resources.Kinds()) do
+        for name, words in pairs({ opacity = "opacity", mode = "visible", alpha = "faded opacity", mouseover = "on mouseover", delay = "fade delay" }) do
+            labels["resources." .. kind.id .. ".fade." .. name] = kind.label .. " " .. words
+        end
+    end
+
+    -- The look the rows on the frame share.
+    local function look(page)
+        local parent, controls = page.child, {}
+        local why = Daylight.PageMissing("UnitFrames.player")
+        if why then return { { note = Controls.Note(parent, { text = why }) } } end
+        local function on() return (Units.Settings())["res.look"] == true end
+        for _, make in ipairs({
+            pages.toggle("PinnoUI's line on class resources", "res.look"),
+            pages.color("Class resource line color", "res.line", on), pages.opacity("Class resource line opacity", "res.lineAlpha", on),
+            pages.amount("Class resource line size", "res.lineSize", 0, 6, 1, nil, on),
+            pages.color("Class resource light color", "res.light", on), pages.opacity("Class resource light opacity", "res.lightAlpha", on),
+            pages.amount("Class resource light height", "res.lightSize", 0, 100, 5, 100, on) }) do
+            controls[#controls + 1] = make(parent)
+        end
+        return { { section = Controls.Section(parent, { title = "Look",
+            note = "For every class resource on the frame. A resource with its own border keeps that border in place of the line." }) },
+            { controls = controls } }
+    end
+
+    resources = { id = "resources", label = "Class resources",
+        rows = Theirs.Rows(look, { { "UnitFrames.player", Theirs.REST, tab = "Resources", after = after, shown = shown, as = as, labels = labels } }),
+        specimen = drawSpecimen, preview = { class = true, states = true, instance = WP.Preview, note = "unseen" } }
+end
+
+-- Sections without the one named skip on retail, where Daylight UI has nothing for it to set.
+local function onRetailWithout(skip, sections)
+    if not Daylight.Retail() then return sections end
+    local out = {}
+    for _, s in ipairs(sections) do if s.id ~= skip then out[#out + 1] = s end end
+    return out
+end
 
 Workspace.AddModule({
     id = "player", label = "Player frame", subtitle = "PinnoUI's player frame in place of Daylight UI's",
@@ -1443,16 +1525,17 @@ Workspace.AddModule({
         "PinnoUI's player frame in place of Daylight UI's. Off gives Daylight UI's back as it was."),
     preview = { class = true, states = true, instance = WP.Preview, note = "player",
         parts = Reveal.Unit(Reveal.One(WP.Preview), WP.PLACES) },
-    tabs = {
+    tabs = onRetailWithout("swing", {
         { id = "general", label = "General", rows = pages.general, specimen = drawSpecimen },
         { id = "layout", label = "Layout", rows = pages.layout, specimen = drawSpecimen },
         { id = "content", label = "Content", rows = pages.content, specimen = drawSpecimen },
         { id = "appearance", label = "Appearance", rows = pages.appearance, specimen = drawSpecimen, actions = WP.actions },
-        { id = "visibility", label = "Visibility", rows = pages.visibility, specimen = drawSpecimen },
+        { id = "visibility", label = "Visibility", rows = Theirs.Rows(pages.visibility, { { "fade", "Everywhere", only = { fadeOnFlight = true } } }), specimen = drawSpecimen },
         { id = "cast", label = "Cast bar", rows = ns.WorkspacePlayerTiming.cast, specimen = drawSpecimen,
             actions = ns.WorkspacePlayerTiming.actions(WP.ONLY.v2) },
         { id = "swing", label = "Swing timer", rows = ns.WorkspacePlayerTiming.swing, specimen = drawSpecimen },
-    },
+        resources,
+    }),
 })
 
 -- == The Target's pages (docs/tasks/p1-target.yaml) ==
@@ -1488,7 +1571,7 @@ Workspace.AddModule({
         "PinnoUI's target frame in place of Daylight UI's. Off gives Daylight UI's back as it was."),
     preview = { class = true, type = "npc", rank = true, states = true, instance = WP.Target.Preview, note = "frame",
         parts = Reveal.Unit(Reveal.One(WP.Target.Preview), WP.Target.PLACES) },
-    tabs = {
+    tabs = onRetailWithout("combo", {
         { id = "general", label = "General", rows = target.general, specimen = target.draw },
         { id = "layout", label = "Layout", rows = target.layout, specimen = target.draw },
         { id = "content", label = "Content", rows = target.content, specimen = target.draw },
@@ -1497,7 +1580,8 @@ Workspace.AddModule({
         { id = "visibility", label = "Visibility", rows = target.visibility, specimen = target.draw },
         { id = "cast", label = "Cast bar", rows = targetTiming.cast, specimen = target.draw,
             actions = targetTiming.actions(WP.ONLY.v2) },
-        { id = "combo", label = "Combo points", rows = ns.WorkspaceCombo.rows, specimen = target.drawCombo,
+        { id = "combo", label = "Combo points", rows = Theirs.Rows(ns.WorkspaceCombo.rows, { { "UnitFrames.extras", "Combo points",
+            labels = { ["combo.enabled"] = "Combo points on a unit frame" } } }), specimen = target.drawCombo,
             preview = { class = true, type = "npc", rank = true, states = true, instance = WP.Target.ComboPreview, note = "points",
                 parts = Reveal.Unit(Reveal.One(WP.Target.ComboPreview), WP.Target.PLACES) } },
         { id = "icons", label = "Icons", rows = target.icons, specimen = target.draw,
@@ -1506,5 +1590,5 @@ Workspace.AddModule({
         { id = "signals", label = "Threat and damage", rows = target.signals, specimen = target.draw,
             preview = { class = true, type = "npc", rank = true, states = true, instance = WP.Target.Preview, note = "signals", lineup = "signals",
                 parts = Reveal.Unit(Reveal.One(WP.Target.Preview), WP.Target.PLACES) } },
-    },
+    }),
 })

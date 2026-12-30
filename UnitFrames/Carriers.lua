@@ -69,8 +69,12 @@ local function firstSpot(s)
     return { x = right - shape.w / ppu / 2, y = top - shape.h / ppu / 2 }
 end
 
+-- Retail's arena opponents have their trinket, crowd control, diminishing returns, spec, casts and auras on Daylight
+-- UI's frames, and PinnoUI's have none of them, so Daylight UI's stay there.
+Carriers.STAYS = Daylight.Retail() and "Daylight UI's arena frames stay on retail" or nil
+
 Player.UNITS.arena = Player.Describe({
-    name = "arena", unit = "arena1", player = false, key = "arena", label = "PinnoUI PvP frames",
+    stays = Carriers.STAYS, name = "arena", unit = "arena1", player = false, key = "arena", label = "PinnoUI PvP frames",
     powerLabel = "PinnoUI PvP frame power bar", piece = "arena", enabled = "arena.enabled", noun = "PvP frame",
     watch = true, mirror = false, ownAmount = true, range = true, rightClick = "focus", textV2 = Secondary.TEXT,
     daylightMover = "unitframes.arena", firstSpot = firstSpot, ownMover = true, railLayout = RAIL,

@@ -318,7 +318,7 @@ T.test("windows quests: the tracker wears 043-B at the list's own size, its head
     sized("first")
     local h = Q.header(Tr)
     T.truthy(h, "fixture: header")
-    Q.near(Q.vc(h.rule), v.rule.color, "header rule in the class color")
+    Q.near(Q.vc(h.rule), v.quests.color, "the heading's line in its badge's color")
     T.near(Q.vc(h.rule)[4], 0.75, 1e-6, "header rule 75%")
     T.near(h.rule:GetHeight(), px(h, 2), 1e-6, "header rule 2 px")
     local row = Q.trackerRow(Tr, 1)
@@ -327,7 +327,7 @@ T.test("windows quests: the tracker wears 043-B at the list's own size, its head
     Q.near(Q.vc(tag.fill), ns.Style.Hex("6a9de5"), "tag housing #6a9de5")
     T.near(Q.vc(tag.fill)[4], 0.30, 1e-6, "tag housing 30%")
     local zone = Tr.frames["zone:Elwynn Forest"]
-    Q.near({ zone.label:GetTextColor() }, ns.Style.CHAT_TAG.text, "a zone's name in dark letters")
+    Q.near({ zone.label:GetTextColor() }, ns.Style.COMIC.ink, "a zone's name in dark letters")
     local paper = 0
     for _, r in ipairs({ zone:GetRegions() }) do
         if r:GetObjectType() == "Texture" and r:IsShown() and r:GetAlpha() > 0 and math.abs(r:GetVertexColor() - v.zone.color[1]) < 1e-6 then paper = paper + 1 end

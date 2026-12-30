@@ -47,6 +47,48 @@ T.test("focus target: off as shipped, on takes Daylight UI's, off gives it back"
     noErrors()
 end)
 
+-- The focus target page's own checkbox, exactly as WS.Switch wires it (WorkspaceSecondary.lua):
+-- the pair of calls a real click on "Focus target" makes, not just PinnoUI's own setting.
+local function clickFocusTargetSwitch(ns, on)
+    if on then ns.Daylight.SyncNativeSwitch("focustarget", true) end
+    ns.Daylight.SetOwn("focustarget.enabled", on)
+    if not on then ns.Daylight.SyncNativeSwitch("focustarget", false) end
+end
+
+T.test("focus target: Daylight UI's own switch starts off (as it ships): turning PinnoUI's on turns it on too, off puts it back off", function()
+    local DUI, ns = load({ on = {} })
+    DUI:Set("UnitFrames", "focustarget.enabled", false)
+    T.eq(W.setting(DUI, "focustarget.enabled"), false, "as Daylight UI ships it")
+    clickFocusTargetSwitch(ns, true)
+    stub.UnitWatch()
+    T.truthy(DUI.APIReport.StoodIn("focustarget"), "PinnoUI could take it: the switch was turned on for it")
+    T.truthy(PinnoUIFocusTargetFrame:IsShown())
+    clickFocusTargetSwitch(ns, false)
+    stub.UnitWatch()
+    T.eq(W.setting(DUI, "focustarget.enabled"), false, "Daylight UI's own switch is exactly how the player had it")
+    T.falsy(PinnoUIFocusTargetFrame:IsShown())
+    noErrors()
+end)
+
+T.test("focus target: a player who already had Daylight UI's own switch on keeps it on after PinnoUI gives up its own", function()
+    local DUI, ns = load({ on = { "focustarget" } })
+    T.eq(W.setting(DUI, "focustarget.enabled"), false, "Daylight UI's steps aside while PinnoUI holds it")
+    clickFocusTargetSwitch(ns, false)
+    stub.UnitWatch()
+    T.eq(W.setting(DUI, "focustarget.enabled"), true, "PinnoUI's own flip did not touch the player's switch")
+    noErrors()
+end)
+
+T.test("focus target: a switch replayed at login (a saved setting, not a click) never touches Daylight UI's own switch", function()
+    local DUI, ns = load({ on = {} })
+    DUI:Set("UnitFrames", "focustarget.enabled", false)
+    ns.Daylight.SetOwn("focustarget.enabled", true)
+    stub.UnitWatch()
+    T.falsy(DUI.APIReport.StoodIn("focustarget"), "nothing to stand in: Daylight UI's own switch is still off")
+    T.eq(W.setting(DUI, "focustarget.enabled"), false, "untouched by the replay")
+    noErrors()
+end)
+
 T.test("focus target: a secure button on the unit, watched by the game, with Daylight UI's clicks", function()
     local DUI = load()
     local b = PinnoUIFocusTargetFrame

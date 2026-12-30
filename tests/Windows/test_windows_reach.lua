@@ -116,7 +116,7 @@ T.test("windows reach: the Character switch off gives the Character window back 
     local world = CW.world({ items = { Head = CW.item("Crown", { quality = 3 }) } })
     local DUI, ns = R.load(world)
     local C = DUI.Char
-    ToggleCharacter("SkillsFrame")
+    ToggleCharacter(DUI.IS_RETAIL and "ReputationFrame" or "SkillsFrame")
     C.Follow.Tick()
     stub.RunTimers()
     local f = C.window

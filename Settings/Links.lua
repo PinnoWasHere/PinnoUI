@@ -84,6 +84,9 @@ Links.GLOBAL_TABS = {
         { id = "bars", title = "Meter bars", keys = { "panel.barEnd", "panel.barDots" } },
         { id = "shadow", title = "Shadow", keys = { "panel.shadowColor", "panel.shadowOpacity" } },
     },
+    endings = {
+        { id = "ending", title = "When a timer runs out", keys = { "ending.style", "ending.speed", "ending.size" } },
+    },
 }
 
 -- == The shared text (059-J, Typography) ==
@@ -162,6 +165,16 @@ do
     G["panel.barDots"] = { default = Style.COMIC.barEnd.dots, spec = SHARE, label = "Bar dots opacity", desc = ENDS, needs = { "panel.barEnd", true } }
     G["panel.shadowColor"] = { default = R.shadow.color, spec = "color", label = "Panel shadow color" }
     G["panel.shadowOpacity"] = { default = R.shadow.alpha, spec = SHARE, label = "Panel shadow opacity" }
+end
+
+-- == How a thing that runs out goes (Look/Ending.lua) ==
+
+do
+    local G, WHERE = Links.GLOBAL, "How a totem's timer goes when the totem does."
+    G["ending.style"] = { default = "quick", spec = { "quick", "burst", "deflate" }, label = "Style", desc = WHERE,
+        choices = { { "quick", "Quick pop" }, { "burst", "Burst" }, { "deflate", "Deflate" } } }
+    G["ending.speed"] = { default = 1, spec = { lo = 0.5, hi = 2 }, step = 0.05, label = "Speed", desc = WHERE }
+    G["ending.size"] = { default = 1, spec = { lo = 0.5, hi = 1.5 }, step = 0.05, label = "Size", desc = "How far the pop reaches. The timer keeps its own size." }
 end
 
 -- == The cast bars' global keys ==

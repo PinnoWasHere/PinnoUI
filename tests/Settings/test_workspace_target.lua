@@ -8,6 +8,7 @@ local mob, load = W.mob, W.load
 -- the rank rail's colors, the crest and the amount have their own controls.
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Combo points", "Icons", "Threat and damage" }
+if os.getenv("PINNOUI_GAME") == "retail" then table.remove(TABS, 7) end     -- its points are Forever's
 
 local function labelOf(c)
     return c and ((c.label and T.label(c)) or (c.text and c.text:GetText())) or nil

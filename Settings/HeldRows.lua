@@ -200,19 +200,11 @@ end
 -- The rows the box's size still follows.
 local BOX_LIVE = keys("frameStyle.global", "frameStyle.borderPx")
 
--- The bubbles go with the windows' other boxes (Shells.lua): one outline, which has no accent line.
-local BUBBLE = keys("bubbleBand", "bubbleColor")
-
-local function bubble(key)
-    if ns.Shells.State() ~= "on" then return nil end
-    if key == "bubbleBand" then
-        return "gone", "PinnoUI's speech bubbles have one border all round and no such line. Its size is in /pui: " .. WINDOWS .. "."
-    end
-    return "live", "PinnoUI colors the bubble's whole border with it. Accent is your windows' border color.", { bubbleBand = 1 }
-end
+-- The bubbles go with the windows' other boxes (Shells.lua). Their size stays Daylight UI's.
+local BUBBLE = keys("bubbleBand", "bubbleColor", "bubbleAlpha", "bubbleCut")
 
 local function chat(key)
-    if BUBBLE[key] then return bubble(key) end
+    if BUBBLE[key] and ns.Shells.State() == "on" then return set(CHAT .. " > Speech bubbles") end
     if key == "tileArt" then return icons() end
     if ns.ChatPanel.State() ~= "taken" then return nil end
     if key == "topLine" then return "gone", "PinnoUI's chat has no such line. Its border is in /pui: " .. CHAT .. " > Appearance." end
@@ -246,9 +238,9 @@ local function plates(key)
     elseif key == "healthColor" or key == "healthCustom" or starts(key, "healthGradient.") then
         if opt("faceAlpha", 0) then return set(PLATES .. " > Body") end
     elseif rail and (NAME[key] or LEVEL[key]) then
-        return "partly", "Enemy plates have PinnoUI's in /pui: " .. PLATES .. " > Rail." .. OTHERS_TOO
+        return "partly", "Enemy plates have PinnoUI's in /pui: " .. PLATES .. " > Rail." .. OTHERS_TOO, nil, "other plates"
     elseif BAR[key] then
-        return "partly", "Enemy plates have PinnoUI's in /pui: " .. PLATES .. " > Body." .. OTHERS_TOO
+        return "partly", "Enemy plates have PinnoUI's in /pui: " .. PLATES .. " > Body." .. OTHERS_TOO, nil, "other plates"
     elseif OUTLINE[key] and ns.Plates.Opt("targetOutline", "target") ~= true then
         return "partly", "PinnoUI hides the outline on a targeted enemy's plate. \"Daylight UI's target outline\" shows it, in /pui: "
             .. PLATES .. " > General."
@@ -273,6 +265,27 @@ local function minimap(key)
     if starts(key, "map.frameStyle.") and Daylight.Minimap.Held() then return set(MINIMAP) end
 end
 
+-- == Action bars ==
+
+local BARS = "Combat > Action bars > Look"
+
+local function bars(key)
+    local field = key:match("^look%.(.+)$")
+    if field and Daylight.ActionBars.Rules(field) then return set(BARS) end
+end
+
+-- == Zone title ==
+
+local ZONE = "Info & Chat > Text banners > Zone title"
+
+local function zone(key)
+    if ns.Banners.State("zone") ~= "on" then return nil end
+    if key == "zoneTitleSubSize" then return set(ZONE) end
+    if key == "zoneTitleNameSize" then
+        return "partly", "PinnoUI's zone name has its size in /pui: " .. ZONE .. ". This one sizes the glow and the light behind it.", nil, "glow and light"
+    end
+end
+
 -- == Loot rolls ==
 
 local function rolls(key)
@@ -285,7 +298,7 @@ end
 
 Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.data"] = data, ["UnitFrames.castbars"] = casts, ["Chat.chat"] = chat, ["Skins.rolls"] = rolls,
     ["Nameplates.plates"] = plates, ["Nameplates.target"] = plates, ["Nameplates.bars"] = plates,
-    ["Nameplates.friendly"] = plateIcons, ["Tooltip.tooltip"] = tips, ["InfoPanel.map"] = minimap }
+    ["ActionBars.bars"] = bars, ["QoL.zone"] = zone, ["InfoPanel.map"] = minimap, ["Nameplates.friendly"] = plateIcons, ["Tooltip.tooltip"] = tips }
 
 -- Puts the answers on the pages there are now. Again after a page comes. Portrait Icons is one gallery with no row to say it on.
 function Rows.Install()

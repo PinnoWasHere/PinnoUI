@@ -41,9 +41,17 @@ local function face(fs, titled, isFlat)
     fs.slot = nil
 end
 
-local function ink(color) return Style.Light(color) > T.dark and C.ink or C.text end
-
 local tint = Render.TextColor
+
+-- Color c, a dark one (epic, rare, Death Knight) taken toward white until black letters stand out on it.
+local function lifted(c)
+    local out = { c[1], c[2], c[3] }
+    for k = 0.1, 0.6, 0.1 do
+        if Style.Light(out) > T.dark then break end
+        out = Style.Mix(c, C.white, k)
+    end
+    return out
+end
 
 -- The color of card p's band: a unit's class or reaction, an item's quality; nil for a card with none.
 local function bandColor(p)
@@ -51,15 +59,7 @@ local function bandColor(p)
     if not at then return nil end
     local c = p.washColor or pair and pair[at]
     if not (c and plain(c[1]) and plain(c[2]) and plain(c[3])) then return nil end
-
-    -- A dark one (epic, rare) goes toward white until ink reads on it.
-
-    local out = { c[1], c[2], c[3] }
-    for k = 0.1, 0.6, 0.1 do
-        if Style.Light(out) > T.dark then break end
-        out = Style.Mix(c, C.white, k)
-    end
-    return out
+    return lifted(c)
 end
 
 local function headerOf(p)
@@ -187,7 +187,7 @@ local function band(p, own, item, first, size)
     if not secret(words) and type(words) == "string" then
         title:SetText((words:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:]*:", ""):gsub("|r", "")))
     end
-    tint(title, ink(color))
+    tint(title, Style.Letters(color))
     local point, to, at, x = title:GetPoint(1)
     title:SetPoint(point, to, at, x, -(from + (B - h) / 2))
     if item.sub then item.sub:SetPoint(point, to, at, x, -(from + B + T.line * px + T.gap)) end
@@ -224,8 +224,8 @@ local function chip(t, leads, ownText)
         store[t] = o
     end
     if not (o.ink and math.abs(o.ink[1] - r) + math.abs(o.ink[2] - g) + math.abs(o.ink[3] - b) < 0.01) then o.own = { r, g, b } end
-    local fill, px = leads and o.own or C.button.fill, Geometry.Px(t, 1)
-    o.ink = ink(fill)
+    local fill, px = leads and lifted(o.own) or C.button.fill, Geometry.Px(t, 1)
+    o.ink = leads and Style.Letters(fill) or C.text
     s:SetAlpha(0)
     Render.CellPaint(o.cell, w / px, h / px, h * C.button.lean / px, "plate", { color = fill, alpha = 1 }, { color = C.ink, alpha = 1, size = T.chip })
     face(t.text, true, true)

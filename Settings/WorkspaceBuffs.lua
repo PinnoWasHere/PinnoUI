@@ -142,10 +142,20 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
     { swatch("Stacks color", "stacksColor", S.stacks, paper), percent("Stacks opacity (%)", "stacksAlpha", paper) },
 })
 
+local Theirs = ns.WorkspaceTheirs
+local function section(id, label, own, ...)
+    return { id = id, label = label, rows = Theirs.Rows(own, { ... }), specimen = ns.WorkspaceBuffsPreview.Draw }
+end
+
 Workspace.AddModule({
     id = "buffs", label = "Buffs",
     enabled = "buffs.enabled", switch = switch,
     subtitle = "Daylight UI's buff and debuff bars beside the minimap",
-    tabs = { { id = "general", label = "General", rows = rows, specimen = ns.WorkspaceBuffsPreview.Draw } },
+    tabs = { section("general", "General", rows),
+        section("buffbar", "Buff bar", nil, { "Buffs.buffs", "Bar", "Filter", "Text", Theirs.REST }),
+        section("debuffbar", "Debuff bar", nil, { "Buffs.debuffs", Theirs.REST }),
+        section("missing", "Missing buffs", nil, { "Buffs.buffs", "Missing buffs", "Missing buffs look", "Raid buffs", "Self buffs", "Consumables",
+            "Combine into one icon" }),
+        section("categories", "Categories", nil, { "Buffs.categories", Theirs.REST }) },
     preview = { note = "buffs" },
 })

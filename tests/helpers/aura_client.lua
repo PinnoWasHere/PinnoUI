@@ -26,7 +26,7 @@ local WORDS = {
     PLAYER = function(a) return a.mine end,
     RAID = function(a) return a.iCanDispel end,
     CROWD_CONTROL = function(a) return a.control end,
-    RAID_IN_COMBAT = function(a) return a.boss end,
+    RAID_IN_COMBAT = function(a) if a.harmful then return a.boss end return a.heal end,   -- retail tags your heals and shields
     RAID_PLAYER_DISPELLABLE = function(a) return a.iCanDispel end,
 }
 

@@ -29,25 +29,28 @@ the tests load it from a Daylight UI checkout at the
 release named in `tests/pin.lua`. Set it up once:
 
 ```
-git clone --depth 1 --branch v3.4 https://github.com/dayightt/DaylightUI .daylight/DaylightUI
+git clone --depth 1 --branch v3.5 https://github.com/dayightt/DaylightUI .daylight/DaylightUI
 python tools/fetch_blizzard.py
+python tools/fetch_blizzard.py --game retail
 ```
 
 The first line puts the checkout where the tests look for it (`.daylight/` is ignored
 by git). To keep it elsewhere, set `DUI_ROOT` to its folder. The second line downloads
-the game's own UI code the fake game runs into `tests/blizzard/` (also ignored). Use the
+the game's own UI code the fake game runs into `tests/blizzard/` (also ignored), and the third
+retail's, into `tests/blizzard_retail/`. Use the
 tag in `tests/pin.lua`; when the pin moves, check out the new tag and fetch again.
 
 Then, while you work:
 
 ```
 python tools/affected.py --files PinnoUI.lua    # the tests for the files you changed
+python tools/affected.py --quick --files PinnoUI.lua    # the same without the slow sweeps
 luajit tests/run.lua --par                              # everything, before you open the pull request
 ```
 
 The whole suite takes about 20 minutes on a fast 32-thread PC and much longer on a small
 one. Set `PINNOUI_FILE_BUDGET=180` for it, because the slowest files go over the usual
-60 CPU seconds. Every pull request runs the whole suite on GitHub, split into eight jobs
+60 CPU seconds. Every pull request runs the whole suite on GitHub for both games, split into 16 jobs each
 (`.github/workflows/test.yml`).
 
 If you fix a bug, first write a test that fails because of it, then fix the code until

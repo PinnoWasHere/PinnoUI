@@ -5,6 +5,8 @@ local stub = require("stub")
 -- keep each file under its CPU budget.
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Swing timer" }
+-- Retail has no swing timer. Its class resources stand there, with a test of their own (test_retail_resources_page).
+if os.getenv("PINNOUI_GAME") == "retail" then table.remove(TABS) end
 
 local function unit()
     return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
@@ -135,6 +137,9 @@ local PASSES = {
     { { "architecture", "v2" }, { "swingMain.detach", true }, { "swingMain.showIcon", true } },
 }
 
+-- Rows that save in Daylight UI.
+local THEIRS = { ["Scale %"] = true, ["Fade everything on a flight path"] = true }
+
 -- One SharedMedia bar, so the texture pickers have a choice beside Flat.
 local function sharedMedia()
     local bars = { Smooth = "Interface\\Smooth" }
@@ -174,7 +179,7 @@ T.test("player page: every control, the Visibility tab and the ones a switch dis
         enable(pass)
         eachControl(ns, function(e)
             local c, o = e.c, e.c.o
-            if o and o.reset and o.set and o.get and e.label ~= "Scale %" and not o.daylight then
+            if o and o.reset and o.set and o.get and not THEIRS[e.label] and not o.daylight then
                 local name = e.tab .. " " .. tostring(e.label)
                 seen[name] = true
                 if not tried[name] and not (o.disabled and o.disabled()) then

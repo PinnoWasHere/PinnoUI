@@ -17,8 +17,20 @@ end })
 
 return {
     hooks = {
+        -- The game's own map and quest log (WindowMap.lua). They report nothing else when they lay a list out or change a page, and a hook after them
+        -- writes no field, so the map opens in a fight.
+        [require("stub").PLUGIN_DIR .. "Windows/WindowMap.lua|s.Contents|Layout"] =
+            "the quest list was laid out: its rows go to their places in the same moment",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowMap.lua|Q.EventsFrame|Refresh"] =
+            "the events list was filled",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowMap.lua|Q|ValidateTabs"] =
+            "a tab came or went",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowMap.lua|Q|SetDisplayMode"] =
+            "another page was opened",
         -- Where an addon's own window was put or let go (Render.WatchScreen), so its border is right on the screen's edge. Never a window
         -- the game named. An anchor in place of the hooks made a dragged window vanish (window-small-fixes).
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|btn|SetPoint"] =
+            "a buff of Daylight UI's test mode placed; its row gets the paper tag's room at once",
         [require("stub").PLUGIN_DIR .. "Look/Render.lua|f|SetPoint"] =
             "an addon's own window was placed; reads where it is on the next frame (window-small-fixes)",
         [require("stub").PLUGIN_DIR .. "Windows/WindowControls.lua|b.text|SetTextColor"] =
@@ -49,10 +61,20 @@ return {
             "Daylight UI's own timer on a loot roll card; PinnoUI's bar over it fills to the same value (lane-look-rolls)",
         [require("stub").PLUGIN_DIR .. "Popups/FlightLook.lua|f.bar|SetValue"] =
             "Daylight UI's own flight timer line; PinnoUI's bar over it fills to the same value (text-banners)",
+        [require("stub").PLUGIN_DIR .. "Popups/HeadLook.lua|f.words|SetFrameLevel"] =
+            "Daylight UI's own talking head; its pieces' order from the back is set again with the words' (Study 078)",
+        [require("stub").PLUGIN_DIR .. "Popups/HeadLook.lua|f.panel|SetHeight"] =
+            "Daylight UI's own talking head bar; PinnoUI's lines follow its height as it opens (Study 078)",
+        [require("stub").PLUGIN_DIR .. "Popups/HeadLook.lua|f.bar|SetTimerDuration"] =
+            "Daylight UI's own voice line; PinnoUI's takes the same duration, never read (Study 078)",
+        [require("stub").PLUGIN_DIR .. "Popups/HeadLook.lua|f.bar|SetValue"] =
+            "Daylight UI's own voice line; PinnoUI's fills to the same value (Study 078)",
         -- Daylight UI's own Movers table, not a game object: Recheck is where it makes and shows
         -- a mover's handle (Movers.lua:2158-2170), so the Player's mover cap follows it there.
         -- Daylight UI's druid form bars table, not a game object: Update lays out and paints every
         -- shown row (DruidBars.lua:610-727), so PinnoUI dresses the rows right after it.
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|kind|name"] =
+            "the methods table of Daylight UI's boss timeline views, not a game object, which its own hooks do not reach; the look is drawn after each step (Study 078)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|B|Update"] =
             "Daylight UI's druid bars table; dresses the rows each layout paints (p2-druid)",
         -- The same table: Values makes the secret Energy's numbers as Furor's cap rises (DruidBars.lua:246-313, 315-364).
@@ -162,8 +184,10 @@ return {
             "Daylight UI's own table; the lights it runs round a dressed button take the hover edge's color, for the session (button-highlights)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|b.slope|SetColorTexture"] =
             "Daylight UI's own line, a speech bubble's tail; its last paint, after which PinnoUI's outline is laid, and it returns at once while the look is off (lane-look-bubble)",
-        [require("stub").PLUGIN_DIR .. "Daylight.lua|b.frame|SetSize"] =
-            "Daylight UI's own stand-in for a speech bubble, on UIParent; the plain size it is given is kept, since the game's bubble it hangs on can make it unreadable (lane-look-bubble)",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|b.words|SetText"] =
+            "Daylight UI's own words on its stand-in for a speech bubble, on UIParent; what it says is kept, so a new line is told from one drawn again",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|b.words|SetTextColor"] =
+            "the same words; the game's color for the line is kept: it tells the kind of talk, and is given back when the look is off",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|tr|To"] =
             "a Skins button hovered or left; the housing's hover follows (global-controls)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|tr|Snap"] =
@@ -254,6 +278,41 @@ return {
         -- following (until Daylight UI's next Show, Hide, SetShown or Parts.Light of it).
         [require("stub").PLUGIN_DIR .. "Windows/Windows.lua|tex|SetAlpha"] =
             "a hover wash taken mid-ease; PinnoUI's wash follows Daylight UI's ease to its end (p3-quests review 2)",
+        -- The game's Professions overview (retail): the post-hooks only draw PinnoUI's pieces again.
+        [require("stub").PLUGIN_DIR .. "Windows/WindowProfessions.lua|b|SetChecked"] =
+            "a spell of the Professions overview; its line follows whether its window is open",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowProfessions.lua|f|Update"] =
+            "the Professions overview; its colors and bars again after the game's own update of them",
+        -- A status bar of a page of the game's (retail): the post-hooks only copy its words to PinnoUI's text over them.
+        [require("stub").PLUGIN_DIR .. "Windows/GamePage.lua|words|SetText"] =
+            "the words on a status bar of the game's; PinnoUI's text over them says the same",
+        [require("stub").PLUGIN_DIR .. "Windows/GamePage.lua|words|SetFormattedText"] =
+            "the words on a status bar of the game's; PinnoUI's text over them says the same",
+        -- The game's Toy Box (retail): the post-hook only draws PinnoUI's pieces on a toy again.
+        [require("stub").PLUGIN_DIR .. "Windows/WindowCollections.lua|b|SetText"] =
+            "a button of retail's collections window; its word is copied to PinnoUI's text over it",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowJournals.lua|r.MountCount.Count|SetText"] =
+            "retail's count of mounts, which PinnoUI shows beside the window's title",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowPets.lua|r.PetCount.Count|SetText"] =
+            "retail's count of pets, which PinnoUI shows beside the window's title",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|b|SetSelected"] =
+            "a set's row in retail's Appearances; its plate follows the picked one",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|w|SetTab"] =
+            "retail's Appearances opens Items or Sets; the top row goes back to its places",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|w|ClickTab"] =
+            "retail's Appearances sizes its two tabs again after a click; the top row goes back to its places",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|items|UpdateItems"] =
+            "retail's page of looks as the game has just filled it; its cards follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|items|SetActiveCategory"] =
+            "another slot picked in retail's Appearances; its icon and name follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|items|UpdateSlotButtons"] =
+            "the game hangs its slots again for your shoulders; they go back to their places",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|sets|SetItemFrameQuality"] =
+            "a piece of the picked set as the game has just filled it; its rim follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|sets|DisplaySet"] =
+            "another set picked; its pieces go in a row",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowCollections.lua|b.name|SetText"] =
+            "a toy's name, the last of what the game fills its button with; its card follows",
         -- The info panel's holder and the game's map (Daylight.Minimap.OnFade): their opacity is only read, for the
         -- minimap's strip and border. Daylight UI follows its holder the same way (Panel.lua 1206), and changes the
         -- map's alone for the AFK screen and the NPC scene.

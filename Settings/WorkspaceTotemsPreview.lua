@@ -1,5 +1,5 @@
 -- The Totems page's Settings Preview (docs/tasks/totems-preview.yaml): a totem of each element on timers of the preview's own,
--- dressed as Daylight UI dresses the game's (Daylight.Totems.DrawSample), in PinnoUI's housing by its live code
+-- dressed as Daylight UI dresses the game's (Daylight.Totems.DrawSample), in PinnoUI's look by its live code
 -- (Totems.PaintSample). No totem is read. Exact by D17: tests/Parity/test_parity_totems.lua.
 
 local _, ns = ...
@@ -51,8 +51,13 @@ local function lay()
         row.holder:SetPoint("TOPLEFT", stage.frame, "TOPLEFT")
         for i, t in ipairs(TP.SLOTS) do row.timers[i] = timer(row.holder, t) end
     end
-    if not Daylight.Totems.DrawSample(row, ns.WorkspacePreview.OwnClass()) then return false end
-    ns.Totems.PaintSample(row.timers, row.houses)
+    if not Daylight.Totems.DrawSample(row, ns.WorkspacePreview.OwnClass(), ns.Totems.Apart) then return false end
+    local facts = {}
+    for i, t in ipairs(TP.SLOTS) do
+        local p = row.pieces[i]
+        facts[i] = { ring = p.ring, top = p.top, text = p.time:GetText(), left = t.left, dur = t.dur }
+    end
+    ns.Totems.PaintSample(row.timers, row.houses, facts)
     for i, t in ipairs(TP.SLOTS) do
         local cd = row.timers[i].Icon.Cooldown
         cd:SetCooldown(GetTime() - (t.dur - t.left), t.dur)
@@ -79,6 +84,8 @@ local function part(section, card, region) return { to = { page = "totems", sect
 TP.PARTS = {
     part("timers", "Size and place", function(add, _, _, btn) add(btn.Icon) end),
     part("timers", "Time left", function(add, _, p) add(p.time) end),
+    part("look", "Paper tags", function(add, h) add(h.host) end),
+    part("look", "Paper tags", function(add, h) add(h.paper and h.paper.tag) end),
     part("look", "Housing edge", function(add, h) add(h.frame) end),
     part("look", "Element strip", function(add, h) add(h.pigment) end),
     part("look", "Element glow", function(add, h)

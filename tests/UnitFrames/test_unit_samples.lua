@@ -60,6 +60,7 @@ T.test("unit samples: /dui test shows each frame's preview unit exactly on the l
     DUI.SetTestMode(true)
     local names = { target = "Dark Iron Sapper", focus = "Frostweaver Hale", pet = "Duskfang", targettarget = "Pinno Ashford",
         focustarget = "Shallan Davar" }
+    if DUI.IS_RETAIL then names.focus, names.targettarget, names.focustarget = "Frostweaver", "Pinno", "Shallan" end    -- no last names there
     for _, key in ipairs(KEYS) do
         T.truthy(visible(ns, key), key .. " shows")
         local s = sample(ns, key)

@@ -42,7 +42,7 @@ WC.LAYERS = {
     slider = { "slider", "sliderGlow", "sliderCore", "sliderHot", "sliderHotGlow", "searchEdge" },
     entry = { "searchEdge", "searchFocus", "lit", "controlText" },
     switch = { "switch", "switchOff" },
-    dropdown = { "dropdown", "searchEdge", "lit", "mark" },
+    dropdown = Daylight.Retail() and { "dropdown", "searchEdge", "lit", "mark", "search", "fieldEdge" } or { "dropdown", "searchEdge", "lit", "mark" },
     row = { "list", "listHover", "mark", "switchOff", "searchEdge", "controlText" },
     field = { "search", "fieldEdge", "fieldOver", "fieldOverLine", "fieldOn", "searchFocus", "keyline" },
     chip = { "chip", "searchEdge", "searchFocus", "searchWash" },
@@ -179,7 +179,38 @@ local function isReply(frame)
     return false
 end
 
+-- Whether control r is in a game window built to its drawing (Style.WINDOW.pages). The answer is kept with its chain.
+local function onPage(r)
+    local chain = r.chain
+    if not chain then return false end
+    if chain.page == nil then
+        chain.page = false
+        for _, name in ipairs(chain.names) do chain.page = chain.page or Style.WINDOW.pages[name] == true end
+    end
+    return chain.page
+end
+
+-- Text t of a control in such a window, in typeface file, size reference px high. The font it had is noted once.
+local function pageWord(r, t, file, size)
+    r.faces = r.faces or {}
+    if not r.faces[t] then r.faces[t] = { t:GetFont() } end
+    Render.Face(t, file, size * ns.GamePage.U)
+end
+
+local function wordsAway(r)
+    for t, had in pairs(r.faces or {}) do if had[1] then Render.Face(t, unpack(had)) end end
+    r.faces = nil
+end
+
+WC.ARROW = { wide = 10, line = 2 }                  -- a dropdown's arrow there, in reference px
+WC.PAGE_WORD = 16                                   -- the words of a typing box and a dropdown there, in reference px
+
 function paint.field(r, look)
+    if onPage(r) then
+        local file, hint = ns.Media.WindowFile("body"), r.frame.Instructions
+        pageWord(r, r.frame, file, WC.PAGE_WORD)
+        if hint then pageWord(r, hint, file, WC.PAGE_WORD) end
+    end
     local chat, geo = ns.ChatField.Look()
     K.PaintSearch(r.box, chat and isReply(r.frame) and chatLook(look.v, chat, geo) or look.v)
 end
@@ -203,8 +234,37 @@ function paint.chip(r, look)
     if K.PaintChip(r.frame, r.box, look.v, placeWord) > 0.5 then Render.TextColor(r.text, Style.PANEL.text, 1) end
 end
 
+-- A tab of such a window: its word, and as far as Daylight UI's pick has come a leaning plate behind it. Daylight UI's line stays unseen.
+WC.PLATE = { pad = 12, high = 30, size = 17 }
+
+local function plate(r, look)
+    local s, l, C, U = r.d.s, look.v.tab, Style.COMIC, ns.GamePage.U
+    local text = s.text
+    Render.Paint(s.line, l.color, 0)
+    r.tint = { s.line:GetVertexColor() }
+    local lit = readable(s.lit) and s.lit or s.picked and 1 or 0
+    r.wordAt = r.wordAt or { text:GetPoint(1) }
+    text:SetPoint("CENTER", r.frame, "CENTER", 0, 0)     -- the game drops a picked tab's word
+    pageWord(r, text, ns.Media.FontFile(Style.TYPE.title.font), WC.PLATE.size)
+    if lit <= 0 then return Render.CellAway(r.plate) end
+    local wide = text:GetUnboundedStringWidth()
+    if not readable(wide) then return end
+    local o, unit = r.plate, Geometry.Px(r.frame, 1)
+    if not o then
+        o = Render.Cell(r.frame, "BACKGROUND", 0)
+        o.box:SetPoint("CENTER", r.frame, "CENTER", 0, 0)
+        r.plate = o
+    end
+    local W, H = wide + 2 * WC.PLATE.pad * U, WC.PLATE.high * U
+    o.box:SetSize(W, H)
+    Render.CellPaint(o, W / unit, H / unit, H / unit * C.button.lean, "plate", { color = l.color, alpha = K.Shown(l) * lit },
+        { color = C.ink, alpha = lit, size = C.button.line })
+    Render.TextColor(text, Style.Toward(Style.PANEL.dim, Style.InkOn({ l.color }, { C.ink, 0 }, { C.white, 1 }), lit), 1)
+end
+
 -- The line is Daylight UI's own, which moves from tab to tab. r.unseen: its maker keeps it so. r.high: its height, once the client has one.
 function paint.tab(r, look)
+    if onPage(r) then return plate(r, look) end
     local line, l = r.d.s.line, look.v.tab
     if r.unseen then return end
     Render.Paint(line, l.color, K.Shown(l))
@@ -228,8 +288,17 @@ end
 function paint.dropdown(r, look)
     local v, k, list = look.v, r.live and 1 or WC.OFF, spread(newList(look), r)
     local rect, px = { x = 0, y = 0, w = WIDE, h = r.h }, v.searchEdge.size
-    Art.Hinge(list, rect, { field = "dropdown", fieldA = v.dropdown.alpha * k, edge = "searchEdge", edgeA = v.searchEdge.alpha * k, px = px })
     local light = r.live and lightOf(r) or 0
+    if onPage(r) then
+        if r.frame.Text then pageWord(r, r.frame.Text, ns.Media.WindowFile("body"), WC.PAGE_WORD) end
+        list[1] = Art.Item("ground", 0, 0, WIDE, r.h, "search", v.search.alpha * k, "BACKGROUND")
+        Art.Outline(list, "edge", 0, 0, WIDE, v.fieldEdge.size, "fieldEdge", v.fieldEdge.alpha * k, r.h, "BORDER")
+        if light > 0 then Art.Outline(list, "hot", 0, 0, WIDE, v.fieldEdge.size, "lit", v.lit.alpha * light, r.h, "OVERLAY") end
+        Art.Chevron(list, rect, Layout.Px(WC.ARROW.wide, r.s * v.mark.size / KIT.seal), Layout.Px(KIT.gap, r.s), r.open, "mark", v.mark.alpha * k,
+            Layout.Px(WC.ARROW.line, r.s))
+        return Render.Execute(view(r), list)
+    end
+    Art.Hinge(list, rect, { field = "dropdown", fieldA = v.dropdown.alpha * k, edge = "searchEdge", edgeA = v.searchEdge.alpha * k, px = px })
     if light > 0 then Art.Rule(list, "hot", rect, px, "lit", v.lit.alpha * light, "OVERLAY") end
     Art.Chevron(list, rect, Layout.Px(KIT.chevron, r.s * v.mark.size / KIT.seal), Layout.Px(KIT.gap, r.s), r.open, "mark", v.mark.alpha * k)
     Render.Execute(view(r), list)
@@ -434,7 +503,8 @@ local function paintBox(r) paint.field(r, look) end
 local function sweep(o) reach(paintBox, o.r) end
 
 function read.field(r)
-    if not r.box then
+    local new = not r.box
+    if new then
         r.box = { r = r, at = r.at, runs = sweeps, draws = sweep, deaf = r.d.typed ~= nil }
         K.MakeSearch(r.frame, r.box)
     end
@@ -443,6 +513,10 @@ function read.field(r)
 
     K.FieldIcon(r.frame, r.box, r.d.s.icon)
     r.box.dim = not r.live and WC.OFF or nil
+
+    -- A box heard inside its builder may have a HasFocus of its own that cannot answer yet. One Daylight UI has not lit has no focus to ask for.
+
+    if new and r.d.s.glow == 0 then return end
     K.FollowField(DC.Typed(r.d), r.box)
 end
 
@@ -477,7 +551,12 @@ end
 -- What a kind gives back beyond its pieces and its words' color.
 local back = {}
 
-function back.field(r) if r.box then K.ClearSearch(r.box) end end
+function back.field(r)
+    if r.box then K.ClearSearch(r.box) end
+    wordsAway(r)
+end
+
+back.dropdown = wordsAway
 
 function back.chip(r)
     if not r.box then return end
@@ -487,6 +566,10 @@ end
 
 -- A line another painter colored since keeps its color.
 function back.tab(r)
+    Render.CellAway(r.plate)
+    wordsAway(r)
+    if r.wordAt then r.d.s.text:SetPoint(unpack(r.wordAt)) end
+    r.wordAt = nil
     if r.high then r.at:SetHeight(r.high) end
     local ours = sameColor(r.tint, { r.d.s.line:GetVertexColor() })
     r.high, r.unseen, r.tint = nil, nil, nil
@@ -589,6 +672,12 @@ end
 local function bring(r)
     if WB.LeftOut(r) == nil then return dress(r) end
     if r.on then give(r) end
+end
+
+-- A game window's page gave the control on frame another size.
+function WC.Sized(frame)
+    local r = known[frame]
+    if r and r.on then reach(draw, r) end
 end
 
 -- Windows.lua or WindowLists.lua takes over the field, chip or tab on frame.

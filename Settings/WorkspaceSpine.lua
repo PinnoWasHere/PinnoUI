@@ -23,22 +23,20 @@ local floor, ceil, max, min, abs = math.floor, math.ceil, math.max, math.min, ma
 -- 059-J destination of their own; they stay reachable after the unit frames.
 Spine.GROUPS = {
     -- Indexed, so the ownership scan does not read "general", "profiles" as a Daylight UI setting.
-    { id = "general", label = "General", items = { [1] = "general", [2] = "profiles" } },
+    { id = "general", label = "General", items = { [1] = "general", [2] = "profiles", [3] = "life" } },
     { id = "units", label = "Unit frames",
-      items = { "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "party", "raid", "portraits", "totems", "druidbars" } },
-    { id = "combat", label = "Combat", items = { "actionbars", "plates" } },
+      items = { "allunits", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "party", "raid", "portraits", "totems", "druidbars" } },
+    { id = "combat", label = "Combat", items = { "actionbars", "cooldowns", "plates", "personal", "procs", "combattext" } },
     { id = "auras", label = "Buffs & Auras", items = { "buffs", "unitauras" } },
     { id = "info", label = "Info & Chat",
       items = { "minimap", "databar", "datatexts", "xp", "meters", "threat", "chat", "tooltips", "banners", "loot", "flight", "afk" } },
     { id = "quests", label = "Quests", items = { "questtracker", "questjournal" } },
-    { id = "windows", label = "Windows", items = { "character", "bags", "professions", "npc", "windows" } },
+    { id = "windows", label = "Windows", items = { "character", "bags", "npc", "auction", "windows" } },
 }
 
 -- The destinations with no page of their own yet, by id, with 059-J's name.
 Spine.UNBUILT = {
     unitauras = "Unit auras",
-    questtracker = "Quest tracker", questjournal = "Quest journal",
-    character = "Character", bags = "Bags & bank", professions = "Professions", npc = "NPC window",
 }
 
 -- Sizes in px at scale 1: a group head, a module row, a module row's indent, the marker's inset

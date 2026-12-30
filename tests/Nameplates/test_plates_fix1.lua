@@ -237,6 +237,7 @@ T.test("fix1 B4: one forbidden plate never stops the others' cleanup or the swit
     for i = 1, 3 do T.truthy(on(ns, ps[i])) end
     local bad = ps[2]
     local refused = { bad, bad.body.holder, skin(ns, bad).tex.well }
+    W.target("nameplate1")  -- the first target starts the hooks on retail, and Daylight UI then walks its bars, the stub's kept plate too
     W.forbid(unpack(refused))
     ns.Plates.Repaint()
     W.target("nameplate3")

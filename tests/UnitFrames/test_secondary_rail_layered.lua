@@ -29,6 +29,7 @@ local function carrier(scale)
 end
 
 local FRAMES = { { "target of target", tot }, { "focus", focus }, { "PvP frame", carrier } }
+if os.getenv("PINNOUI_GAME") == "retail" then FRAMES[3] = nil end            -- Daylight UI's arena frames stay on retail
 
 -- Each case: the body's and the rail's border sizes.
 local CASES = { { 1.5, 1.25 }, { 3, 1.25 }, { 1.5, 1.5 }, { 3, 3 } }

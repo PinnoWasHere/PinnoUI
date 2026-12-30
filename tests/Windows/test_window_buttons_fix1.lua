@@ -53,7 +53,8 @@ local function edge(ns, b, side) return R.vc(ns.WindowButtons.Housing(b).edges[s
 
 T.test("buttons fix1: the quest page's follow Quest details, turned off before a quest is open", function()
     local Q = require("quests_world")
-    local _, ns, qns = Q.load()
+    local DUI, ns, qns = Q.load()
+    if DUI.IS_RETAIL then return end                -- the journal is the game's own there
     Q.set(ns, "detailsOn", false)
     Q.set(ns, "enabled", true)
     search(ns)

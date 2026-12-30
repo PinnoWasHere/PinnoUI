@@ -73,6 +73,7 @@ T.test("name width: untouched, a long name's rail ends with the body at every bo
             return ns.Player.Arena, ns
         end },
     }
+    if os.getenv("PINNOUI_GAME") == "retail" then frames[#frames] = nil end      -- Daylight UI's arena frames stay on retail
     local bad = {}
     for _, fr in ipairs(frames) do
         for _, scale in ipairs({ 1, 0.64 }) do

@@ -209,7 +209,7 @@ T.test("party S6: exactly Ironfell casts in test mode and the player's real cast
             if c then T.falsy(c.state.listening) end
             if c and c.holder and c.holder:IsVisible() then
                 n, tank = n + 1, t
-                T.eq(stub.Text(t.Frame().rail.name), "Ironfell Stonehand")
+                T.eq(stub.Text(t.Frame().rail.name), W.Named("Ironfell Stonehand"))
                 T.eq(stub.Plain(c.bar.bar:GetValue()), ns.PlayerTiming.SAMPLE_VALUE)
             end
         end

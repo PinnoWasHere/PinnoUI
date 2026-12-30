@@ -1,3 +1,4 @@
 local S = require("settings_off")
 
-for _, id in ipairs({ "player", "target" }) do S.walk(id, 150) end
+S.walk("player", 150)
+S.walk("party", 60)

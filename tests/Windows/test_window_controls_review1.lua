@@ -308,7 +308,7 @@ T.test("controls review 1: a step on the Windows page draws the kinds that show 
     stub.RunTimers()
     open(DUI, host, "b")
     stub.RunTimers()                                -- the list's own scrollbar has its first paint
-    for path, kinds in pairs({ switchAlpha = "switch", sliderGlowAlpha = "slider", dropdownAlpha = "dropdown", searchFocusAlpha = "chip entry field", searchWashAlpha = "chip", fieldEdgeAlpha = "field", fieldOnAlpha = "field",
+    for path, kinds in pairs({ switchAlpha = "switch", sliderGlowAlpha = "slider", dropdownAlpha = "dropdown", searchFocusAlpha = "chip entry field", searchWashAlpha = "chip", fieldEdgeAlpha = DUI.IS_RETAIL and "dropdown field" or "field", fieldOnAlpha = "field",
         listHoverAlpha = "row", controlTextAlpha = "entry row", switchOffAlpha = "row switch", bodyAlpha = "" }) do
         local out = {}
         for kind in pairs(counted(ns.WindowControls, "Paint", function() R.set(ns, path, 0.4) end)) do out[#out + 1] = kind end

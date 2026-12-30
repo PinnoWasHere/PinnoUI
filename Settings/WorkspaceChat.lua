@@ -477,7 +477,7 @@ local function drawSpecimen(frame, w, h, s)
     local left = fg.pad + Layout.Px(15, s)
     local right = left + math.ceil((name:GetStringWidth() or 0) / Geometry.Px(box, 1))
     local past = ns.ChatField.PaintTag(specimen.tag, fg, left, right, Style.CHAT_SAMPLE.guild, look.tag)
-    Render.TextColor(name, look.tag > 0 and Style.ChatTagText(Style.CHAT_SAMPLE.guild) or Style.CHAT_SAMPLE.guild)
+    Render.TextColor(name, look.tag > 0 and Style.Letters(Style.CHAT_SAMPLE.guild) or Style.CHAT_SAMPLE.guild)
     Render.TextColor(typed, Style.CHAT_SAMPLE.guild)
     name:SetPoint("LEFT", box, "LEFT", Geometry.Px(box, left), 0)
     typed:SetPoint("LEFT", box, "LEFT", Geometry.Px(box, look.tag > 0 and past + Layout.Px(Style.CHAT_TAG.gap, s) or right), 0)
@@ -555,7 +555,9 @@ Workspace.AddModule({
         section("filters", "Filters and alerts", nil, { { CHAT, "Filters and alerts", "Words and phrases to hide" } }),
         section("colors", "Message colors", nil, { { CHAT, "Message colors" } }),
         section("whispers", "Whispers", nil, { { CHAT, "Whispers" } }),
-        section("history", "History and bubbles", nil, { { CHAT, "Chat history", "Chat bubbles" } }),
+        section("history", "History", nil, { { CHAT, "Chat history" } }),
+        { id = "bubbles", label = "Speech bubbles", rows = Theirs.Rows(ns.WorkspaceBubbles.Rows, { { CHAT, "Chat bubbles" } }),
+            specimen = ns.WorkspaceBubbles.Draw },
         section("second", "Second panel", nil, { { CHAT, "Second panel", "Buttons" } }),
     },
 })

@@ -88,7 +88,7 @@ T.test("party S3: plain samples use static icons and only Dawnguard has a dispel
             end
             if s.dispel.sample and s.dispel.sample:IsVisible() then
                 lit = lit + 1
-                T.eq(stub.Text(f.rail.name), "Dawnguard Hale")
+                T.eq(stub.Text(f.rail.name), W.Named("Dawnguard Hale"))
                 T.truthy(s.debuff.icons[1].frame:IsVisible())
                 T.near(stub.Plain(s.dispel.sample:GetVertexColor()), 114 / 255)
             end

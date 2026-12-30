@@ -182,3 +182,22 @@ T.test("party S1: resources, range and incoming heals follow the current member 
     T.eq(stub.Plain(f.frame:GetAlpha()), 1)
     W.Clean()
 end)
+
+T.test("party S1: a roster event that reaches a tile after the header emptied its slot reads no unit", function()
+    local _, ns = W.Load()
+    local tile = ns.Party.Tile(1)
+    local f = tile.Frame()
+    W.Assign(ns.Party.Header():GetAttribute("child1"), nil)
+    T.isnil(tile.unit)
+    local asked, max = 0, UnitPowerMax
+    _G.UnitPowerMax = function(unit, ...)
+        if type(unit) ~= "string" then asked = asked + 1 end
+        return max(unit, ...)
+    end
+    -- The retail simulator hands the event even to a tile that stopped listening while it went out.
+    f.events:GetScript("OnEvent")(f.events, "GROUP_ROSTER_UPDATE")
+    _G.UnitPowerMax = max
+    T.eq(asked, 0, "power asked for with no unit")
+    T.falsy(f.events:IsEventRegistered("UNIT_HEALTH"), "an empty slot listens to no unit")
+    W.Clean()
+end)

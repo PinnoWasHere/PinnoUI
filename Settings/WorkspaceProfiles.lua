@@ -280,5 +280,7 @@ Workspace.AddModule({
             local out = rows(at)
             page.held = nil
             return out
-        end } },
+        end },
+        { id = "theirs", label = "Daylight UI profiles", rows = ns.WorkspaceTheirs.Rows(nil, { { "profiles", "This character", "Profiles", "Backups",
+            "Ready-made", "Share", ns.WorkspaceTheirs.REST } }), specimen = specimen, preview = { note = "profiles" } } },
 })

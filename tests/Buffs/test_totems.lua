@@ -1,6 +1,7 @@
 local stub = require("stub")
 
--- PinnoUI's totem timers (PinnoUI/Buffs/Totems.lua, Study 042-B B Graphite Instrument;
+-- PinnoUI's totem timers in the graphite housing (PinnoUI/Buffs/Totems.lua, Study 042-B B Graphite Instrument; Paper tags are
+-- test_totems_paper.lua's;
 -- docs/tasks/p2-totems.yaml) on Daylight UI's real action bars module, which moves the game's
 -- TotemFrame above its player frame and dresses each timer (Totems.lua). The fake TotemFrame is
 -- Daylight UI's own (tests/abworld.lua) with the other three slots added in the same shape. The
@@ -44,6 +45,7 @@ local function load(opts)
         stub.SetUnits({ player = { name = "Me", class = "SHAMAN" } })
     end })
     stub.SetScreen(2560, 1440, 0.64)
+    if opts.login ~= false then ns.mod.db.totems.look = "graphite" end
     stub.RunTimers()
     return DUI, ns
 end
@@ -702,7 +704,7 @@ T.test("totems: a reload in combat takes the timers once the fight ends, in each
     local DUI, ns = load({ login = false })
     local modules = DUI.DB.Active().modules
     modules.PinnoUI = modules.PinnoUI or {}
-    modules.PinnoUI.totems = { enabled = true }
+    modules.PinnoUI.totems = { enabled = true, look = "graphite" }
     stub.combat = true
     stub.FireEvent("PLAYER_LOGIN")
     stub.FireEvent("PLAYER_ENTERING_WORLD")

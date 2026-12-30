@@ -92,6 +92,7 @@ return {
         ["chat / Appearance / Shadow softness (px)"] = 298000, -- measured 283800
         ["chat / Appearance / Tab height (px)"] = 175000, -- measured 166600 with the field's edge, line and tag
         ["chat / Appearance / Unread count opacity"] = 171900, -- measured 163700 with the field's edge, line and tag
+        ["chat / Speech bubbles / Chat bubble text size"] = 889900, -- measured 847500
         ["databar / Comic look / Data bar inner line size"] = 532700, -- measured 522200, plus 2 percent
         ["databar / Comic look / Data bar lean"] = 532100, -- measured 521600, plus 2 percent
         ["databar / Comic look / Data bar outer line size"] = 591600, -- measured 580000, plus 2 percent
@@ -278,6 +279,8 @@ return {
         ["general / Cast bars / Edge size (px)"] = 443100, -- measured 422000
         ["general / Cast bars / Fault line opacity"] = 440700, -- measured 419700
         ["general / Cast bars / Glow opacity"] = 488300, -- measured 465000
+        ["general / Endings / Size"] = 68200, -- measured 64900
+        ["general / Endings / Speed"] = 68200, -- measured 64900
         ["general / Panels / Bar dots opacity"] = 325400, -- measured 309900
         ["general / Panels / Button dots opacity"] = 221400, -- measured 210800
         ["general / Panels / Button shadow opacity"] = 221400, -- measured 210800
@@ -1003,13 +1006,24 @@ return {
         ["threat / Layout / Row spacing"] = 77500, -- measured 73800
         ["threat / Layout / Scale %"] = 72700, -- measured 69200
         ["threat / Layout / Track height"] = 73900, -- measured 70300
-        ["windows / Quest tracker / Background opacity (%)"] = 103600, -- measured 98600
-        ["windows / Quest tracker / Border opacity (%)"] = 100100, -- measured 95300
+        ["totems / Look / Closing ink opacity (%)"] = 165100, -- measured 157200
+        ["totems / Look / Drop in time (ms)"] = 157500, -- measured 150000
+        ["totems / Look / Element rim (% of the icon)"] = 180400, -- measured 171800
+        ["totems / Look / Icon ink (% of the icon)"] = 217700, -- measured 207300
+        ["totems / Look / Tag height (% of the icon)"] = 195800, -- measured 186400
+        ["totems / Look / Tag opacity (%)"] = 173800, -- measured 165500
+        ["windows / Quest tracker / Background opacity (%)"] = 109100, -- measured 103900
+        ["windows / Quest tracker / Border opacity (%)"] = 111900, -- measured 106600
+        ["windows / Quest tracker / Quests badge (%)"] = 111500, -- measured 106100
+        ["windows / Quest tracker / Other headings badge (%)"] = 112600, -- measured 107200
         ["windows / Quest tracker / Header rule opacity (%)"] = 177300, -- measured 168800
         ["windows / Quest tracker / Header rule size (px)"] = 179000, -- measured 170400
         ["windows / Quest tracker / Shadow opacity (%)"] = 184000, -- measured 175200
-        ["windows / Quest tracker / Tag background (%)"] = 103800, -- measured 98800
-        ["windows / Quest tracker / Zone name tag (%)"] = 106800, -- measured 101700
+        ["windows / Quest tracker / Tag background (%)"] = 110600, -- measured 105300
+        ["windows / Quest tracker / Tracked quest edge and pointer opacity (%)"] = 110800, -- measured 105500
+        ["windows / Quest tracker / Tracked quest edge and pointer size (px)"] = 114800, -- measured 109300
+        ["windows / Quest tracker / Tracked quest plate (%)"] = 109200, -- measured 104000
+        ["windows / Quest tracker / Zone name tag (%)"] = 112700, -- measured 107300
         ["windows / Shared look / Active tab line (%)"] = 225800, -- measured 215000
         ["windows / Shared look / Active tab line size (px)"] = 227000, -- measured 216100
         ["windows / Shared look / Background (%)"] = 206800, -- measured 196900
@@ -1042,7 +1056,7 @@ return {
         ["windows / Shared look / Outer line size (px)"] = 295700, -- measured 281600
         ["windows / Shared look / Picked chip wash opacity (%)"] = 164700, -- measured 156800
         ["windows / Shared look / Primary button edge (%)"] = 166500, -- measured 158500
-        ["windows / Shared look / Progress fill (%)"] = 196000, -- measured 186600
+        ["windows / Shared look / Progress fill (%)"] = 222100, -- measured 218800: the leaning ends of every progress bar, was 196000
         ["windows / Shared look / Rarity edge (%)"] = 173700, -- measured 165400
         ["windows / Shared look / Rarity edge size (px)"] = 189700, -- measured 180600
         ["windows / Shared look / Rule size (px)"] = 257300, -- measured 245000
@@ -1159,5 +1173,14 @@ return {
         ["target / Layout / Gap between cast and power"] = true,
         ["targettarget / Text / Name darkness (%)"] = true,
         ["targettarget / Text / Percent darkness (%)"] = true,
+        ["totems / Look / Edge opacity (%)"] = true,
+        ["totems / Look / Edge size (px)"] = true,
+        ["totems / Look / Glow opacity (%)"] = true,
+        ["totems / Look / Glow size (px)"] = true,
+        ["totems / Look / Shadow drop (px)"] = true,
+        ["totems / Look / Shadow opacity (%)"] = true,
+        ["totems / Look / Shadow spread (px)"] = true,
+        ["totems / Look / Strip height (px)"] = true,
+        ["totems / Look / Strip opacity (%)"] = true,
     },
 }

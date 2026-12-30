@@ -321,7 +321,7 @@ T.test("windows map: keeps its function: pins, zoom and pan, the quest panel, an
         T.eq(pin:GetFrameLevel(), was[2], "a quest pin's level")
         T.eq(pin:GetParent(), was[3], "a quest pin's place")
     end
-    T.truthy(stub.skins.MapPins.frame, "Daylight UI's pins still drawn")
+    if not DUI.IS_RETAIL then T.truthy(stub.skins.MapPins.frame, "Daylight UI's pins still drawn") end
 
     -- The quest panel toggled off and on, as the side toggle does (SetQuestLogPanelShown ends in
     -- UpdateUIPanelPositions): the body follows the hole, and nothing is owed.
