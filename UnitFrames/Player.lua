@@ -5425,7 +5425,7 @@ function Player.New(o)
             local px = math.max(1, math.floor(size * k + 0.5))
             last = { color = st[B .. "box.color"], alpha = st[B .. "box.on"] ~= false and st[B .. "box.alpha"] * alpha or 0 }
             last.line = { color = st[B .. "line.color"], size = st[B .. "line.size"],
-                alpha = last.alpha > 0 and st[B .. "line.on"] ~= false and st[B .. "line.alpha"] or 0 }
+                alpha = st[B .. "line.on"] ~= false and st[B .. "line.alpha"] * last.alpha or 0 }
             crest = { icon = rank, size = px, alpha = alpha, bare = last.alpha > 0,
                 color = st[B .. "source"] == "custom" and st[B .. "color"] or st["rank." .. rank .. ".ink"] }
         end

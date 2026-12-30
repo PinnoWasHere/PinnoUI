@@ -1970,7 +1970,7 @@ local function tagEnd(rail, t, g, at, look, border, size)
     Render.Paint(o.fill, look.color, look.alpha)
     o.fill:SetShown(look.alpha > 0)
     pts.from, pts.to = 4, 5
-    Render.InkPaint(o.ink, o.box, w, g.h, pts, -size / 2, size / 2, border.color, look.alpha > 0 and (border.alpha or 1) or 0)
+    Render.InkPaint(o.ink, o.box, w, g.h, pts, -size / 2, size / 2, border.color, look.alpha * (border.alpha or 1))
 end
 
 -- Paints rail's name tag from geometry g (Construct.IdentityRail) over region at: well { color, alpha }, box { color,
@@ -2009,9 +2009,9 @@ function Ink.Tag(rail, g, k, well, box, border, last, at)
         Render.InkAway(t.seam)
     end
     if g.last then
-        tagEnd(rail, t, g, at, last, border, size)
-        t.line = t.line or Render.Ink(f, "ARTWORK", 3)
         local v, reach = last.line, (border.size or 0) * k
+        tagEnd(rail, t, g, at, last, border, (border.alpha or 1) > 0 and reach or 0)
+        t.line = t.line or Render.Ink(f, "ARTWORK", 3)
         local rim = { slab[1], slab[2], slab[3], slab[4], from = 1, to = 3 }
         Render.InkPaint(t.line, at, g.w, g.h, rim, math.max(0, reach - 1), reach + v.size * k, v.color, v.size > 0 and v.alpha or 0)
     else
