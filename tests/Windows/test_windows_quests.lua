@@ -80,7 +80,7 @@ T.test("windows quests: the journal wears 043-A, gives itself back alone, and go
     local field = ns.Windows.Field(e)
     local sh = field and field.well
     T.truthy(sh and sh:IsShown(), "PinnoUI's search housing")
-    Q.near(Q.vc(sh), ns.Style.Hex("0b0d0f"), "search housing #0b0d0f")
+    Q.near(Q.vc(sh), ns.Palette.Of(ns.Style.Hex("0b0d0f")), "search housing #0b0d0f")
     T.near(Q.vc(sh)[4], 1, 1e-6)
     local tag = Q.row(f, 1).tag
     T.eq(tag:IsShown(), true, "the elite tag shows")

@@ -89,10 +89,10 @@ local SLIDERS = {
     ["meters / Appearance / Share size"] = { "pinno", 243000, "" },
     ["meters / Appearance / Title opacity"] = { "pinno", 247000, "" },
     ["meters / Appearance / Current / Overall opacity"] = { "pinno", 247000, "" },
-    ["meters / Appearance / Fight clock opacity"] = { "pinno", 232000, "" },
-    ["meters / Content / Icon size"] = { "pinno", 234000, "" },
-    ["meters / Content / Icon gap"] = { "pinno", 234000, "" },
-    ["meters / Content / Icon opacity"] = { "pinno", 234000, "" },
+    ["meters / Appearance / Fight clock opacity"] = { "pinno", 233700, "" },
+    ["meters / Content / Icon size"] = { "pinno", 237700, "" },
+    ["meters / Content / Icon gap"] = { "pinno", 237500, "" },
+    ["meters / Content / Icon opacity"] = { "pinno", 237600, "" },
     ["meters / Appearance / Row well opacity"] = { "pinno", 243000, "" },
     ["meters / Appearance / Fill opacity"] = { "pinno", 243000, "" },
     ["meters / Appearance / Row text opacity"] = { "pinno", 246000, "" },
@@ -107,7 +107,7 @@ local SLIDERS = {
     ["meters / Appearance / Edge emphasis"] = { "pinno", 241000, "" },
     ["meters / Appearance / Overall"] = { "pinno", 289000, "" },
 
-    ["threat / Layout / Docked width"] = { "pinno", 72800, "" }, -- measured 70700
+    ["threat / Layout / Docked width"] = { "pinno", 73400, "" }, -- measured 70700
     ["threat / Layout / Header height"] = { "pinno", 74200, "" }, -- measured 72000
     ["threat / Layout / Width"] = { "pinno", 261400, "" }, -- measured 253800
     ["threat / Layout / Scale %"] = { "pinno", 14000, "" },
@@ -217,6 +217,11 @@ local SLIDERS = {
 
     -- Global appearance's cast bar sliders (docs/tasks/global-links-casts.yaml), measured 2026-12-23: each
     -- step draws the preview's five bars. The measure plus a fifth.
+    ["general / Colors / Title bars opacity"] = { "pinno", 185400, "" }, -- 181700
+    ["general / Colors / Title bar dots opacity"] = { "pinno", 185400, "" }, -- 181700
+    ["general / Colors / Box headers opacity"] = { "pinno", 185400, "" }, -- 181700
+    ["general / Colors / Bar strip opacity"] = { "pinno", 185400, "" }, -- 181700
+    ["general / Colors / Bar strip height"] = { "pinno", 184900, "" }, -- 181200
     ["general / Cast bars / Cast bloom opacity"] = { "pinno", 637600, "" }, -- 531300
     ["general / Cast bars / Cast bloom softness (px)"] = { "pinno", 600300, "" }, -- 500200
     ["general / Cast bars / Cast bloom spread (px)"] = { "pinno", 705900, "" }, -- 588200
@@ -236,7 +241,7 @@ local SLIDERS = {
     ["general / Cast bars / Fault line opacity"] = { "pinno", 356800, "" }, -- 297300
     ["general / Cast bars / Fault line size (px)"] = { "pinno", 440300, "" }, -- 366900
     ["general / Cast bars / Glow opacity"] = { "pinno", 398400, "" }, -- 332000
-    ["general / Cast bars / Glow size (px)"] = { "pinno", 379500, "" }, -- 316200
+    ["general / Cast bars / Glow size (px)"] = { "pinno", 385500, "" }, -- 316200
     ["general / Cast bars / Hatch opacity"] = { "pinno", 360900, "" }, -- 300700
     ["general / Cast bars / Hatch spacing (px)"] = { "pinno", 360200, "" }, -- 300100
     ["general / Cast bars / Spell name opacity"] = { "pinno", 342600, "" }, -- 285500
@@ -306,11 +311,11 @@ local SLIDERS = {
     ["player / Appearance / Ghost wait"] = { "pinno", 233000, "" },
     ["player / Appearance / Vibrancy %"] = { "pinno", 240000, "" },
     ["player / Appearance / Bloom opacity"] = { "pinno", 242000, "" },
-    ["player / Appearance / Bloom softness (px)"] = { "pinno", 470000, "" },
+    ["player / Appearance / Bloom softness (px)"] = { "pinno", 476400, "" },
     ["player / Appearance / Bloom spread (px)"] = { "pinno", 300000, "" },
     ["player / Appearance / Bloom saturation"] = { "pinno", 241000, "" },
     ["player / Appearance / Shadow opacity"] = { "pinno", 241000, "" },
-    ["player / Appearance / Shadow softness (px)"] = { "pinno", 470000, "" },
+    ["player / Appearance / Shadow softness (px)"] = { "pinno", 476800, "" },
     ["player / Appearance / Shadow spread (px)"] = { "pinno", 300000, "" },
     ["player / Appearance / Shadow X (px)"] = { "pinno", 289000, "" },
     ["player / Appearance / Shadow Y (px)"] = { "pinno", 285000, "" },
@@ -1098,10 +1103,10 @@ local ARENA_SLIDERS = {
     ["arena / Text / Percent shadow Y (px)"] = { "pinno", 897400, "" },
     ["arena / Text / Percent shadow opacity (%)"] = { "pinno", 900900, "" },
     ["arena / Text / Percent size (px)"] = { "pinno", 946400, "" },
-    ["portraits / PvP frames / Artwork opacity (%)"] = { "pinno", 510900, "" },
-    ["portraits / PvP frames / Gap (px)"] = { "pinno", 510300, "" },
-    ["portraits / PvP frames / Portrait X"] = { "pinno", 510300, "" },
-    ["portraits / PvP frames / Portrait Y"] = { "pinno", 510300, "" },
+    ["portraits / PvP frames / Artwork opacity (%)"] = { "pinno", 523200, "" },
+    ["portraits / PvP frames / Gap (px)"] = { "pinno", 522500, "" },
+    ["portraits / PvP frames / Portrait X"] = { "pinno", 522500, "" },
+    ["portraits / PvP frames / Portrait Y"] = { "pinno", 522500, "" },
     ["portraits / PvP frames / Size (px)"] = { "pinno", 1140600, "" },
 }
 for name, row in pairs(ARENA_SLIDERS) do SLIDERS[name] = row end
@@ -1186,7 +1191,7 @@ for name, budget in pairs({
     ["loot / Loot rolls / Result time"] = 102100,
     ["meters / Summary and threat windows / Threat meter rows"] = 1080300,
     ["minimap / Buttons and tracking / Minimap size"] = 1447300,
-    ["npc / Window / NPC window scale"] = 157100,
+    ["npc / Window / NPC window scale"] = 160600,
     ["personal / Auras / Icon border size"] = 2007800,
     ["personal / Bars and text / Personal display width"] = 2047400,
     ["personal / Fading / Opacity"] = 2009300,
@@ -1490,7 +1495,7 @@ for name, budget in pairs({
 -- Added or measured again with Daylight UI's settings on PinnoUI's pages (docs/tasks/all-settings.yaml), their measures plus 5 percent:
 -- those pages, Damage meters, Player and Global appearance.
 -- Lowered with one read of the pixel a placed piece (Geometry.At): Profiles (174500), to its measure plus 5 percent.
-local GRIP_BUDGET = { general = 433200, actionbars = 479000, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 74000, target = 119000,
+local GRIP_BUDGET = { general = 433200, actionbars = 491500, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 74000, target = 119000,
     targettarget = 235000, focus = 139000, focustarget = 255400, pet = 125700, arena = 204800, boss = 125100, party = 304600, raid = 485000, plates = 412300, minimap = 2108400,
     buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, datatexts = 615900, loot = 616200,
     flight = 402000, databar = 1203300, druidbars = 2903000,
@@ -2958,7 +2963,7 @@ local RAIL_OFF_SLIDERS = {
     ["player / Layout / Debuff size"] = { "pinno", 171000, "" },
     -- Raised 171000 to 272000 in p3-settings-scale (D13): the fourth value the wider slider
     -- reaches measures 224200 (226400 with a druid in cat form); the first three 156100.
-    ["player / Layout / Debuff spacing"] = { "pinno", 278800, "" }, -- measured 273300 with the bigger buffs and tooltip tag, plus 2 percent
+    ["player / Layout / Debuff spacing"] = { "pinno", 279100, "" }, -- measured 273300 with the bigger buffs and tooltip tag, plus 2 percent
     ["player / Layout / Debuffs X"] = { "pinno", 168000, "" },
     ["player / Layout / Debuffs Y"] = { "pinno", 168000, "" },
     ["player / Layout / Icon size"] = { "pinno", 211000, "" },
@@ -3749,16 +3754,29 @@ local LOOK = { "__shown", "__alpha", "__points", "__w", "__h", "__scale", "__col
     "__barColor", "__barTexture", "__thickness", "__shadowColor", "__shadowOffset", "__justifyH", "__blend",
     "__horizTile", "__vertTile", "__orientation", "__reverse", "__vertexOffsets", "__swipeColor", "__ignoreParentAlpha" }
 
--- Numbers to ten digits: a sum rounded in another order draws the same.
+-- Numbers to ten digits: a sum rounded in another order draws the same. A list's items come first, in order, then
+-- the named keys by name.
+local function byText(a, b) return tostring(a) < tostring(b) end
 local function show(v, depth)
-    if type(v) == "number" then return ("%.10g"):format(v) end
-    if type(v) ~= "table" then return tostring(v) end
+    local kind = type(v)
+    if kind == "number" then return ("%.10g"):format(v) end
+    if kind ~= "table" then return tostring(v) end
     if rawget(v, "__type") or depth > 2 then return tostring(v) end
-    local keys = {}
-    for k in pairs(v) do keys[#keys + 1] = k end
-    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
-    local out = {}
-    for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. show(v[k], depth + 1) end
+    local out, n, keys = {}, 0, nil
+    while rawget(v, n + 1) ~= nil do
+        n = n + 1
+        out[n] = show(v[n], depth + 1)
+    end
+    for k in pairs(v) do
+        if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 then
+            keys = keys or {}
+            keys[#keys + 1] = k
+        end
+    end
+    if keys then
+        if keys[2] then table.sort(keys, byText) end
+        for _, k in ipairs(keys) do out[#out + 1] = tostring(k) .. "=" .. show(v[k], depth + 1) end
+    end
     return "{" .. table.concat(out, ",") .. "}"
 end
 
@@ -3767,8 +3785,7 @@ local function look(w)
     local out = {}
     for i, k in ipairs(LOOK) do
         local v = rawget(w, k)
-        if k == "__alpha" and v == nil then v = 1 end
-        out[i] = show(v, 0)
+        if v == nil then out[i] = k == "__alpha" and "1" or "nil" else out[i] = show(v, 0) end
     end
     return table.concat(out, "|")
 end

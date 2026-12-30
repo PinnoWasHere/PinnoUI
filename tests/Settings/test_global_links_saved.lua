@@ -63,7 +63,7 @@ end
 
 local function reads(ns, want, what)
     for _, id in ipairs(IDS) do
-        for k, v in pairs(want[id]) do T.eq(text(ns.Get(id .. "." .. k)), text(v), what .. ": " .. id .. "." .. k) end
+        for k, v in pairs(want[id]) do T.eq(text(ns.Get(id .. "." .. k)), text(ns.Palette.Read(v, ns.DEFAULTS[id][k])), what .. ": " .. id .. "." .. k) end
     end
 end
 

@@ -124,7 +124,7 @@ for _, r in ipairs(RANKS) do
         local c, rr = crestDrawn(f), Face.rect(ns, f, f.rail)
         T.truthy(c, "the icon drawn")
         T.eq(f.rail.crest.icon, r[3])
-        sameColor(c.color, ns.Style.Hex(r[2]), "its color")
+        sameColor(c.color, ns.Palette.Of(ns.Style.Hex(r[2])), "its color")
         local size = math.floor(C.size * k + 0.5)
         near((c.rect.r - c.rect.l) / u, size, "its width")
         near((c.rect.t - c.rect.b) / u, size, "its height")

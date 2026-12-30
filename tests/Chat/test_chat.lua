@@ -1078,8 +1078,8 @@ end)
 T.test("chat field: at rest a dark box in an ink edge; typed in, a lighter ground and the line round it, run in from the left", function()
     local ns = load()
     local C = ns.Style.CHAT
-    T.eq(ns.Style.ToHex(C.field):lower():gsub("#", ""), "0b0d0f")
-    T.eq(ns.Style.ToHex(C.fieldOn):lower():gsub("#", ""), "22242b")
+    T.deq(C.field, ns.Palette.Of(ns.Style.Hex("0b0d0f")))
+    T.deq(C.fieldOn, ns.Palette.Of(ns.Style.Hex("22242b")))
     local a = { edge = 3, edgeAlpha = 1, alpha = 1, line = C.fieldLineSize, lineAlpha = C.fieldLineActive, wash = 0.18 }
     local function at(k, o)
         local out = {}

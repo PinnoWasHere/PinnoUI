@@ -2,6 +2,8 @@
 
 - First scaffold.
 - PinnoUI has a logo, and the settings window wears it in its title bar.
+- PinnoUI is in full color: night-blue ink, title bars and headers in your class color, brighter gold, red, green and blue, and a darker band along each bar. General > Global appearance > Colors has three more presets (Class headers, Night ink, and Dark Mode, the look before) and a color of its own for every part. A color you had set yourself stays.
+- With Daylight UI's Simple or Very simple tooltips, the name is in comic letters with one line under it in the class or quality color. The Rich tooltip is as it was.
 - New here? PinnoUI's whole look is ready to use: Daylight UI's setup guide opens with it picked, and one button starts it. It is added as a new profile, so a setup you already have stays as it is.
 - PinnoUI is the new name (formerly PinlineUI). Your settings, profiles and frame places come along, and profiles shared under the old name still import.
 - On the target of target, focus and pet, a Gradient power value now draws its gradient, and its start and end colors can be changed and reset.

@@ -43,7 +43,7 @@ T.test("fields: a search box and a box for words wear the 14 windows' field, and
         local e = input(DUI, at, opts)
         local r = ns.WindowControls.Of(e)
         T.truthy(r.on and off(e.bg, e.edge, e.lit), what .. ": Daylight UI's box is hidden")
-        L.paints(r.box.well, ns.Style.Hex("0b0d0f"), 1, what .. ": background")
+        L.paints(r.box.well, ns.Palette.Of(ns.Style.Hex("0b0d0f")), 1, what .. ": background")
         R.near(R.vc(r.box.edges.left), ns.Style.COMIC.ink, what .. ": border")
         T.truthy(off(r.box.line.top, r.box.print.line.top), what .. ": no line at rest")
         e:SetFocus()
@@ -53,7 +53,7 @@ T.test("fields: a search box and a box for words wear the 14 windows' field, and
         T.eq(r.box.m.k, 1, what .. ": and ends")
         L.paints(r.box.line.top, R.classColor(ns), 1, what .. ": the line in the class color")
         L.paints(r.box.print.line.top, ns.Style.COMIC.white, 1, what .. ": the white line round it")
-        L.paints(r.box.well, ns.Style.Hex("22242b"), 1, what .. ": and a lighter ground")
+        L.paints(r.box.well, ns.Palette.Of(ns.Style.Hex("22242b")), 1, what .. ": and a lighter ground")
         T.eq(r.box.glyph ~= nil, opts.search == true, what .. ": a magnifier of its own")
         if r.box.glyph then R.near(R.vc(r.box.glyph), R.classColor(ns), "in the same color") end
         e:ClearFocus()
@@ -85,7 +85,7 @@ T.test("fields: the whispers' Reply box wears the chat's typing box, and follows
     for _ = 1, 30 do L.stepper()(0.03) end
     look = nil
     ns.WindowControls.ReplyLook()
-    L.paints(r.box.well, ns.Style.Hex("0b0d0f"), 1, "the chat off: every other box's")
+    L.paints(r.box.well, ns.Palette.Of(ns.Style.Hex("0b0d0f")), 1, "the chat off: every other box's")
     R.noErrors()
 end)
 
@@ -116,7 +116,7 @@ T.test("fields: Daylight UI's fade of a field under the pointer draws it once", 
     local o = ns.WindowControls.Of(e).box
     R.near(R.vc(o.edges.left), ns.Style.COMIC.ink, "its border stays")
     L.paints(o.line.left, ns.Style.COMIC.paper, 0.45, "the line in it is lit")
-    L.paints(o.well, ns.Style.Hex("2b2d36"), 1, "and its ground")
+    L.paints(o.well, ns.Palette.Of(ns.Style.Hex("2b2d36")), 1, "and its ground")
     R.noErrors()
 end)
 

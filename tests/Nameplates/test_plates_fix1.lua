@@ -643,7 +643,8 @@ end
 -- threat rose from 102000 with the shade of damage over time drawn to the slant, its three regions held and asked
 -- (2026-12-28): 99772 to 103325.
 -- threat rose from 107000 with a ranked unit's crest in a box of its own, 19 of the 24 plates (2026-12-29): 106824 to 110032.
-local BUDGET = { cold = 464500, arrive = 2700000, target = 3150000, threat = 113700 }
+-- threat rose from 111500 with every color read asking the color preset (2026-12-30): 110928 to 115298.
+local BUDGET = { cold = 464500, arrive = 2700000, target = 3150000, threat = 117500 }
 
 -- A rogue has Daylight UI's nameplate combo row; with PinnoUI's look on it off, the budgets
 -- are the same.

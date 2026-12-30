@@ -8009,7 +8009,7 @@ Fit.PARTS = {
         core = { { "TestBox", fn = "Layout" }, { "TestBox.Unlock", fn = "Layout" } } },
 
     { "tooltips", "the tooltips' border", at = "Tooltip",
-        own = { { "Tooltip", fn = "Shell HeaderShell Skin PaintLight", string = "LOOK" }, { "RichPanel", fn = "Get For Header Gap PaintWash PaintBar Tiles Tags" }, { "RichRead", fn = "Unit" },
+        own = { { "Tooltip", fn = "Shell HeaderShell Skin PaintLight Settle ResetColors Line", string = "LOOK" }, { "Rich", fn = "On" }, { "RichPanel", fn = "Get For Header Gap PaintWash PaintBar Tiles Tags" }, { "RichRead", fn = "Unit" },
             { "RichSpells", fn = "Read" }, { "RichPill", fn = "Frame" }, { "TipGhost", fn = "Of Take" } },
         core = { { "Style", fn = "Shells GetShell PaintShellColors ShellLook CutShell BackColor BackAlpha GetCut JoinEdge", string = "CUT_MASK",
             table = "BACKGROUND", number = "BACKGROUND_ALPHA" }, { "Style.SHELL_ART", string = "CORNER" } },
@@ -11765,6 +11765,34 @@ function Tips.GhostShells(tip)
     return frameOf(rawget(g, "shell")), frameOf(rawget(g, "box")), tab and frameOf(rawget(tab, "shell"))
 end
 
+-- A plain tooltip's first line, its left and right text (Tooltip.lua Tip.Line), or nil: for one drawn as a Rich card (Rich.lua Rich.On), one
+-- inside another tooltip, and one whose maker gave its first line a font of its own (textLeft1Font, SharedTooltipTemplates.xml).
+function Tips.NameLine(tip)
+    local t = tipNs()
+    if not t or tip.IsEmbedded or (tip.textLeft1Font or "GameTooltipHeaderText") ~= "GameTooltipHeaderText" then return nil end
+    if not (fn(tip, "NumLines") and fn(tip, "GetPadding")) or call1(t.Rich, "On", tip) ~= false then return nil end
+    local left = call1(t.Tooltip, "Line", tip, 1)
+    if not fn(left, "SetFontObject") then return nil end
+    return left, call1(t.Tooltip, "Line", tip, 1, "Right")
+end
+
+-- The color Daylight UI tints tooltip tip in (Tooltip.lua Tip.Colors), a table it keeps while the color stays, or nil.
+function Tips.TintOf(tip)
+    local s = Tips.BoxShells(tip)
+    local c = s and rawget(s, "curColor")
+    return type(c) == "table" and c or nil
+end
+
+-- A tooltip's ghost while it fades (Ghost.lua 49-63, 299-354): its frame, the frame its words are on, its texts and icons in the order of the
+-- tooltip's lines, and a mark of this fade. nil when none fades.
+function Tips.GhostParts(tip)
+    local t = tipNs()
+    local g = t and frameOf(call1(t.TipGhost, "Of", tip))
+    local run, words, texts, icons = g and rawget(g, "run"), g and frameOf(rawget(g, "words")), g and rawget(g, "texts"), g and rawget(g, "icons")
+    if not (run and words and type(texts) == "table" and type(icons) == "table") then return nil end
+    return { frame = g, words = words, texts = texts, icons = icons, run = run }
+end
+
 -- Daylight UI paints shell s's border colors again (Style.PaintShellColors, Style.lua 1948-1995),
 -- with no layout: nothing moves and no size is read. Its last step is the shell's opts.onPaint
 -- (1992-1994). True when it ran.
@@ -11976,6 +12004,8 @@ Tips.HOOKS = {
     { "RichPanel", "PaintWash", "wash" }, -- Rich/Panel.lua 1190-1232: the last step of a card's layout
     { "RichPanel", "Header", "header" }, -- Rich/Panel.lua 536-590: a card's header added, before its layout
     { "RichPanel", "PaintBar", "bar" },  -- Rich/Panel.lua 365-396: a card's bar filled and colored
+    { "Tooltip", "Settle", "settle" },   -- Tooltip.lua 444-449: the end of a fill, each show and each frame of the main tooltip
+    { "Tooltip", "ResetColors", "reset" }, -- Tooltip.lua 458-474: a tooltip emptied or hidden
     { "Style", "CutShell", "cut" },      -- Style.lua 3267-3303: a card's or the pill's cut changed
 }
 
@@ -12214,15 +12244,17 @@ local function box(d, host, R, T, quality)
     if not tip then return nil end
     local f, rows = d.box, tip.rows
     local wide, y = 0, EDGE
+    local c = T.Config().qualityBorder and quality or nil
     for i, row in ipairs(rows) do
         local left = text(d, "l" .. i, "LEFT", i == 1, row.Left.text, row.Left)
         local right = text(d, "r" .. i, "RIGHT", i == 1, row.Right.text, row.Right)
+        local room = i == 1 and ns.TipTitle.Sample(f, left, row.Left, c, #rows > 1) or 0
         left:SetPoint("TOPLEFT", f, "TOPLEFT", EDGE, -y)
         right:SetPoint("TOP", left, "TOP")
         right:SetPoint("RIGHT", f, "RIGHT", -EDGE, 0)
         wide = math.max(wide, left:GetStringWidth() + (row.Right.text and BETWEEN + right:GetStringWidth() or 0))
         local _, size = left:GetFont()
-        y = y + (left:GetStringHeight() or size) + GAP
+        y = y + (left:GetStringHeight() or size) + room + GAP
     end
     for i = #rows + 1, d.count or 0 do
         d.texts["l" .. i]:Hide()
@@ -12234,7 +12266,6 @@ local function box(d, host, R, T, quality)
     -- The quality's color: the border's, or Very simple's light along the top.
 
     local s = DUI.Style.Shell(f, { look = T.LOOK, flat = true, noBevel = true, borderPx = T.FlatPx })
-    local c = T.Config().qualityBorder and quality or nil
     local very = T.VerySimple()
     DUI.Style.SetShellColors(s, not very and c or nil)
     T.PaintLight(s, f, very and T.LightOf(s, c) or nil)

@@ -3017,6 +3017,11 @@ local function globalChanged(key)
 end
 
 local function globalSet(key, v)
+    if key == "color.preset" and v ~= nil then
+        if not ns.Palette.Choose(v) then return false end
+        Workspace.Layout()
+        return true
+    end
     if not ns.Links.SetGlobal(key, v) then return false end
     globalChanged(key)
     return true
@@ -3061,7 +3066,7 @@ end
 local function globalRow(key)
     local g = ns.Links.GLOBAL[key]
     local spec, label = g.spec, g.label
-    local function get() return ns.Links.Global(key) end
+    local function get() return g.shows and ns.Links.Stored(key) == nil and g.shows() or ns.Links.Global(key) end
     local function set(v) globalSet(key, v) end
     local reset = globalBinder.reset(key)
     local off = g.needs and function() return ns.Links.Global(g.needs[1]) ~= g.needs[2] end or nil
@@ -3088,7 +3093,7 @@ local function globalRow(key)
                 set = function(v) set(v / scale) end })
         end
         if g.choices then
-            return Controls.Seal(parent, { label = label, get = get, set = set, reset = reset,
+            return Controls[g.list and "Dropdown" or "Seal"](parent, { label = label, get = get, set = set, reset = reset,
                 choices = function() return g.choices end })
         end
         local choices = {}
@@ -3139,6 +3144,7 @@ local generalAppearance, typographyActions = globalTab(ns.Links.GLOBAL_TABS.text
 local globalUnits, unitActions = globalTab(ns.Links.GLOBAL_TABS.units, ns.Links.Titles(ns.Links.GLOBAL_TABS.units))
 local globalCasts, castActions = globalTab(ns.Links.GLOBAL_TABS.casts, "cast bar")
 local globalPanels, panelActions = globalTab(ns.Links.GLOBAL_TABS.panels, "panel")
+local globalColors, colorActions = globalTab(ns.Links.GLOBAL_TABS.colors, "color")
 local globalEndings, endingActions = globalTab(ns.Links.GLOBAL_TABS.endings, "ending")
 local globalBursts, burstActions = globalTab(ns.Links.GLOBAL_TABS.bursts, "burst")
 
@@ -3190,6 +3196,11 @@ Workspace.AddModule({
             actions = panelActions, preview = { note = "panel", parts = {
                 { to = { page = "general", section = "panels", row = "Background" }, at = function(add) ns.WorkspacePanelPreview.Ground(add) end },
                 { to = { page = "general", section = "panels", row = "Border" }, at = function(add) ns.WorkspacePanelPreview.Edges(add) end },
+            } } },
+        { id = "colors", label = "Colors", rows = globalColors, specimen = panelSample, specimenHeight = panelSamplePx,
+            actions = colorActions, preview = { note = "panel", parts = {
+                { to = { page = "general", section = "colors", row = "Title bars" }, at = function(add) ns.WorkspacePanelPreview.Edges(add) end },
+                { to = { page = "general", section = "colors", row = "Background" }, at = function(add) ns.WorkspacePanelPreview.Ground(add) end },
             } } },
         { id = "endings", label = "Endings", rows = globalEndings, specimen = endingSample, actions = endingActions, preview = { note = "ending", parts = {
             { to = { page = "general", section = "endings", row = "When a timer runs out" }, at = function(add) ns.WorkspaceEndingPreview.Timers(add) end },

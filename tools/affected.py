@@ -190,6 +190,13 @@ def readers(path, tests):
     return out
 
 
+def helper_users(stem, tests):
+    """The tests that load a helper, or name it as a file or a quoted string. Its bare name is not
+    enough: reads and drawn are everyday words."""
+    called = re.compile(r"""["'/]%s(\.lua)?["']|\b%s\.lua\b""" % ((re.escape(stem),) * 2))
+    return [n for n, t in tests.items() if stem in t["requires"] or called.search(t["text"])]
+
+
 def users_of(f, tests):
     """The tests that are about a shipped Lua file, read from the tests themselves: the ones
     that name its path or file name, the ones that use its namespace (any x.Meter for
@@ -237,7 +244,7 @@ def pick(files, tests):
                 add([name], f)
                 add([n for n, t in tests.items() if stem in t["text"]], f + " (loaded by name)")
             else:
-                users = [n for n, t in tests.items() if stem in t["requires"] or stem in t["text"]]
+                users = helper_users(stem, tests)
                 add(users, f)
                 if not users or not f.startswith("tests/data/"):
                     wide.append(f)

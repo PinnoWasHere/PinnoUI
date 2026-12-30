@@ -259,8 +259,8 @@ local function followDefaults(store, defaults, keys, styled, inherits, computed,
             if v ~= nil then return v end
         end
         local set = styled and k ~= styled.key and styled.values[t[styled.key]]
-        if set and set[k] ~= nil then return set[k] end
-        local d = defaults[k]
+        if set and set[k] ~= nil then return ns.Palette.Of(set[k]) end
+        local d = ns.Palette.Of(defaults[k])
         if type(d) ~= "table" then return d end
         local c = copies[k]
         if not c or c.from ~= d then

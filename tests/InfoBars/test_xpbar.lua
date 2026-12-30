@@ -346,7 +346,7 @@ T.test("xp bar B: the curated look draws Chromatic Current: full-height segments
             i = tonumber(i)
             ticks[i] = (ticks[i] or 0) + 1
             T.eq(it.w .. " " .. it.alpha, "1 0.22", key .. " one column, whole")
-            T.eq(vertexHex(ns, b.view.jk[key]), "#0B0D0F", key .. " color")
+            T.eq(vertexHex(ns, b.view.jk[key]), ns.Style.ToHex(ns.Palette.Of(ns.Style.Hex("0b0d0f"))), key .. " color")
             T.eq(it.y .. " " .. it.h, e .. " " .. H - 2 * e, key .. " full height")
         end
     end

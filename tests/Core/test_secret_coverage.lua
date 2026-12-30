@@ -21,6 +21,7 @@ local PLAIN_APIS = {
 
 -- Functions that reach the game but read nothing secret.
 local NOTHING_SECRET = {
+    { "Look/Palette.lua", "local function class()", "reads the player's own class and tests it as a secret before it keeps it" },
     { "Daylight.lua", "function Banners.Quiet()", "tests the alert's data and its kind as secrets before it reads them; test_cc_alert.lua runs it on secret ones" },
     { "UnitFrames/Player.lua", "    function I.Resting() return draws.resting and store().showResting and gameFlag(\"IsResting\") or false end",
         "reads IsResting, whose return carries no secret flag (wow-api forever 12.1.5)" },

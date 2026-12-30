@@ -58,7 +58,7 @@ T.test("boss timeline: about to land it turns red, held it is gray and says so",
     local other = BW.Add({ name = "Burn Out", time = 15 })
     settle()
     local m, waiting = markOf(ns, v, id), markOf(ns, v, other)
-    T.near((m.plate.fill:GetVertexColor()), ns.Style.Hex("e8443a")[1], 1e-3)
+    T.near((m.plate.fill:GetVertexColor()), ns.Palette.Of(ns.Style.Hex("e8443a"))[1], 1e-3)
     T.eq(m.time:GetText(), "3.4")
     T.rgb({ m.time:GetTextColor() }, ns.Style.COMIC.ink, "black letters on the red tag")
     T.truthy(m.S > waiting.S)

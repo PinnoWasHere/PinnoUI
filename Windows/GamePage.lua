@@ -606,7 +606,8 @@ function Game.New()
         o.header:ClearAllPoints()
         o.header:SetPoint("TOPLEFT", f, "TOPLEFT", side, -side)
         o.header:SetPoint("TOPRIGHT", f, "TOPRIGHT", -side, -side)
-        o.header:SetHeight(at.head * U - side)
+        o.high = at.head * U - side
+        o.header:SetHeight(o.high)
         o.line:ClearAllPoints()
         o.line:SetPoint("TOPLEFT", o.header, "BOTTOMLEFT", 0, 0)
         o.line:SetPoint("TOPRIGHT", o.header, "BOTTOMRIGHT", 0, 0)
@@ -629,7 +630,10 @@ function Game.New()
         end
         page.Dots(at.dots)
         for _, key in ipairs(GROUND) do if o[key] then o[key]:Show() end end
-        undo[#undo + 1] = function() for _, key in ipairs(GROUND) do if o[key] then o[key]:Hide() end end end
+        undo[#undo + 1] = function()
+            for _, key in ipairs(GROUND) do if o[key] then o[key]:Hide() end end
+            Render.TitleAway(o.header)
+        end
         return o
     end
 
@@ -638,7 +642,8 @@ function Game.New()
 
     function page.PaintGround(v)
         local o = ground
-        Render.Paint(o.header, v.strip.color, v.strip.alpha)
+        local host = o.header:GetParent()
+        ns.Windows.Kit.TitleBar(o.header, v.strip, v.character.titleBar, host, o.high)
         Render.Paint(o.line, C.ink, 1)
         Render.Paint(o.dots, v.stage.color, v.stage.alpha)
         if not o.foot then return end

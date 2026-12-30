@@ -50,11 +50,15 @@ end
 -- The client's part on a plain tooltip: its lines from the top left, 10 in and 2 apart, a right side at the right
 -- edge at least 20 past its left, and the box round them (the preview's own numbers: no source holds the client's).
 local function client(tip)
-    local wide, y, n = 0, 10, tip:NumLines()
+
+    -- A dressed tooltip's first line has a font of its own, and its lines stand under the top padding (TipTitle.lua).
+
+    local own = W.ns.TipTitle.Of(tip)
+    local wide, y, n = 0, 10 + select(4, tip:GetPadding()), tip:NumLines()
     for i = 1, n do
         local l, r = _G["GameTooltipTextLeft" .. i], _G["GameTooltipTextRight" .. i]
         for _, fs in ipairs({ l, r }) do
-            fs:SetFontObject(i == 1 and GameTooltipHeaderText or GameTooltipText)
+            if not (own and fs == own.left) then fs:SetFontObject(i == 1 and GameTooltipHeaderText or GameTooltipText) end
             fs:SetDrawLayer("ARTWORK")
             fs:ClearAllPoints()
         end

@@ -241,7 +241,7 @@ local function paint()
         if big then
             Render.Paint(o.edge, C.ink, 1)
             Render.Paint(o.fill, v.strip.color, 1)
-            Render.Paint(o.title, v.stripHead.color, 1)
+            Render.Paint(o.title, v.boxHead.color, 1)
             Render.Paint(o.well, C.ink, 1)
             local known = not p.missingHeader:IsShown()
             Render.Paint(o.ring, known and C.white or v.quietText.color, 1)
@@ -250,7 +250,7 @@ local function paint()
             local b = made[p.UnlearnButton]
             if b then b.paint(nil, Passage.Lit(b)) end
         end
-        Render.TextColor(part(p, "ProfessionName"), pale, 1)
+        Render.TextColor(part(p, "ProfessionName"), big and v.boxHead.text or pale, 1)
         Render.TextColor(p.missingHeader, pale, 1)
         Render.TextColor(p.missingText, Style.TRACKER.quiet, 1)
         Render.TextColor(part(p, "Rank"), v.controlText.color, 1)

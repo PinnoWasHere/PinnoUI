@@ -33,7 +33,7 @@ local function housed(ns, e, what)
     local r = ns.WindowControls.Of(e)
     T.truthy(r and r.on and not e.bg:IsShown() and not e.edge:IsShown(), what .. ": Daylight UI's box is hidden")
     T.truthy(r.box, what .. ": the housing")
-    L.paints(r.box.well, ns.Style.Hex("0b0d0f"), 1, what .. ": background")
+    L.paints(r.box.well, ns.Palette.Of(ns.Style.Hex("0b0d0f")), 1, what .. ": background")
     R.near(R.vc(r.box.edges.left), ns.Style.COMIC.ink, what .. ": border")
     return r
 end

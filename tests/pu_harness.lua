@@ -427,6 +427,27 @@ end
 -- Each OnUpdate script's source, looked up once.
 local scriptSource = setmetatable({}, { __mode = "k" })
 
+-- The script tables of the widgets that can have an OnUpdate, in the order the widgets were made, and their widgets.
+-- A sweep asks for them each frame, over thousands of widgets, so only the widgets made since the last call are looked at.
+-- A new world empties stub.frames in place (stub.Reset), so its first widget is another.
+local REGIONS = { Texture = true, MaskTexture = true, FontString = true, Line = true }
+local able = { scripts = {}, frames = {}, seen = 0 }
+local function scriptTables(list)
+    if list[1] ~= able.first or #list < able.seen then
+        able = { scripts = {}, frames = {}, seen = 0, first = list[1] }
+    end
+    local n = #able.scripts
+    for i = able.seen + 1, #list do
+        local frame = list[i]
+        if not REGIONS[rawget(frame, "__type")] then
+            n = n + 1
+            able.scripts[n], able.frames[n] = rawget(frame, "__scripts") or {}, frame
+        end
+    end
+    able.seen = #list
+    return able.scripts, able.frames
+end
+
 -- Every frame whose OnUpdate the client would run now (it and its parents shown):
 -- { frame, fn, src, line, ours }, ours when the script is in one of the plugin's files. The
 -- fake game's widget list (stub.frames) is read in place: the same widgets in the same order as
@@ -434,8 +455,7 @@ local scriptSource = setmetatable({}, { __mode = "k" })
 function H.OnUpdateFrames()
     local found = {}
     local function visit(frame)
-        local scripts = rawget(frame, "__scripts")
-        local onUpdate = scripts and scripts.OnUpdate
+        local onUpdate = frame.__scripts and frame.__scripts.OnUpdate
         if onUpdate and frame:IsVisible() then
             local s = scriptSource[onUpdate]
             if not s then
@@ -449,7 +469,10 @@ function H.OnUpdateFrames()
     end
     local list = stub and stub.frames
     if type(list) == "table" then
-        for i = 1, #list do visit(list[i]) end
+        local scripts, frames = scriptTables(list)
+        for i = 1, #scripts do
+            if scripts[i].OnUpdate then visit(frames[i]) end
+        end
     else
         local frame = EnumerateFrames(nil)
         while frame do
@@ -864,12 +887,23 @@ local function fitAnchorCount()
     local at = debug.getinfo(found.value, "S")
     local sethook, gethook, getinfo = debug.sethook, debug.gethook, debug.getinfo
     local own = setmetatable({}, { __mode = "k" })   -- the hook a test gave, by the one set for it
+    local inCheck = setmetatable({}, { __mode = "k" })   -- function -> whether it is the check's code
+    local function isCheck(fn)
+        local d = getinfo(fn, "S")
+        local is = d.source == at.source and d.linedefined >= at.linedefined and d.linedefined <= at.lastlinedefined
+        inCheck[fn] = is
+        return is
+    end
     debug.sethook = function(fn, mask, every, ...)
         if type(fn) ~= "function" or mask ~= "" then return sethook(fn, mask, every, ...) end
         local function count(event, line)
-            local running = getinfo(2, "S")
-            if running and running.source == at.source and running.linedefined >= at.linedefined
-                and running.linedefined <= at.lastlinedefined then return end
+            local running = getinfo(2, "f")
+            running = running and running.func
+            if running then
+                local is = inCheck[running]
+                if is == nil then is = isCheck(running) end
+                if is then return end
+            end
             return fn(event, line)
         end
         own[count] = fn

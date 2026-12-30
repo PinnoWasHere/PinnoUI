@@ -261,6 +261,11 @@ function O.world(DUI, ns) return O.whole(S.new(S.World, { DUI = DUI, ns = ns }))
 function O.whole(w)
     w.ns.Workspace.OFF.alpha = 1
 
+    -- The band along a bar's foot has an opacity of its own (Global appearance, Colors): whole here, so each row shows its own.
+
+    w.ns.Links.SetGlobal("foot.opacity", 1)
+    w.ns.Palette.Sync()
+
     -- The fake game gives a frame held by its points alone no size; the client does.
 
     local Geometry = w.ns.Geometry

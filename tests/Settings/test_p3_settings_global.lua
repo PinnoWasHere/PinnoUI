@@ -360,7 +360,7 @@ T.test("p3 global: global defaults are today's V2 Player values", function()
     local fresh = ns.Layout.Fill({}, ns.Player.DEFAULTS, ns.Player.FOLLOW)
     for k, g in pairs(ns.Links.MAP.player) do
         local name = type(g) == "table" and g.global or g
-        local want = ns.Links.GLOBAL[name].default
+        local want = ns.Links.Global(name)
 
         -- A color's source, and a text's color while it draws the look's own ink, are not the global
         -- color itself (tests/Settings/test_global_links_casts.lua looks at what they draw).
@@ -411,7 +411,7 @@ T.test("p3 global: a saved profile draws the same with S1, with no global set or
 
     -- Every global stored at its default: the profile's own values win, the rest draw as before.
 
-    for name, def in pairs(ns.Links.GLOBAL) do T.truthy(ns.Links.SetGlobal(name, def.default)) end
+    for name in pairs(ns.Links.GLOBAL) do T.truthy(ns.Links.SetGlobal(name, ns.Links.Global(name))) end
     ns.Workspace.GeneralChanged()
     T.eq(diff(untouched, picture(f.frame)), "", "every global at its default draws the same")
     T.eq(st["bloom.alpha"], 0.4, "the profile's own bloom")
@@ -424,7 +424,7 @@ T.test("p3 global: a new player draws the same with every global at its default"
     local _, ns = load()
     local f = ns.Player.Frame()
     local before = picture(f.frame)
-    for name, def in pairs(ns.Links.GLOBAL) do T.truthy(ns.Links.SetGlobal(name, def.default)) end
+    for name in pairs(ns.Links.GLOBAL) do T.truthy(ns.Links.SetGlobal(name, ns.Links.Global(name))) end
     ns.Workspace.GeneralChanged()
     T.eq(diff(before, picture(f.frame)), "")
 
@@ -559,7 +559,7 @@ local function resource(kind, token)
 end
 
 local function storeDefaults(ns)
-    for name, def in pairs(ns.Links.GLOBAL) do T.truthy(ns.Links.SetGlobal(name, def.default)) end
+    for name in pairs(ns.Links.GLOBAL) do T.truthy(ns.Links.SetGlobal(name, ns.Links.Global(name))) end
     ns.Workspace.GeneralChanged()
 end
 
@@ -639,7 +639,7 @@ end)
 T.test("p3 global review1: a calibrated key marked by Use global follows the global default when none is stored", function()
     local _, ns = load()
     local P, L, st = ns.Player, ns.Links, store(ns)
-    local wellA, wellG = ns.Style.PowerDefault("missing.color", "A"), L.GLOBAL["unit.powerTrack"].default
+    local wellA, wellG = ns.Style.PowerDefault("missing.color", "A"), L.Global("unit.powerTrack")
     T.truthy(P.Set("power.look", "A"))
     T.truthy(near3(st["power.missing.color"], wellA), "unmarked: its own")
     T.truthy(L.UseGlobal("player", st, "power.missing.color", function(k) return P.Reset(k) end))

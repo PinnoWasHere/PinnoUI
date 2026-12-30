@@ -15,6 +15,10 @@ local function lineText(tip, side, i)
     local fs = rawget(_G, key)
     if not fs then
         fs = tip:CreateFontString(key)
+
+        -- SharedTooltipTemplates.xml: the first line in the header's font, the others in the text's.
+
+        fs:SetFontObject(_G[i == 1 and "GameTooltipHeaderText" or "GameTooltipText"])
         _G[key] = fs
     end
     return fs
@@ -298,7 +302,8 @@ end
 -- of a shell's border pieces. A heavy band's lit line (the band's own top light, which goes with
 -- the band) counts as a color. skip: frames left out.
 -- PinnoUI's own pieces and masks are left out, so mask counts are of Daylight UI's. So is the light along
--- the top, which goes with the border (W.light, test_tooltips_white_edge.lua).
+-- the top, which goes with the border (W.light, test_tooltips_white_edge.lua). A plain tooltip's first line is out of sight while
+-- PinnoUI writes its words (test_tip_title.lua): it is read as shown.
 function W.look(f, skip)
     skip = skip or {}
     local border, mine = {}, {}
@@ -310,6 +315,12 @@ function W.look(f, skip)
         local _, _, set = W.ownPieces(s)
         for t in pairs(set) do mine[t] = true end
         for _, t in ipairs(W.light(s)) do mine[t] = true end
+    end
+    local own = W.ns and W.ns.TipTitle.Of(f)
+    local written = {}
+    if own then
+        mine[own.name], mine[own.side], mine[own.line] = true, true, true
+        if own.up then written[own.left], written[own.right] = true, true end
     end
     local function masks(r)
         if not r.GetNumMaskTextures then return "nil" end
@@ -336,8 +347,8 @@ function W.look(f, skip)
         for _, r in ipairs({ frame:GetRegions() }) do
             if mine[r] then goto next end
             i = i + 1
-            local e = { r:GetObjectType(), border[r] == "lit" and "" or tostring(r:IsShown()), tostring(r:GetAlpha()),
-                anchors(r) }
+            local e = { r:GetObjectType(), border[r] == "lit" and "" or tostring(r:IsShown()),
+                written[r] and "1" or tostring(r:GetAlpha()), anchors(r) }
             if r:GetObjectType() == "FontString" then
                 e[#e + 1] = tostring(stub.Text(r))
                 e[#e + 1] = table.concat({ r:GetTextColor() }, ",")

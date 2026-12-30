@@ -399,7 +399,7 @@ T.test("banners: a return to life is green, a death red", function()
     local w = W.load()
     w:show("death")
     local p, S = w:part("death"), w.ns.Style
-    T.rgb({ p.shapes.Card.card.fill:GetVertexColor() }, S.Hex("c9352f"))
+    T.rgb({ p.shapes.Card.card.fill:GetVertexColor() }, w.ns.Palette.Of(S.Hex("c9352f")))
     p.texts.Name:SetText(w.DUI.L["Welcome back"])
     T.rgb({ p.shapes.Card.card.fill:GetVertexColor() }, S.GOOD)
     T.rgb(ink(p.texts.Name), S.COMIC.ink, "its words in black")

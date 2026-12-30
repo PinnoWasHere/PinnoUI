@@ -50,27 +50,36 @@ function R.New(o)
     local spy = { keys = {}, written = {}, asked = {}, order = {}, game = {}, aside = false, files = o.files }
     local metas = real.setmetatable({}, { __mode = "k" })     -- converted table -> its { path, shadow, fallback }
     local kinds, byReader, misses = {}, {}, {}
+    local frames = real.setmetatable({}, { __mode = "k" })    -- function -> { kind of its file, its name in a report }
     local walker = {}      -- function -> whether it is one of WALKERS
+
+    local function frameOf(func)
+        local d = debug.getinfo(func, "S")
+        local src = d.source
+        local k = kinds[src]
+        if k == nil then
+            k = src:sub(1, 1) ~= "@" and "none" or any(src, ASIDE) and "aside" or any(src, o.files) and "mine"
+                or any(src, FOR_OTHERS) and "getter" or src:find("[/\\]tests[/\\]") and "none" or "other"
+            kinds[src] = k
+        end
+        local f = { kind = k }
+        if (k == "mine" or k == "other") and d.what ~= "C" then f.who = d.short_src:match("[^/\\]*$") .. ":" .. d.linedefined end
+        frames[func] = f
+        return f
+    end
 
     -- Whether the surface's own code is what asks: one of its files is on the stack and no page or preview is.
     -- Answers the function that asks too, as file:line.
     local function asker(from)
         local mine, who = false, nil
         for level = from, from + 40 do
-            local d = debug.getinfo(level, "S")
+            local d = debug.getinfo(level, "f")
             if not d then break end
-            local src = d.source
-            local k = kinds[src]
-            if k == nil then
-                k = src:sub(1, 1) ~= "@" and "none" or any(src, ASIDE) and "aside" or any(src, o.files) and "mine"
-                    or any(src, FOR_OTHERS) and "getter" or src:find("[/\\]tests[/\\]") and "none" or "other"
-                kinds[src] = k
-            end
+            local f = frames[d.func] or frameOf(d.func)
+            local k = f.kind
             if k == "aside" then return false end
             if k == "mine" then mine = true end
-            if not who and (k == "mine" or k == "other") and d.what ~= "C" then
-                who = (d.short_src:match("[^/\\]*$")) .. ":" .. d.linedefined
-            end
+            if not who then who = f.who end
         end
         return mine, who
     end
@@ -129,12 +138,19 @@ function R.New(o)
         if isMap(v) then convert(v, m.path .. (m.path:find(":$") and "" or ".") .. tostring(k)) end
         rset(m.shadow, k, v)
     end
-    local function pathOf(m, k) return m.path .. (m.path:find(":$") and "" or ".") .. tostring(k) end
+    local function pathOf(m, k)
+        local p = m.paths[k]
+        if not p then
+            p = m.path .. (m.path:find(":$") and "" or ".") .. tostring(k)
+            m.paths[k] = p
+        end
+        return p
+    end
 
     function convert(t, path)
         if metas[t] then return t end
         local given = real.getmetatable(t)
-        local m = { path = path, shadow = {}, given = given, fallback = given and rget(given, "__index") }
+        local m = { path = path, paths = {}, shadow = {}, given = given, fallback = given and rget(given, "__index") }
         for k, v in rnext, t do m.shadow[k] = v end
         for k in rnext, m.shadow do rset(t, k, nil) end
         metas[t] = m

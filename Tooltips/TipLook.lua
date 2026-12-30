@@ -52,6 +52,7 @@ local function lifted(c)
     end
     return out
 end
+Look.Lifted = lifted
 
 -- The color of card p's band: a unit's class or reaction, an item's quality; nil for a card with none.
 local function bandColor(p)
@@ -359,6 +360,8 @@ function Look.Bar(bar)
     if not c then return end
     Render.Paint(bar:GetStatusBarTexture(), c, 1)
     if bar.shade then bar.shade:Hide() end
+    local tall = bar:GetHeight()
+    Render.BarFoot(bar, Geometry.Readable(tall) and tall / Geometry.Px(bar, 1) or nil, 1)
 end
 
 -- Card p as laid out now, in a border of size px.

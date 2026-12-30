@@ -256,6 +256,15 @@ for _, e in ipairs(TOTEMS.elements) do
     DEFAULTS.totems[e.key], DEFAULTS.totems[e.key .. "End"] = copy(e.lo), copy(e.hi)
     DEFAULTS.totems[e.key .. "Glow"] = copy(e.lo)
 end
+
+-- The defaults share no table with Style, whose colors change with the color preset (Look/Palette.lua).
+
+local function own(t)
+    local out = {}
+    for k, v in pairs(t) do out[k] = type(v) == "table" and own(v) or v end
+    return out
+end
+DEFAULTS = own(DEFAULTS)
 ns.DEFAULTS = DEFAULTS
 
 local groups = {
@@ -292,6 +301,7 @@ end
 local STEPS = {
     function()
         ns.Former.Bring(ns.mod and ns.mod.db)
+        if ns.Palette.Sync() then ns.Links.Recolored() end
         holdClassIcons()
         ns.HeldRows.Install()
         if ns.Portrait then ns.Portrait.Apply() end

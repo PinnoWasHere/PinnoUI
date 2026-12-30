@@ -37,8 +37,9 @@ Links.FOLLOW_KEY = "globalFollow"
 -- Each global key: its default (today's V2 Player value, so a new or existing player sees no
 -- change), its kind and range, and its label. Ranges are the Player keys' own. follows names the
 -- global color an unset one shows, and desc is its row's tooltip. choices are a list's words, and
--- needs = { key, value } the choice of another global key while which its row takes input. takes = g: a color
--- picked for global key g counts as its own, so what follows this key moves with g too. step is its slider's.
+-- list: they open as a dropdown. shows(): what its row shows while it is not set. needs = { key, value } the choice of another global key while which its row takes input. takes = g: a color
+-- picked for global key g counts as its own, so what follows this key moves with g too. step is its slider's. palette: a color preset can
+-- give it a value (Look/Palette.lua), which is its default then.
 
 local SHARE = { lo = 0, hi = 1 }
 Links.GLOBAL = {
@@ -316,8 +317,50 @@ do
     end
 end
 
--- The global keys follow their default in the General store until set (touched-value storage).
+-- == The color presets and what each sets (Look/Palette.lua) ==
+
+do
+    local G, P = Links.GLOBAL, Style.PRESET
+    local colors, accents, first = {}, {}, {}
+    for i, p in ipairs(Style.PRESETS) do first[i] = { p[1], p[2] } end
+    G["color.preset"] = { default = Style.PRESETS[1][1], label = "Preset", choices = first, list = true, spec = {},
+        desc = "Colors for everything PinnoUI draws. Picking one sets every color on this page. A color you changed on another page stays." }
+    for i, c in ipairs(first) do G["color.preset"].spec[i] = c[1] end
+    for _, p in ipairs(Style.SHADES) do
+        G[p[1]] = { default = p.color, spec = "color", label = p[2], desc = p[3], palette = true }
+        local list = Style.ACCENTS[p[1]] and accents or colors
+        list[#list + 1] = p[1]
+    end
+    local FROM = { { "none", "Plain" }, { "class", "Class color" }, { "custom", "Custom" } }
+    local function part(name, label, desc)
+        G[name .. ".source"] = { default = "none", spec = { "none", "class", "custom" }, choices = FROM, label = label, desc = desc, palette = true }
+        G[name .. ".color"] = { default = P.custom, spec = "color", label = label .. " custom color", desc = desc, needs = { name .. ".source", "custom" }, palette = true }
+        G[name .. ".opacity"] = { default = 1, spec = SHARE, label = label .. " opacity", desc = desc, palette = true }
+    end
+    part("bar", "Title bars", "The top of every window, the chat, the meters and the quest list.")
+    local DOTS = "The dots that grow toward the right end of a title bar."
+    G["bar.dotsColor"] = { default = P.custom, spec = "color", label = "Title bar dots color", palette = true, shows = function() return ns.Palette.Dots() end,
+        desc = DOTS .. " Until you pick it, they are a lighter shade of the bar." }
+    G["bar.dots"] = { default = 1, spec = SHARE, label = "Title bar dots opacity", desc = DOTS, palette = true }
+    part("box", "Box headers", "The header of each box inside a window.")
+    local FOOT = "The band along the lower part of health, power, cast and meter bars."
+    G["foot.color"] = { default = P.foot, spec = "color", label = "Bar strip color", desc = FOOT, palette = true }
+    G["foot.opacity"] = { default = 0, spec = SHARE, label = "Bar strip opacity", desc = FOOT, palette = true }
+    G["foot.size"] = { default = P.footSize, spec = SHARE, label = "Bar strip height", desc = FOOT, palette = true }
+    Links.GLOBAL_TABS.colors = {
+        { id = "colorPreset", title = "Color preset", keys = { "color.preset" } },
+        { id = "colorGround", title = "Backgrounds and words", keys = colors },
+        { id = "colorBar", title = "Title bars", keys = { "bar.source", "bar.color", "bar.opacity", "bar.dotsColor", "bar.dots" } },
+        { id = "colorBox", title = "Box headers", keys = { "box.source", "box.color", "box.opacity" } },
+        { id = "colorFoot", title = "Bar strip", keys = { "foot.color", "foot.opacity", "foot.size" } },
+        { id = "colorAccent", title = "Accents", keys = accents },
+    }
+end
+
+-- The global keys follow their default in the General store until set (touched-value storage). A default is a copy, so no change to a color of
+-- Style's own reaches it.
 for key, g in pairs(Links.GLOBAL) do
+    if type(g.default) == "table" then g.default = { g.default[1], g.default[2], g.default[3] } end
     Media.GENERAL_DEFAULTS[key] = g.default
     Media.GENERAL_FOLLOW.inherits[key] = g.follows
     Media.GENERAL_FOLLOW.keys[#Media.GENERAL_FOLLOW.keys + 1] = key
@@ -871,7 +914,14 @@ end
 function Links.Default(g)
     local e = Links.GLOBAL[g]
     if e and e.follows then return Links.Global(e.follows) end
-    return e and (taken(e) or copy(e.default))
+    local v = e and taken(e)
+    if v or not e then return v end
+    if e.palette then
+        v = ns.Palette.Given(g)
+        if v == nil then v = e.default end
+        return copy(v)
+    end
+    return copy(ns.Palette.Of(e.default))
 end
 
 -- The global value of g now: the stored one, else its default.
@@ -1136,8 +1186,8 @@ function Links.View(id, t, defaults)
     return setmetatable({}, { __index = function(_, k)
         if own[id] and own[id][k] ~= nil then return reads(id, t, k) end
         local v = t[k]
-        if v == nil then return defaults[k] end
-        return v
+        if v == nil then return ns.Palette.Of(defaults[k]) end
+        return ns.Palette.Read(v, defaults[k])
     end })
 end
 
@@ -1153,7 +1203,7 @@ function Links.Registered(defaults)
         metas[id] = { follows = follows, link = stage, __index = function(t, k)
             if mine[k] == nil then return nil end
             local v = stage(t, k)
-            if v == nil then v = copy(mine[k]) end
+            if v == nil then v = copy(ns.Palette.Of(mine[k])) end
             return v
         end }
         for k, v in pairs(defaults[id]) do
@@ -1258,11 +1308,15 @@ end
 local castEdits = 0
 function Links.CastEdits() return castEdits end
 
+-- The colors changed under the settings: every cast bar is laid out again.
+function Links.Recolored() castEdits = castEdits + 1 end
+
 -- Repaints what links to g through its module's redraw (Links.REDRAW), which skips a
 -- frame that is not running or a key that does not follow: a global edit reaches the live
 -- frames as a local edit does, paint at once and protected layout after a fight. Several keys of
 -- one frame that follow g (a color and its source) are parts of one piece, drawn once.
 function Links.Changed(g)
+    if g == "color.preset" or ns.Palette.Holds(g) then return ns.Palette.Changed() end
     for _, name in pairs(CAST) do
         if moves(g, parts(name)) then
             castEdits = castEdits + 1

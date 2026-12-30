@@ -108,7 +108,7 @@ T.test("global links: a link is calibrated exactly while the module's default di
         for id in pairs(SINGLE) do T.truthy(put(ns, id, "power.look", look), id) end
         each(ns, function(id, k, g, what)
             local st = read(ns, id)
-            local differs = text(st[k]) ~= text(ns.Links.GLOBAL[g].default)
+            local differs = text(st[k]) ~= text(ns.Links.Global(g))
             T.eq(ns.Links.Calibrated(id, st, k), differs, what .. " under " .. look)
             n = n + 1
         end)
@@ -147,7 +147,7 @@ T.test("global links: with no global stored, and with each stored at its default
     local without = all()
     for id, map in pairs(maps) do for k, e in pairs(map) do ns.Links.MAP[id][k] = e end end
     same(without, now, "no global stored")
-    eachGlobal(ns, function(g, def) setGlobal(ns, g, def.default) end)
+    eachGlobal(ns, function(g) setGlobal(ns, g, ns.Links.Global(g)) end)
     same(without, all(), "each at its default")
 end)
 

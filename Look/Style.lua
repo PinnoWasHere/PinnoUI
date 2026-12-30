@@ -3236,9 +3236,10 @@ Style.TRACKER = { headUnits = 12, badge = { size = 17, gap = 6 }, mark = 14, gap
 
 -- A rich tooltip card (TipLook.lua): the kinds with a color band and which of the card's light pair is their color, the kinds whose level is
 -- a unit's, the room beside its words, under the name and under the band in the card's units, the ink lines' sizes in px (the band's, a
--- tag's, a rule's), and how light a band or a tag is at least.
+-- tag's, a rule's), and how light a band or a tag is at least. title: a plain tooltip's name (TipTitle.lua): the room over and under its line in
+-- the tooltip's units, the line's px, how far it ends from the tooltip's side, the room for the last leaning letter, and how far from gray a name's color colors it.
 Style.TIP = { banded = { unit = 2, mob = 2, item = 1, compare = 1 }, leveled = { unit = true, mob = true }, pad = 12, under = 3, gap = 10,
-    line = 3, chip = 2, rule = 2, dark = 0.3 }
+    line = 3, chip = 2, rule = 2, dark = 0.3, title = { under = 2, line = 2, gap = 4, edge = 10, lean = 4, tinted = 0.1 } }
 
 Style.WINDOW = {
     layers = {
@@ -3571,6 +3572,19 @@ function Style.WindowValues(get, class, only, into)
     if only == nil or only.trackerLevels then out.levelTitles = read("trackerLevels") == true end
     if only == nil or only.trackerTight then out.tight = read("trackerTight") == true end
     if only == nil or only.trackerTracked then out.tracked = Style.WindowPlain("trackerTracked", read("trackerTracked"), W.tracked[1][1]) end
+
+    -- A preset's title bar and box headers (Style.TitleBar, Style.BoxHead) stand where the player gave these no color of their own, at the
+    -- opacity the player gave them.
+
+    local function untouched(layer)
+        local c, d = layer.color, LAYER[layer == out.strip and "strip" or "stripHead"][7]
+        return c[1] == d[1] and c[2] == d[2] and c[3] == d[3]
+    end
+    out.titleBar = out.header.alpha <= 0 and Style.TitleBar or false
+    local bar, head = Style.TitleBar, untouched(out.stripHead) and Style.BoxHead or nil
+    out.character.titleBar = bar and untouched(out.strip) and { color = bar.color, alpha = bar.alpha * out.strip.alpha, dots = bar.dots } or false
+    out.boxHead = { color = head and head.color or out.stripHead.color, alpha = (head and head.alpha or 1) * out.stripHead.alpha,
+        text = head and head.text or Style.Mix(out.tab.color, C.white, 0.35) }
     for _, look in ipairs({ out, out.tracker }) do look.border.keyline, look.border.drop = out.keyline, out.drop end
     return out
 end
@@ -4008,6 +4022,73 @@ function Style.BubbleDefaults()
     local out = { look = "names", lineSize = 3.5, edgeSize = 2.5, partySize = 5, nameSize = 1 }
     for _, l in ipairs(Style.BUBBLE.layers) do
         out[l[1] .. "Color"], out[l[1] .. "Alpha"] = { l[3][1], l[3][2], l[3][3] }, l[4]
+    end
+    return out
+end
+
+-- == Color presets (Study 092; Look/Palette.lua) ==
+--
+-- SHADES: the look's shared colors. Each is { setting, label, tooltip, the colors above that are this one }. deep: the colors that are its
+-- dark half, stray: colors above that a preset with one of its own turns into it, lit: those that are it under the pointer. The colors above
+-- are Dark Mode's. Palette.lua puts the player's own, or their preset's, in their place. Class colors are in no list.
+-- PRESETS: { id, name, tooltip, the settings it has a value of its own for }. The first is the default.
+-- PRESET: deep and lit make those shades of a color. bar and dots are the luminance of a title bar in a class's color and of its dots, which
+-- lie over share of it at pitch px, at most across of them. custom, foot and footSize are the first values of the settings of those names.
+
+do
+local BLUE, GOLD, PAPER = Style.Hex("2f80ff"), Style.Hex("ffc21f"), Style.Hex("fff3d6")
+local ACCENTS = { ["color.gold"] = GOLD, ["color.paper"] = PAPER, ["color.good"] = Style.Hex("4fdc62"), ["color.red"] = Style.Hex("e2321b"), ["color.blue"] = BLUE }
+local NIGHT = { ["color.ground"] = Style.Hex("10173a"), ["color.side"] = Style.Hex("141c44"), ["color.strip"] = Style.Hex("1a2450"),
+    ["color.head"] = Style.Hex("2b3a7a"), ["color.button"] = Style.Hex("2a3872"), ["color.field"] = Style.Hex("070a1a"),
+    ["color.quiet"] = Style.Hex("bcc3e6"), ["color.off"] = Style.Hex("7079a6") }
+local HEADERS = { ["bar.source"] = "class", ["box.source"] = "class" }
+
+local function all(...)
+    local out = {}
+    for _, t in ipairs({ ... }) do for k, v in pairs(t) do out[k] = v end end
+    return out
+end
+
+Style.SHADES = {
+    { "color.ground", "Background", "Windows, panels and empty bars.", { "15161a" } },
+    { "color.side", "Side panes", "The panes beside a window's main part, and every other row of a list.", { "1b1c21", "1c1d22" } },
+    { "color.strip", "Strips and boxes", "A window's foot, its boxes, and its title strip while Title bars is Plain.", { "22242b" } },
+    { "color.head", "Plain box headers", "The headers of boxes while Box headers is Plain.", { "30333d", "34363f" } },
+    { "color.button", "Buttons", "Buttons that are not a window's main one.", { "2a2c35" }, lit = { "363944", "2b2d36" } },
+    { "color.field", "Boxes you type in", "Boxes you type in, empty slots and the dark of a bar.", { "0b0c0e", "0b0d0f" } },
+    { "color.quiet", "Quiet words", "Labels and objectives.", { "bdb7a6" } },
+    { "color.off", "Words at rest", "Empty slots, missing enchants and locked talents.", { "6f6e69", "6b6d78" } },
+    { "color.gold", "Gold", "Title tags, main buttons and quest badges.", { "ffcf49" } },
+    { "color.paper", "Paper", "Name tags and zone names.", { "f5f3ea" }, stray = { "ff8dbd" } },
+    { "color.good", "Green", "Ready, done and friendly.", { "6fe07a" } },
+    { "color.red", "Red", "Enemies, warnings and danger.", { "c93a32", "c9352f", "e8443a", "e53439", "e8574c", "c8473d" }, deep = { "a32a24", "7d1f1b" },
+        stray = { "b58cff" } },
+    { "color.blue", "Blue", "Mana and world quests.", { "3f7ff0" }, stray = { "8a4fd8", "4fd2ee" } },
+}
+
+for _, p in ipairs(Style.SHADES) do p.color = Style.Hex(p[4][1]) end
+
+Style.ACCENTS = ACCENTS
+Style.TitleBar, Style.BoxHead, Style.Foot = false, false, false    -- set by Palette.lua
+
+Style.PRESETS = {
+    { "full", "Full color", "Night-blue ink, title bars and headers in your class color, and a darker band along each bar.",
+        all(ACCENTS, NIGHT, HEADERS, { ["foot.opacity"] = 0.3 }) },
+    { "headers", "Class headers", "Black ink, with title bars and headers in your class color.", all(ACCENTS, HEADERS) },
+    { "night", "Night ink", "Night-blue ink with plain title bars.", all(ACCENTS, NIGHT) },
+    { "dark", "Dark Mode", "Black ink with plain title bars and softer colors.", {} },
+}
+
+Style.PRESET = { deep = 0.65, lit = 0.1, bar = 0.05, dots = 0.085, custom = Style.Mix(BLUE, Style.COMIC.ink, 0.55), foot = Style.Hex("080a28"),
+    footSize = 0.34, share = 0.55, pitch = 7, across = 64 }
+end
+
+-- Class color c darkened toward ink until its luminance is at most light, so that pale words read on it.
+function Style.Sink(c, light)
+    local ink, k, out = Style.COMIC.ink, 0.2, c
+    while Style.Light(out) - 0.05 > light and k < 0.95 do
+        k = k + 0.02
+        out = Style.Mix(c, ink, k)
     end
     return out
 end

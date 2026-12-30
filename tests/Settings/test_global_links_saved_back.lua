@@ -188,7 +188,7 @@ T.test("saved panels: a Daylight UI profile with a wrong value imports, and the 
     DUI, ns = W.reload(DUI)
     local d = ns.DEFAULTS
     T.eq(ns.Get("minimap.mapBorderAlpha"), d.minimap.mapBorderAlpha)
-    T.eq(text(ns.Get("minimap.wellColor")), text(d.minimap.wellColor))
+    T.eq(text(ns.Get("minimap.wellColor")), text(ns.Palette.Of(d.minimap.wellColor)))
     T.eq(ns.Get("windows.borderSize"), d.windows.borderSize)
     T.eq(ns.Get("tooltips.borderSource"), d.tooltips.borderSource)
     ns.Workspace.Open("minimap")

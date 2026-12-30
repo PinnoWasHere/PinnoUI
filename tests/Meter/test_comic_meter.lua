@@ -67,3 +67,16 @@ T.test("comic title tag: the fill stops under the middle of its line, so no colo
     T.truthy(q[1][1] < 100 and q[2][2] < 30 and q[3][2] < 34, "in from the sides with a line")
     T.eq(q[4][1] .. "," .. q[4][2], "0,0", "flush on the sides without one")
 end)
+
+T.test("comic meter: its title bar lies under the fight's name and the close button", function()
+    local ns = load({ rows = ROWS })
+    ns.Links.SetGlobal("bar.source", "custom")
+    ns.Palette.Sync()
+    ns.Meter.Apply()
+    local p = ns.Meter.Instance("main").p
+    local strip = p.titleStrip
+    T.truthy(strip and strip:IsShown(), "a title bar")
+    for _, b in ipairs({ p.fightButton, p.close, p.ink }) do
+        T.truthy(strip:GetParent():GetFrameLevel() < b:GetFrameLevel(), "under it")
+    end
+end)

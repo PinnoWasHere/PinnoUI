@@ -731,7 +731,7 @@ local function paintBand(f, b)
     local v = valuesFor(f)
     local r = b.rule
     local below
-    if r and (v.header.alpha > 0 or v.headerFoot) then
+    if r and (v.header.alpha > 0 or v.titleBar or v.headerFoot) then
         local ok, shownNow = guard(r.IsShown, r)
         if ok and shownNow == true then below = select(5, r:GetPoint(1)) end
     end
@@ -741,19 +741,26 @@ end
 -- How far more a piece on frame f, at units from the body's edge, stands in to start inside the border of look v.
 LX.Inset = function(f, v, at) return math.max(0, Geometry.Px(f, Render.EdgePx(v.border)) - at) end
 
+-- Paints strip t as the title bar of window f, high units tall: in the title bar's color bar, else in layer v.
+LX.TitleBar = function(t, v, bar, f, high)
+    local ok, wide = guard(f.GetWidth, f)
+    local px = Geometry.Px(f, 1)
+    Render.TitlePaint(t, v, bar or nil, ok and readable(wide) and wide / px or nil, high / px, 1 / ns.Player.REF / px)
+end
+
 -- The header tint of body b on window f, down to below (units from its top, negative), and the line under it in a look that has one
 -- (headerFoot); nil: none.
 LX.LayBand = function(f, b, v, below)
-    if below and v.header.alpha > 0 then
+    if below and (v.header.alpha > 0 or v.titleBar) then
         local d = LX.Inset(f, v, 0)
         b.band = b.band or Render.Solid(f, "BACKGROUND", Render.GROUND.tint)
         b.band:ClearAllPoints()
         b.band:SetPoint("TOPLEFT", b, "TOPLEFT", d, -d)
         b.band:SetPoint("BOTTOMRIGHT", b, "TOPRIGHT", -d, below)
-        Render.Paint(b.band, v.header.color, v.header.alpha)
+        LX.TitleBar(b.band, v.header, v.titleBar, b, -below)
         b.band:Show()
     elseif b.band then
-        b.band:Hide()
+        Render.TitleAway(b.band)
     end
     local line = v.headerFoot
     local a = below and line and shown(line) or 0
@@ -3433,7 +3440,10 @@ local function dressBox()
     local px, top, bottom = boxReach()
     if not px then
         giveBack(T.box, "shown")
-        if b then away(b) end
+        if b then
+            LX.Tracker.Strip(b)
+            away(b)
+        end
         return
     end
     local joined = ns.Column.Joined()
@@ -4983,7 +4993,7 @@ local whole = ns.Links.Whole
 -- buttonEdgeSize), General's first. A key that holds a value of the player's keeps it. Then every key with no
 -- setting now is removed: a look of one kind of window alone (D18). A secret is dropped unread.
 LX.OneLook = function(w)
-    local defaults, gone = Style.WindowDefaults(), {}
+    local defaults, gone = ns.DEFAULTS.windows, {}
     for k in pairs(w) do
         if k ~= "enabled" and k ~= "schema" and defaults[k] == nil then gone[#gone + 1] = k end
     end

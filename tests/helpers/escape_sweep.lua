@@ -71,14 +71,25 @@ local function text(v)
     return "{" .. table.concat(out, ",") .. "}"
 end
 
+-- Whether a and b hold the same keys and values.
+local function same(a, b)
+    for k, v in next, a do
+        local w = rawget(b, k)
+        if v ~= w and not (type(v) == "table" and type(w) == "table" and same(v, w)) then return false end
+    end
+    for k in next, b do if rawget(a, k) == nil then return false end end
+    return true
+end
+
 -- The saved keys that differ between a and b, as "path: was -> is".
 local function changes(a, b, path, out)
+    if same(a, b) then return out end
     for k, v in next, a do
-        local at, w = path .. tostring(k), rawget(b, k)
+        local w = rawget(b, k)
         if type(v) == "table" and type(w) == "table" then
-            changes(v, w, at .. ".", out)
+            changes(v, w, path .. tostring(k) .. ".", out)
         elseif v ~= w then
-            out[#out + 1] = at .. ": " .. text(v) .. " -> " .. text(w)
+            out[#out + 1] = path .. tostring(k) .. ": " .. text(v) .. " -> " .. text(w)
         end
     end
     for k, w in next, b do
@@ -144,7 +155,7 @@ return function(module, least, from, to, look, setup, off)
                 local general = DUI.DB.General()
                 general.frameLocks = general.frameLocks or {}
                 local base = deep(DUI.DB.Active())
-                local function dirty() return #changes(base, DUI.DB.Active(), "", {}) > 0 end
+                local function dirty() return not same(base, DUI.DB.Active()) end
                 for _, row in ipairs(win.page.rows or {}) do
                     local list = {}
                     for _, c in ipairs(row.controls or {}) do

@@ -173,7 +173,7 @@ T.test("parts guild: the member card's ground, edge, rule, notes and buttons", f
     local f = n.Card.frame
     T.truthy(f:IsVisible(), "fixture: the card")
     local g = ns.Windows.Ground(f)
-    L.paints(g, ns.Style.Hex("1b1c21"), 1, "ground")
+    L.paints(g, ns.Palette.Of(ns.Style.Hex("1b1c21")), 1, "ground")
     T.eq(g:GetParent(), f, "the card's own texture")
     T.eq((g:GetDrawLayer()), "BACKGROUND")
     L.section(ns, { line = f.split }, "the split")
@@ -195,7 +195,7 @@ T.test("parts guild: the tabs, the message of the day and the communities column
     L.frame(30)
     for _, b in ipairs(f.tabs) do if b.picked then L.tab(ns, b, "the open page") end end
     T.eq(f.motd:IsShown(), true, "fixture: a message")
-    L.paints(ns.Windows.Overlay(f.motd.back), ns.Style.Hex("1b1c21"), 1, "message ground")
+    L.paints(ns.Windows.Overlay(f.motd.back), ns.Palette.Of(ns.Style.Hex("1b1c21")), 1, "message ground")
     L.paints(ns.Windows.Overlay(f.motd.edge), R.classColor(ns), 1, "message edge")
     local guild, club = n.Clubs.Line("guild"), n.Clubs.Line("club:5")
     L.picked(ns, guild, "your guild")

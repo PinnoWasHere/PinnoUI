@@ -99,6 +99,28 @@ local function line(hf, x, down)
     r:SetPoint("TOPRIGHT", hf.count, "TOPLEFT", -gap, Q.HeaderTop() - down)
 end
 
+-- The title bar along the top of the list's body b, down to the foot of heading hf's block in its corner. No hf: none.
+function Look.Strip(b, hf)
+    local t, bar = b.titleStrip, Style.TitleBar
+    local top, foot = b:GetTop(), hf and hf.label:GetBottom()
+    if not (hf and bar and Geometry.Readable(top) and Geometry.Readable(foot)) then
+        if t then Render.TitleAway(t) end
+        return
+    end
+    if not t then
+        t = Render.Solid(b.host, "BACKGROUND", Render.GROUND.tint)
+        b.titleStrip = t
+    end
+    local d, px = K.Inset(b.host, K.values.tracker, 0), Geometry.Px(b.host, 1)
+    local high = math.max(px, top - foot + Style.COMIC.tag.pad * px / 2 - d)
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", b, "TOPLEFT", d, -d)
+    t:SetPoint("TOPRIGHT", b, "TOPRIGHT", -d, -d)
+    t:SetHeight(high)
+    K.TitleBar(t, nil, bar, b, high)
+    t:Show()
+end
+
 -- Header block hf over body b: its name on a badge in the color of its kind, and a line in that color to its count.
 function Look.Header(hf, b)
     local blk, Face = hf.block, ns.Daylight.Windows
@@ -111,13 +133,17 @@ function Look.Header(hf, b)
     local corner = on and INK.corner and b and Look.Tops(hf)
     if tagged == hf and not corner then
         tagged = nil
-        if b then K.TitleDrop(b) end
+        if b then
+            K.TitleDrop(b)
+            Look.Strip(b)
+        end
     end
     Face.PlainFace(fs, true, ns.Media.FontFile(Style.TYPE.title.font),
         on and not corner and sized(tight and INK.tight.badge or INK.badge.size, "header", INK.headUnits) or Look.HeadSize())
     if corner then
         tagged = hf
         if heads[hf] then Render.PlacardAway(heads[hf]) end
+        Look.Strip(b, hf)
         return K.Title(b, b.host, fs, Look.HeadSize(), { color = v.color, alpha = v.alpha, text = Style.Letters(v.color) })
     end
     local unit, size, tall = Geometry.Px(hf, 1), select(2, fs:GetFont()), fs:GetHeight()

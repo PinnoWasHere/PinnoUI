@@ -131,7 +131,7 @@ end
 -- unset, a level color the player picked is its source (D13).
 local opt
 local function pickedLevel(set)
-    local c, d = opt("levelColor", set), Plates.Defaults().levelColor
+    local c, d = opt("levelColor", set), ns.Palette.Of(Plates.Defaults().levelColor)
     return type(c) == "table" and not (c[1] == d[1] and c[2] == d[2] and c[3] == d[3])
 end
 
@@ -153,7 +153,8 @@ opt = function(key, set)
             if key == "levelSource" and (v == nil or v == Plates.Defaults()[key]) and pickedLevel(set) then return "custom" end
         end
     end
-    if v == nil then v = Plates.Default(key, set) end
+    if v == nil then return ns.Palette.Of(Plates.Default(key, set)) end
+    if type(v) == "table" then return ns.Palette.Read(v, Plates.Default(key, set)) end
     return v
 end
 Plates.Opt = opt

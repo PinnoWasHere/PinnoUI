@@ -527,6 +527,7 @@ function Panel.SetRow(p, i, amount, top, name, value, c, stops, tc, vc)
     local E = Style.COMIC.barEnd
     Render.BarEnd(r.bar, ns.Links.Global("panel.barEnd") and r.tall or nil, stops and stops[#stops] or c, shownFill, E.lean,
         ns.Links.Global("panel.barDots"), { color = Style.COMIC.ink, alpha = 1, size = E.line })
+    if not ns.Links.Global("panel.barEnd") then Render.BarFoot(r.bar, r.tall, shownFill) end
     local ta = Panel.RowTextAlpha(p)
     Render.TextColor(r.name, tc or Style.PANEL.text, ta)
     Render.TextColor(r.value, vc or Style.PANEL.text, ta)
@@ -1013,6 +1014,21 @@ function Panel.RailPaint(w, r)
         f:Show()
         return g
     end
+
+    -- The rail is a title bar, under its housing's lines.
+
+    local bar, strip = Style.TitleBar, w.titleStrip
+    if bar then
+        if not strip then
+            strip = Render.Solid(w.rail, "BORDER", 0)
+            strip:SetAllPoints(w.rail)
+            w.titleStrip = strip
+        end
+        Render.TitlePaint(strip, nil, bar, g.rail.w, g.rail.h, k)
+        strip:Show()
+    elseif strip then
+        Render.TitleAway(strip)
+    end
     local o = w.o
     if o.labels then
         local u = v.underline
@@ -1162,6 +1178,22 @@ function Panel.PaintBody(p, st, s, g)
         border = { color = v.border.color, alpha = v.border.alpha * k, size = v.border.size, keyline = ns.Links.Keyline(k) },
         shadow = { color = v.shadow.color, alpha = v.shadow.alpha * k, sigma = v.shadow.sigma, spread = v.shadow.spread,
             x = v.shadow.x, y = v.shadow.y } })
+
+    -- The title bar lies on the body's ground, under everything in the header and inside the border.
+
+    local bar, strip, e = Style.TitleBar, p.titleStrip, p.edge
+    if bar and g.head > e then
+        if not strip then
+            strip = Render.Solid(b, "BACKGROUND", Render.GROUND.tint)
+            p.titleStrip = strip
+        end
+        local w = math.max(1, p.w - 2 * e)
+        Geometry.At(strip, p.frame, e, e, w, g.head - e)
+        Render.TitlePaint(strip, nil, { color = bar.color, alpha = bar.alpha * k, dots = bar.dots }, w, g.head - e, s)
+        strip:Show()
+    elseif strip then
+        Render.TitleAway(strip)
+    end
     local list = Style.PanelContext({ headRule = st["headRule.color"] })
     if g.ruleSize > 0 then
         list[#list + 1] = { key = "rule", host = "headRule", role = "accent", layer = "ARTWORK", sub = 0,

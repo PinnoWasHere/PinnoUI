@@ -39,7 +39,7 @@ local function detail(ns, d, what)
     local f = d.frame
     T.truthy(f:IsVisible(), "fixture: " .. what .. " open")
     T.eq(f.fill:IsShown(), false, what .. ": Daylight UI's fill hidden")
-    L.paints(ns.Windows.Overlay(f.fill), ns.Style.Hex("1b1c21"), 1, what .. ": ground")
+    L.paints(ns.Windows.Overlay(f.fill), ns.Palette.Of(ns.Style.Hex("1b1c21")), 1, what .. ": ground")
     L.section(ns, { line = f.rule }, what .. ": rule")
     local titled, plain = 0, 0
     for _, r in ipairs(d.rows) do
@@ -152,7 +152,7 @@ T.test("parts social: a friend's friends on the card's back", function()
     L.frame(30)
     local fof = n.Friends.fof
     T.truthy(fof.title:IsVisible(), "fixture: the back")
-    L.paints(ns.Windows.Overlay(n.Friends.page.detail.back.fill), ns.Style.Hex("1b1c21"), 1, "ground")
+    L.paints(ns.Windows.Overlay(n.Friends.page.detail.back.fill), ns.Palette.Of(ns.Style.Hex("1b1c21")), 1, "ground")
     for _, b in pairs(fof.chips) do T.eq(b.bg:IsShown(), false, "a view's chip") end
     L.paints(ns.Windows.Chip(fof.chips.all).wash, R.classColor(ns), 0.18, "the picked view's fill")
     for _, b in ipairs(rows(fof.stack, "fof")) do L.hovers(ns, b, b.hi, "a friend's friend") end
@@ -202,7 +202,7 @@ T.test("parts social: the raid's groups, members and saved instances", function(
     T.eq(page.inRaid:IsShown(), true, "fixture: a raid")
     for _, c in ipairs(page.cards) do
         T.eq(c.bg:IsShown(), false, "Daylight UI's card hidden")
-        L.paints(ns.Windows.Overlay(c.bg), ns.Style.Hex("1b1c21"), 1, "group " .. c.group)
+        L.paints(ns.Windows.Overlay(c.bg), ns.Palette.Of(ns.Style.Hex("1b1c21")), 1, "group " .. c.group)
         T.falsy(ns.Windows.StandIn(c.drop):IsShown(), "no drop mark at rest")
     end
     local s = page.cards[1].slots[2]
@@ -267,7 +267,7 @@ T.test("parts social: a card turned back to its front has the settings changed m
     T.near(R.vc(ns.Windows.Overlay(d.frame.fill))[4], 0.6, 1e-6, "the ground, at once")
     L.frame(30)
     T.eq(d.back:IsShown(), false, "fixture: the back hidden")
-    L.paints(ns.Windows.Overlay(d.frame.fill), ns.Style.Hex("1b1c21"), 0.6, "the ground")
+    L.paints(ns.Windows.Overlay(d.frame.fill), ns.Palette.Of(ns.Style.Hex("1b1c21")), 0.6, "the ground")
     T.near(ns.Windows.Overlay(d.frame.rule):GetHeight(), L.px(d.frame, 4), 1e-6, "the rule")
     R.noErrors()
 end)

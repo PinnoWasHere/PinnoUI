@@ -536,8 +536,10 @@ end)
 -- Daylight UI's paints. Measured 2026-12-19 (thin border): Rich 791, Simple 734, Very simple 193.
 -- Rich 2477 with the comic card (TipLook.lua), 2026-12-28; 2769 with its level in the unit frame's colors; 3526 with a spell's
 -- cast/cost/range/cooldown as leaning tags of their own, 2026-12-29; 3833 with a title's dark letters drawn twice, 2026-12-30.
+-- With a plain tooltip's name in comic letters over its line (TipTitle.lua), 2026-12-30: Simple 2885, Very simple 2134, and Rich 4257, which
+-- asks once a show whether the tooltip is a plain one.
 -- The fake client's widget calls are counted apart; in the game they are C.
-local SHOW_BUDGET = { rich = 4000, simple = 1000, verysimple = 1000 }
+local SHOW_BUDGET = { rich = 4400, simple = 3000, verysimple = 2300 }
 
 for style, SHOW_BUDGET in pairs(SHOW_BUDGET) do
     T.test("tooltips: a show costs PinnoUI at most " .. SHOW_BUDGET .. " Lua instructions (" .. style .. ")", function()

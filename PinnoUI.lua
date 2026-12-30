@@ -46,6 +46,12 @@ function ns.Guarded() end
 -- on the way is never indexed: the read is nil. The value itself may be secret. ns.Linked
 -- holds how the settings Global appearance has read, by key (Links.Registered fills it).
 ns.Linked = {}
+local function defaultOf(key)
+    local d = ns.DEFAULTS
+    for part in key:gmatch("[^%.]+") do d = type(d) == "table" and d[part] or nil end
+    return d
+end
+
 function ns.Get(key)
     local db = ns.mod and ns.mod.db or ns.DEFAULTS
     local v = db
@@ -58,6 +64,7 @@ function ns.Get(key)
     end
     local linked = ns.Linked[key]
     if linked then return linked(db, v) end
+    if type(v) == "table" and not secret(v) and ns.Palette then return ns.Palette.Read(v, defaultOf(key)) end
     return v
 end
 

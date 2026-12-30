@@ -76,7 +76,20 @@ local DRAWN = { FontString = true, Texture = true, StatusBar = true, Button = tr
 -- Everything seen on the screen but the Settings window: each named frame, bar, icon, texture and text, by where it is.
 -- Two pieces of one kind in one place are one.
 local function seen()
-    local out, shown, home, known = {}, {}, {}, {}
+    local out, shown, home, known, band = {}, {}, {}, {}, {}
+
+    -- A panel's title bar and the band along a bar's foot are paint, which a look's color preset brings: no piece of their own.
+
+    local foot = _G.PinnoUI.Style.PRESET.foot
+    for _, f in ipairs(stub.frames) do
+        local dots = rawget(f, "titleDots")
+        if dots then band[f], band[dots] = true, true end
+        if f.__type == "Texture" then
+            local r, g, b = f:GetVertexColor()
+            r, g, b = stub.Plain(r), stub.Plain(g), stub.Plain(b)
+            if r == foot[1] and g == foot[2] and b == foot[3] then band[f] = true end
+        end
+    end
 
     -- A text can hang on a frame made after it.
 
@@ -90,7 +103,7 @@ local function seen()
     for _, f in ipairs(stub.frames) do
         local parent, own = rawget(f, "__parent"), rawget(f, "__name")
         home[f] = own or home[parent] or ""
-        if seeable(f) and (DRAWN[f.__type] or own) and not home[f]:find("orkspace") then
+        if not band[f] and seeable(f) and (DRAWN[f.__type] or own) and not home[f]:find("orkspace") then
             local what = f.__type
             if what == "FontString" then
 

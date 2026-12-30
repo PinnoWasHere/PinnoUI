@@ -1674,6 +1674,71 @@ function Render.SlabOut(t, at, W, H, lean, out, x, y, unit)
     softQuad(t, at, W, H, { pts[4], pts[1], pts[2], pts[3] }, unit)
 end
 
+-- Paints strip t, already in its place, as a title bar: bar { color, alpha, dots } (Style.TitleBar), or with none in layer v, { color, alpha }.
+-- H by W px, k px per reference px. Its dots grow toward its right end, a whole number of them, so they stay round at any width.
+local STRIP_ACROSS = { 64, 32, 24, 16, 12, 8 }
+function Render.TitlePaint(t, v, bar, W, H, k)
+    local look, P = bar or v, Style.PRESET
+    Render.Paint(t, look.color, look.alpha)
+    local d, across = t.titleDots, nil
+    if bar and bar.dots.alpha > 0 and W and H and H > 0 then
+        for _, n in ipairs(STRIP_ACROSS) do
+            if n * P.pitch * k <= W * P.share then
+                across = n
+                break
+            end
+        end
+    end
+    if not across then
+        if d then d:Hide() end
+        return
+    end
+    local host = t:GetParent()
+    if not d then
+        local layer, sub = t:GetDrawLayer()
+        d = Render.Solid(host, layer, sub + 1)
+        d:SetPoint("TOPRIGHT", t, "TOPRIGHT", 0, 0)
+        d:SetPoint("BOTTOMRIGHT", t, "BOTTOMRIGHT", 0, 0)
+        t.titleDots = d
+    end
+    local image, pitch = Media.COMIC.fades[across], P.pitch * k
+    d:SetTexture(image.file, "CLAMP", "REPEAT")
+    d:SetTexCoord(1, 0, 0, H / pitch / image.rows)
+    d:SetWidth(Geometry.Px(host, across * pitch))
+    Render.Paint(d, bar.dots.color, bar.alpha * bar.dots.alpha)
+    d:Show()
+end
+
+-- Strip t and its dots away.
+function Render.TitleAway(t)
+    t:Hide()
+    if t.titleDots then t.titleDots:Hide() end
+end
+
+-- The band along the foot of status bar b's fill (Style.Foot), the bar H px tall, at share a of its opacity. No H: none. px: a px in b's units,
+-- where the caller has it.
+function Render.BarFoot(b, H, a, px)
+    local F, t = Style.Foot, b.footBand
+    if not (F and H and a > 0) then
+        if t then t:Hide() end
+        return
+    end
+    if not t then
+        local fill = b:GetStatusBarTexture()
+        t = Render.Solid(b, "ARTWORK", 3)
+        t:SetPoint("BOTTOMLEFT", fill, "BOTTOMLEFT", 0, 0)
+        t:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", 0, 0)
+        b.footBand = t
+    end
+    local high = H * F.size * (px or Geometry.Px(b, 1))
+    if t.high ~= high then
+        t.high = high
+        t:SetHeight(high)
+    end
+    Render.Paint(t, F.color, F.alpha * a)
+    t:Show()
+end
+
 -- The leaning end of status bar b's fill: a wedge past it with an ink line along it, and dots fading away behind. They hang on the fill,
 -- so none reads it, in a clip as wide as the bar, so a full bar shows none.
 local function barEnd(b, open)
@@ -1693,7 +1758,7 @@ local function barEnd(b, open)
         g:SetFrameLevel(f:GetFrameLevel() + 1)
     end
     e = { clip = f, box = Render.Area(g, "ARTWORK", 0), dots = Render.Solid(open and f or g, "ARTWORK", 0), wedge = Render.Solid(g, "ARTWORK", 1),
-        ink = Render.Ink(g, "ARTWORK", 2), front = g }
+        foot = Render.Solid(g, "ARTWORK", 2), ink = Render.Ink(g, "ARTWORK", 3), front = g }
     e.box:SetPoint("TOPLEFT", fill, "TOPRIGHT")
     e.box:SetPoint("BOTTOMLEFT", fill, "BOTTOMRIGHT")
     e.dots:SetPoint("TOPLEFT", fill, "TOPRIGHT")
@@ -1708,6 +1773,7 @@ end
 function Render.BarEnd(b, H, c, a, lean, dots, ink, open)
     local e = b.leanEnd
     if not H or a <= 0 then
+        Render.BarFoot(b, nil, a)
         if e then
             e.clip:Hide()
             e.front:Hide()
@@ -1719,6 +1785,7 @@ function Render.BarEnd(b, H, c, a, lean, dots, ink, open)
     e.front:Show()
     e.wedge:SetTexture(b:GetStatusBarTexture():GetTexture())
     local px, W, E = Geometry.Px(e.clip, 1), H * lean, Style.COMIC.barEnd
+    Render.BarFoot(b, not open and H or nil, a, px)
     local key = H .. ":" .. lean .. ":" .. px
     if e.key ~= key then
         e.key = key
@@ -1732,6 +1799,16 @@ function Render.BarEnd(b, H, c, a, lean, dots, ink, open)
         inkQuad(e.wedge, e.box, W, H, { { 0, 0 }, { W, 0 }, { 0.01, H }, { 0, H } }, px)
     end
     Render.Paint(e.wedge, c, a)
+    local F = not open and Style.Foot
+    if F then
+        if e.footKey ~= key or e.footSize ~= F.size then
+            e.footKey, e.footSize = key, F.size
+            local high = H * (1 - F.size)
+            inkQuad(e.foot, e.box, W, H, { { 0, high }, { W * F.size, high }, { 0.01, H }, { 0, H } }, px)
+        end
+        Render.Paint(e.foot, F.color, F.alpha * a)
+    end
+    e.foot:SetShown(F and true or false)
     Render.Paint(e.dots, c, a * dots)
     e.dots:SetShown(dots > 0)
     Render.InkPaint(e.ink, e.box, W, H, { { W, 0 }, { 0, H }, { -1, H }, { -1, 0 }, open = 2 }, -ink.size / 2, ink.size / 2, ink.color,
@@ -2103,9 +2180,9 @@ function Ink.PrintFrame(m)
     f:SetClipsChildren(true)
     f:EnableMouse(false)
     p = { frame = f }
-    p.tone, p.shine = Render.Solid(f, "ARTWORK", 1), Render.Solid(f, "ARTWORK", 2)
-    Render.MaterialClip(m, f, { p.tone, p.shine }, true)
-    for i, key in ipairs({ "fade", "end_", "endTone", "endShine", "line" }) do
+    p.foot, p.tone, p.shine = Render.Solid(f, "ARTWORK", 0), Render.Solid(f, "ARTWORK", 1), Render.Solid(f, "ARTWORK", 2)
+    Render.MaterialClip(m, f, { p.foot, p.tone, p.shine }, true)
+    for i, key in ipairs({ "fade", "end_", "endFoot", "endTone", "endShine", "line" }) do
         local t = Render.Solid(m.past, "ARTWORK", i)
         t:Hide()
         wearOne(m, m.masks[2], t)
@@ -2448,7 +2525,7 @@ local function shatterPaint(m, p, o, rel, x, dir, unit, k, H, a)
     shatterDraw(f)
 end
 
-local PRINT_PAST = { "fade", "end_", "endTone", "endShine", "line" }
+local PRINT_PAST = { "fade", "end_", "endFoot", "endTone", "endShine", "line" }
 
 -- Paints material m's printed layers. c: tone { color, alpha, pitch }, shine { color, alpha, size, y },
 -- slant { alpha, size, color } (the ink line along the fill's end), fade { alpha, width }, burst
@@ -2490,12 +2567,27 @@ function Ink.Print(m, W, H, k, right, c, fr, fg, fb, a)
     end
     p.shine:SetShown(shineOn)
 
+    -- The darker band along its foot (Style.Foot).
+
+    local foot = Style.Foot
+    local fh = foot and H * foot.size * unit
+    if foot then
+        local t = p.foot
+        t:ClearAllPoints()
+        t:SetPoint("BOTTOMLEFT", m.bar, "BOTTOMLEFT", 0, 0)
+        t:SetPoint("BOTTOMRIGHT", m.bar, "BOTTOMRIGHT", 0, 0)
+        t:SetHeight(fh)
+        t:SetVertexColor(foot.color[1], foot.color[2], foot.color[3], foot.alpha * a)
+    end
+    p.foot:SetShown(foot and true or false)
+
     -- The end the fill grows to takes the chassis's own slant there, so a full bar meets it.
 
     local lc, lt, rc, rt = Construct.Ends(m.laidCut, m.mirror, m.shape)
     local cut, high = right and lc or rc, not (right and lt or not right and rt)
     local on = slant and cut > 0
     p.on.end_, p.on.line = on, on and (slant.size or 0) > 0 and (slant.alpha or 1) > 0
+    p.on.endFoot = on and foot and true or false
     p.on.endTone, p.on.endShine = on and toneOn and high, on and shineOn and high
     if on then
         local n = Construct.SlantSize(math.max(2 * cut, H))
@@ -2506,6 +2598,15 @@ function Ink.Print(m, W, H, k, right, c, fr, fg, fb, a)
         t:SetTexture(Media.SHAPES.slantOut[n], "CLAMP", "CLAMP")
         t:SetTexCoord(u0, u1, v0, v1)
         t:SetVertexColor(fr, fg, fb, a)
+        if foot then
+            local w = p.endFoot
+            w:SetTexture(Media.SHAPES.slantOut[n], "CLAMP", "CLAMP")
+            w:SetTexCoord(u0, u1, v1 + (v0 - v1) * foot.size, v1)
+            w:ClearAllPoints()
+            w:SetPoint("BOTTOM" .. L, fill, "BOTTOM" .. Rt, 0, 0)
+            w:SetSize(cut * unit, fh)
+            w:SetVertexColor(foot.color[1], foot.color[2], foot.color[3], foot.alpha * a)
+        end
         p.endTone:SetTexture(C.toneWedge[rows], "CLAMP", "CLAMP")
         p.endTone:SetTexCoord(right and part or 0, right and 0 or part, 1 - part, 1)
         if toneOn then p.endTone:SetVertexColor(tone.color[1], tone.color[2], tone.color[3], tone.alpha * a) end
@@ -2848,7 +2949,8 @@ function Render.MaterialPaint(m, r)
     if not (W and H) then W, H = Geometry.SizePx(bar) end
     local unit = Geometry.Px(bar, 1)
     local file = Media.BarFile(r.texture)
-    if m.last and m.file == file and sameValues(m.last, r) and m.lastW == W and m.lastH == H and m.lastPx == unit then return end
+    if m.last and m.file == file and sameValues(m.last, r) and m.lastW == W and m.lastH == H and m.lastPx == unit and m.foot == Style.Foot then return end
+    m.foot = Style.Foot
     m.last, m.lastW, m.lastH, m.lastPx = copyValues(r), W, H, unit
 
     -- A chassis with no area draws nothing.

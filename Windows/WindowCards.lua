@@ -49,7 +49,7 @@ end
 
 function Page.Boxes(host) return boxes[host] end
 
-local LAYER = { edge = "boxEdge", fill = "strip", title = "stripHead", line = "boxEdge" }
+local LAYER = { edge = "boxEdge", fill = "strip", title = "boxHead", line = "boxEdge" }
 
 local function paintBox(o, route, on)
     for key, layer in pairs(LAYER) do
@@ -137,7 +137,7 @@ local function ownBox(f, route, word, y, high, on)
         Render.Face(fs, ns.Media.FontFile(Style.TYPE.title.font), Style.TYPE.title.size * REF)
         fs:SetText(word)
         fs:SetPoint("LEFT", o.title, "LEFT", AT.pad, 0)
-        Render.TextColor(fs, Style.Mix(K.values.tab.color, C.white, 0.35), 1)
+        Render.TextColor(fs, K.values.boxHead.text, 1)
     else
         paintBox(o, route, false)
     end

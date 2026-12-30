@@ -609,7 +609,7 @@ T.test("material: the pair resolver answers class, reaction and resource, nil wi
     T.eq(S.MaterialPair("class", "MAGE"), S.M028.classes.MAGE, "a class")
     T.eq(S.MaterialPair("reaction", "NEUTRAL"), S.COMIC.reactions.NEUTRAL, "a reaction")
     T.eq(S.MaterialPair("resource", "MANA"), S.COMIC.resources.MANA, "a resource")
-    T.rgb(S.MaterialPair("resource", "MANA")[1], S.Hex("3f7ff0"), "Mana starts bright")
+    T.rgb(S.MaterialPair("resource", "MANA")[1], N.Palette.Of(S.Hex("3f7ff0")), "Mana starts bright")
     T.rgb(S.MaterialPair("reaction", "FRIENDLY")[2], S.Hex("2f8a45"), "Friendly ends dark")
     T.isnil(S.MaterialPair("resource", "FOCUS"), "a resource with no approved pair")
     T.isnil(S.MaterialPair("class", "BOGUS"), "a class with no approved pair")
@@ -631,7 +631,7 @@ T.test("material: the resource pairs are the comic look's, start then end", func
     local want = { MANA = { "3f7ff0", "2a5fc4" }, ENERGY = { "f0c13a", "c9971c" }, RAGE = { "b5402f", "7f2519" } }
     for token, hex in pairs(want) do
         local pair = S.MaterialPair("resource", token)
-        T.rgb(pair[1], S.Hex(hex[1]), token .. " start")
+        T.rgb(pair[1], N.Palette.Of(S.Hex(hex[1])), token .. " start")
         T.rgb(pair[2], S.Hex(hex[2]), token .. " end")
     end
     T.eq(T.count(S.COMIC.resources), 3, "no pair the partnership has not given")

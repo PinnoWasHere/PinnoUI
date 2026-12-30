@@ -410,14 +410,14 @@ local function group(content, name, g)
     o.n = n
     paint(o.edge, v.boxEdge, "stats")
     paint(o.fill, v.strip, "stats")
-    paint(o.title, v.stripHead, "stats")
+    paint(o.title, v.boxHead, "stats")
     paint(o.line, v.boxEdge, "stats")
 
     local word = Char.StatLabel(name)
     if word then head.text:SetText(word) end
     titleFace(head.text, "stats", Style.TYPE.title.size)
     noteInk(head.text, "stats")
-    Render.TextColor(head.text, Style.Mix(v.tab.color, Style.COMIC.white, 0.35), 1)
+    Render.TextColor(head.text, v.boxHead.text, 1)
     inkOf(head.state, "stats", v.controlText)
     hang(head.text, head, "LEFT", AT.box.pad)
     hang(head.state, head, "RIGHT", -AT.box.pad)

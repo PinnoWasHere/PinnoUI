@@ -216,7 +216,7 @@ end
 
 -- fades[n]: the fade with n dots across, rows of them down, tiled down.
 Media.COMIC.fades = { [12] = { file = Media.COMIC.fade, rows = 6 } }
-for n, rows in pairs({ [4] = 2, [6] = 6, [8] = 4, [16] = 8, [24] = 12 }) do
+for n, rows in pairs({ [4] = 2, [6] = 6, [8] = 4, [16] = 8, [24] = 12, [32] = 8, [64] = 8 }) do
     Media.COMIC.fades[n] = { file = ROOT .. "Media\\Comic\\Fade-" .. n .. ".tga", rows = rows }
 end
 

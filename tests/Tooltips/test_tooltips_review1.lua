@@ -274,14 +274,14 @@ T.test("tooltips review 1: a hook refused or unhooked by another hand is made ag
     end
     on(ns)
     ns.me.Hook = hook
-    T.eq(spy.live(), 8, "fixture: the card's hook refused")
+    T.eq(spy.live(), 10, "fixture: the card's hook refused")
     ns.Tooltips.Apply()
-    T.eq(spy.live(), 9, "made again")
+    T.eq(spy.live(), 11, "made again")
     ns.me.Unhook(spy.made[1])
-    T.eq(spy.live(), 8, "fixture: one unhooked by another hand")
+    T.eq(spy.live(), 10, "fixture: one unhooked by another hand")
     ns.Tooltips.Apply()
-    T.eq(spy.live(), 9, "made again")
-    T.eq(ns.Tooltips.Hooks(), 9, "the module's eight and the cut's")
+    T.eq(spy.live(), 11, "made again")
+    T.eq(ns.Tooltips.Hooks(), 11, "the module's ten and the cut's")
     -- A card made after the start is dressed through the hook made again.
     local item = CreateFrame("GameTooltip", "ItemRefProbeTooltip", UIParent)
     TT.RichPanel.For(item)
@@ -295,7 +295,7 @@ T.test("tooltips review 1: an unhook that fails is tried again, and a restart ne
     local DUI, ns = W.load()
     local spy = hookSpy(ns)
     on(ns)
-    T.eq(spy.live(), 9, "fixture")
+    T.eq(spy.live(), 11, "fixture")
     local unhook = ns.me.Unhook
     local failed = false
     ns.me.Unhook = function(h)
@@ -313,7 +313,7 @@ T.test("tooltips review 1: an unhook that fails is tried again, and a restart ne
     off(ns)
     T.eq(spy.live(), 1, "fixture: one failed again")
     on(ns)
-    T.eq(spy.live(), 9, "the restart keeps the live one and adds none twice")
+    T.eq(spy.live(), 11, "the restart keeps the live one and adds none twice")
     ns.me.Unhook = unhook
     spy.stop()
     stub.errors = {}
@@ -356,8 +356,10 @@ end)
 -- header heard and its level in the unit frame's colors.
 -- Measured 2026-12-29: the first card 23178, with the title and tag in the letters that read on their color (Style.Letters).
 -- Measured 2026-12-30: the first card 23674, with its title's dark letters drawn twice, the start 38523 on Forever and 39562 on retail, where Daylight UI has more shells, with the module read once
--- for them all.
-local FIRST_BUDGET, START_BUDGET = 23900, 40400
+-- for them all. The first card 24006 with a plain tooltip's name in comic letters (TipTitle.lua), which asks whether the tooltip is a plain one,
+-- and the start 39216 and 40583, with two hooks more.
+-- The first card 24261 with the level tag that keeps its heavy letters (Render.lua) as well.
+local FIRST_BUDGET, START_BUDGET = 24800, 40900
 
 T.test("tooltips review 1: the first dressing of a Rich card and the pill costs PinnoUI at most " .. FIRST_BUDGET
     .. ", the start " .. START_BUDGET, function()

@@ -117,6 +117,10 @@ local function recolor(s)
     if not (on and r.on and border) then return end
     if not Tips.Checked() then return Tooltips.Apply() end
     guard(Tips.Thin, s, r.pieces, Render.Paint, border, r.tab)
+    if r.kind ~= "box" or r.tab then return end
+    local tip = s:GetParent()
+    ns.TipTitle.Stale(tip)
+    if tip:IsShown() then guard(ns.TipTitle.Sync, tip) end
 end
 
 -- A new scale on shell s's frame changes the px of its ring. Daylight UI scales a card after its layout (Rich/Panel.lua 1191), with no paint
@@ -272,6 +276,7 @@ local CALLBACKS = {
     ghost = function(tip)
         if not on then return end
         if not Tips.Checked() then return Tooltips.Apply() end
+        guard(ns.TipTitle.Ghost, tip)
         if ghosted[tip] then return end
         local s, box, ts = Tips.GhostShells(tip)
         if s then dressed(s, "ghost", box) end
@@ -296,6 +301,15 @@ local CALLBACKS = {
     -- A card's header added, before the card is laid out.
     header = function(p)
         if on and Tips.IsTooltip(p.tip) and Tips.Checked() then guard(ns.TipLook.Room, p) end
+    end,
+    -- A tooltip's fill or show done, and one emptied: a plain one's name (TipTitle.lua).
+    settle = function(tip)
+        if not on or not boxed[tip] or ns.TipTitle.Settled(tip) or not tip:IsShown() then return end
+        if not Tips.Checked() then return Tooltips.Apply() end
+        guard(ns.TipTitle.Sync, tip)
+    end,
+    reset = function(tip)
+        if on then ns.TipTitle.Stale(tip) end
     end,
     bar = function(bar)
         if on then guard(ns.TipLook.Bar, bar) end
@@ -357,6 +371,7 @@ local function stop()
     end
     pilled = nil
     ns.TipLook.Away()
+    guard(ns.TipTitle.Away)
     ns.TipLook.Unhook()
     Tips.Forget()
     disconnect()

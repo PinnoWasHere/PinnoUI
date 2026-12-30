@@ -426,7 +426,7 @@ function P.statBox(f, state)
         rule:SetHeight(math.max(d, Geometry.Px(f, 0.01)))
         K.OwnPaint(edge, v.boxEdge)
         K.OwnPaint(fill, v.strip)
-        K.OwnPaint(title, v.stripHead)
+        K.OwnPaint(title, v.boxHead)
         K.OwnPaint(rule, v.boxEdge)
     end
 end
