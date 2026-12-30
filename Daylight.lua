@@ -4382,6 +4382,77 @@ function Line.Watch(by)
 end
 end
 
+-- == The combat text (public me.Override, API.GetSetting; internal: the paths of its message kinds, sct.kinds.<kind>.on) ==
+
+do
+local CT = {}
+Daylight.CombatText = CT
+
+-- Daylight UI's kinds that show what PinnoUI's text does. Its other ones (procs, warnings, power) go on.
+local KINDS = { "hit", "spell", "avoid", "reduce", "heal", "hot" }
+local held
+
+-- Turns those kinds off while PinnoUI shows them, or gives them back.
+function CT.Hold(on)
+    if on == (held ~= nil) then return end
+    if not on then
+        Daylight.Release(held)
+        held = nil
+        return
+    end
+    local values = {}
+    for _, kind in ipairs(KINDS) do values["sct.kinds." .. kind .. ".on"] = false end
+    held = call(fn(ns.me, "Override"), "general", values)
+end
+
+-- The game's own numbers over what you and your pet hit, and what each switch said before PinnoUI set it. They are given back at
+-- logout, so nothing of PinnoUI's stays in the game's settings.
+local NUMBERS = { "floatingCombatTextCombatDamage_v2", "floatingCombatTextPetMeleeDamage_v2", "floatingCombatTextPetSpellDamage_v2" }
+local was = {}
+
+-- Sets those numbers to value, "0" or "1", or gives them back for nil. Out of a fight.
+function CT.Numbers(value)
+    if not C_CVar then return end
+    for _, name in ipairs(NUMBERS) do
+        local now = C_CVar.GetCVar(name)
+        if now ~= nil then
+            if value then was[name] = was[name] or now end
+            local want = value or was[name]
+            if want and want ~= now then C_CVar.SetCVar(name, want) end
+            if not value then was[name] = nil end
+        end
+    end
+end
+
+-- Glowey's Essentials' Nameplate Damage: nil while it is off or not there, else what it shows { hurt, heal } beside your hits. It shows
+-- neither while Daylight UI's combat text is on, which its "Turn Off Daylight UI's Combat Text" decides (NameplateText.lua OnSelf).
+local ESSENTIALS, KEY = "DaylightEssentials", "plateText."
+function CT.Essentials()
+    if not C_AddOns.IsAddOnLoaded(ESSENTIALS) or Daylight.Setting(ESSENTIALS, KEY .. "enabled") ~= true then return nil end
+    local you = Daylight.Setting(ESSENTIALS, KEY .. "replace") ~= false or Daylight.Setting("general", "sct.enabled") ~= true
+    return { hurt = you and Daylight.Setting(ESSENTIALS, KEY .. "selfDamage") ~= false,
+        heal = you and Daylight.Setting(ESSENTIALS, KEY .. "selfHeal") ~= false }
+end
+
+-- Runs heard() when a setting of its Nameplate Damage changes, or whether Daylight UI's combat text is on.
+function CT.OnEssentials(heard)
+    ns.me.On("SettingChanged", function(scope, path)
+        local its = scope == ESSENTIALS and type(path) == "string" and path:find(KEY, 1, true) == 1
+        if its or scope == "general" and path == "sct.enabled" then heard() end
+    end)
+end
+
+-- Other addons that draw combat text and are on. Their settings are theirs, so PinnoUI only names them.
+local OTHERS = { "NameplateSCT", "MikScrollingBattleText", "xCT_Plus", "Parrot" }
+function CT.Others()
+    local out = {}
+    for _, name in ipairs(OTHERS) do
+        if C_AddOns.IsAddOnLoaded(name) then out[#out + 1] = ns.Style.PlainText(C_AddOns.GetAddOnMetadata(name, "Title") or name) end
+    end
+    return out
+end
+end
+
 -- == The AFK screen (internal: QoL ns.Afk Show, Read, Tick, ShowFact, Preview, Stage, HINT, p, up, its screen's pieces) ==
 
 do
@@ -7828,6 +7899,19 @@ function Daylight.Plates.RetailPoints(class)
     return kind ~= nil and K.Applies(kind, class)
 end
 
+-- What those points are called: the class's own on retail ("Holy Power"), "Class points" for a class with none there.
+function Daylight.Plates.PointsName(class)
+    if not Daylight.Retail() then return "Combo points" end
+    local kind = DUI.ResourceKinds.PointsOf(class)
+    if not kind then return "Class points" end
+    return kind.id == "comboPoints" and "Combo points" or kind.label
+end
+
+-- The label of the row that shows them: "Show combo points", "Show Holy Power".
+function Daylight.Plates.PointsRow(class)
+    return "Show " .. Daylight.Plates.PointsName(class):gsub("^C(%a+ points)$", "c%1")
+end
+
 -- The row of points on sample d, or nil.
 function Daylight.Plates.SampleRow(d) return d.p.comboRow end
 end
@@ -7984,7 +8068,8 @@ Fit.PARTS = {
         own = { { "Skin", fn = "PaintBorder GetParts LookFor" } }, core = { { "ActionButtonLook", fn = "PaintBorder", table = "LIT NORMAL" } } },
     { "rolls", "the loot roll cards", of = "boxes", at = "Skins",
         own = { { "RollStack", fn = "Relayout Refresh", table = "brackets" }, { "Kit", fn = "ShellOf" },
-            { "RollCard", number = "HEAD ICON TIMER SUM FOOT" } } },
+            { "RollCard", number = "HEAD ICON TIMER SUM FOOT" } }, core = { { "Motion", fn = "SlideIn Settle AlphaTo" } } },
+    { "questions", "the question box", of = "boxes", core = { { "Win", fn = "Open Close" }, { "Win.Feel", number = "OPEN CLOSE" } } },
     { "buttons", "buttons", of = "windows", after = "boxes",
         core = { { "Widgets", fn = "ButtonLook Glow GlowAround Close DressClose" }, { "Widgets.BUTTON.gleam", table = "color" }, { "Style", fn = "AccentPair" },
             { "Win.Parts", fn = "Tone" } },
@@ -8023,8 +8108,8 @@ Fit.PARTS = {
     { "banner.quest", "the quest progress lines", at = "Quests", own = { { "Progress", fn = "Show", table = "rows" } }, core = { HELD } },
     { "banner.pull", "the pull timer", at = "UnitFrames", own = { { "Pull", fn = "Start" } }, core = { HELD } },
 
-    { "banner.cc", "the crowd control alert", at = "Skins", own = { { "CcAlert", fn = "Layout" } },
-        core = { HELD, { "Style", fn = "GetShell HideShell CropIcon" } } },
+    { "banner.cc", "the crowd control alert", at = "Skins", own = { { "CcAlert", fn = "Layout Land" } },
+        core = { HELD, { "Style", fn = "GetShell HideShell CropIcon" }, { "Motion", fn = "Settle" } } },
 
     { "accent", "its accent color", core = { { "Style", fn = "Accent AccentSweep SplashAt" } } },
     { "loot", "the loot feed", at = "QoL", own = { { "LootFeed", fn = "Rows Refresh", number = "GAP" } }, core = { { "Style", fn = "GetShell RelaySlant" } } },
@@ -13219,6 +13304,30 @@ function Banners.OnAlert(cb)
     return A and fn(ns.me, "Hook") and quietly(ns.me.Hook, A, "Layout", function(f) guard(cb, f) end) or nil
 end
 
+-- Calls cb(f) as an effect lands on alert f, in place of Daylight UI's own short pop and slide of its pieces.
+function Banners.OnAlertLand(cb)
+    local A = tableOf("cc")
+    return A and fn(ns.me, "Hook") and quietly(ns.me.Hook, A, "Land", function(f)
+        guard(function()
+            local pop = f.art.__duiPop
+            if pop then pop:Stop() end
+            DUI.Motion.Settle(f.words)
+            cb(f)
+        end)
+    end) or nil
+end
+
+-- The seconds the effect that holds the player has left, or nil: it has no end, or the client hides it.
+function Banners.HeldFor()
+    local C, at = rawget(_G, "C_LossOfControl"), Constants and Constants.LossOfControlConsts
+    local d = at and call(fn(C, "GetActiveLossOfControlData"), at.LOSS_OF_CONTROL_ACTIVE_INDEX)
+    local left = not isSecret(d) and type(d) == "table" and d.timeRemaining
+    return not isSecret(left) and type(left) == "number" and left or nil
+end
+
+-- Ends the fading copy f at once.
+function Banners.EndCopy(f) f:Hide() end
+
 -- Alert f as a part. The sample is laid out before Daylight UI names it.
 function Banners.AlertPart(f)
     local A = tableOf("cc")
@@ -14431,7 +14540,41 @@ end
 everyInside()
 end
 
--- == Loot roll cards (internal: Skins ns.RollStack, ns.Kit.ShellOf, a card's sweep; docs/tasks/lane-look-rolls.yaml) ==
+-- == Questions (internal: core Win.Open, Win.Close, Win.Feel.OPEN and CLOSE; Popups/Questions.lua) ==
+
+do
+local function everyQuestion()
+local Q = {}
+Daylight.Questions = Q
+local ASK = "DaylightUIAsk"
+
+function Q.Available() return Daylight.Fit.Ok("questions") end
+
+-- opened(f, lasts) after Daylight UI starts to show its question box f, closed(f, lasts) after it starts to hide it. lasts: its fade's seconds.
+function Q.Watch(opened, closed)
+    local W = DUI.Win
+    local function hear(name, share, cb)
+        quietly(ns.me.Hook, W, name, Daylight.Fit.Heard("questions", function(f)
+            if f == rawget(_G, ASK) then cb(f, W.Feel[share]) end
+        end))
+    end
+    hear("Open", "OPEN", opened)
+    hear("Close", "CLOSE", closed)
+end
+
+-- cb(f) after the game opens a popup of its own, f. It is heard where the game shows it: a script on the popup would run among the game's own.
+function Q.WatchGame(cb)
+    if type(rawget(_G, "StaticPopup_Show")) ~= "function" or type(rawget(_G, "StaticPopup_FindVisible")) ~= "function" then return end
+    hooksecurefunc("StaticPopup_Show", function(which, _, _, data)
+        local f = call(_G.StaticPopup_FindVisible, which, data)
+        if f and not f:IsForbidden() then Daylight.Run(cb, f) end
+    end)
+end
+end
+everyQuestion()
+end
+
+-- == Loot roll cards (internal: Skins ns.RollStack, ns.Kit.ShellOf, a card's sweep, core Motion.SlideIn, Settle, AlphaTo; docs/tasks/lane-look-rolls.yaml) ==
 --
 -- What PinnoUI/Popups/RollCards.lua reaches, under Daylight.Fit's checks and the part's own guard. A card's pieces come from the public
 -- "rollcard" paint.
@@ -14461,6 +14604,21 @@ function Rolls.Brackets() return space().RollStack.brackets end
 
 -- The shell round the icon of a card's parts.
 function Rolls.IconShell(parts) return space().Kit.ShellOf(parts.icon:GetParent()) end
+
+-- The cards that stand, in order.
+function Rolls.Cards() return space().RollStack.Cards() end
+
+-- Slides card in from dx units to the side over seconds, wait s from now, in place of Daylight UI's own short slide.
+function Rolls.Come(card, dx, seconds, wait)
+    DUI.Motion.Settle(card)
+    DUI.Motion.SlideIn(card, dx, 0, seconds, wait)
+end
+
+-- Fades a card that leaves out over seconds and hides it then, in place of Daylight UI's own quick fade.
+function Rolls.Go(card, seconds)
+    DUI.Motion.AlphaTo(card, 1, 0)
+    DUI.Motion.AlphaTo(card, 0, seconds, true)
+end
 
 -- The light that crosses a won card.
 function Rolls.Light(card) return card.sweep end

@@ -486,10 +486,32 @@ end
 -- Whether settings, PinnoUI's in one profile, are marked as a new player's.
 function Former.New(settings) return rawget(settings, "start") == START end
 
+-- Whether settings have family's switch off. Nil saved is its default, on for the group frames.
+local function off(settings, family)
+    local t = rawget(settings, family)
+    return type(t) == "table" and not secret(t) and rawget(t, "enabled") == false
+end
+
+-- Healer Mana came on by default after the group frames did. A profile with both of those off keeps it off, looked at
+-- once, before any default is filled in. The mark, settings.healers, is saved with the settings.
+local function healers(settings)
+    if rawget(settings, "start") == nil or rawget(settings, "healers") == 1 then return end
+    rawset(settings, "healers", 1)
+    if off(settings, "party") and off(settings, "raid") then
+        local t = rawget(settings, "healerMana")
+        if type(t) == "nil" then
+            t = {}
+            rawset(settings, "healerMana", t)
+        end
+        if type(t) == "table" and not secret(t) then keep(t, OFF) end
+    end
+end
+
 -- settings: PinnoUI's in one profile. The mark, settings.comic, is saved with them.
 function Former.Bring(settings)
     if type(settings) ~= "table" or secret(settings) then return end
     if rawget(settings, "start") == nil then rawset(settings, "start", START) end
+    healers(settings)
     if rawget(settings, "comic") == 1 then return end
 
     -- A nameplate set reads the plates' own source, so it goes first.
@@ -542,5 +564,8 @@ local saved = rawget(_G, "DaylightUIDB")
 for _, p in next, type(saved) == "table" and type(saved.profileData) == "table" and saved.profileData or {} do
     local settings = part(p)
     Former.Keep(settings)
-    if type(settings) == "table" and rawget(settings, "start") == EARLIER then Former.earlier = true end
+    if type(settings) == "table" and not secret(settings) then
+        healers(settings)
+        if rawget(settings, "start") == EARLIER then Former.earlier = true end
+    end
 end

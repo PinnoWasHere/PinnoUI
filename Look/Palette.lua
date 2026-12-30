@@ -166,9 +166,9 @@ local function parts()
     return bar, box, alpha > 0 and size > 0 and { color = value("foot.color"), alpha = alpha, size = size } or nil
 end
 
--- The dots' color while the player picked none, for their row.
+-- The dots' color while the player picked none, for their row: as the settings are now, before they are drawn.
 function Palette.Dots()
-    local bar = Style.TitleBar
+    local bar = parts()
     return bar and bar.dots.color or Style.PRESET.custom
 end
 

@@ -379,10 +379,10 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     T.eq(win.specH, least, "and the world to its least")
 
     -- Reopened, it keeps the size.
-    st.w, st.h = 1400, 800
+    st.w, st.h = 1400, 830
     ns.Workspace.Close()
     ns.Workspace.Open("meters")
-    T.eq(win.p.w .. "x" .. win.p.h, "1400x800", "kept across a close")
+    T.eq(win.p.w .. "x" .. win.p.h, "1400x830", "kept across a close")
     ns.Workspace.Close()
 end)
 
@@ -402,6 +402,7 @@ T.test("workspace: D09 opened and closed while PinnoUI is off, nothing keeps lis
     local ns = load()
     ns.mod.db.enabled = false
     ns.Meter.Apply()
+    ns.HealerMana.Apply()
     ns.Workspace.Open("meters")
     ns.Workspace.Close()
     T.falsy((ns.Layout.Listening()), "no layout watcher left")

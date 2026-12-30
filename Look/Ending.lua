@@ -5,8 +5,8 @@
 -- ending plays on a frame of its own over that place. Nothing waits for it and nothing is asked of the game, so it plays in a fight too.
 --
 -- The pieces: a list from back to front, each { pts (its corners in px from the thing's middle, y down: top left, bottom left, top right,
--- bottom right), color and alpha, or icon (the game's picture) }. words, its text if it has one: { text (it may be secret), font, x and y (its
--- middle), size (px), color }.
+-- bottom right), color and alpha, or icon (the game's picture) }. A picture of our own is an icon with crop, its left, right, top and bottom
+-- share of the file, in color. words, its text if it has one: { text (it may be secret), font, x and y (its middle), size (px), color }.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -78,10 +78,10 @@ local function dress(p, parts)
             t.corners = { {}, {}, {}, {} }
             p.pieces[i] = t
         end
-        if part.color then
+        if part.color and not part.crop then
             t:SetTexture(Media.WHITE)
         else        -- the icon, whose value may be secret
-            local c = Render.ICON_CROP
+            local c = part.crop or Render.ICON_CROP
             t:SetTexCoord(c[1], c[2], c[3], c[4])
             t:SetTexture(part.icon)
         end

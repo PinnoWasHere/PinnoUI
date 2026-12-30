@@ -1589,6 +1589,15 @@ function Render.InkAway(o)
     for _, t in ipairs(o.quads) do t:Hide() end
 end
 
+-- A mask on frame host that keeps what is left of a slanted line, or right of it: from its box's bottom left corner to the top right one,
+-- and on past both. Whoever draws it places it.
+function Render.SlantMask(host, right)
+    local mk = host:CreateMaskTexture()
+    mk:SetTexture(Media.SHELL.cutTL, "CLAMP", "CLAMP")
+    if right then mk:SetTexCoord(1, 0, 1, 0) end
+    return mk
+end
+
 -- A flat fill on frame host, in layer at sublevel sub, for the shapes Render.Ink draws a line round.
 function Render.Fan(host, layer, sub) return { host = host, layer = layer or "BACKGROUND", sub = sub or 0, parts = {} } end
 

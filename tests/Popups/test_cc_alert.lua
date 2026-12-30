@@ -1,6 +1,5 @@
 local stub = require("stub")
 local Trap = require("secret_trap")
-local H = require("pu_harness")
 require("former_look").Use()
 
 -- The crowd control alert on PinnoUI's card (Banners.lua, "cc"; docs/tasks/text-banners.yaml), on Daylight UI's real alert.
@@ -90,21 +89,55 @@ T.test("cc alert: what stops only casting has its own color", function()
     end
 end)
 
-T.test("cc alert: it fades in, and a new effect over it does not start it again", function()
+-- The group on f whose animation of kind plays now.
+local function playing(f, kind)
+    for _, g in ipairs({ f:GetAnimationGroups() }) do
+        for _, a in ipairs(g:IsPlaying() and g.__anims or {}) do if a:GetObjectType() == kind then return g end end
+    end
+end
+
+T.test("cc alert: it slams in, and a new effect over it does not start it again", function()
     stub.timeAnimations = true
     local _, ns, Alert, game, LW = load()
     LW.Land(game, "Stunned", 135860, "4.2", 2, { "d" })
-    T.eq(Alert.frame:GetAlpha(), 0, "from nothing")
-    local function step(dt) for _, f in ipairs(H.OnUpdateFrames()) do if f.src:find("Passage") then stub.RunOnUpdate(f.frame, dt) end end end
-    step(0.02)
-    local a = Alert.frame:GetAlpha()
-    T.truthy(a > 0 and a < 1, "on its way: " .. a)
-    for _ = 1, 30 do step(0.05) end
-    T.eq(Alert.frame:GetAlpha(), 1)
+    T.eq(stub.AnimatedAlpha(Alert.frame), 0, "from nothing")
+    local g = playing(Alert.frame, "Scale")
+    T.eq((g.grow:GetScaleFrom()), ns.Style.MOVES.alert.from, "larger than it is")
+    g:Stop()
     stub.FireEvent("LOSS_OF_CONTROL_ADDED", "player", 1)
-    T.eq(Alert.frame:GetAlpha(), 1, "still whole")
+    T.falsy(playing(Alert.frame, "Scale"), "still whole")
+    game:Hide()
+    LW.Land(game, "Stunned", 135860, "4.2", 2, { "d" })
+    T.truthy(playing(Alert.frame, "Scale"), "the next one slams in again")
     stub.timeAnimations = nil
     T.truthy(partOf(ns, Alert.frame).on)
+end)
+
+T.test("cc alert: only one that is known to be broken early is cut in two", function()
+    stub.timeAnimations = true
+    local clock, now = GetTime, 100
+    for _, c in ipairs({ { left = 4.2, wait = 1, cut = true }, { left = 4.2, wait = 4.2 }, { left = 4.2, wait = 4.1 }, { wait = 1 }, { left = 4.2, wait = 1, dead = true } }) do
+        local dead = false
+        local _, ns, Alert, game, LW = load({ before = function() UnitIsDeadOrGhost = function() return dead end end })
+        local ask = C_LossOfControl.GetActiveLossOfControlData
+        C_LossOfControl.GetActiveLossOfControlData = function(i)
+            local d = ask(i)
+            if d then d.timeRemaining = c.left end
+            return d
+        end
+        local what = tostring(c.left) .. " s left, gone after " .. c.wait .. (c.dead and ", dead" or "")
+        GetTime = function() return now end
+        LW.Land(game, "Stunned", 135860, "4.2", 2, { "d" })
+        now = now + c.wait
+        dead = c.dead or false
+        game:Hide()
+        T.eq(ns.AlertMoves.Broken(), c.cut or false, what)
+        T.eq(Alert.ghost:IsShown(), not c.cut, what .. ": the copy that goes flat")
+        if not c.cut then T.truthy(playing(Alert.ghost, "Scale"), what .. ": goes flat") end
+        T.eq(#stub.errors, 0, tostring(stub.errors[1]))
+        GetTime = clock
+    end
+    stub.timeAnimations = nil
 end)
 
 T.test("cc alert: off gives Daylight UI's alert back, the banner's own switch, the page's and PinnoUI's", function()

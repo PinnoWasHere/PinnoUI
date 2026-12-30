@@ -1114,6 +1114,33 @@ Style.M028 = {
     },
 }
 
+-- The comic look's short moves (Moves.lua; Study 085). Seconds are for Daylight UI's NORMAL at normal s and follow it. Sizes are px at 1440
+-- lines.
+-- grow: a window out of the button that opened it, and back. from: its share of its size at the button, over: how far it swells past its size,
+-- swell the share of coming that takes. seen, stay and gone: the seconds it fades in, stands whole and fades out.
+-- card: a loot roll card from the side and back: far: from how far, apart: the seconds between two that come.
+-- burst: the star behind a winner's plate, wide and high in shares of the plate's: tight: its size as it starts, over: how far the plate swells
+-- past its size. dots: those round it, a ring wide and high, big and small: their radii, ink: the line round each. strip: the foot rising.
+-- alert: the crowd control alert. land: its seconds, how much larger it starts and from how far left, then a shake of shake px in jolt s. out:
+-- the seconds it runs out in and its size by then. cut: broken early: slash the seconds the slash takes to cross and to fade, apart those the
+-- halves take. at: where it is cut, a share of the card's width. The rest are shares of the card's height: lean the cut's, ends and rise how
+-- far the slash runs past it, thick the slash's, side, up and fall how far the halves go.
+-- lines: the strokes that pop round that button. near and far: their ends from its edge, side: how far each leans out, spread: the outer ones'
+-- place on its half width, tight: their size as they start.
+Style.MOVES = {
+    normal = 0.2,
+    grow = { come = 0.24, go = 0.18, from = 0.08, over = 0.045, swell = 0.6, seen = 0.06, stay = 0.12, gone = 0.06 },
+    card = { come = 0.26, go = 0.2, far = 150, apart = 0.08 },
+    burst = { wide = 1.62, high = 2.9, tight = 0.72, grow = 0.17, stay = 0.13, fade = 0.2, pop = { come = 0.18, from = 0.6, over = 0.08 },
+        dots = { n = 10, wide = 0.94, high = 1.35, big = 2.5, small = 1.8, ink = 1 } },
+    strip = 0.2,
+    alert = { land = 0.11, from = 1.55, left = 46, shake = 3, jolt = 0.09, out = 0.18, thin = { 0.88, 0.5 },
+        cut = { slash = 0.08, fade = 0.12, apart = 0.34, at = 0.52, lean = 0.82, ends = 1.4, rise = 0.75, thick = 0.3, side = 0.65, up = 0.2, fall = 0.3 } },
+    icon = { come = 0.16, from = 0.3, over = 0.07 },
+    mail = { come = 0.18, from = 0.4, over = 0.08, rise = 14, shake = { { 0.045, 0.21 }, { 0.09, -0.36 }, { 0.09, 0.24 }, { 0.09, -0.12 }, { 0.045, 0.03 } } },
+    lines = { near = 12, far = 34, side = 0.5, spread = 0.62, wide = 3.5, ink = 1.75, tight = 0.7, fly = 0.16, stay = 0.08, fade = 0.14 },
+}
+
 -- An action button's shapes (Study 071, ActionKeys.lua). Sizes are shares: of the button's width, wide how much further the shape
 -- reaches on each side, count how far the count moves in, dropX and dropY the shadow's place; of the key's text size, lean how far
 -- the tag's right end leans each way and pad the room past the text. empty is the tag's opacity on a slot
@@ -2010,6 +2037,7 @@ end
 -- and sizes Daylight UI's icons take on its ring (DaylightUI_UnitFrames/UnitFrames.lua
 -- UF.LayoutStatus and UF.STATUS).
 Style.STATUS = {
+    pop = { leader = Style.COMIC.gold, pvp = Style.COMIC.paper, combat = Style.Hex("E76569"), rest = Style.Hex("8fc4ff") },
     red = Style.Hex("E76569"), combatSize = 12, combatBar = 2, combatGap = 4, countdownSize = 11, countdownGap = 3, gap = 2,
     portrait = { crown = 0.98, shoulder = 0.82, hip = 0.82, foot = 0.9, levelText = 0.38, levelMin = 8, iconSize = 20,
         size = { leader = 0.52, rest = 0.48, pvp = 0.66, combat = 0.48 } },
@@ -3965,6 +3993,69 @@ function Style.AfkLayer(get, l, token)
         color = Style.ClassColor(token)
     end
     return color, alpha, Style.Mix(color, C.white, Style.AFK.light)
+end
+end
+
+-- == The combat text (Popups/CombatText.lua; Study 090) ==
+--
+-- Sizes and places are px on a screen 1440 px high, times seconds. looks: { id, name }. layers: { key, label, color, the looks that have it },
+-- each color a setting. face: the letters. fits: how wide a number is taken to be, in letter heights, where the game hides it.
+--
+-- move: how a line lives. fade: its way in and out, push: how long the older ones take to make room, rise and climb: how far it comes up
+-- and how fast it goes on, late: how much longer a critical one stays, most: the lines one stream has, rings: the outlines that open at once.
+-- streams: how far a line goes right for each px it goes up, how its text hangs, and its place from the middle of the screen, in the units
+-- Preset.lua's places have: off the outer end of the player frame, clear of every bar. over: how far the lines on an enemy start over the
+-- middle of its nameplate.
+--
+-- drawn, by look: hit, crit and miss each { letters, the room a line takes, how it lands }. pop: { from, past, seconds }: its size as it
+-- lands, how far it swings over and how long it takes. tag: { side, height } added to the letters. burst: the drawing's room beside the
+-- letters and half its height, in letter heights; heart: its inside. bubble: a miss's, the same in px.
+
+do
+local C = Style.COMIC
+local WHITE, GOLD, GREEN = Style.Hex("ffffff"), C.gold, Style.Hex("6fe07a")
+
+Style.COMBAT_TEXT = {
+    looks = { { "ink", "Ink letters" }, { "tags", "Paper tags" }, { "bursts", "Bursts" } },
+    foes = { { "all", "Every enemy" }, { "target", "Only your target" }, { "off", "Off" } },
+    numbers = { { "full", "Full (1,230)" }, { "short", "Short (1.2K)" } },
+    size = { 0.5, 2 }, time = { 0.6, 4 }, over = { -60, 200 },
+    layers = {
+        { "Hit", "Your hits", WHITE, "ink bursts" },
+        { "HitTag", "Your hits' tag", C.paper, "tags" },
+        { "Crit", "Critical hits", GOLD, "ink tags bursts" },
+        { "Heal", "Healing", GREEN, "ink tags bursts" },
+        { "Hurt", "Damage you take", Style.Hex("ff6a5c"), "ink bursts" },
+        { "HurtTag", "Damage you take, tag and burst", C.plate.color, "tags bursts" },
+        { "HurtText", "Words on the damage tag", WHITE, "tags" },
+        { "Miss", "Misses", Style.Hex("ece6d6"), "ink" },
+        { "MissTag", "Misses' tag", C.well, "tags" },
+        { "MissText", "Words on the misses' tag", Style.Hex("d8d2c2"), "tags" },
+        { "Heart", "Inside of bursts and bubbles", Style.Hex("fffdf4"), "bursts" },
+        { "Ink", "Words on tags and bursts", C.ink, "tags bursts" },
+    },
+    face = "AsapCondensed700Italic", fits = 2.5,
+    move = { fade = 0.22, come = 0.1, push = 0.12, rise = 9, risen = 0.3, climb = 4, late = 1.15, most = 6, rings = 6, normal = 0.2 },
+    streams = { foe = { lean = 0.11, align = "CENTER" }, hurt = { lean = 0.3, align = "LEFT", home = { x = -442, y = -205 } },
+        heal = { lean = 0.3, align = "LEFT", home = { x = -553, y = -205 } } },
+    box = { 130, 30 },
+    drawn = {
+        ink = { hit = { 26, 29 }, crit = { 42, 50 }, miss = { 21, 25 }, pop = { 1.6, 1, 0.14 }, outline = "THICKOUTLINE" },
+        tags = { hit = { 20, 33 }, crit = { 31, 46 }, miss = { 17, 29 }, pop = { 0.4, 1.12, 0.16 }, outline = "", tag = { 10, 7 }, critTag = { 15, 10 } },
+        bursts = { hit = { 26, 29 }, crit = { 36, 90 }, miss = { 18, 28 }, pop = { 0.3, 1.12, 0.18 }, outline = "THICKOUTLINE",
+            burst = { 1.95, 1.5 }, heart = { 1.2, 1.06 }, bubble = { 13, 14, ink = 2 } },
+    },
+    lines = { ink = 2.5, white = 0, x = 3, y = 4, lean = 0.32, inkColor = C.ink, whiteColor = C.white, shadow = C.drop.color, shadowAlpha = C.drop.alpha },
+    ring = { opens = { 0.02, 0.2 }, goes = { 0.12, 0.3 }, share = 0.55, wide = { 1.25, 0.45 }, high = { 0.72, 0.3 }, dots = { { 1.3, 0.6 }, { 0.8, 0.36 } },
+        dot = { 4.5, 5.5 } },
+}
+
+-- The combattext settings as defaults. size is a share of the drawn one, time how long a line stays in s, over the px of Style's over.
+function Style.CombatTextDefaults()
+    local out = { enabled = true, look = "ink", foes = "all", hurt = true, heal = true, misses = true, numbers = "full", size = 1, time = 1.35,
+        over = 30, alpha = 1 }
+    for _, l in ipairs(Style.COMBAT_TEXT.layers) do out[l[1] .. "Color"] = { l[3][1], l[3][2], l[3][3] } end
+    return out
 end
 end
 

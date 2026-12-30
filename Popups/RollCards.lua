@@ -6,18 +6,20 @@
 -- - Foot: the item's kind beside where the roll stands. Once it is over the result has a strip of its own, and the kind stands by the icon.
 --
 -- The quality line along the card's top and the line beside copies of one item are away, and the light of a won roll stays inside the card.
+-- A card slides in from the side and out again, and a burst pops behind the winner's plate (Moves.lua; Study 085).
+--
 -- Daylight UI keeps every word, button and click, and lays the card out with its own numbers (Style.ROLL.sizes). On with every other box,
 -- behind windows.otherOn.
 
 local _, ns = ...
 if not ns.ready then return end
 
-local Daylight, Style, Render, Geometry, Passage = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Passage
+local Daylight, Style, Render, Geometry, Passage, Moves = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Passage, ns.Moves
 local DS, DW, DR = Daylight.Shells, Daylight.Windows, Daylight.Rolls
 local Shells, K = ns.Shells, ns.Windows.Kit
 local Page = K.Page
 local guard = Daylight.Fit.Guard("rolls")
-local C, ROLL = Style.COMIC, Style.ROLL
+local C, ROLL, MOVE = Style.COMIC, Style.ROLL, Style.MOVES.card
 local PAD = 8                                       -- Daylight UI's room at a card's sides
 
 local Cards = {}
@@ -160,14 +162,19 @@ local function foot(card, r, done)
         fits = long(sub) + long(sum) + 12 <= room
     end
     Passage.Frame(sub, fits)
+    local rises = done and not Passage.Shown(r.strip) and r.open == card.drop
     Passage.Frame(r.strip, done)
     Passage.Frame(r.line, done)
+    if rises then Moves.Rise(r.strip, r.line, ROLL.sizes.SUM) end
 end
 
 local INKED = Style.TextCode(C.ink, ""):sub(1, -3)   -- how a line in ink starts
 
+-- A plate lies under its row's words. The client lifts it over them when Daylight UI raises the cards.
+local function under(o, row) o.frame:SetFrameLevel(math.max(0, row:GetFrameLevel() - 1)) end
+
 -- The winner's name and roll, the first of its line, in ink on a gold plate.
-local function winner(r, info)
+local function winner(card, r, info)
     local kind
     local first = {}
     for _, p in ipairs(info and info.done and info.players or {}) do
@@ -190,21 +197,28 @@ local function winner(r, info)
             Render.Face(r.measure, fs:GetFont())
             r.measure:SetText(bare)
             if not o then
-                o = Render.Cell(row.frame, "BACKGROUND", 0)
+                local f = CreateFrame("Frame", nil, row.frame)
+                f:EnableMouse(false)
+                o = Render.Cell(f, "BACKGROUND", 0)
+                o.frame = f
                 r.plates[row.frame] = o
             end
+            under(o, row.frame)
             local unit = Geometry.Px(row.frame, 1)
             local W, H = long(r.measure) + 10, 16
-            o.box:ClearAllPoints()
-            o.box:SetPoint("TOPLEFT", fs, "TOPLEFT", -5, 0)
-            o.box:SetSize(W, H)
+            o.frame:ClearAllPoints()
+            o.frame:SetPoint("TOPLEFT", fs, "TOPLEFT", -5, 0)
+            o.frame:SetSize(W, H)
+            o.box:SetAllPoints(o.frame)
             Render.CellPaint(o, W / unit, H / unit, 4 / unit, "plate", { color = C.gold, alpha = 1 }, { color = C.ink, alpha = 1, size = 2 })
             o.on = true
+            if r.open == card.drop then Moves.Burst(card, card:GetFrameLevel() + 1, o.frame, o.box, W, H) end
         elseif o and o.on and not (type(s) == "string" and s:sub(1, #INKED) == INKED) then
             o.on = false
             Render.CellAway(o)
         end
     end
+    r.open = card.drop and not (info and info.done) and card.drop or nil
 end
 
 -- Where the pieces on the card itself hang.
@@ -285,7 +299,7 @@ local function take(card, r, info)
     r.parts.time:ClearAllPoints()
     r.parts.time:SetPoint("RIGHT", r.bar.box, "RIGHT", -6, 0)
     foot(card, r, info ~= nil and info.done == true)
-    winner(r, info)
+    winner(card, r, info)
     drawBar(r)
     r.clip:SetFrameLevel(card:GetFrameLevel() + 1)
     DR.Light(card):SetParent(r.clip)
@@ -306,8 +320,41 @@ local function painted(card, parts, info)
     draw(card, r, info)
 end
 
+local moving = false          -- whether cards that come and go slide: not those that stand as PinnoUI takes them
+local nextAt = 0              -- when the next card may come
+
+-- Slides in the cards that came with this layout and out those that left.
+local function slide()
+    local standing = {}
+    for _, card in ipairs(DR.Cards()) do
+        local r = cards[card]
+        standing[card] = true
+        if r and r.taken and r.stood ~= card.drop then
+            r.stood = card.drop
+            Moves.Out(card)
+            if moving and Passage.Moves() then
+                local now = GetTime()
+                local at = math.max(now, nextAt)
+                nextAt = at + Moves.Seconds(MOVE.apart)
+                DR.Come(card, Moves.Px(card, MOVE.far), Moves.Seconds(MOVE.come), at - now)
+            end
+        end
+    end
+    for card, r in pairs(cards) do
+        if r.stood and not standing[card] then
+            r.stood = nil
+            if r.taken and moving and Passage.Moves() and card:IsVisible() then
+                DR.Go(card, Moves.Seconds(MOVE.go))
+                Moves.Out(card, Moves.Px(card, MOVE.far), Moves.Seconds(MOVE.go))
+            end
+        end
+    end
+end
+
 local function laid()
     if not on then return end
+    slide()
+    for _, r in pairs(cards) do for row, o in pairs(r.plates) do under(o, row) end end
     for _, b in ipairs(DR.Brackets()) do
         if not lines[b] then
             lines[b] = b:GetParent()
@@ -317,7 +364,7 @@ local function laid()
 end
 
 local function stop()
-    on = false
+    on, moving = false, false
     DW.Unhook(hook)
     DW.Off(paint)
     hook, paint = nil, nil
@@ -357,4 +404,5 @@ function Cards.Apply()
     paint = DW.Paint(Daylight.Fit.Heard("rolls", painted), "rollcard")
     guard(DR.Sizes, ROLL.sizes, cards)
     guard(laid)
+    moving = true
 end

@@ -26,6 +26,7 @@ Shortcuts.PLACES = {
     ["unitframes.druidBars"] = "druidbars/layout", ["unitframes.personal"] = "personal/shows", ["unitframes.leader"] = "allunits/leader",
     ["unitframes.raidPets"] = "raid/pets", ["unitframes.combo"] = "target/combo", ["unitframes.pull"] = "banners/pull",
 
+    ["plugin.PinnoUI.combattext.hurt"] = "combattext/text", ["plugin.PinnoUI.combattext.heal"] = "combattext/text",
     ["plugin.PinnoUI.xp"] = "xp/layout", ["plugin.PinnoUI.threat"] = "threat/layout", ["plugin.PinnoUI.meterDetails"] = "meters/details",
     ["plugin.PinnoUI.party"] = "party/general", ["plugin.PinnoUI.raid10"] = "raid/general", ["plugin.PinnoUI.raid20"] = "raid/general",
     ["plugin.PinnoUI.raid40"] = "raid/general",
@@ -39,6 +40,7 @@ Shortcuts.PLACES = {
     ["plugin.PinnoUI.focustarget"] = "focustarget/general", ["plugin.PinnoUI.focustarget.power"] = "focustarget/power",
     ["plugin.PinnoUI.pet"] = "pet/general", ["plugin.PinnoUI.pet.power"] = "pet/power",
     ["plugin.PinnoUI.arena"] = "arena/general", ["plugin.PinnoUI.arena.power"] = "arena/power",
+    ["plugin.PinnoUI.healermana"] = "healermana/general",
 }
 
 -- The bars whose rows go by the bar picked on the Bars section, by the end of their mover key.

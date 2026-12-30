@@ -775,8 +775,8 @@ end
 -- == Open and close ==
 
 -- Opens the details of the player at rank in meter window inst, as a click on their row does.
--- Daylight UI's own window opens when the lists cannot be read.
-function Details.Open(inst, rank)
+-- Daylight UI's own window opens when the lists cannot be read. row: what was clicked.
+function Details.Open(inst, rank, row)
     if not Daylight.Meter.HoverReadable(inst.id) then
         Details.via = "daylight"
         Details.Close()
@@ -792,9 +792,9 @@ function Details.Open(inst, rank)
     if state.info and state.info.mode == "deaths" then state.tab = 3 elseif state.tab == 3 then state.tab = 1 end
     Details.via = "pinno"
     local f = win.p.frame
-    ns.Passage.Frame(f, true)
+    if not ns.Passage.Shown(f) then ns.Moves.From(f, row) end
+    ns.Moves.Frame(f, true, Details.Layout)
     Daylight.EscapeShown(win.esc, true)
-    Details.Layout()
     Panel.Raise(win.p)
     return true
 end
@@ -802,7 +802,7 @@ end
 function Details.Close()
     if not win then return end
     Daylight.EscapeShown(win.esc, false)
-    ns.Passage.Frame(win.p.frame, false)
+    ns.Moves.Frame(win.p.frame, false)
     state.inst, state.who = nil, nil
 end
 

@@ -205,5 +205,5 @@ PP.PARTS = {
     part({ page = "plates", section = "body", row = "Health face" }, function(d) return d.skin and d.skin.pieces.hp end),
     part({ page = "plates", section = "rail", row = "Name rail" }, function(d) return d.skin and d.skin.rail end),
     part({ page = "plates", section = "rail", row = "Level color" }, function(d) return d.skin and d.skin.levelBox end),
-    part({ page = "plates", section = "combo", row = "Show combo points" }, Daylight.Plates.SampleRow),
+    part({ page = "plates", section = "combo", row = Daylight.Plates.PointsRow(ns.WorkspacePreview.OwnClass()) }, Daylight.Plates.SampleRow),
 }

@@ -173,7 +173,7 @@ def shipped():
     """The Lua files the plugin's .toc lists."""
     files = set()
     for line in text_of(os.path.join(ROOT, "PinnoUI.toc")).splitlines():
-        line = line.strip().replace("\\", "/")
+        line = line.split(" [")[0].strip().replace("\\", "/")
         if line.endswith(".lua") and not line.startswith("#"):
             files.add(line)
     return files

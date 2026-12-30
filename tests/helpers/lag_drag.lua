@@ -1306,6 +1306,15 @@ for tab, names in pairs({
 end
 SLIDERS["banners / Pull timer / Last seconds: how many"][2] = 147400 -- measured 140300
 
+-- The Healer mana page's sliders (docs/tasks/healer-mana-settings-coverage.md). Each change saves, draws the page's preview and refreshes the page.
+for tab, names in pairs({
+    General = { "Bar width (px)", "Bar height (px)", "Spacing (px)", "Scale %" },
+    Colors = { "Bar opacity", "Track opacity", "Low mana at (%)", "Low mana opacity" },
+    Text = { "Text size (px)", "Text opacity" },
+}) do
+    for _, name in ipairs(names) do SLIDERS["healermana / " .. tab .. " / " .. name] = { "pinno", 93400, "" } end   -- 69000 to 88900
+end
+
 -- The AFK screen page's sliders (docs/tasks/afk-screen.yaml). Each change saves, draws the page's preview and refreshes the page.
 for tab, names in pairs({
     Screen = { "Slide in time", "Figure size", "Name size", "Clock size", "Text size" },
@@ -1314,6 +1323,11 @@ for tab, names in pairs({
         "How to come back (%)" },
 }) do
     for _, name in ipairs(names) do SLIDERS["afk / " .. tab .. " / " .. name] = { "pinno", 147300, "" } end   -- 138400 to 140200
+end
+
+-- The combat text page's sliders, measured 65600 to 67900, plus 5 percent.
+for _, name in ipairs({ "Combat text size", "Combat text opacity", "Combat text time on screen", "Height over the nameplate" }) do
+    SLIDERS["combattext / PinnoUI's text / " .. name] = { "pinno", 71300, "" }
 end
 SLIDERS["afk / Screen / Name size"][2] = 161700 -- measured 154000
 SLIDERS["afk / Screen / Text size"][2] = 210700 -- measured 200600
@@ -1497,7 +1511,7 @@ for name, budget in pairs({
 -- Lowered with one read of the pixel a placed piece (Geometry.At): Profiles (174500), to its measure plus 5 percent.
 local GRIP_BUDGET = { general = 433200, actionbars = 491500, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 74000, target = 119000,
     targettarget = 235000, focus = 139000, focustarget = 255400, pet = 125700, arena = 204800, boss = 125100, party = 304600, raid = 485000, plates = 412300, minimap = 2108400,
-    buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, datatexts = 615900, loot = 616200,
+    buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, healermana = 188100, datatexts = 615900, loot = 616200,
     flight = 402000, databar = 1203300, druidbars = 2903000,
     allunits = 112800, personal = 301000, combattext = 413800, cooldowns = 207100, procs = 402700,
     questtracker = 36200, questjournal = 39600, character = 534800, bags = 39700, npc = 366500, auction = 39600, life = 36800 }
@@ -1948,7 +1962,7 @@ local function departures(key, module, tried, found, what, problems)
 end
 
 local PAGES = { "general", "profiles", "meters", "threat", "chat", "xp", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "boss",
-    "party", "portraits", "raid", "actionbars", "cooldowns", "plates", "personal", "procs", "combattext", "allunits", "minimap", "databar", "datatexts", "buffs", "totems", "druidbars", "tooltips", "banners", "loot", "flight", "afk",
+    "party", "portraits", "raid", "healermana", "actionbars", "cooldowns", "plates", "personal", "procs", "combattext", "allunits", "minimap", "databar", "datatexts", "buffs", "totems", "druidbars", "tooltips", "banners", "loot", "flight", "afk",
     "questtracker", "questjournal", "character", "bags", "npc", "auction", "life", "windows" }
 if not RETAIL then     -- Forever has no bosses to show
     for i, page in ipairs(PAGES) do if page == "boss" then table.remove(PAGES, i) break end end
@@ -3409,7 +3423,7 @@ local FILES = {
     aw = {},
     ax = {},
     ay = {},
-    az = { "banners", "flight", "afk" },
+    az = { "banners", "flight", "afk", "healermana" },
     bb = { "databar", "datatexts", "loot" },
     bf = { "druidbars" },
     bj = { "arena" },

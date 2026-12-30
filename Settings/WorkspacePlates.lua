@@ -356,7 +356,7 @@ Workspace.AddModule({
         { id = "general", label = "General", rows = general, specimen = draw.general },
         { id = "body", label = "Body", rows = body, specimen = draw.body },
         { id = "rail", label = "Rail", rows = rail, specimen = draw.rail, actions = B.actions("text") },
-        { id = "combo", label = "Combo points", rows = combo, specimen = draw.combo, preview = { note = "platePoints", parts = ns.WorkspacePlatePreview.PARTS } },
+        { id = "combo", label = Daylight.Plates.PointsName(ns.WorkspacePreview.OwnClass()), rows = combo, specimen = draw.combo, preview = { note = "platePoints", parts = ns.WorkspacePlatePreview.PARTS } },
         section("place", "Size and place", { "Nameplates.plates", Theirs.REST },
             { "Nameplates.target", "Sizing", "Target highlight", "Target arrows", "Combo points", "Other plates", "Out of range", "Not in the fight", "Your focus", Theirs.REST }),
         section("texts", "Texts and marks", { "Nameplates.bars", "Name", "Health text", "Level", "Guild names", "NPC jobs", "Enemy's target", "Quest mark", "DoT skull", "Raid marker",

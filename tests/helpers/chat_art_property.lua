@@ -24,6 +24,7 @@ M.STEPS = 20
 M.FLOATS = 3
 
 local HELD = { panelShown = true, boxInputAt = "below" }
+local COMBAT_TEXT = { "hit", "spell", "avoid", "reduce", "heal", "hot" }
 local PIECES = { "topLine", "sideTopLine", "rule", "sideRule" }
 
 -- Daylight UI's icon rows by panel, and the icons PinnoUI replaces on each (chat contract
@@ -464,11 +465,13 @@ local function check()
     local alive = type(paint) == "table" and not paint.dead
     want(alive == taken, "PinnoUI's paint handle alive " .. tostring(alive))
 
-    -- Every setting PinnoUI holds, exactly: Media's general font, and panelShown while taken
+    -- Every setting PinnoUI holds, exactly: Media's general font, the message kinds its combat text shows, and panelShown while taken
     -- and boxInputAt while the field is on. Read from Daylight UI's saved hold list and from
     -- every stored Chat path, so an extra hold fails even at the player's own value.
 
     local wantHolds = { ["general:font"] = true }
+    for _, kind in ipairs(COMBAT_TEXT) do wantHolds["general:sct.kinds." .. kind .. ".on"] = true end
+    if ns.Daylight.Holds("healermana") then wantHolds["UnitFrames:healerMana.enabled"] = true end
     if taken then wantHolds["Chat:panelShown"] = true end
     if field then wantHolds["Chat:boxInputAt"] = true end
     local holds = {}

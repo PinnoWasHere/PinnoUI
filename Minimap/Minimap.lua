@@ -523,7 +523,6 @@ end
 -- An envelope of ours in Daylight UI's own frame for it, so it shows, fades and answers the mouse as Daylight UI's does.
 
 MM.MAIL = { size = 30, clear = 3, drop = 1 / 16,         -- its shadow's way down, a share of its width
-    pulse = { rise = 0.2, fall = 0.8, light = 0.6, sigma = 5, spread = 3 },
     settle = 5 }                                      -- seconds after a loading screen in which mail is not new
 
 -- The envelope's width in px: the even sizes it is drawn for.
@@ -536,7 +535,7 @@ end
 
 local function mailColor() return rgb("mailColor", Style.MINIMAP.mail) end
 
--- Puts the envelope at its size in f's textures: its paper's three tones, its lines and its shape, each where f has one. Its width and height in px.
+-- Puts the envelope at its size in f's textures: its paper's three tones, its lines and its shape. Its width and height in px.
 local function layMail(f)
     local wide = MM.MailSize()
     local lines, tints, shape, tall, canvas = Media.MailIcon(wide)
@@ -546,11 +545,9 @@ local function layMail(f)
     end
     lay(f.fill, tints.fill)
     lay(f.ink, lines)
-    if f.light then
-        lay(f.light, tints.light)
-        lay(f.dark, tints.dark)
-    end
-    if f.shade then lay(f.shade, shape) end
+    lay(f.light, tints.light)
+    lay(f.dark, tints.dark)
+    lay(f.shade, shape)
     return wide, tall
 end
 
@@ -597,6 +594,7 @@ local function paintMailOn(f, mm, token, zone)
 end
 
 local mailH
+local mailPopped = false          -- the envelope went with an ending, while Daylight UI's frame for it still fades
 local function dressMail(glyph, case)
     ns.Passage.Frame(glyph, not styling)
     if not styling then
@@ -608,7 +606,7 @@ local function dressMail(glyph, case)
         frames.mail:Hide()
     end
     paintMailOn(frames.mail, gameMap(), nil, MM.zone)
-    ns.Passage.Frame(frames.mail, true)
+    ns.Passage.Frame(frames.mail, not mailPopped)
 end
 
 local function paintMail()
@@ -616,38 +614,17 @@ local function paintMail()
     Daylight.Minimap.PaintMail()
 end
 
--- One pulse: the envelope's paper lights up under its lines and a glow in its color goes out round it.
-local function pulseMail()
+-- The envelope's picture, from back to front.
+local function mailArt(f) return { f.shade, f.fill, f.light, f.dark, f.ink } end
+
+-- Mail came: the envelope pops up and shakes. The last was read: it ends as Global appearance, Endings says, or fades with Daylight UI's
+-- frame where that plays nothing.
+local function mailTurned(on)
     local f = frames.mail
-    if not (styling and f and Daylight.MotionOn()) then return end
-    local P, p = MM.MAIL.pulse, f.pulse
-    if not p then
-        p = CreateFrame("Frame", nil, f)
-        p:SetAllPoints(f)
-        p:SetAlpha(0)
-        p.fill, p.ink = Render.Solid(p, "OVERLAY", 0), Render.Solid(p, "OVERLAY", 1)
-        p.fill:SetAllPoints(p)
-        p.ink:SetAllPoints(p)
-        p.glow = newFrame("mailGlow", nil, p)
-        p.glow:SetAllPoints(p)
-        p.anim = p:CreateAnimationGroup()
-        for i, step in ipairs({ { 0, 1, P.rise }, { 1, 0, P.fall } }) do
-            local a = p.anim:CreateAnimation("Alpha")
-            a:SetOrder(i)
-            a:SetFromAlpha(step[1])
-            a:SetToAlpha(step[2])
-            a:SetDuration(step[3])
-        end
-        f.pulse = p
-    end
-    p:SetFrameLevel(f:GetFrameLevel() + 2)
-    p.glow:SetFrameLevel(f:GetFrameLevel() + 1)
-    layMail(p)
-    Render.Paint(p.fill, Style.TINT_WHITE, P.light)
-    Render.Paint(p.ink, Style.TINT_WHITE, 1)
-    Render.HousingPaint(p.glow.housing, { cut = 0, glow = { color = mailColor(), sigma = P.sigma, spread = P.spread } })
-    p.anim:Stop()
-    p.anim:Play()
+    mailPopped = false
+    if not (styling and f) then return end
+    if on then return ns.Moves.Mail(f, mailArt(f)) end
+    mailPopped = ns.Passage.Shown(f) and ns.Moves.Gone(f, mailArt(f), mailColor())
 end
 
 -- == The small buttons on the map ==
@@ -824,7 +801,12 @@ end
 local function mailTold()
     local had = mailWaits
     mailWaits = hasMail()
-    if mailWaits and not had and not settling then pulseMail() end
+    if mailWaits ~= had and not settling then
+        mailTurned(mailWaits)
+    elseif mailWaits and mailPopped then
+        mailPopped = false
+        paintMail()
+    end
 end
 
 local function settleMail()

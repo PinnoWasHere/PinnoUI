@@ -18,7 +18,11 @@ for keys in ([[
 
 -- Daylight UI's arena and boss frames stay on retail (Carriers.STAYS).
 
-if os.getenv("PINNOUI_GAME") == "retail" then LEFT["unitframes.arena"], LEFT["unitframes.boss"] = true, true end
+-- Healer Mana starts on there, and PinnoUI's stands in for Daylight UI's.
+
+if os.getenv("PINNOUI_GAME") == "retail" then
+    LEFT["unitframes.arena"], LEFT["unitframes.boss"], LEFT["unitframes.healermana"] = true, true, nil
+end
 
 local function pui(words) SlashCmdList.PINNOUI(words) end
 local function dui(words) SlashCmdList.DAYLIGHTUI(words) end

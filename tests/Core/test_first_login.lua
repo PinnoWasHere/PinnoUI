@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("import_world")
 local F = require("first_login")
-local NAME, login, playNow = F.NAME, F.login, F.playNow
+local NAME, login, playNow, daylightOnly = F.NAME, F.login, F.playNow, F.daylightOnly
 
 -- A player's first login with PinnoUI (Preset.lua, Daylight.OfferProfile, LeadGuide and OfferPage; Former.Keep): the setup
 -- guide's button brings the whole look (test_first_login_shapes.lua), and a profile the player has is never touched.
@@ -16,15 +16,6 @@ T.test("first login: the ready-made profile shows class and spec icons over frie
     local px = 18 * ns.Layout.PxPerUnit()
     T.eq(table.concat({ DUI.Style.ClassIcon("MAGE", 64) }, " "), table.concat({ ns.Media.ClassSymbol("MAGE", px, 64) }, " "), "the guild's list")
 end)
-
--- A profile the player set up in Daylight UI before PinnoUI came.
-local function daylightOnly()
-    return W.without(function(D)
-        D.Installer.Install("DPS/Tank")
-        D:Set("ActionBars", "look.border", 4)
-        D.Installer.MarkSeen()
-    end, {})
-end
 
 T.test("PinnoUI on a character already set up: one page offers the look, as a new profile, once", function()
     local file = daylightOnly()

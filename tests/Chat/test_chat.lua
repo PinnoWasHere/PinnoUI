@@ -11,6 +11,7 @@ local stub = require("stub")
 -- record of the player's value while held.
 local function load(saved)
     local DUI, ns = stub.LoadPlugin({ module = true })
+    DUI:Set("PinnoUI", "healerMana.enabled", false)
     if saved then ns.mod.db.instances = { chat = saved } end
     local fx = { holds = {}, off = {}, n = 0, writes = {}, was = {}, refuse = {}, record = {}, inputs = {},
         settings = { matchInfo = false, width = 428, height = 208, textSize = 14, tabSize = 12, lineSpacing = 2, outline = false,

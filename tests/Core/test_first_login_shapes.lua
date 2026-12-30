@@ -36,7 +36,11 @@ local function group(key)
     return false
 end
 
+-- The healers' mana list is PinnoUI's or Daylight UI's, both at one spot. The other's empty holder stays shown.
+local HEALERS = { ["unitframes.healermana"] = true, ["plugin.PinnoUI.healermana"] = true }
+
 local function apart(a, b)
+    if HEALERS[a.key] and HEALERS[b.key] then return true end
     if a.key:find("^unitframes%.") and group(a.key) or b.key:find("^unitframes%.") and group(b.key) then return true end
     if group(a.key) and (group(b.key) or b.key == "plugin.PinnoUI.arena") or group(b.key) and a.key == "plugin.PinnoUI.arena" then return true end
     if PASSING[a.key] and PASSING[b.key] then return true end

@@ -1081,13 +1081,11 @@ function PT.New(I, o)
             return wait(state.watch, math.max(0, state.due - GetTime()))
         end
 
-        -- With no parent it runs while the interface is hidden too.
+        -- The template fills its parent. Without a parent it hangs on the bare screen, and the client then refuses UIParent as an anchor.
 
         local f = Ca.finish
         if not f then
-            f = CreateFrame("Cooldown", nil, nil, "CooldownFrameTemplate")
-            f:SetSize(1, 1)
-            f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+            f = CreateFrame("Cooldown", nil, UIParent, "CooldownFrameTemplate")
             f:SetAlpha(0)
             f:EnableMouse(false)
             f:SetHideCountdownNumbers(true)
@@ -2083,7 +2081,6 @@ function PT.New(I, o)
         local dir = Enum.StatusBarTimerDirection
         timer(duration, Enum.StatusBarInterpolation.Immediate, channel and dir.RemainingTime or dir.ElapsedTime)
         state.duration, state.ni, state.channel, state.spell = duration, ni, channel, spell
-        watch(to, duration)
         Ca.PlaceTicks(ticksOf(spell, channel))
         state.label = { name = name, count = count }
         if not iconShown() then texture = nil end
@@ -2094,6 +2091,7 @@ function PT.New(I, o)
         showBar()
         writeTime()
         ticking(not D.member or st()["castTime.show"])
+        watch(to, duration)
     end
 
     -- An event (CB.OnEvent): an interrupt holds the bar a moment while Daylight UI's casts.flash

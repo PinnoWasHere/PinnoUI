@@ -89,7 +89,7 @@ end)
 -- A shipped file the tests never load is never tested, and another order can hide
 -- a load-order bug. Load the plugin as the tests do and compare what loaded with its
 -- .toc. The fake game loads no Libs/ and no XML.
-T.test("hygiene: the plugin's tests load each shipped file in .toc order", function()
+T.test("hygiene: the plugin's tests load each shipped file of their game in .toc order", function()
     local seen, original = {}, loadfile
     rawset(_G, "loadfile", function(file, ...)
         if type(file) == "string" and H.IsPluginFile(file) then seen[#seen + 1] = file end
@@ -101,13 +101,31 @@ T.test("hygiene: the plugin's tests load each shipped file in .toc order", funct
     stub.ForgetCompiled()
     assert(fine, problem)
     local dir = stub.PLUGIN_DIR
-    local _, files = stub.ReadToc(stub.PLUGIN_TOC)
+    local _, files = stub.ReadToc(stub.PLUGIN_TOC, os.getenv("PINNOUI_GAME") or "forever")
     local want = {}
     for _, f in ipairs(files) do
         if not f:find("^Libs/") then want[#want + 1] = dir .. f end
     end
     T.truthy(#want > 0, stub.PLUGIN_TOC .. " lists files")
     T.eq(table.concat(seen, "\n"), table.concat(want, "\n"), "the files the tests load, in the .toc's order (see stub.LoadPlugin)")
+end)
+
+T.test("hygiene: a file the .toc marks for one game is listed for that game alone", function()
+    local path = os.tmpname()
+    local fh = assert(io.open(path, "wb"))
+    fh:write("## Version: 1\nA.lua\nSub\\B.lua [AllowLoadGameType standard]\r\nC.lua [AllowLoadGameType camelot]\n")
+    fh:close()
+    local function names(game) return table.concat((select(2, stub.ReadToc(path, game))), " ") end
+    local all, forever, retail = names(), names("forever"), names("retail")
+    fh = assert(io.open(path, "wb"))
+    fh:write("A.lua [AllowLoadGameType standrad]\n")
+    fh:close()
+    local fine = pcall(stub.ReadToc, path)
+    os.remove(path)
+    T.eq(all, "A.lua Sub/B.lua C.lua")
+    T.eq(forever, "A.lua C.lua")
+    T.eq(retail, "A.lua Sub/B.lua")
+    T.falsy(fine, "a mark no game knows is an error")
 end)
 
 -- The client runs Lua 5.1 and the tests run LuaJIT, which also takes goto, labels and the

@@ -138,9 +138,10 @@ end
 -- UI's own switch for the piece goes with it (Daylight.SyncNativeSwitch), from this click alone.
 -- A piece with no switch row of its own (the player's cast bar and swing timer, the target's
 -- cast bar) is not this switch's to carry: its own "Show ..." control syncs its own native switch
--- (WorkspacePlayerTiming.lua), since this one's job is the module's own piece only.
-function Workspace.ModuleSwitch(path, label, desc)
-    local what = path:match("^(.+)%.enabled$")
+-- (WorkspacePlayerTiming.lua), since this one's job is the module's own piece only. piece is the stand-in's name
+-- (Daylight.Take) when it is not the path's own.
+function Workspace.ModuleSwitch(path, label, desc, piece)
+    local what = piece or path:match("^(.+)%.enabled$")
     return function(parent)
         local function on() return ns.IsOn(path) end
         local function set(v)
@@ -439,7 +440,7 @@ local function reveal(f, alpha, with)
     local comes = alpha > Workspace.HELD and not win.seen[f]
     win.seen[f] = alpha > Workspace.HELD or nil
     f:SetAlpha(alpha)
-    if comes and not with then ns.Passage.In(f) end
+    if comes and not with then (f == win.p.frame and ns.Moves.In or ns.Passage.In)(f) end
     return comes
 end
 
@@ -1724,10 +1725,11 @@ function Workspace.Open(moduleId)
     local shown = not fresh and win.p.frame:IsShown()
     if shown and not ns.Passage.Shown(win.p.frame) then
         -- It was on its way out.
-        ns.Passage.Frame(win.p.frame, true)
+        ns.Moves.Frame(win.p.frame, true)
         Daylight.EscapeShown(win.esc, true)
     end
     if not shown then
+        ns.Moves.From(win.p.frame, ns.Moves.Pressed())
         ns.Warm.Finish()
         win.opening = true
         aheadRun()
@@ -1835,7 +1837,7 @@ function Workspace.Close()
     letKeysGo(win.p.frame)
     Spine.Release(win.spine)
     Daylight.EscapeShown(win.esc, false)
-    ns.Passage.Frame(win.p.frame, false)
+    ns.Moves.Frame(win.p.frame, false)
 end
 
 -- Escape: an open dropdown list closes first, then a search clears, and the window stays, with its

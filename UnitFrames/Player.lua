@@ -2407,15 +2407,15 @@ local function statusOnPortrait(spot, s, st, k, D)
         local x, y = corner(cx, cy, z)
         t:ClearAllPoints()
         Geometry.At(t, box, x, y, z, z)
-        ns.Passage.Frame(t, true)
+        ns.Moves.Icon(t, key, true, s.turns[key])
     end
     local shoulderX, shoulderY = out * R * SP.shoulder + lx, R * SP.shoulder + ly
     local fight = s.shown.combat
-    if s.shown.leader then place(s.icons.leader, "leader", lx, R * SP.crown + ly) else ns.Passage.Frame(s.icons.leader, false) end
+    if s.shown.leader then place(s.icons.leader, "leader", lx, R * SP.crown + ly) else ns.Moves.Icon(s.icons.leader, "leader", false, s.turns.leader) end
     if s.shown.rest and not fight then
         place(s.icons.rest, "rest", shoulderX, shoulderY)
     else
-        ns.Passage.Frame(s.icons.rest, false)
+        ns.Moves.Icon(s.icons.rest, "rest", false, s.turns.rest)
     end
     local skull = s.icons.pvp
     if s.shown.pvp then
@@ -2425,12 +2425,12 @@ local function statusOnPortrait(spot, s, st, k, D)
         fs:SetJustifyH("CENTER")
         fs:SetPoint("TOP", skull, "BOTTOM", 0, 0)
     else
-        ns.Passage.Frame(skull, false)
+        ns.Moves.Icon(skull, "pvp", false, s.turns.pvp)
         ns.Passage.Frame(s.countdown, false)
     end
     local text = combatText(st)
     local sword = s.icons.combat
-    if text or not fight then ns.Passage.Frame(sword, false) end
+    if text or not fight then ns.Moves.Icon(sword, "combat", false, s.turns.combat) end
     ns.Passage.Frame(s.combatBar, fight and text and true or false)
     ns.Passage.Frame(s.combatText, fight and text and true or false)
     if fight and not text then
@@ -4239,7 +4239,7 @@ function Player.New(o)
     -- Whether the frame draws a fight: the player's own, or a fixture's. A Settings Preview draws its
     -- fixture's alone.
     local function inFight()
-        return (fighting and not I.alone) or (fx and fx.combat == true)
+        return (fighting and not I.alone) or (fx and fx.combat == true) or false
     end
 
     I.InFight = inFight
@@ -4259,7 +4259,7 @@ function Player.New(o)
         s.shown.pvp = st.showPvP and pvp
         s.shown.combat = draws.combat and st.showThreat and fight
         s.pvpOn = (draws.pvpTimer and st.showPvP and pvp and not gameFlag("UnitIsPVPFreeForAll", U)) or false
-        I.PlaceStatus()
+        I.StatusTurned({ leader = leader, rest = gameFlag("IsResting"), pvp = pvp, combat = fight })
         if I.signals then I.signals.Moved() end
         I.PvPTimer()
         timing("Resting")
@@ -4279,6 +4279,22 @@ function Player.New(o)
     -- refused icon is made again by the next one that asks.
     function I.StatusWhole()
         return not (f and f.status and f.px) or f.statusWhole == true
+    end
+
+    -- Places the icons after the game's word on now, icon key -> on, was read. An icon whose word changed for the unit shown pops
+    -- (Moves.Icon), but not a sample's. The rest mark also comes and goes as the combat mark takes its place.
+    function I.StatusTurned(now)
+        local s = f.status
+        local was = s.was
+        s.was = was or {}
+        for key, on in pairs(now) do
+            on = on == true
+            s.turns[key] = not fx and type(was) == "table" and was[key] ~= on
+            s.was[key] = on
+        end
+        s.turns.rest = s.turns.rest or s.turns.combat
+        I.PlaceStatus()
+        s.turns = {}
     end
 
     -- Places and shows the two groups from what shows (non-protected regions, in a fight too):
@@ -4331,11 +4347,11 @@ function Player.New(o)
             if s.shown[key] then
                 if icon(t, key) then
                     at(t, leftAt + lx, y + ly, n, n)
-                    ns.Passage.Frame(t, true)
+                    ns.Moves.Icon(t, key, true, s.turns[key])
                 end
                 y = y + n + gap
             else
-                ns.Passage.Frame(t, false)
+                ns.Moves.Icon(t, key, false, s.turns[key])
             end
         end
         y = 0
@@ -4344,7 +4360,7 @@ function Player.New(o)
         if s.shown.pvp then
             if icon(skull, "pvp") then
                 at(skull, x, y + ry, n, n)
-                ns.Passage.Frame(skull, true)
+                ns.Moves.Icon(skull, "pvp", true, s.turns.pvp)
             end
             local size = authored(Style.STATUS.countdownSize, k)
             local base = y + math.floor((n - size) / 2) + size
@@ -4354,13 +4370,13 @@ function Player.New(o)
                 -Geometry.Px(f.frame, base + ry - Style.UNIT.ascent * size - og.y))
             y = y + n + gap
         else
-            ns.Passage.Frame(skull, false)
+            ns.Moves.Icon(skull, "pvp", false, s.turns.pvp)
             ns.Passage.Frame(s.countdown, false)
         end
         local text = combatText(st)
         local sword = s.icons.combat
         local fighting = s.shown.combat and true or false
-        ns.Passage.Frame(sword, fighting and not text)
+        ns.Moves.Icon(sword, "combat", fighting and not text, s.turns.combat)
         ns.Passage.Frame(s.combatBar, fighting and text and true or false)
         ns.Passage.Frame(s.combatText, fighting and text and true or false)
         if s.shown.combat and not text then
@@ -4395,7 +4411,7 @@ function Player.New(o)
     function I.Fighting()
         if f and f.status then
             f.status.shown.combat = draws.combat and store().showThreat and inFight()
-            I.PlaceStatus()
+            I.StatusTurned({ combat = inFight() })
         end
         if f then timing("Fighting") end
     end
@@ -5807,6 +5823,7 @@ function Player.New(o)
             end
         end
         f.railDirty, f.railMax, f.amountW, f.maxPlain, f.maxPower = true, nil, nil, nil, nil
+        f.status.was = nil
         showPresent()
         I.FreshHolds()
         -- The new unit's state first, so its colors paint once and I.Health finds no change. With no unit there
@@ -6559,7 +6576,7 @@ function Player.New(o)
             text.caption:SetText(D.caption)
             text.caption:Hide()
         end
-        local status = { icons = {}, shown = {}, countdown = Render.Text(layer, nil, Style.PANEL.text),
+        local status = { icons = {}, shown = {}, turns = {}, countdown = Render.Text(layer, nil, Style.PANEL.text),
             combatText = Render.Text(layer, nil, Style.PANEL.text), combatBar = Render.Solid(layer, "ARTWORK") }
         for _, key in ipairs({ "leader", "rest", "pvp", "combat" }) do
             status.icons[key] = Render.StatusIcon(layer)

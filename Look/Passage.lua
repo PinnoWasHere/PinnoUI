@@ -47,14 +47,15 @@ local function alphas(region)
         local own = plain(region:GetAlpha(), 1)
         return own, own
     end
-    local left = 1 - math.min(1, (GetTime() - f.since) / f.lasts)
+    local left = 1 - math.max(0, math.min(1, (GetTime() - f.since) / f.lasts))
     local k = f.from < f.to and 1 - left * left or (1 - left) * (1 - left)
     return f.from + (f.to - f.from) * k, f.own
 end
 
--- Fades region from one alpha to another, then runs done once. The client ends no animation on a region it stopped drawing
--- (its parent hid), so a timer stands behind it.
-local function fade(region, from, to, done)
+-- Fades region from one alpha to another over lasts s (NORMAL), wait s from now, then runs done once. The client ends no animation on a
+-- region it stopped drawing (its parent hid), so a timer stands behind it.
+local function fade(region, from, to, done, lasts, wait)
+    lasts, wait = lasts or Passage.Seconds(), wait or 0
     local f = fades[region]
     if not f then
         f = { group = region:CreateAnimationGroup() }
@@ -66,13 +67,14 @@ local function fade(region, from, to, done)
     local run = (f.run or 0) + 1
     f.done = nil
     f.group:Stop()
-    f.done, f.run, f.own, f.from, f.to, f.since, f.lasts = done, run, own, from, to, GetTime(), Passage.Seconds()
+    f.done, f.run, f.own, f.from, f.to, f.since, f.lasts = done, run, own, from, to, GetTime() + wait, lasts
     f.alpha:SetFromAlpha(from)
     f.alpha:SetToAlpha(to)
     f.alpha:SetSmoothing(from < to and "OUT" or "IN")
-    f.alpha:SetDuration(Passage.Seconds())
+    f.alpha:SetStartDelay(wait)
+    f.alpha:SetDuration(lasts)
     f.group:Play()
-    C_Timer.After(Passage.Seconds() + 0.1, function() if f.run == run and f.to then finish(f) end end)
+    C_Timer.After(wait + lasts + 0.1, function() if f.run == run and f.to then finish(f) end end)
 end
 
 local function still(region)
@@ -89,8 +91,9 @@ local going = setmetatable({}, { __mode = "k" })
 -- Whether frame is shown and not on its way out.
 function Passage.Shown(frame) return frame:IsShown() and not going[frame] end
 
--- Shows frame (or a texture or text) or hides it, faded both ways. gone runs once it is hidden.
-function Passage.Frame(frame, on, gone)
+-- Shows frame (or a texture or text) or hides it, faded both ways. gone runs once it is hidden. lasts: the fade's seconds, else NORMAL.
+-- wait: how long a whole frame stands before it fades out.
+function Passage.Frame(frame, on, gone, lasts, wait)
     on = on == true
     if on == Passage.Shown(frame) then
         if gone and not on and not going[frame] then gone() end
@@ -109,20 +112,20 @@ function Passage.Frame(frame, on, gone)
         going[frame] = nil
         frame:Show()
         if not frame:IsVisible() then return still(frame) end
-        return fade(frame, back and at or 0, own)
+        return fade(frame, back and at or 0, own, nil, lasts)
     end
     going[frame] = true
     fade(frame, at, 0, function()
         going[frame] = nil
         frame:Hide()
         if gone then gone() end
-    end)
+    end, lasts, at == own and wait or nil)
 end
 
 -- Fades in a frame that is shown already: one that was drawn out of sight first.
-function Passage.In(frame)
+function Passage.In(frame, lasts)
     if going[frame] or not moves() then return end
-    fade(frame, 0, select(2, alphas(frame)))
+    fade(frame, 0, select(2, alphas(frame)), nil, lasts)
 end
 
 -- Ends frame's fade where it is: one on its way out is hidden, any other stands whole.

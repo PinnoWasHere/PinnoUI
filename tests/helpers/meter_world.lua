@@ -8,6 +8,7 @@ local stub = require("stub")
 local function load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, tooltip = o.tooltip, before = o.before })
+    DUI:Set("PinnoUI", "healerMana.enabled", false)
     -- The General font hold at enable asks Daylight UI for a style repaint: it runs now, as the
     -- rest of loading does, not inside a test's own timers.
     stub.RunTimers()

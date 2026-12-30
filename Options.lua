@@ -65,9 +65,9 @@ local DEFAULTS = {
     -- docs/tasks/lane-look-focustarget.yaml). It ships off; its page owns the switch.
     focustarget = { enabled = false },
     -- Healer Mana: on means PinnoUI's rows stand in for Daylight UI's healer mana list
-    -- (HealerMana.lua). Its geometry and thresholds live in instances.healermana (Layout.Store).
-    -- It ships off; new scope, no options page yet.
-    healerMana = { enabled = false },
+    -- (HealerMana.lua). Its page owns the switch, and its other settings are in instances.healermana (Layout.Store).
+    -- On where Daylight UI has its list on, retail alone. A profile from before keeps it off with its group frames off (Former.Bring).
+    healerMana = { enabled = ns.Daylight.Retail() },
     -- The pet: on means PinnoUI's stands in for Daylight UI's (Pet.lua,
     -- docs/tasks/p2-secondary.yaml). Its page owns the switch.
     pet = { enabled = true },
@@ -249,6 +249,9 @@ local DEFAULTS = {
     databar = Style.DataBarDefaults(),
     -- Daylight UI's AFK screen (AfkLook.lua): on means it is drawn as a comic page. Style.AfkDefaults names the settings.
     afk = Style.AfkDefaults(),
+    -- The combat text (CombatText.lua): on means PinnoUI writes your hits, what you take and your healing. Style.CombatTextDefaults names
+    -- the settings.
+    combattext = Style.CombatTextDefaults(),
     -- The speech bubbles (Shells.lua, Bubble.lua), drawn with the windows' other boxes. Style.BubbleDefaults names the settings.
     bubbles = Style.BubbleDefaults(),
 }
@@ -325,7 +328,10 @@ local STEPS = {
         if ns.Player.Boss then ns.Player.Boss.Apply() end
     end,
     function() ns.Party.Apply() end,
-    function() ns.Raid.Apply() end,
+    function()
+        ns.Raid.Apply()
+        ns.HealerMana.Apply()
+    end,
     function()
         ns.ActionBars.Apply()
         ns.Plates.Apply()
@@ -442,8 +448,8 @@ DUI:RegisterModule("PinnoUI", {
             ns.Tooltips.Apply()
         elseif path:find("^bubbles%.") then
             ns.Shells.Bubbles()
-        elseif path:find("^banners%.") or path:find("^databar%.") or path:find("^afk%.") then
-            return                                  -- Banners.lua, DataBar.lua and AfkLook.lua hear their own settings, in a fight too
+        elseif path:find("^banners%.") or path:find("^databar%.") or path:find("^afk%.") or path:find("^combattext%.") then
+            return                                  -- Banners.lua, DataBar.lua, AfkLook.lua and CombatText.lua hear their own settings, in a fight too
         elseif ns.ActionBars.ICON_KEYS[path] then
             ns.ActionBars.ApplyIcons()
         elseif path:find("^actionbars%.") then

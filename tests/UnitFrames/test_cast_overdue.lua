@@ -120,6 +120,38 @@ for _, unit in ipairs({ "party1", "player", "target", "focus" }) do
     end)
 end
 
+-- CooldownFrameTemplate has setAllPoints: with no parent the frame hangs on the bare screen, and the client refuses to join that to
+-- UIParent's anchors.
+T.test("cast overdue: a cast with its times hidden shows its bar where the client keeps anchor families apart", function()
+    local make = CreateFrame
+    _G.CreateFrame = function(kind, name, parent, template, ...)
+        local f = make(kind, name, parent, template, ...)
+        if not parent and template == "CooldownFrameTemplate" then
+            local clear, place, loose = f.ClearAllPoints, f.SetPoint, false
+            f.ClearAllPoints = function(self) loose = true; return clear(self) end
+            f.SetPoint = function(self, ...)
+                if not loose then
+                    error("Action[SetPoint] failed because[SetPoint would result in anchor family connection]: attempted from: Cooldown:SetPoint.", 2)
+                end
+                return place(self, ...)
+            end
+        end
+        return f
+    end
+    local ok, why = pcall(function()
+        for _, unit in ipairs({ "party1", "player", "target", "focus" }) do
+            local c = load(unit)
+            stub.EnterCombat()
+            start(unit, "Fire Shield", 3, false, true)
+            T.truthy(c.state.active and c.holder:IsShown(), unit .. ": the bar shows")
+            stub.LeaveCombat()
+            W.Clean()
+        end
+    end)
+    _G.CreateFrame = make
+    if not ok then error(why, 0) end
+end)
+
 T.test("cast overdue: clearing the client's timer does not close the cast that follows", function()
     local c = load("target")
     stub.EnterCombat()

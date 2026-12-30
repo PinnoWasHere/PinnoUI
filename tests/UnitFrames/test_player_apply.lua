@@ -540,6 +540,7 @@ end
 T.test("player hardening: a layout listener that fails unwinds start-up, and the retry is laid out", function()
     local DUI, ns = load({ on = false })
     DUI:Set("PinnoUI", "xp.enabled", false)
+    DUI:Set("PinnoUI", "healerMana.enabled", false)
     T.falsy(ns.Layout.Listening(), "nothing listens before the frame")
     local left = recordHandles(ns)
     local on = ns.me.On

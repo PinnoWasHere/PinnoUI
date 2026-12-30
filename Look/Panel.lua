@@ -487,7 +487,8 @@ end
 -- only, never compared.
 --
 -- o.overallInk: Overall also takes the fill, the edge and the text, the text at o.textAlpha
--- times Overall. o.fillOn = false draws no fill.
+-- times Overall. o.fillOn = false draws no fill. o.barAlpha, o.trackColor and o.trackAlpha are a list's own fill
+-- opacity and track, in place of the material's.
 function Panel.SetRow(p, i, amount, top, name, value, c, stops, tc, vc)
     local r = Panel.Row(p, i)
     r.bar:SetMinMaxValues(0, given(top, 1))
@@ -518,10 +519,10 @@ function Panel.SetRow(p, i, amount, top, name, value, c, stops, tc, vc)
         shownFill = fillOff and 0 or fillAlpha * k
         Render.BarColors(r.bar, c, p.o.wellColor or C.well, wellAlpha * k, stops, shownFill)
     else
-        local fa = fillOff and 0 or ink
+        local fa = fillOff and 0 or p.o.barAlpha or ink
         shownFill = fa or 1
-        Render.BarColors(r.bar, Style.MaterialFill(mat, c), Style.MaterialTrack(mat),
-            Style.TrackAlpha(mat, p.o.support, p.o.overall), filled, fa)
+        Render.BarColors(r.bar, Style.MaterialFill(mat, c), p.o.trackColor or Style.MaterialTrack(mat),
+            p.o.trackAlpha or Style.TrackAlpha(mat, p.o.support, p.o.overall), filled, fa)
     end
     Render.EdgeColor(r.bar, c, (p.o.edge or 1) * (ink or 1))
     local E = Style.COMIC.barEnd

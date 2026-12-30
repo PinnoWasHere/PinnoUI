@@ -1,0 +1,289 @@
+local stub = require("stub")
+local R = require("reach")
+local BW = require("bagworld")
+local L = require("parts_lists")
+local F = require("bag_fight_world")
+local VIEWS, SIDES, load, test, fight, slotAt, item, dressed, edgesAt, watchFill, tinted, plainFill, enter, leave = F.VIEWS, F.SIDES, F.load, F.test, F.fight, F.slotAt, F.item, F.dressed, F.edgesAt, F.watchFill, F.tinted, F.plainFill, F.enter, F.leave
+
+-- The bags in a fight, the rest of test_parts_bags_fight.lua: an untested Daylight UI, the search box, late layouts, the bank and the viewer.
+
+test("on a Daylight UI not tested on, the slots are Daylight UI's and nothing of PinnoUI's touches one in a fight", function()
+    local _, ns = load("list", true, "3.6.0")
+    R.set(ns, "enabled", true)
+    BW.OpenBags()
+    L.frame(30)
+    local b = slotAt(0, 1)
+    T.isnil(ns.Windows.BagSlot(b), "not dressed")
+    fight(function()
+        enter(b)
+        L.frame(30)
+        T.eq(b.dluiRow.hi:IsShown(), true, "Daylight UI's own hover")
+        leave(b)
+        L.frame(30)
+    end)
+end)
+
+-- Daylight UI 3.0.5: the search box can be hidden with the filters in its place, and a heading's right-click at the bank moves its group.
+test("a hidden search box and a group moved to the bank keep the slots' look, in and after a fight, and go back", function()
+    for _, view in ipairs({ "categories", "list" }) do
+        local DUI, ns = load(view, true)
+        if DUI:Get("Bags", "groupMove") == nil then return end
+        DaylightUI:Set("Bags", "groupMove", true)
+        BW.OpenBank()
+        BW.OpenBags()
+        L.frame(30)
+        local f, bank = DaylightUIBag, DaylightUIBank
+        R.set(ns, "enabled", true)
+        L.frame(30)
+        local b = slotAt(0, 1)
+        dressed(ns, b, view)
+
+        bank.search:SetFocus()
+        bank.search:SetText("a")
+        L.frame(30)
+        T.truthy(bank.moveShown, "fixture: the bank's move button")
+        L.button(ns, bank.moveShown, view .. ": the bank's move button")
+        bank.search:SetText("")
+        bank.search:ClearFocus()
+        L.frame(30)
+
+        fight(function()
+            DaylightUI:Set("Bags", "showSearch", false)
+            stub.bags.Window.Relayout(f)
+            L.frame(30)
+            dressed(ns, b, view .. ": in the fight")
+        end)
+        L.frame(30)
+        T.falsy(f.search:IsVisible(), "fixture: the box is hidden")
+        dressed(ns, b, view .. ": after it")
+        for _, c in ipairs(f.chips) do if c.picked then L.tab(ns, c, view .. ": the picked filter in the box's place") end end
+
+        local heading
+        for _, h in ipairs(f.headings or {}) do
+            if h:IsShown() and #stub.bags.Move.GroupItems(f, h.key) > 0 then heading = heading or h end
+        end
+        local used = 0
+        C_Container.UseContainerItem = function() used = used + 1 end
+        if view == "categories" then
+            T.truthy(heading, "fixture: a group with items")
+            heading:GetScript("OnClick")(heading, "RightButton")
+            L.frame(60)
+            T.truthy(used > 0, "the group moves")
+        end
+        T.eq(ns.Windows.Pending(), 0, view)
+        DaylightUI:Set("Bags", "showSearch", true)
+        R.set(ns, "enabled", false)
+        L.frame(30)
+        T.isnil((next(ns.Windows.Kit.held)), view .. ": nothing held")
+        R.noErrors()
+    end
+end)
+
+test("a layout after PinnoUI heard the fight start takes no wash back", function()
+    local _, ns = load("list", true)
+    R.set(ns, "enabled", true)
+    BW.OpenBags()
+    L.frame(30)
+    local b = slotAt(0, 1)
+
+    -- The lockdown comes on after PLAYER_REGEN_DISABLED, and another addon's handler lays the bags out in it.
+
+    _G.InCombatLockdown = function() return stub.combat and not stub.enteringCombat end
+    local late = CreateFrame("Frame")
+    late:RegisterEvent("PLAYER_REGEN_DISABLED")
+    late:SetScript("OnEvent", function() stub.bags.Window.Relayout(DaylightUIBag) end)
+    fight(function()
+        enter(b)
+        L.frame(30)
+        T.eq(b.dluiRow.hi:IsShown(), true, "Daylight UI's own hover")
+        leave(b)
+        L.frame(30)
+    end)
+    _G.InCombatLockdown = function() return stub.combat end
+    late:UnregisterAllEvents()
+    L.hovers(ns, b, b.dluiRow.hi, "after")
+end)
+
+test("bags first opened during a fight wear the look, in each view", function()
+    for _, view in ipairs(VIEWS) do
+        for _, open in ipairs({ false, true }) do
+            local what = view .. (open and ", plain slots" or "")
+            local _, ns = load(view, open)
+
+            -- Turned on with the bags closed, and a fight at once: no timer dressed them.
+
+            DaylightUI:Set("Bags", "showSlots", true)
+            T.truthy(ns.Daylight.SetOwn("windows.enabled", true))
+            T.eq(DaylightUIBag:IsShown(), false, "fixture: closed")
+            local bound
+            DaylightUIBag:HookScript("OnShow", function(self) bound = not pcall(self.SetHeight, self, self:GetHeight()) end)
+            fight(function()
+                BW.OpenBagsInFight()
+                L.frame(30)
+                T.truthy(DaylightUIBag:IsShown(), "fixture: open")
+                T.eq(bound, not open, "fixture: the lockdown binds what opening runs")
+                local b = slotAt(0, 1)
+                R.near(R.vc(dressed(ns, b, what).edges.top), { 0.1 * 3, 0.5, 0.9 }, what .. ": in its item's color")
+                if view == "list" then
+                    enter(b)
+                    L.frame(30)
+                    T.eq(b.dluiRow.hi:IsShown(), true, what .. ": Daylight UI's own hover")
+                    leave(b)
+                    L.frame(30)
+                end
+            end)
+            T.eq(ns.Windows.Pending(), 0, what)
+        end
+    end
+end)
+
+test("a slot made in a fight waits for its end, and wears Daylight UI's look until then", function()
+    local _, ns = load("grid")
+    R.set(ns, "enabled", true)
+    BW.OpenBags()
+    L.frame(30)
+    local holder, made = stub.bags.Bags.holders[0], nil
+    fight(function()
+        made = CreateFrame("ItemButton", nil, holder, "ContainerFrameItemButtonTemplate")
+        made:SetID(1)
+        stub.bags.Items.Dress(made)
+        stub.bags.Items.Fill(made)
+        L.frame(5)
+        T.isnil(ns.Windows.BagSlot(made), "left alone")
+        T.truthy(DaylightUI.Style.GetShell(made):IsShown(), "Daylight UI's ring")
+        stub.bags.Bags.twins[0] = { made }
+    end)
+    dressed(ns, made, "as the fight ends")
+end)
+
+test("a setting changed in a fight lands at its end", function()
+    local _, ns = load("grid")
+    R.set(ns, "enabled", true)
+    BW.OpenBags()
+    L.frame(30)
+    local b = slotAt(0, 1)
+    local rec = ns.Windows.BagSlot(b)
+    fight(function()
+        ns.Daylight.SetOwn("windows.raritySize", 4)
+        ns.Daylight.SetOwn("windows.slotWellAlpha", 0.4)
+        L.frame(5)
+    end)
+    edgesAt(rec, b, 4, "4 px")
+    T.near(R.vc(rec.well)[4], 0.4, 1e-6, "40%")
+end)
+
+-- The bank-and-alts window on another saved list, as its picker shows one (Viewer.Show).
+local function show(list)
+    stub.bags.Saved.Show(list)
+    stub.bags.Window.Relayout(DaylightUIBagViewer)
+    stub.bags.Window.FillAll(DaylightUIBagViewer)
+end
+
+test("the saved bank laid out again in a fight has its older slots brought in line at its end", function()
+    for _, view in ipairs(VIEWS) do
+        local _, ns = load(view)
+        R.set(ns, "enabled", true)
+        for s = 1, 8 do BW.state.items[6][s] = item(s % 5, 600 + s) end
+        BW.OpenBank()
+        L.frame(30)
+        BankFrame:Hide()
+        stub.FireEvent("BANKFRAME_CLOSED")
+        L.frame(30)
+        stub.bags.Viewer.Open()
+        L.frame(60)
+        local f, large = DaylightUIBagViewer, stub.bags.Saved.view
+        local count, last = #f.set.Slots(), f.set.Slots()[8].button
+        local rec = ns.Windows.BagSlot(last)
+        T.truthy(count >= 8 and rec, "fixture: a large bank, dressed")
+
+        -- The larger bank's last buttons rest while the edge changes.
+
+        show({ setmetatable({ size = 3 }, { __index = large[1] }) })
+        L.frame(30)
+        T.eq(#f.set.Slots(), 3, "fixture: a smaller one")
+        R.set(ns, "raritySize", 4)
+        L.frame(5)
+        edgesAt(rec, last, 2, "fixture: a resting slot keeps its old edge")
+        fight(function()
+            show(large)
+            L.frame(30)
+            T.eq(#f.set.Slots(), count, "fixture: the large one again")
+            T.truthy(ns.Windows.Pending() > 0, view .. ": owed")
+        end)
+        dressed(ns, last, view)
+        edgesAt(rec, last, 4, view .. ": 4 px on a reused slot")
+        T.eq(ns.Windows.Pending(), 0, view)
+    end
+end)
+
+-- A large saved list seen with the windows off leaves its last rows with no slot (docs/tasks/bags-pooled-row-hover.yaml).
+test("a row the viewer keeps with no slot of its own hovers in the layer's color in a fight", function()
+    for _, look in ipairs({ { 0.12 }, { 0 }, { 0.3, { 0.1, 0.8, 0.2 } } }) do
+        local what = "opacity " .. look[1]
+        local _, ns = load("list")
+        for s = 1, 8 do BW.state.items[6][s] = item(s % 5, 600 + s) end
+        BW.OpenBank()
+        L.frame(30)
+        BankFrame:Hide()
+        stub.FireEvent("BANKFRAME_CLOSED")
+        L.frame(30)
+        stub.bags.Viewer.Open()
+        L.frame(60)
+        local f, large = DaylightUIBagViewer, stub.bags.Saved.view
+        local last = f.set.Slots()[8].button
+        local hi = watchFill(last.dluiRow.hi)
+        show({ setmetatable({ size = 3 }, { __index = large[1] }) })
+        L.frame(30)
+        R.set(ns, "hoverAlpha", look[1])
+        if look[2] then
+            R.set(ns, "hoverSource", "custom")
+            R.set(ns, "hoverColor", look[2])
+        end
+        R.set(ns, "enabled", true)
+        L.frame(30)
+        fight(function()
+            show(large)
+            L.frame(30)
+            T.eq(f.set.Slots()[8].button, last, "fixture: the same button")
+            tinted(hi, look[2] or R.classColor(ns), look[1], what)
+        end)
+        plainFill(hi, what .. ": after the fight")
+        L.frame(30)
+        fight(function()
+            tinted(hi, look[2] or R.classColor(ns), look[1], what .. ": the next fight")
+            ns.Daylight.SetOwn("windows.viewerOn", false)
+            L.frame(5)
+        end)
+        L.frame(30)
+        plainFill(hi, what .. ": the viewer's switch off")
+        T.eq(ns.Windows.Pending(), 0, what)
+        R.set(ns, "enabled", false)
+        L.frame(5)
+        plainFill(hi, what .. ": the windows off")
+    end
+end)
+
+test("the look lost in a fight leaves each slot whole, and goes back at its end", function()
+    for _, view in ipairs({ "grid", "list" }) do
+        local DUI, ns = load(view)
+        R.set(ns, "enabled", true)
+        BW.OpenBags()
+        L.frame(30)
+        local b = slotAt(0, 1)
+        local rec = ns.Windows.BagSlot(b)
+        local was = DUI.API.minor
+        fight(function()
+            DUI.API.minor = 31
+            stub.bags.Window.FillAll(DaylightUIBag)
+            ns.Windows.Apply()
+            L.frame(5)
+            T.eq(ns.Windows.State(), "off", "fixture: off")
+            T.eq(rec.shell:IsShown() or rec.well:IsShown(), true, view .. ": a slot never loses both looks")
+        end)
+        T.eq(rec.shell:IsShown(), true, view .. ": Daylight UI's ring")
+        T.eq(rec.well:IsShown(), false, view .. ": no housing")
+        for _, k in ipairs(SIDES) do T.eq(rec.edges[k]:IsShown(), false, view .. ": no edge") end
+        T.eq(ns.Windows.Pending(), 0, view)
+        DUI.API.minor = was
+    end
+end)

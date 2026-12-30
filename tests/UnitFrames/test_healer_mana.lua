@@ -1,8 +1,8 @@
 local stub = require("stub")
 
 -- Healer Mana (PinnoUI/UnitFrames/HealerMana.lua): PinnoUI's own rows standing in for Daylight
--- UI's healer mana list while its switch is on (owner approval 2026-12-29). No options page yet,
--- so these tests flip ns.mod.db.healerMana.enabled and call Apply() directly, as target_world's
+-- UI's healer mana list while its switch is on (owner approval 2026-12-29). These
+-- tests flip ns.mod.db.healerMana.enabled and call Apply() directly, as target_world's
 -- own load() does for the target.
 
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
@@ -103,18 +103,39 @@ local function legible(ns, fs, fillColor)
     T.truthy(any, "the text actually splits")
 end
 
-T.test("healer mana: ships off, on takes Daylight UI's list, off gives it back", function()
-    local DUI, ns = stub.LoadPlugin({ module = true, game = "retail" })
-    T.eq(ns.DEFAULTS.healerMana.enabled, false, "ships off; no options page yet")
-    T.falsy(ns.HealerMana.StoodIn())
-    T.isnil(_G.PinnoUIHealerMana, "nothing is made while off")
-    ns.mod.db.healerMana.enabled = true
-    ns.HealerMana.Apply()
+T.test("healer mana: on for a new player on retail, off gives Daylight UI's list back", function()
+    local _, ns = stub.LoadPlugin({ module = true, game = "retail" })
+    stub.RunTimers()
+    T.truthy(ns.IsOn("healerMana.enabled"))
     T.truthy(ns.HealerMana.StoodIn())
     ns.mod.db.healerMana.enabled = false
     ns.HealerMana.Apply()
     T.falsy(ns.HealerMana.StoodIn())
     noErrors()
+end)
+
+T.test("healer mana: off on Forever, where Daylight UI has its list off", function()
+    local _, ns = stub.LoadPlugin({ module = true, game = "forever" })
+    T.falsy(ns.IsOn("healerMana.enabled"))
+    T.isnil(_G.PinnoUIHealerMana, "nothing is made while off")
+end)
+
+T.test("healer mana: a profile from before gets it with its group frames, once", function()
+    local _, ns = stub.LoadPlugin({ module = true, game = "retail" })
+    local function brought(s)
+        ns.Former.Keep(s)
+        ns.Former.Bring(s)
+        return s.healerMana and s.healerMana.enabled
+    end
+    T.isnil(brought({ party = { enabled = true } }), "party on: the default, on")
+    T.isnil(brought({ raid = { enabled = true } }), "raid on: the same")
+    T.eq(brought({ player = { enabled = true } }), false, "neither on: off")
+    T.eq(brought({ start = 0, party = { enabled = false }, raid = { enabled = false } }), false, "one marked before")
+    T.isnil(brought({ start = 1 }), "a new player's")
+    local later = { start = 1 }
+    brought(later)
+    later.party, later.raid = { enabled = false }, { enabled = false }
+    T.isnil(brought(later), "group frames turned off after it: the list stays")
 end)
 
 T.test("healer mana: one row per healer, in the group's order, never sorted by mana", function()

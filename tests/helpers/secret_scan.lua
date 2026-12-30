@@ -313,6 +313,11 @@ M.SCANS = {
     { "coverage", "UnitFrames/Portrait.lua", '            e:SetScript("OnEvent", function(_, event, u)', { "u" } },
     { "coverage", "UnitFrames/Portrait.lua", "    local function mine(u)", { "u", "own" } },
     { "coverage", "Warm.lua", "local function eyes(out)", { "own" } },
+    { "coverage", "Popups/CombatText.lua", "local function heard(", { "unit", "action", "can" } },
+    { "coverage", "Popups/CombatText.lua", "local function gone(", { "unit" } },
+    { "coverage", "Popups/CombatText.lua", "local function plateOf(", { "unit" } },
+    { "coverage", "Popups/CombatText.lua", "local function report(", { "action", "flag", "amount" } },
+    { "coverage", "Popups/CombatText.lua", "local function onEvent(", { "..." } },
     { "coverage", "UnitFrames/CombatEdge.lua", "    local function fighting()", { "on" } },
     { "coverage", "UnitFrames/Eyes.lua", "function Eyes.Key(I)", { "token", "rank", "id" } },
     { "coverage", "UnitFrames/Eyes.lua", "    local function struck(by)", { "by", "own", "pet" } },
@@ -372,7 +377,7 @@ M.SCANS = {
 function M.productFiles()
     local out = {}
     for line in io.lines(H.ROOT .. "PinnoUI.toc") do
-        line = line:gsub("\r$", "")
+        line = line:gsub("%s*%[.*$", ""):gsub("\r$", "")
         if not line:match("^#") and line:match("%.lua$") then out[#out + 1] = (line:gsub("\\", "/")) end
     end
     return out

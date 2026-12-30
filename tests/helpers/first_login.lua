@@ -28,4 +28,13 @@ function F.playNow(DUI)
     return W.logout()
 end
 
+-- A profile the player set up in Daylight UI before PinnoUI came.
+function F.daylightOnly()
+    return W.without(function(D)
+        D.Installer.Install("DPS/Tank")
+        D:Set("ActionBars", "look.border", 4)
+        D.Installer.MarkSeen()
+    end, {})
+end
+
 return F

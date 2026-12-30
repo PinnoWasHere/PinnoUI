@@ -18,6 +18,15 @@ T.test("settings pages: what only Forever has is offered on Forever alone", func
     T.eq(listed.flight == true, not RETAIL, "Flight timer")
 end)
 
+T.test("settings pages: the nameplates' points tab has the class's own name on retail", function()
+    for class, name in pairs({ PALADIN = "Holy Power", WARLOCK = "Soul Shards", ROGUE = "Combo points", WARRIOR = "Class points" }) do
+        local w = U.load({ class = class })
+        name = RETAIL and name or "Combo points"
+        T.truthy(labels(w.ns, "plates")[name], class)
+        T.eq(w.ns.Daylight.Plates.PointsRow(class), "Show " .. (name:find(" points$") and name:lower() or name))
+    end
+end)
+
 T.test("settings previews: a character has a last name on Forever alone", function()
     local w = U.load()
     T.eq(w.ns.Daylight.StyleName("Dawnguard", "Hale", "party"), RETAIL and "Dawnguard" or "Dawnguard Hale")

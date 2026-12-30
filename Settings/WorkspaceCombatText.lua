@@ -1,0 +1,175 @@
+-- The combat text page: PinnoUI's own text (CombatText.lua), its look, what it shows, its size and time and each layer's color, made from
+-- Style.COMBAT_TEXT. Then Daylight UI's settings for its combat text and for the game's numbers. Another addon that shows the same numbers is
+-- named, and its settings are never changed. Opening the page writes nothing.
+
+local _, ns = ...
+if not ns.ready then return end
+
+local Workspace, Controls, Daylight, Geometry, Style, Text = ns.Workspace, ns.Controls, ns.Daylight, ns.Geometry, ns.Style, ns.CombatText
+local DC, S, get = Daylight.CombatText, Style.COMBAT_TEXT, Text.Get
+
+local function changed() Workspace.Refresh() end
+
+local function own(key)
+    local path, default = "combattext." .. key, ns.DEFAULTS.combattext[key]
+    local function set(v)
+        Daylight.SetOwn(path, v)
+        changed()
+    end
+    local function isDefault()
+        local v = get(key)
+        if type(v) ~= "table" then return v == default end
+        return v[1] == default[1] and v[2] == default[2] and v[3] == default[3]
+    end
+    return set, { isDefault = isDefault, run = function() set(type(default) == "table" and { unpack(default) } or default) end },
+        Workspace.OwnKeep(path, changed)
+end
+
+-- == Another addon's combat text ==
+
+local ESSENTIALS = "Glowey's Essentials' Nameplate Damage"
+
+local function joined(list)
+    if #list < 2 then return list[1] end
+    return table.concat(list, ", ", 1, #list - 1) .. " and " .. list[#list]
+end
+
+-- What the player is told of the others, or nil while there are none.
+local function others()
+    local theirs, list, out = DC.Essentials(), DC.Others(), {}
+    if theirs then
+        local shows = { "your hits on enemies" }
+        if theirs.hurt then shows[#shows + 1] = "the damage you take" end
+        if theirs.heal then shows[#shows + 1] = "your healing" end
+        out[1] = ("%s is on and shows %s. PinnoUI leaves those out, so no number shows twice. To have them in PinnoUI's look, turn it off in /dui, "
+            .. "Plugins, Glowey's Essentials, Nameplate Damage."):format(ESSENTIALS, joined(shows))
+    end
+    if list[1] then
+        out[#out + 1] = ("%s also shows combat text. Turn off either one, or numbers may show twice."):format(joined(list))
+    end
+    return out[1] and table.concat(out, " ") or nil
+end
+
+local function warning(parent)
+    local note
+    return Controls.Host(parent, { hidden = function() return others() == nil end,
+        build = function(frame) note = Controls.Note(frame, { text = others() or "", color = Style.SHELL.text }) end,
+        fit = function(frame, c)
+            note:SetText(others() or "")
+            note.font = c.font
+            return Geometry.Px(frame, note:Layout(0, 0, c.w, c.s))
+        end })
+end
+
+-- Why the row of what id ("foe", "hurt" or "heal") rests, or nil.
+local function taken(id) return Text.Waits()[id] and ESSENTIALS .. " shows these now." or nil end
+
+-- == Rows ==
+
+local function switch(parent)
+    local set, reset = own("enabled")
+    return Controls.Check(parent, { label = "PinnoUI combat text",
+        desc = "Your hits over enemies' nameplates, and the damage and healing you take beside your frame, in a comic look. Daylight UI's combat text "
+            .. "leaves those out meanwhile and keeps its other messages. Off gives them back at once.",
+        get = function() return get("enabled") end, set = function(v) set(v == true) end, reset = reset })
+end
+
+local function pick(key, label, choices, desc, id)
+    return function(parent)
+        local set, reset = own(key)
+        return Controls.Dropdown(parent, { label = label, choices = function() return choices end, desc = desc,
+            disabled = id and function() return taken(id) ~= nil end, reason = id and function() return taken(id) end,
+            get = function() return get(key) end, set = set, reset = reset })
+    end
+end
+
+local function check(key, label, desc, id)
+    return function(parent)
+        local set, reset = own(key)
+        return Controls.Check(parent, { label = label, desc = desc,
+            disabled = id and function() return taken(id) ~= nil end, reason = id and function() return taken(id) end,
+            get = function() return get(key) end, set = function(v) set(v == true) end, reset = reset })
+    end
+end
+
+-- A slider over range, each step shown k times as large.
+local function amount(key, label, range, k, step, unit, desc, why)
+    return function(parent)
+        local set, reset, keep = own(key)
+        return Controls.Slider(parent, { label = label, min = range[1] * k, max = range[2] * k, step = step, unit = unit, desc = desc,
+            disabled = why and function() return why() ~= nil end, reason = why,
+            get = function() return get(key) * k end, set = function(v) set(v / k) end, keep = keep, reset = reset })
+    end
+end
+
+local function noFoes() return taken("foe") or get("foes") == "off" and "Numbers on enemies are off." or nil end
+
+local function try(parent)
+    return Controls.Action(parent, { label = "Show some numbers", run = Text.Try,
+        desc = "Plays made-up numbers where the real ones come. Target an enemy with a nameplate to see those over it too." })
+end
+
+-- A layer's color. It rests in a look that has no such part.
+local function layer(l)
+    local key = l[1] .. "Color"
+    local function idle() return not (" " .. l[4] .. " "):find(" " .. get("look") .. " ", 1, true) end
+    return function(parent)
+        local set, reset, keep = own(key)
+        return Controls.Swatch(parent, { label = l[2] .. " color", disabled = idle, reason = function() return idle() and "This look has no such part." or nil end,
+            get = function() return { unpack(get(key)) } end, set = function(v) set({ v[1], v[2], v[3] }) end, keep = keep, reset = reset })
+    end
+end
+
+local text = {
+    "Look",
+    { warning },
+    { pick("look", "Combat text look", S.looks, "Ink letters: outlined letters, and a critical hit lands with a burst of ink. Paper tags: each number on a "
+            .. "leaning paper tag. Bursts: a critical hit bursts and a miss stands in a bubble."),
+        pick("numbers", "Combat text amounts", S.numbers) },
+    { amount("size", "Combat text size", S.size, 100, 5, "%"), amount("alpha", "Combat text opacity", { 0, 1 }, 100, 1, "%"),
+        amount("time", "Combat text time on screen", S.time, 1, 0.05, "s", "How long a number stays. A critical one stays a little longer.") },
+    "On enemies",
+    { pick("foes", "Numbers on enemies", S.foes, "Over their nameplates. The game does not tell addons who dealt a hit. So in a group or an instance its own "
+            .. "numbers show instead, which are only yours. The change waits for the end of a fight.", "foe"),
+        amount("over", "Height over the nameplate", S.over, 1, 1, "px", nil, noFoes) },
+    "On you",
+    { check("hurt", "Show the damage you take", "Beside your frame. Move it with /pui unlock.", "hurt"),
+        check("heal", "Show your healing", "The healing you get, beside your frame. Move it with /pui unlock.", "heal") },
+    { check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies."), try },
+}
+
+local colors, row = { "Colors" }, nil
+for i, l in ipairs(S.layers) do
+    if i % 2 == 1 then
+        row = {}
+        colors[#colors + 1] = row
+    end
+    row[#row + 1] = layer(l)
+end
+
+-- == The page ==
+
+local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end, changed = changed, set = function() end,
+    defaults = {} }).rows
+local Theirs, draw = ns.WorkspaceTheirs, ns.WorkspaceCombatTextPreview.Draw
+local REST = Theirs.REST
+
+-- A section of Daylight UI's cards under its own sample of page.
+local function theirs(id, label, page, ...)
+    local specimen, height = Theirs.Sample(page, 220, 420)
+    return { id = id, label = label, rows = Theirs.Rows(nil, { { page, ... } }), specimen = specimen, specimenHeight = height, preview = { note = "theirs" } }
+end
+
+Workspace.AddModule({
+    id = "combattext", label = "Combat text", subtitle = "Your hits, and the damage and healing you take, as numbers that come up and fade",
+    enabled = "combattext.enabled", switch = switch,
+    tabs = {
+        { id = "text", label = "PinnoUI's text", rows = rows(text), specimen = draw },
+        { id = "colors", label = "Colors", rows = rows(colors), specimen = draw },
+        theirs("look", "Look", "combattext", "Look", "Crits", "Numbers", REST),
+        theirs("streams", "Streams", "combattext", "Left stream", "Right stream", "Top stream"),
+        theirs("messages", "Messages", "combattext", "Hits on you", "Healing and power", "Notices"),
+        theirs("damage", "Damage numbers", "damage", REST),
+    },
+    preview = { note = "combattext" },
+})

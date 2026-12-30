@@ -478,8 +478,6 @@ end
 
 local alerts = setmetatable({}, { __mode = "k" })   -- Daylight UI's alert -> its part
 
-local function fadeAlert(p, a) p.frame:SetAlpha(a) end
-
 local function paintAlert(p)
     local a, s, v = p.alert, p.shapes.Card, p.v
     local u = Geometry.Px(p.frame, 1)
@@ -501,6 +499,8 @@ end
 local function onTimed(p, timed)
     local a = p.alert
     a.whole, a.quiet = not timed, DB.Quiet()
+    local left = timed and DB.HeldFor()
+    a.ends = left and GetTime() + left or nil
     if p.on then write(p.id, paintAlert, p) end
 end
 
@@ -520,21 +520,16 @@ local function makeAlert(p)
         a.fill:SetTimerDuration(...)
     end)
     hooksecurefunc(a.bar, "SetShown", function(_, timed) onTimed(p, timed) end)
+    p.frame:HookScript("OnHide", function() a.landed = nil end)
+end
 
-    -- It comes over a moment. Daylight UI's fading copy takes its place as it goes.
-
-    p.frame:HookScript("OnShow", function()
-        if not p.on then return end
-        p.frame:SetAlpha(0)
-        Passage.Light(p, true, fadeAlert)
-    end)
-    p.frame:HookScript("OnHide", function() Passage.Forget(p) end)
+local function liveAlert()
+    for _, q in pairs(alerts) do if q.alert.kind == "frame" then return q end end
 end
 
 -- The fading copy goes on from where the live alert was.
 local function copyAlert(p)
-    local a, live = p.alert, nil
-    for _, q in pairs(alerts) do if q.alert.kind == "frame" then live = q end end
+    local a, live = p.alert, liveAlert()
     if not (live and live.alert.fill) then return end
     a.whole, a.quiet = live.alert.whole, live.alert.quiet
     if live.alert.timer then a.fill:SetTimerDuration(unpack(live.alert.timer, 1, live.alert.timer.n)) end
@@ -566,10 +561,6 @@ local function giveAlert(p)
     Render.InkAway(a.ring.white)
     Render.InkAway(a.ring.ink)
     if a.kind == "ghost" then p.texts.Time:Hide() end
-    if a.kind == "frame" then
-        Passage.Forget(p)
-        p.frame:SetAlpha(1)
-    end
     if a.bar then a.bar:SetAlpha(1) end
     if a.kind then DB.BareIcon(p.frame, false) end
 end
@@ -639,7 +630,7 @@ end
 
 local parts = {}                                    -- id -> its parts, once Daylight UI made them
 local on = {}                                       -- id -> true while PinnoUI dresses it
-local quests, flights, alerting                     -- the hooks
+local quests, flights, alerting, landing            -- the hooks
 
 local function wanted(id) return ns.ModuleOn("banners") and get(id .. "On") and DB.Available(id) end
 
@@ -677,9 +668,17 @@ local function alertDrawn(f)
         table.insert(parts.cc, p)
     end
     write("cc", dress, p, values(p))
+    if p.on and p.alert.kind == "ghost" and f:IsShown() then ns.AlertMoves.Leave(p, liveAlert()) end
+end
+
+-- An effect landed on alert f.
+local function alertLands(f)
+    local p = on.cc and alerts[f]
+    if p and p.on then ns.AlertMoves.Land(p) end
 end
 
 local function hook()
+    landing = landing or DB.Available("cc") and DB.OnAlertLand(alertLands)
     alerting = alerting or DB.Available("cc") and DB.OnAlert(alertDrawn)
     quests = quests or DB.Available("quest") and DB.OnQuest(questDrawn)
     local flight = wanted("flight") and not parts.flight

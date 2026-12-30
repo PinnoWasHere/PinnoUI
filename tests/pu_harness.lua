@@ -335,20 +335,27 @@ end
 
 -- == PinnoUI on top of Daylight UI ==
 
--- A .toc's ## fields and its Lua files in order, as written.
-local function readToc(path)
-    local meta, files = {}, {}
+-- The name a .toc gives each game, in "[AllowLoadGameType standard]" after a file only that game loads.
+local GAME_TYPES = { camelot = "forever", standard = "retail" }
+
+-- A .toc's ## fields, its Lua files in order, and the one game a marked file is for, by file. With game, only the files that game loads.
+local function readToc(path, game)
+    local meta, files, only = {}, {}, {}
     local text = assert(H.read(path), "cannot read " .. path)
     for raw in (text .. "\n"):gmatch("(.-)\r?\n") do
         local entry = raw:gsub("\\", "/"):match("^(.-)%s*$")
         local field, value = entry:match("^##%s*([^:]+):%s*(.-)$")
         if field then
             meta[field] = value
-        elseif entry:sub(1, 1) ~= "#" and entry:sub(-4) == ".lua" then
-            files[#files + 1] = entry
+        elseif entry:sub(1, 1) ~= "#" then
+            local file, mark = entry:match("^(.-)%s+(%[.*)$")
+            file = file or entry
+            if mark and mark:find("^%[AllowLoadTextLocale ") then mark = nil end
+            local its = mark and (GAME_TYPES[mark:match("^%[AllowLoadGameType (%l+)%]$")] or error(path .. " has a mark the tests do not read: " .. entry))
+            if file:sub(-4) == ".lua" and (not game or not its or its == game) then files[#files + 1], only[file] = file, its end
         end
     end
-    return meta, files
+    return meta, files, only
 end
 
 -- The frame a layer hangs on: its parent, or the button for a layer on what a frame comes and goes on (Passage.lua).
@@ -374,14 +381,14 @@ local function partsOff(DUI, addon)
 end
 
 -- Daylight UI (opts as stub.Load), then PinnoUI from its .toc the way the
--- client loads it: after Daylight UI, before login, Libs/ left out. Returns DUI,
--- PinnoUI's namespace and UF.
+-- client loads it: after Daylight UI, before login, Libs/ left out. opts.everyFile loads the
+-- other game's files too. Returns DUI, PinnoUI's namespace and UF.
 local function loadPlugin(opts)
     opts = opts or {}
     local toc = stub.PLUGIN_TOC
     local dir = toc:gsub("[^/]*$", "")
     local addon = toc:match("([^/]+)%.toc$")
-    local meta, listed = readToc(toc)
+    local meta, listed = readToc(toc, not opts.everyFile and (opts.game or GAME or "forever") or nil)
     local files = {}
     for _, f in ipairs(listed) do
         if not f:find("^Libs/") and (opts.asShipped or f ~= "Preset.lua") then files[#files + 1] = f end
@@ -395,6 +402,9 @@ local function loadPlugin(opts)
         local back = not opts.asShipped and partsOff(DUI, addon)
         stub.LoadFiles(dir, files, addon, ns)
         if back then back() end
+        _G.GetMouseButtonClicked = _G.GetMouseButtonClicked or function() return "" end
+        _G.GetMouseFoci = _G.GetMouseFoci or function() return {} end
+
         -- A fade ends at once unless the test times animations.
         if ns.Passage then
             local seconds = ns.Passage.Seconds

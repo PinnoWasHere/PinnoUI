@@ -22,6 +22,9 @@ local PLAIN_APIS = {
 -- Functions that reach the game but read nothing secret.
 local NOTHING_SECRET = {
     { "Look/Palette.lua", "local function class()", "reads the player's own class and tests it as a secret before it keeps it" },
+    { "Daylight.lua", "function CT.Numbers(value)", "reads the game's own settings with C_CVar.GetCVar, whose return carries no secret flag (wow-api forever 12.1.5)" },
+    { "Daylight.lua", "function CT.Essentials()", "asks whether an addon is loaded, which carries no secret flag (wow-api forever 12.1.5)" },
+    { "Daylight.lua", "function CT.Others()", "asks which addons are loaded and their titles, which carry no secret flag (wow-api forever 12.1.5)" },
     { "Daylight.lua", "function Banners.Quiet()", "tests the alert's data and its kind as secrets before it reads them; test_cc_alert.lua runs it on secret ones" },
     { "UnitFrames/Player.lua", "    function I.Resting() return draws.resting and store().showResting and gameFlag(\"IsResting\") or false end",
         "reads IsResting, whose return carries no secret flag (wow-api forever 12.1.5)" },
@@ -156,6 +159,9 @@ local NOTHING_SECRET = {
         "takes a chat line's words, name and guid through plain(), which answers nothing for a hidden value, before it reads them" },
     { "Windows/BubbleTalk.lua", 'ears:SetScript("OnEvent", function(_, event, text, name, ...)',
         "hands the line whole to Talk.Heard, which tests each value as a secret first" },
+    { "Daylight.lua", "function Banners.HeldFor()", "tests the alert's data and its time left as secrets before it reads them; test_cc_alert.lua runs it on secret ones" },
+    { "Look/Moves.lua", "function Moves.Pressed()", "asks which button was clicked and what is under the mouse: a frame and no value of a unit's" },
+    { "Popups/AlertMoves.lua", "function Alert.Leave(p, live)", "asks whether the player is dead, whose return carries no secret flag" },
     { "Settings/Profiles.lua", "local function record()",
         "reads UnitGUID of the player alone, and still tests it as a secret before it is compared or saved" },
 }

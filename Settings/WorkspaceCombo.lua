@@ -151,7 +151,7 @@ local function plateRows()
         table.insert(fill, 2, named("Color", "UnitFrames", "combo.color", "color", COLOR_REACH))
     end
     return {
-        { named("Show combo points", "Nameplates", "comboPoints", "toggle",
+        { named(Daylight.Plates.PointsRow(ns.WorkspacePreview.OwnClass()), "Nameplates", "comboPoints", "toggle",
             retail and "Your class's points (combo points, Holy Power, chi and the rest) under your target's nameplate. Daylight UI's setting."
                 or "Your combo points under your target's nameplate, for rogues and druids in cat form. Daylight UI's setting.") },
         { percent("Row width (%)", "plateWidth", nil, 30, "100% is as wide as the bottom border of the health bar, on every plate size."),

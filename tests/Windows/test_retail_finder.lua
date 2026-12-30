@@ -23,11 +23,12 @@ local function corners()
         return l, t, l, b, r, t, r, b
     end
     stub.onReset = stub.onReset or {}
-    stub.onReset[#stub.onReset + 1] = function() W.GetTexCoord = get end
+    stub.onReset[#stub.onReset + 1] = function() W.GetTexCoord, _G.C_CVar = get, nil end
 end
 
 local function open(id, world)
     local DUI, ns = R.load(function()
+        _G.C_CVar = { GetCVar = function() end, SetCVar = function() end }
         world()
         corners()
     end, { game = "retail" })

@@ -1054,7 +1054,7 @@ local function wireRow(inst, i)
         if IsShiftKeyDown() then
             Daylight.Meter.Report(inst.id, inst.p.frame, r.rank)
         else
-            ns.MeterDetails.Open(inst, r.rank)
+            ns.MeterDetails.Open(inst, r.rank, r.bar)
         end
     end)
     return r

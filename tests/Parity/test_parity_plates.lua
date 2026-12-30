@@ -65,7 +65,7 @@ T.test("parity: nameplates, Combo points, a mage's tab draws what a rogue's does
         local function drawn(class)
             local w = L.load({ class = class, points = points, module = true })
             w.DUI:Set("general", "accent", "gradient")
-            w:open("plates", "Combo points")
+            w:open("plates", w.ns.Daylight.Plates.PointsName(class))
             local d = w.ns.WorkspacePlatePreview.View("combo").plates[1]
             local out = {}
             for i = 0, #STATES do

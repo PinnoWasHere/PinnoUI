@@ -312,6 +312,7 @@ T.test("layout: M2 the last released watcher lets go of the game events and Dayl
     local DUI, ns = load()
     local L = ns.Layout
     DUI:Set("PinnoUI", "xp.enabled", false)
+    DUI:Set("PinnoUI", "healerMana.enabled", false)
     local live, released = {}, {}
     local on, off = ns.me.On, ns.API.Off
     ns.me.On = function(event, fn)

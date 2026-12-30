@@ -452,20 +452,19 @@ T.test("minimap: the mail envelope is at the same distance from the map's top an
     end
 end)
 
-T.test("minimap: mail that arrives pulses once; waiting mail, a login and a loading screen do not", function()
+T.test("minimap: mail that arrives pops up once; waiting mail, a login and a loading screen do not", function()
     local DUI, ns = load()
     local waits, plays = true, 0
     _G.HasNewMail = function() return waits end
     switch(ns, true)
     local f = select(2, mail(DUI, ns))
+    hooksecurefunc(ns.Moves, "Mail", function(frame)
+        T.eq(frame, f)
+        plays = plays + 1
+    end)
     local function tell(v)
         waits = v
         stub.FireEvent("UPDATE_PENDING_MAIL")
-        local a = f.pulse and f.pulse.anim
-        if a and not a.counted then
-            a.counted, plays = true, plays + 1            -- the first play made it
-            hooksecurefunc(a, "Play", function() plays = plays + 1 end)
-        end
         return plays
     end
     stub.FireEvent("PLAYER_ENTERING_WORLD", true, false)
@@ -474,7 +473,6 @@ T.test("minimap: mail that arrives pulses once; waiting mail, a login and a load
     T.eq(tell(true), 0, "still waiting")
     tell(false)
     T.eq(tell(true), 1, "new mail")
-    T.eq(f.pulse.fill:GetTexture(), f.fill:GetTexture(), "in the envelope's own shape")
     T.eq(tell(true), 1, "still waiting")
     tell(false)
     stub.FireEvent("PLAYER_ENTERING_WORLD", false, false)
@@ -483,5 +481,33 @@ T.test("minimap: mail that arrives pulses once; waiting mail, a login and a load
     tell(false)
     switch(ns, false)
     T.eq(tell(true), 1, "off")
+    _G.HasNewMail = nil
+end)
+
+T.test("minimap: the last mail read ends the envelope, and the next one brings it back", function()
+    stub.timeAnimations = true
+    local DUI, ns = load()
+    DUI:Set("general", "motion", true)
+    local waits = true
+    _G.HasNewMail = function() return waits end
+    switch(ns, true)
+    local theirs, f = mail(DUI, ns)
+    theirs.case:SetAlpha(1)
+    for _, r in ipairs({ f, f.shade, f.fill, f.light, f.dark, f.ink }) do r.__center = { 500, 500 } end
+    local function tell(v)
+        waits = v
+        stub.FireEvent("UPDATE_PENDING_MAIL")
+    end
+    tell(true)
+    tell(false)
+    local playing = ns.Ending.Playing()
+    T.eq(#playing, 1, "the shared ending plays")
+    T.eq(#playing[1].parts, 5, "with its shadow, paper and lines")
+    T.falsy(f:IsShown(), "in the envelope's place")
+    DUI:GetModule("InfoPanel").ns.Minimap.PaintMail(theirs)
+    T.falsy(f:IsShown(), "Daylight UI's paint does not bring it back")
+    tell(true)
+    T.truthy(f:IsShown(), "new mail does")
+    T.eq(#stub.errors, 0, tostring(stub.errors[1]))
     _G.HasNewMail = nil
 end)

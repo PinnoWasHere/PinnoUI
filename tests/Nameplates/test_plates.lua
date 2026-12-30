@@ -431,7 +431,7 @@ T.test("plates page: PinnoUI's four tabs, then Daylight UI's; every drawn layer 
     T.eq(win.title:GetText(), "Enemy nameplates")
     local tabs = {}
     for i, b in ipairs(T.sections(win)) do tabs[i] = b.text:GetText() end
-    T.eq(table.concat(tabs, ", "), "General, Body, Rail, Combo points, Size and place, Texts and marks, Special mobs, Threat, Cast bar, Auras, Friendly plates")
+    T.eq(table.concat(tabs, ", "), "General, Body, Rail, " .. ns.Daylight.Plates.PointsName(ns.WorkspacePreview.OwnClass()) .. ", Size and place, Texts and marks, Special mobs, Threat, Cast bar, Auras, Friendly plates")
     local general, body, rail, combo = controls(ns, 1), controls(ns, 2), controls(ns, 3), controls(ns, 4)
     for _, l in ipairs({ "PinnoUI enemy nameplates", "Body", "Daylight UI's target outline" }) do
         T.truthy(general[l], l)
@@ -448,7 +448,7 @@ T.test("plates page: PinnoUI's four tabs, then Daylight UI's; every drawn layer 
         "Crest size (px)", "Crest opacity (%)" }) do
         T.truthy(rail[l], l)
     end
-    for _, l in ipairs({ "Show combo points", "Plate fill height (% of the pip)", "Plate fill opacity (%)",
+    for _, l in ipairs({ ns.Daylight.Plates.PointsRow(ns.WorkspacePreview.OwnClass()), "Plate fill height (% of the pip)", "Plate fill opacity (%)",
         "Plate housing color", "Plate housing opacity (%)", "Plate edge color", "Plate edge opacity (%)",
         "Plate edge size (px)", "Plate shadow color", "Plate shadow opacity (%)", "Plate shadow drop (px)" }) do
         T.truthy(combo[l], l)

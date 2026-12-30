@@ -72,7 +72,7 @@ UnitFrames\FocusTarget.lua
 UnitFrames\HealerMana.lua
 UnitFrames\Pet.lua
 UnitFrames\Carriers.lua
-UnitFrames\Boss.lua
+UnitFrames\Boss.lua [AllowLoadGameType standard]
 UnitFrames\BossPortrait.lua
 UnitFrames\Combo.lua
 UnitFrames\GroupHeader.lua
@@ -86,6 +86,7 @@ UnitFrames\GroupTarget.lua
 UnitFrames\Eyes.lua
 UnitFrames\CombatEdge.lua
 Look\Passage.lua
+Look\Moves.lua
 Look\Ending.lua
 Look\Burst.lua
 Windows\ButtonMotion.lua
@@ -106,48 +107,51 @@ Windows\TrackerMark.lua
 Windows\WindowLists.lua
 Windows\WindowBags.lua
 Windows\WindowSocial.lua
-Windows\WindowFinder.lua
-Windows\WindowMap.lua
+Windows\WindowFinder.lua [AllowLoadGameType standard]
+Windows\WindowMap.lua [AllowLoadGameType standard]
 Tooltips\TipLook.lua
 Tooltips\TipTitle.lua
 Tooltips\Tooltips.lua
 Windows\GamePage.lua
-Windows\GameParts.lua
-Windows\GameSteps.lua
+Windows\GameParts.lua [AllowLoadGameType standard]
+Windows\GameSteps.lua [AllowLoadGameType standard]
 Windows\WindowProfessions.lua
 Windows\BubbleShape.lua
 Windows\BubbleTalk.lua
-Windows\WindowCollections.lua
-Windows\WindowJournals.lua
-Windows\WindowWardrobe.lua
-Windows\WindowPets.lua
-Windows\WindowGuide.lua
-Windows\WindowGuideBoss.lua
-Windows\WindowGuideJourneys.lua
-Windows\WindowGuideJourney.lua
-Windows\WindowGuideLog.lua
-Windows\WindowGuideSuggest.lua
-Windows\WindowGuideOverview.lua
-Windows\WindowGuideSets.lua
-Windows\WindowGuideTutorials.lua
-Windows\WindowHousing.lua
-Windows\WindowHousingLevel.lua
-Windows\WindowHousingWork.lua
-Windows\WindowHousingCatalog.lua
+Windows\WindowCollections.lua [AllowLoadGameType standard]
+Windows\WindowJournals.lua [AllowLoadGameType standard]
+Windows\WindowWardrobe.lua [AllowLoadGameType standard]
+Windows\WindowPets.lua [AllowLoadGameType standard]
+Windows\WindowGuide.lua [AllowLoadGameType standard]
+Windows\WindowGuideBoss.lua [AllowLoadGameType standard]
+Windows\WindowGuideJourneys.lua [AllowLoadGameType standard]
+Windows\WindowGuideJourney.lua [AllowLoadGameType standard]
+Windows\WindowGuideLog.lua [AllowLoadGameType standard]
+Windows\WindowGuideSuggest.lua [AllowLoadGameType standard]
+Windows\WindowGuideOverview.lua [AllowLoadGameType standard]
+Windows\WindowGuideSets.lua [AllowLoadGameType standard]
+Windows\WindowGuideTutorials.lua [AllowLoadGameType standard]
+Windows\WindowHousing.lua [AllowLoadGameType standard]
+Windows\WindowHousingLevel.lua [AllowLoadGameType standard]
+Windows\WindowHousingWork.lua [AllowLoadGameType standard]
+Windows\WindowHousingCatalog.lua [AllowLoadGameType standard]
 Windows\Bubble.lua
 Windows\Shells.lua
 Windows\WindowButtons.lua
 Windows\WindowControls.lua
 Windows\WindowInsides.lua
 Popups\RollCards.lua
+Popups\Questions.lua
 Popups\LootFeed.lua
 Popups\Banners.lua
+Popups\AlertMoves.lua
 Popups\FlightLook.lua
 Popups\HeadLook.lua
 Popups\TimelineLook.lua
 InfoBars\DataBar.lua
 InfoBars\DataBarLook.lua
 Popups\AfkLook.lua
+Popups\CombatText.lua
 Compat.lua
 Look\ClassSpecs.lua
 Settings\HeldRows.lua
@@ -177,11 +181,12 @@ Settings\WorkspaceFocus.lua
 Settings\WorkspaceFocusTarget.lua
 Settings\WorkspacePet.lua
 Settings\WorkspaceCarriers.lua
-Settings\WorkspaceBoss.lua
+Settings\WorkspaceBoss.lua [AllowLoadGameType standard]
 Settings\WorkspaceGroupPreview.lua
 Settings\WorkspaceGroup.lua
 Settings\WorkspacePortraits.lua
 Settings\WorkspaceRaid.lua
+Settings\WorkspaceHealerMana.lua
 Settings\WorkspacePlates.lua
 Settings\WorkspaceMinimap.lua
 Settings\WorkspaceBuffs.lua
@@ -199,6 +204,8 @@ Settings\WorkspaceDataBarPreview.lua
 Settings\WorkspaceDataBar.lua
 Settings\WorkspaceAfkPreview.lua
 Settings\WorkspaceAfk.lua
+Settings\WorkspaceCombatTextPreview.lua
+Settings\WorkspaceCombatText.lua
 Settings\WorkspaceProfiles.lua
 Settings\Shortcuts.lua
 Warm.lua

@@ -12,7 +12,8 @@ local function item(q, id) return { iconFileID = id, stackCount = 1, quality = q
 -- Turning on is every window there: 50 hooks, each a search by Daylight UI of its modules (API.lua ours).
 -- Turning on measured 9079700 and 9107700 on 2026-12-29 with the talents and the other window changes since: it differs from run to run. Plus 2 percent.
 -- On Daylight UI 3.4 an opening measured 6335000 (7447500 with PinnoUI off, 6326700 on 3.1) and turning on 9839300. Plus 2 percent.
-local OPEN_BUDGET, FILL_BUDGET, DRESS_BUDGET, STEP_BUDGET = 6462000, 1440000, 10036000, 376000
+-- Turning on ranged from 9758700 to 10114000 in 16 runs on retail on 2026-12-30, versions 8 and 9 alike. The most, plus 2 percent.
+local OPEN_BUDGET, FILL_BUDGET, DRESS_BUDGET, STEP_BUDGET = 6462000, 1440000, 10317000, 376000
 
 T.test("parts bags: 200 slots open, refresh and follow a slider within their budgets", function()
     local function measure(on)

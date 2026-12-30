@@ -246,7 +246,7 @@ end
 -- up to date, without what only a filled default put there, so what is left is what the player set.
 local function touched(held)
     local settings = upgrade(held)
-    settings.comic, settings.start = nil, nil
+    settings.comic, settings.start, settings.healers = nil, nil, nil
     local function bare(t, defaults, kept)
         for k, d in pairs(defaults) do
             if not kept(k) and ns.Layout.Alike(t[k], d) then t[k] = nil end

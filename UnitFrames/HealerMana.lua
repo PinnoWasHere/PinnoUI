@@ -10,16 +10,15 @@
 -- a curve-driven alpha. A role or identity value that could be secret is discarded to nil first
 -- (plain()) so the comparison after it is never on a secret value.
 --
--- Daylight UI 3.4 lists Healer Mana nowhere in its STAND_INS table, the same way its PvP frames
--- are not listed (API.lua ~3296-3312; confirmed by reading it this session). Daylight.Take holds
--- its switch through the public Override API instead (Daylight.lua's "arena" fallback, now shared
--- with "healermana"). Healer Mana's own default is DUI.ForGame(false, true): off on Forever, on on
--- retail, so this skin is scoped to retail, matching PINNOUI_GAME here.
+-- Daylight UI lists no stand-in for its healer mana, so Daylight.Take holds its switch through the public Override
+-- API, as it does the PvP frames'. Daylight UI has the list on in retail and off in Forever. The page is
+-- Settings/WorkspaceHealerMana.lua.
 
 local _, ns = ...
 if not ns.ready then return end
 
-local Daylight, Layout, Render, Style, Panel, Media = ns.Daylight, ns.Layout, ns.Render, ns.Style, ns.Panel, ns.Media
+local Daylight, Layout, Render, Style, Panel, Media, Geometry =
+    ns.Daylight, ns.Layout, ns.Render, ns.Style, ns.Panel, ns.Media, ns.Geometry
 
 local HM = {}
 ns.HealerMana = HM
@@ -33,23 +32,31 @@ local function plain(v) if secret(v) then return nil end return v end
 
 local MANA = (rawget(_G, "Enum") and Enum.PowerType and Enum.PowerType.Mana) or 0
 
--- == Settings (PinnoUI's own, parallel to targettarget/focustarget) ==
+-- == Settings ==
 --
--- healerMana.enabled (Options.lua DEFAULTS) is the opt-in switch, read through ns.IsOn, the same
--- way every other piece's "<key>.enabled" is. The geometry and thresholds below live in
--- instances.healermana (Layout.Store), the same store targettarget, focustarget and raid10 use.
+-- healerMana.enabled (Options.lua DEFAULTS) is the switch. The rest is in instances.healermana (Layout.Store): each
+-- key but the fade's follows its default until the player sets it.
 
 HM.DEFAULTS = {
-    width = 190, height = 18, spacing = 6, textSize = 13, low = 30,
-    growUp = false, showIn = "both", onlyCombat = false,
+    width = 190, height = 18, spacing = 6, growUp = false, showIn = "both", onlyCombat = false,
+    barColor = "class", barCustom = Style.COMIC.resources.MANA[1], barAlpha = 1,
+    trackColor = Style.PANEL.track, trackAlpha = 0.8, low = 30, lowColor = Style.HARM, lowAlpha = 1,
+    font = Media.DISPLAY, textSize = 13, textColor = "auto", textCustom = Style.PANEL.text, textAlpha = 1,
+    fade = { mode = "never", opacity = 1, alpha = 0, mouseover = true, target = false, targetEnemy = false, delay = 4.5 },
 }
+HM.FOLLOW = { keys = {}, filled = {}, since = {} }
+for k in pairs(HM.DEFAULTS) do if k ~= "fade" then table.insert(HM.FOLLOW.keys, k) end end
 
--- The live settings table, its defaults filled in once (Layout.Fill). nil while the profile is
--- not readable. No key here follows another yet, so Layout.Fill takes no follow table.
-function HM.Settings()
-    local s = Layout.Store("healermana")
-    if not s then return nil end
-    return Layout.Fill(s, HM.DEFAULTS)
+local function fill(s) return Layout.Fill(s, HM.DEFAULTS, HM.FOLLOW) end
+local draft = Layout.Drafts(fill)
+
+-- The settings to draw with, which saves nothing. Then the saved table alone, or nil, and the table an edit goes into,
+-- made when none is saved.
+function HM.Settings() return draft(HM.KEY) end
+function HM.Saved() return Layout.Peek(HM.KEY) end
+function HM.Edit()
+    local s = Layout.Store(HM.KEY)
+    return s and fill(s)
 end
 
 -- == Colors ==
@@ -63,8 +70,8 @@ end
 -- "classdark" text does (Player.lua's I.TextInk, Style.DarkInk/Style.ClassTextColor): the class
 -- color's own letters over the fill, the track's letters past it.
 
-local LOW_COLOR = Style.HARM
-local FONT = Media and Media.DISPLAY or nil
+-- Text on ground c: the player's color, or the shared rule's.
+local function inkOn(st, c) return st.textColor == "custom" and st.textCustom or Style.Letters(c) end
 
 -- Sample rows for /dui test's checkbox and the Settings Preview, drawn at the live settings and
 -- place, as Daylight UI's own healer mana list shows three while nobody heals (its HM.SAMPLES:
@@ -118,20 +125,20 @@ local function step(low, under, over)
     return c
 end
 
--- The opacity curves for low mark low: the overlay's, and that of the class color's own end under
--- it. Rebuilt only when low changes.
-local function lowCurves(low)
-    if curves.low ~= low then
-        curves.low, curves.overlay, curves.under = low, step(low, 1, 0), step(low, 0, 1)
+-- The opacity curves for low mark low: the overlay's, a at its most, and that of the class color's own end under
+-- it. Rebuilt only when either changes.
+local function lowCurves(low, a)
+    if curves.low ~= low or curves.most ~= a then
+        curves.low, curves.most, curves.overlay, curves.under = low, a, step(low, a, 0), step(low, 0, 1)
     end
     return curves.overlay, curves.under
 end
 
-local function lowMark(st) return math.max(0, math.min(100, tonumber(st.low) or 30)) / 100 end
+local function lowMark(st) return math.max(0, math.min(100, tonumber(st.low) or HM.DEFAULTS.low)) / 100 end
 
 -- == Rows (Look/Panel.lua's row list: a fixed pool, reused by index, never rebuilt) ==
 
-local holder, list
+local live              -- the list on the screen: { host, list }. The page's preview has one of its own
 local units = {}
 local fighting = false
 
@@ -153,69 +160,60 @@ local function word(r, text)
     r.value:SetText(text)
 end
 
--- Paints row i's bars and texts for unit u (a sample row when sample is given instead).
+-- Paints row r of list l's bars and texts for unit u (a sample row when sample is given instead).
 --
--- Panel.SetRow already draws r.bar's fill, edge, leaning end and text colors, reading the
--- player's own "Slanted bar ends" and "Bar dots opacity" globals (Panel.lua's row look). The
--- overlay (r.low) is this component's own layer, outside Panel.SetRow's reach, so it repeats
--- only the leaning end here, at the same two globals, instead of a fixed look of its own.
-local function paint(r, u, sample, st)
+-- Panel.SetRow draws r.bar's fill, edge, leaning end and text colors, reading the player's own "Slanted bar ends" and
+-- "Bar dots opacity" globals. The overlay (r.low) is this list's own layer, so it repeats only the leaning end here.
+local function paint(l, r, u, sample, st)
     overlayOf(r)
-    local E = Style.COMIC.barEnd
-    local slant = ns.Links.Global("panel.barEnd") and r.tall or nil
-    local dots = ns.Links.Global("panel.barDots")
-    local ink = { color = Style.COMIC.ink, alpha = 1, size = E.line }
-    if sample then
-        local class = sample.class
-        local low = sample.mana <= lowMark(st)
-        -- The sample's own mana is a plain Lua number, so this low check is safe here; the real
-        -- unit branch below has no such check, since its mana can be secret in combat.
-        local fillInk = low and Style.COMIC.ink or Style.Letters(Style.ClassColor(class))
-        local trackInk = Style.Letters(Style.PANEL.track)
-        Panel.SetRow(list, r.i, sample.mana, 1, sample.name, ("%.0f%%"):format(sample.mana * 100),
-            Style.ClassColor(class), nil, fillInk, fillInk)
-        Render.TextSplit(r.name, r.bar, trackInk, Panel.RowTextAlpha(list))
-        Render.TextSplit(r.value, r.bar, trackInk, Panel.RowTextAlpha(list))
-        r.low:SetMinMaxValues(0, 1)
-        r.low:SetValue(sample.mana)
-        r.low:SetAlpha(low and 1 or 0)
-        Render.BarEndFade(r.bar, low and 0 or 1)
-        Render.BarColors(r.low, LOW_COLOR, LOW_COLOR, 0)
-        Render.BarEnd(r.low, slant, LOW_COLOR, low and 1 or 0, E.lean, dots, ink)
-        return
+    if not sample then
+        if plain(UnitIsConnected(u)) == false then return word(r, PLAYER_OFFLINE or "Offline") end
+        if plain(UnitIsDeadOrGhost(u)) == true then return word(r, DEAD or "Dead") end
     end
-    if plain(UnitIsConnected(u)) == false then return word(r, PLAYER_OFFLINE or "Offline") end
-    if plain(UnitIsDeadOrGhost(u)) == true then return word(r, DEAD or "Dead") end
-    local class = select(2, UnitClass(u))
-    local name = Daylight.UnitName(u, "raid")
-    if type(name) == "nil" then name = UnitName(u) end
-    local cur, max = UnitPower(u, MANA), UnitPowerMax(u, MANA)
-    -- A fight can make this secret: handed straight to the text's own setter, never to Lua's
-    -- plain string.format, which cannot take a secret value.
-    local pct = UnitPowerPercent and UnitPowerPercent(u, MANA, false, scaleTo100())
-    local fillInk, trackInk = Style.Letters(Style.ClassColor(class)), Style.Letters(Style.PANEL.track)
-    Panel.SetRow(list, r.i, cur, max, name, "", Style.ClassColor(class), nil, fillInk, fillInk)
-    Render.TextSplit(r.name, r.bar, trackInk, Panel.RowTextAlpha(list))
-    Render.TextSplit(r.value, r.bar, trackInk, Panel.RowTextAlpha(list))
-    if type(pct) ~= "nil" then r.value:SetFormattedText("%.0f%%", pct) end
-    r.bar:SetAlpha(1)
+    local E = Style.COMIC.barEnd
+    local class
+    if sample then class = sample.class else class = select(2, UnitClass(u)) end
+    local color = st.barColor == "custom" and st.barCustom or Style.ClassColor(class)
+    local fillInk, trackInk = inkOn(st, color), inkOn(st, st.trackColor)
+
+    -- A sample's mana is a plain number, so its low mark is checked here. A unit's can be secret, and goes to curves.
+
+    local low = sample and sample.mana <= lowMark(st)
+    if low and st.textColor ~= "custom" then fillInk = Style.COMIC.ink end
+    local name, cur, max
+    if sample then
+        name, cur, max = sample.name, sample.mana, 1
+    else
+        name = Daylight.UnitName(u, "raid")
+        if type(name) == "nil" then name = UnitName(u) end
+        cur, max = UnitPower(u, MANA), UnitPowerMax(u, MANA)
+    end
+    Panel.SetRow(l, r.i, cur, max, name, sample and ("%.0f%%"):format(sample.mana * 100) or "", color, nil, fillInk, fillInk)
+    Render.TextSplit(r.name, r.bar, trackInk, Panel.RowTextAlpha(l))
+    Render.TextSplit(r.value, r.bar, trackInk, Panel.RowTextAlpha(l))
     r.low:SetMinMaxValues(0, max)
     r.low:SetValue(cur)
-    Render.BarColors(r.low, LOW_COLOR, LOW_COLOR, 0)
-    -- The curve's alpha goes straight to SetAlpha, which is safe with a secret value.
-    -- Render.BarEnd itself compares its alpha to 0, so it always gets the same plain 1 the fill
-    -- bar's own call does; the fade is SetAlpha's job. The name and percent already read on the
-    -- class color through the split above, and Style.Letters reads just as well on this overlay's
-    -- red, so the overlay's own alpha never has to touch their color.
-    local overlay, under = lowCurves(lowMark(st))
-    if UnitPowerPercent and overlay and under then
-        r.low:SetAlpha(UnitPowerPercent(u, MANA, false, overlay))
-        Render.BarEndFade(r.bar, UnitPowerPercent(u, MANA, false, under))
-    else
-        r.low:SetAlpha(0)
-        Render.BarEndFade(r.bar, 1)
+    Render.BarColors(r.low, st.lowColor, st.lowColor, 0)
+    local over, under = low and st.lowAlpha or 0, low and 0 or 1
+    if not sample then
+
+        -- Secret in a fight, so each goes straight to its setter: the text's own format, and SetAlpha.
+
+        local pct = UnitPowerPercent and UnitPowerPercent(u, MANA, false, scaleTo100())
+        if type(pct) ~= "nil" then r.value:SetFormattedText("%.0f%%", pct) end
+        r.bar:SetAlpha(1)
+        local overlay, below = lowCurves(lowMark(st), st.lowAlpha)
+        if UnitPowerPercent and overlay and below then
+            over, under = UnitPowerPercent(u, MANA, false, overlay), UnitPowerPercent(u, MANA, false, below)
+        end
     end
-    Render.BarEnd(r.low, slant, LOW_COLOR, 1, E.lean, dots, ink)
+    r.low:SetAlpha(over)
+
+    -- Render.BarEnd compares its opacity, so it gets a plain one. The overlay's fade is SetAlpha's.
+
+    Render.BarEndFade(r.bar, under)
+    Render.BarEnd(r.low, ns.Links.Global("panel.barEnd") and r.tall or nil, st.lowColor, sample and not low and 0 or 1, E.lean,
+        ns.Links.Global("panel.barDots"), { color = Style.COMIC.ink, alpha = 1, size = E.line })
 end
 
 local EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_CONNECTION", "UNIT_FLAGS", "UNIT_NAME_UPDATE" }
@@ -225,7 +223,7 @@ local EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_CONNECTION", "UNIT_
 local function watch(r, unit)
     if not r.watcher then
         r.watcher = true
-        r.bar:SetScript("OnEvent", function() paint(r, r.unit, r.sample, HM.Settings() or HM.DEFAULTS) end)
+        r.bar:SetScript("OnEvent", function() paint(live.list, r, r.unit, r.sample, HM.Settings()) end)
     end
     if r.watching == unit then return end
     r.watching = unit
@@ -262,74 +260,104 @@ end
 -- (Daylight.Previewing, the same reader TargetTarget's samples use).
 local function sampling() return Daylight.Previewing(HM.KEY) end
 
--- Lays every row out for who heals now, in roster order.
-function HM.Update()
-    if not (holder and list and Daylight.Holds(HM.KEY)) then return end
-    local st = HM.Settings()
-    if not st then return end
-    local samples = sampling() and HM.SAMPLES or nil
-    local units2 = samples or HM.Healers(st)
-    local h, gap = tonumber(st.height) or 18, tonumber(st.spacing) or 0
-    Panel.PlaceList(list, 0, 0, holder:GetWidth(), math.max(1, #units2) * h + math.max(0, #units2 - 1) * gap,
-        { rowHeight = h, rowGap = gap, textSize = st.textSize })
-    for i = 1, math.max(#units2, #list.rows) do
-        local who = units2[i]
-        if who then
-            local r = Panel.Row(list, i)
-            r.i = i
-            local unit, sample = not samples and who or nil, samples and who or nil
-            r.unit, r.sample = unit, sample
-            watch(r, unit)
-            paint(r, unit, sample, st)
-        end
+-- == Drawing ==
+
+HM.ROOM = 3             -- the rows the list's own box holds: it keeps its size and place as healers come and go
+
+-- Draws list d ({ host, list }) for who, unit tokens or sample rows. More rows than the box holds run on past it.
+local function draw(d, who, samples, st)
+    local host, l, s = d.host, d.list, Layout.Scale(d.host)
+    local w, h, gap = math.max(1, Layout.Px(st.width, s)), math.max(1, Layout.Px(st.height, s)), Layout.Px(st.spacing, s)
+    local n = math.max(1, #who)
+    local tall, room = n * h + (n - 1) * gap, HM.ROOM * h + (HM.ROOM - 1) * gap
+    host:SetSize(Geometry.Px(host, w), Geometry.Px(host, room))
+    local up = st.growUp == true
+    Panel.PlaceList(l, 0, up and room - tall or 0, w, tall, { rowHeight = h, rowGap = gap, textSize = Layout.Px(st.textSize, s),
+        font = st.font, numberFont = st.font, overallInk = true, textAlpha = st.textAlpha, barAlpha = st.barAlpha,
+        trackColor = st.trackColor, trackAlpha = st.trackAlpha })
+    for i, x in ipairs(who) do
+        local r = Panel.RowAt(l, i, up and (n - i) * (h + gap) or nil)
+        r.i, r.unit, r.sample = i, not samples and x or nil, samples and x or nil
+        if d == live then watch(r, r.unit) end
+        paint(l, r, r.unit, r.sample, st)
     end
-    Panel.HideRowsFrom(list, #units2)
-    holder:SetHeight(math.max(1, #units2) * h + math.max(0, #units2 - 1) * gap)
+    for i = #who + 1, #l.rows do if d == live then watch(l.rows[i], nil) end end
+    Panel.HideRowsFrom(l, #who)
 end
 
-function HM.Rows() return list and list.rows or {} end
+-- A list on parent for the page's preview, and its three samples drawn with the settings as they are.
+function HM.NewSample(parent)
+    local host = CreateFrame("Frame", nil, parent)
+    host:SetPoint("TOPLEFT", parent, "TOPLEFT")
+    return { host = host, list = Panel.List(host, { material = "Flat" }) }
+end
+function HM.DrawSample(d) draw(d, HM.SAMPLES, true, HM.Settings()) end
+
+-- Draws the list for who heals now, in roster order.
+function HM.Update()
+    if not (live and Daylight.Holds(HM.KEY)) then return end
+    local st = HM.Settings()
+    local samples = sampling()
+    draw(live, samples and HM.SAMPLES or HM.Healers(st), samples, st)
+end
+
+function HM.Rows() return live and live.list.rows or {} end
+
+function HM.Set(key, value)
+    local s = HM.Edit()
+    if not s then return false end
+    s[key] = value
+    HM.Update()
+end
 
 -- == Position ==
 --
--- PinnoUI's own mover "healermana" (instances.healermana.x/y), first set from Daylight UI's own
--- captured "unitframes.healermana" spot (Preset.lua), the same inherit-once read TargetTarget and
--- the player frame use (Player.lua ~1636-1637). This does not yet reach PinnoUI's unlock-mode
--- drag handles (Player.New-specific plumbing this pass did not trace); it only places the frame
--- at the position its settings hold, which the player can move by editing instances.healermana.x/y
--- today, and by an unlock-mode handle once that follow-up lands.
-HM.DAYLIGHT_MOVER = "unitframes.healermana"
+-- PinnoUI's own mover. Until the player moves it, the list stands where Daylight UI's does: its saved spot, else the
+-- one it starts at, 24 in from the screen's left and 170 under its middle.
 
-local function home(st)
-    if type(st.x) == "number" and type(st.y) == "number" then return st.x, st.y end
+HM.DAYLIGHT_MOVER = "unitframes.healermana"
+HM.HOME = { left = 24, y = -170 }
+
+local function home()
     local x, y = Daylight.Mover.Saved(HM.DAYLIGHT_MOVER)
     if not x then x, y = Daylight.Mover.Default(HM.DAYLIGHT_MOVER) end
-    return x or 0, y or 0
-end
-
-local function place()
-    local st = HM.Settings()
-    if not (holder and st) then return end
-    local x, y = home(st)
-    holder:ClearAllPoints()
-    holder:SetPoint("CENTER", UIParent, "CENTER", x, y)
-    holder:SetWidth(tonumber(st.width) or 190)
+    if x then return { x = x, y = y } end
+    return { x = -UIParent:GetWidth() / 2 + HM.HOME.left + HM.DEFAULTS.width / 2, y = HM.HOME.y }
 end
 
 -- == Lifecycle ==
 
+local watching
+
 local function build()
-    holder = CreateFrame("Frame", "PinnoUIHealerMana", UIParent)
-    holder:SetSize(190, 90)
-    list = Panel.List(holder, { rowHeight = (HM.Settings() or HM.DEFAULTS).height, rowGap = (HM.Settings() or HM.DEFAULTS).spacing,
-        textSize = (HM.Settings() or HM.DEFAULTS).textSize, font = FONT, numberFont = FONT, material = "Flat", rowFade = true })
-    HM.holder, HM.list = holder, list
+    local host = CreateFrame("Frame", "PinnoUIHealerMana", UIParent)
+    local at = home()
+    host:SetPoint("CENTER", UIParent, "CENTER", at.x, at.y)
+    host:SetSize(HM.DEFAULTS.width, HM.ROOM * HM.DEFAULTS.height)
+    live = { host = host, list = Panel.List(host, { material = "Flat", rowFade = true }) }
+    Layout.Mover(host, HM.KEY, "PinnoUI healer mana", home)
+
+    -- The fade is the rows' frame's, so it never meets the box's own coming and going.
+
+    Daylight.RegisterFade({ key = HM.KEY, scope = "PinnoUI", path = "instances." .. HM.KEY .. ".fade", float = false,
+        frames = function() return Daylight.Holds(HM.KEY) and host:IsShown() and { live.list.frame } or {} end }, "UnitFrames.healermana")
 end
 
 local function stop()
-    if not holder then return end
-    if list then Panel.HideRowsFrom(list, 0) end
-    for _, r in ipairs(list and list.rows or {}) do watch(r, nil) end
-    ns.Passage.Frame(holder, false)
+    if not live then return end
+    Panel.HideRowsFrom(live.list, 0)
+    for _, r in ipairs(live.list.rows) do watch(r, nil) end
+    Layout.Unwatch(watching)
+    watching = nil
+    Layout.Active(HM.KEY, false)
+    ns.Passage.Frame(live.host, false)
+end
+
+-- The list's box and mover with the list off, so the page can place it.
+function HM.Prepare()
+    if live then return end
+    build()
+    Layout.Active(HM.KEY, false)
 end
 
 -- Shows PinnoUI's rows while the stand-in is held; off gives Daylight UI's list back at once. No
@@ -340,9 +368,11 @@ function HM.Apply()
         return stop()
     end
     if not Daylight.Take(HM.KEY, stop) then return stop() end
-    if not holder then build() end
-    ns.Passage.Frame(holder, true)
-    place()
+    if not live then build() end
+    if not HM.Edit() then return stop() end
+    Layout.Active(HM.KEY, true)
+    watching = watching or Layout.Watch(HM.KEY, HM.Update)
+    ns.Passage.Frame(live.host, true)
     HM.Update()
 end
 

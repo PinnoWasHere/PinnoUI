@@ -1,5 +1,5 @@
 -- Settings pages of Daylight UI's settings alone (WorkspaceTheirs.lua), for the parts PinnoUI has no settings of its own for:
--- what every unit frame shares, the Cooldown Manager, the personal display, proc alerts, combat text, data texts, loot and the
+-- what every unit frame shares, the Cooldown Manager, the personal display, proc alerts, data texts, loot and the
 -- flight timer, quests, windows and the small helpers. Each has its preview (DECISIONS D15).
 
 local _, ns = ...
@@ -98,15 +98,6 @@ Workspace.AddModule({
     tabs = {
         sampled("alerts", "Alerts", { { "Procs.alerts", REST } }, "Procs.alerts", 260),
         sampled("every", "Every alert", { { "Procs.general", REST } }, "Procs.alerts", 260),
-    },
-})
-Workspace.AddModule({
-    id = "combattext", label = "Combat text", subtitle = "Daylight UI's scrolling combat text, and the numbers over your enemies",
-    tabs = {
-        sampled("look", "Look", { { "combattext", "Look", "Crits", "Numbers", REST } }, "combattext", 220),
-        sampled("streams", "Streams", { { "combattext", "Left stream", "Right stream", "Top stream" } }, "combattext", 220),
-        sampled("messages", "Messages", { { "combattext", "Hits on you", "Healing and power", "Notices" } }, "combattext", 220),
-        sampled("damage", "Damage numbers", { { "damage", REST } }, "damage", 220),
     },
 })
 

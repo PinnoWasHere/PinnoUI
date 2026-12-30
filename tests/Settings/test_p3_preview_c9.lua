@@ -13,7 +13,7 @@ local function pages(list)
     return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", ""):gsub(" arena", " arena boss")) or list
 end
 
-local ORDER = pages("general profiles life allunits player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars cooldowns plates personal procs combattext buffs minimap databar datatexts xp meters"
+local ORDER = pages("general profiles life allunits player target targettarget focus focustarget pet arena party raid healermana portraits totems druidbars actionbars cooldowns plates personal procs combattext buffs minimap databar datatexts xp meters"
     .. " threat chat tooltips banners loot flight afk questtracker questjournal character bags npc auction windows")
 
 local function unit()
@@ -71,7 +71,7 @@ T.test("C9: every built module is listed with PinnoUI off, the Player off, and b
         T.eq(table.concat(ns.Workspace.Listed(), " "), ORDER, what)
         ns.Workspace.Open("player")
         local win = ns.Workspace.Window()
-        T.eq(#win.spine.items, 42 - GONE, what .. ": the spine lists them all")
+        T.eq(#win.spine.items, 43 - GONE, what .. ": the spine lists them all")
         T.eq(win.title:GetText(), "Player frame", what .. ": the Player page opens")
         T.truthy(win.page and #win.page.rows > 0, what .. ": with its controls")
         ns.Workspace.Close()
@@ -83,10 +83,10 @@ T.test("C9: turning a switch off keeps its page listed and shown", function()
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
     DUI:Set("PinnoUI", "target.enabled", false)
-    T.eq(#win.spine.items, 42 - GONE, "still listed")
+    T.eq(#win.spine.items, 43 - GONE, "still listed")
     T.eq(win.shown, "target", "the page stays")
     DUI:Set("PinnoUI", "enabled", false)
-    T.eq(#win.spine.items, 42 - GONE, "PinnoUI off lists them all too")
+    T.eq(#win.spine.items, 43 - GONE, "PinnoUI off lists them all too")
     T.eq(win.shown, "target")
     T.truthy(ns.Workspace.Pick("player"), "a module that is off can be picked")
     T.eq(ns.mod.db.instances.workspace.module, "player", "and is saved")
@@ -239,7 +239,7 @@ T.test("C9: every module with a switch shows it in the header, reading its store
             T.isnil(win.switch, id .. ": no switch")
         end
     end
-    T.eq(seen, 24, "every module but Global appearance has one")
+    T.eq(seen, 26, "every module but Global appearance has one")
     ns.Workspace.Close()
 end)
 
@@ -337,7 +337,7 @@ T.test("header switch: one per module, no page-row copy, no label, a gap to the 
         end
         W.Close()
     end
-    T.eq(seen, 25, "the modules with a header switch")
+    T.eq(seen, 27, "the modules with a header switch")
 end)
 
 T.test("header switch: at the smallest window the title and switch keep the gap", function()
