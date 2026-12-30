@@ -865,7 +865,7 @@ LX.TitleAway = function(b)
     giveBack(t.fs, "spot")
     giveBack(t.fs, "rise")
     LX.TitleHome(t)
-    if t.had then quietly(t.fs.SetTextColor, t.fs, t.had[1], t.had[2], t.had[3], t.had[4]) end
+    if t.had then quietly(Render.TextColor, t.fs, t.had, t.had[4]) end
     LX.Sheet.Level(b)
 end
 
@@ -986,8 +986,7 @@ LX.CornerTitle = function(t, b, look, wide)
         fs:SetPoint("LEFT", b, "TOPLEFT", inset + (T.x - T.line) * ref, -(inset + T.high / 2 * ref))
     end)
     LX.LayTag(t, b, inset, wide + T.room * ref, T.high * ref, T.high * ref * T.lean, look)
-    local c = look.text
-    quietly(fs.SetTextColor, fs, c[1], c[2], c[3], 1)
+    quietly(Render.TextColor, fs, look.text, 1)
     LX.Sheet.Level(b)
 end
 
@@ -1025,9 +1024,8 @@ LX.PaintTitle = function(b)
     end
     t.on = true
     if fresh then return LX.PaintTitle(b) end           -- its new font has another width
-    local c = look.text
-    if t.look then LX.TitleOver(t, up, c) end
-    quietly(fs.SetTextColor, fs, c[1], c[2], c[3], 1)
+    if t.look then LX.TitleOver(t, up, look.text) end
+    quietly(Render.TextColor, fs, look.text, 1)
     LX.Sheet.Level(b)
 end
 

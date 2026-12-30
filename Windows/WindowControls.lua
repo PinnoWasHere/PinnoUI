@@ -242,11 +242,18 @@ local function plate(r, look)
     local text = s.text
     Render.Paint(s.line, l.color, 0)
     r.tint = { s.line:GetVertexColor() }
+    if WB.Owned(r.frame) then return Render.CellAway(r.plate) end
     local lit = readable(s.lit) and s.lit or s.picked and 1 or 0
     r.wordAt = r.wordAt or { text:GetPoint(1) }
+    r.wordWide = r.wordWide or text:GetWidth()
+    text:SetWidth(0)                                     -- the game cuts it to its own font's width
     text:SetPoint("CENTER", r.frame, "CENTER", 0, 0)     -- the game drops a picked tab's word
     pageWord(r, text, ns.Media.FontFile(Style.TYPE.title.font), WC.PLATE.size)
-    if lit <= 0 then return Render.CellAway(r.plate) end
+    if lit <= 0 then
+        local quiet = Daylight.Retail() and Style.Toward(Style.PANEL.dim, Style.PANEL.text, lightOf(r))      -- its Skins make every word light
+        ns.GamePage.Letters(text, quiet or nil)
+        return Render.CellAway(r.plate)
+    end
     local wide = text:GetUnboundedStringWidth()
     if not readable(wide) then return end
     local o, unit = r.plate, Geometry.Px(r.frame, 1)
@@ -259,7 +266,7 @@ local function plate(r, look)
     o.box:SetSize(W, H)
     Render.CellPaint(o, W / unit, H / unit, H / unit * C.button.lean, "plate", { color = l.color, alpha = K.Shown(l) * lit },
         { color = C.ink, alpha = lit, size = C.button.line })
-    Render.TextColor(text, Style.Toward(Style.PANEL.dim, Style.InkOn({ l.color }, { C.ink, 0 }, { C.white, 1 }), lit), 1)
+    ns.GamePage.Letters(text, Style.Toward(Style.PANEL.dim, Style.InkOn({ l.color }, { C.ink, 0 }, { C.white, 1 }), lit))
 end
 
 -- The line is Daylight UI's own, which moves from tab to tab. r.unseen: its maker keeps it so. r.high: its height, once the client has one.
@@ -566,10 +573,14 @@ end
 
 -- A line another painter colored since keeps its color.
 function back.tab(r)
+    ns.GamePage.Letters(r.d.s.text, nil)
     Render.CellAway(r.plate)
     wordsAway(r)
-    if r.wordAt then r.d.s.text:SetPoint(unpack(r.wordAt)) end
-    r.wordAt = nil
+    if r.wordAt then
+        r.d.s.text:SetPoint(unpack(r.wordAt))
+        r.d.s.text:SetWidth(r.wordWide)
+    end
+    r.wordAt, r.wordWide = nil, nil
     if r.high then r.at:SetHeight(r.high) end
     local ours = sameColor(r.tint, { r.d.s.line:GetVertexColor() })
     r.high, r.unseen, r.tint = nil, nil, nil

@@ -5079,6 +5079,21 @@ function Player.New(o)
         local p = percent()
         if type(p) == "nil" then return t.percent:Hide() end
         if f.percentContrast then Render.TextColor(t.percent, percentInk(p), st["percent.alpha"]) end
+        if D.lowHealthWarn then
+            -- The game's own curve colors the percent even where its value is hidden, as a
+            -- plain(p) compare never could in a real fight; only without a curve (no
+            -- C_CurveUtil) does this fall back to one, safe since plain(p) guards it.
+            if not curves.lowHealth then
+                local at = st["percent.lowAt"] / 100 + 1e-7
+                curves.lowHealth = colorCurve({ { 0, st["percent.lowColor"] }, { at, Style.COMIC.white } }, true)
+            end
+            local col = healthColor(curves.lowHealth)
+            if col then
+                Render.TextColor(t.percent, col, st["percent.alpha"])
+            elseif plain(p) and p <= st["percent.lowAt"] then
+                Render.TextColor(t.percent, st["percent.lowColor"], st["percent.alpha"])
+            end
+        end
         t.percent:SetFormattedText(st.percentSign and "%.0f%%" or "%.0f", p)
         t.percent:Show()
     end

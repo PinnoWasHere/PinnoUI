@@ -301,7 +301,7 @@ T.test("media: the 005-E bars and the shipped fonts are on disk, Pieces empty, B
         if f then f:close() end
         T.truthy(ns.Media.FONT_NAMES[key], key .. " has a menu name")
     end
-    T.eq(fonts, 8, "Pinno 600, 450 and 450 Tabular, pUI 500, 600, 700, 700 Italic and Numbers")
+    T.eq(fonts, 7, "Comic Standard, Text, Title and Slant, and the three Comic Page fonts")
     T.truthy(io.open(stub.PLUGIN_DIR .. "Media/Fonts/OFL.txt", "rb"), "the licence ships with the fonts")
     local asap = io.open(stub.PLUGIN_DIR .. "Media/Fonts/OFL-AsapCondensed.txt", "rb")
     T.truthy(asap and asap:read("*a"):find("The Asap Project Authors", 1, true), "Asap's licence ships beside it")
@@ -333,7 +333,7 @@ T.test("media: the 005-E bars and the shipped fonts are on disk, Pieces empty, B
     T.eq(ns.Media.BarFile("Flat"), ns.Media.WHITE, "Flat is the white texture")
     T.eq(ns.Media.BarFile("nothing"), ns.Media.WHITE)
     T.eq(ns.Media.ROOT, "Interface\\AddOns\\PinnoUI\\")
-    T.eq(ns.Media.BarName("SoftRelief"), "pUI Soft Relief")
+    T.eq(ns.Media.BarName("SoftRelief"), "Comic Relief")
     T.eq(ns.Media.BarName("Flat"), "Flat")
 end)
 

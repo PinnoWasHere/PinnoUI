@@ -1535,6 +1535,7 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
             o.core = Render.Ink(o.host, o.layer, o.sub + 1)
             o.core.flat, o.core.masks = true, o.masks
         end
+        o.core.unit = o.unit
         Render.InkPaint(o.core, at, W, H, pts, inner, outer, c, a)
         alone = a < 1 and o.core.celled == true
     elseif o.core then
@@ -1542,7 +1543,7 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     end
     local thick = outer - inner
     if thick <= 0 or a <= 0 or #pts < 3 then return Render.InkAway(o) end
-    local unit = Geometry.Px(o.host, 1)
+    local unit = o.unit or Geometry.Px(o.host, 1)
     local key = { W, H, inner, outer, unit }
     for _, p in ipairs(pts) do key[#key + 1], key[#key + 2] = p[1], p[2] end
     key[#key + 1] = pts.open
@@ -2178,6 +2179,7 @@ local function fadeDots(H, width, pitch)
     local whole = math.max(1, math.floor(rows + 0.5))
     return image.file, (whole - rows) / 2 / image.rows, (whole + rows) / 2 / image.rows
 end
+Render.FadeDots = fadeDots
 
 -- The plate behind the quest you track, on frame host: a leaning slab, a band of color along its left end and dots growing to its right
 -- (TrackerMark.lua). Whoever draws it places o.box, the region it covers.
@@ -4647,12 +4649,82 @@ local faces = setmetatable({}, { __mode = "k" })
 local bareOf = setmetatable({}, { __mode = "k" })
 local function bare(obj) return bareOf[obj] or obj end
 
+-- Dark letters in the title face are drawn twice: the client draws them again beside themselves, as a shadow in their own color
+-- (Style.TAG_LETTERS). Drawn once, its soft edges leave them thinner than the drawings.
+local weigh
+do
+local heavy = setmetatable({}, { __mode = "k" })     -- text -> { own: the shadow it had, second: the one it is drawn again with, face and scale: its own then }
+local single = setmetatable({}, { __mode = "k" })
+
+-- Text fs is never drawn twice: a copy in the line round another text.
+function Render.Single(fs) single[fs] = true end
+
+-- Whether text fs is drawn twice. Read only.
+function Render.Heavy(fs) return heavy[fs] ~= nil end
+
+local function dark(fs, r, g, b)
+    local most = Style.TAG_LETTERS.dark
+    if secret(r) or r > most or secret(g) or g > most or secret(b) or b > most or single[fs] then return false end
+    local own = shadows[fs]
+    if own == true or type(own) == "table" and own.alpha > 0 then return false end     -- the shadow somebody chose
+    local file = fs:GetFont()
+    return not secret(file) and file == Media.FontFile(Style.TYPE.title.font)
+end
+
+-- fs's shadow { x, y, r, g, b, a }, or nil where the client keeps it to itself.
+local function castBy(fs)
+    local x, y = fs:GetShadowOffset()
+    local r, g, b, a = fs:GetShadowColor()
+    if secret(x) or secret(y) or secret(r) or secret(g) or secret(b) or secret(a) then return nil end
+    return { x or 0, y or 0, r or 0, g or 0, b or 0, a or 0 }
+end
+
+local function alike(s, o)
+    for i = 1, 6 do if math.abs(s[i] - o[i]) > 0.002 then return false end end
+    return true
+end
+
+-- Whether fs is still drawn twice in this color and at this scale, on the face it has. Daylight UI clears the shadow of its own texts.
+local function weighed(was, fs, r, g, b, a)
+    local s = was.second
+    local _, _, _, cast = fs:GetShadowColor()
+    if secret(cast) or cast and math.abs(cast - s[6]) > 0.002 then return false end
+    return was.face == faces[fs] and not (secret(r) or secret(g) or secret(b)) and s[3] == r and s[4] == g and s[5] == b
+        and s[6] == (a or 1) * Style.TAG_LETTERS.share and was.scale == fs:GetEffectiveScale()
+end
+
+-- Draws fs, colored r, g, b at opacity a, twice where it is dark, or gives it its own shadow back.
+function weigh(fs, r, g, b, a)
+    local was = heavy[fs]
+    if was and weighed(was, fs, r, g, b, a) then return end
+    local on = dark(fs, r, g, b)
+    if not (was or on) then return end
+    local now = castBy(fs)
+    if not now then return end
+    local ours = was and alike(now, was.second)
+    if on then
+        local T = Style.TAG_LETTERS
+        local second = { T.beside * Geometry.Px(fs, 1), 0, r, g, b, (a or 1) * T.share }
+        heavy[fs] = { own = ours and was.own or now, second = second, face = faces[fs], scale = fs:GetEffectiveScale() }
+        if ours and alike(now, second) then return end
+        now = second
+    else
+        heavy[fs] = nil
+        if not ours then return end                 -- somebody gave it another since
+        now = was.own
+    end
+    fs:SetShadowOffset(now[1], now[2])
+    fs:SetShadowColor(now[3], now[4], now[5], now[6])
+end
+end
+
 -- Colors a font string { r, g, b }, at alpha a (plain, a setting) when given. The channels
 -- may be secret.
 function Render.TextColor(fs, c, a)
     local r, g, b = Style.Channels(c)
     if a then fs:SetTextColor(r, g, b, a) else fs:SetTextColor(r, g, b) end
     inks[fs] = { r, g, b, a, whole = c.whole or c.GetRGB ~= nil }
+    weigh(fs, r, g, b, a)
 end
 
 -- The Continuous Edge on a bar: a 1 px line along its top, at full emphasis up to the
@@ -4733,6 +4805,18 @@ end
 
 -- Text fs in font file at size of its own units, with no outline unless flags has one.
 function Render.Face(fs, file, size, flags) fs:SetFont(file, size, flags or "") end
+
+-- The plain text of the game's SimpleHTML h in font file at size and color c. Gives back what brings its own back.
+function Render.Html(h, file, size, c)
+    local was, high, flags = h:GetFont("p")
+    local r, g, b, a = h:GetTextColor("p")
+    h:SetFont("p", file, size, "")
+    h:SetTextColor("p", c[1], c[2], c[3], 1)
+    return function()
+        if was then h:SetFont("p", was, high, flags or "") end
+        h:SetTextColor("p", r, g, b, a)
+    end
+end
 
 -- == Text gradient ==
 --
@@ -5638,6 +5722,10 @@ function Render.Font(fs, key, px, style)
     end
     if given ~= nil then shadow(fs, given, sh) end
     faces[fs] = { key, px, flags }
+    if Render.Heavy(fs) then
+        local ink = inks[fs]
+        weigh(fs, ink[1], ink[2], ink[3], ink[4])
+    end
     if sp then settleSplit(sp) end
 end
 
@@ -5719,6 +5807,15 @@ end
 -- A region that draws nothing, for others to hang on. It has no picture: in the client a fade of a frame round it ends with every texture
 -- under that frame at the fade's alpha, and a Solid at alpha 0 stands there white.
 function Render.Area(parent, layer, sub) return parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0) end
+
+-- A mask texture on owner, reading file as a multiply pattern over whatever wears it (the growing
+-- dots, CLAMPTOBLACKADDITIVE so nothing shows past the art's own edge, as BossPortrait.lua and the
+-- eye panel's own dots both want).
+function Render.FileMask(owner, file)
+    local mk = owner:CreateMaskTexture()
+    mk:SetTexture(file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    return mk
+end
 
 -- Takes the picture off another addon's flat texture t. No picture, because a fade can give a clear one its alpha back; the clear color is for
 -- the test harness, which keeps a color after SetTexture(nil).

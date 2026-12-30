@@ -163,8 +163,10 @@ local function dressText(p, fs, key, v)
     local outline = get("outline")
     local function lettered()
         local plain = layer.plain or goodCard(p, key, fs, v) ~= nil
-        Render.Font(fs, face, size / Geometry.Px(fs, 1), { outline = plain and "" or layer.bold and outline ~= "" and "THICKOUTLINE" or outline,
+        local line = not plain and outline ~= "" and Style.BURST.lines[layer.line] or nil
+        Render.Font(fs, face, size / Geometry.Px(fs, 1), { outline = (plain or line) and "" or outline,
             shadow = { color = get("shadowColor"), alpha = plain and 0 or get("shadowAlpha"), x = B.shadow.x, y = B.shadow.y } })
+        ns.Burst.Letters(fs, size, line, function(t) Render.Font(t, face, size / Geometry.Px(fs, 1), { outline = "", shadow = false }) end)
     end
     lettered()
     function k.paint() Render.TextColor(fs, inkOf(p, key, fs, k, v)) end
@@ -191,6 +193,7 @@ end
 local function giveText(fs)
     local k = kept[fs]
     k.on = false
+    ns.Burst.Letters(fs)
     reword(fs, k, function(s) return s end)
     DB.HoldFont(fs, false)
     fs:SetShadowOffset(k.x, k.y)
@@ -225,11 +228,8 @@ local function shape(p, l)
     s.frame:EnableMouse(false)
     p.shapes[l[1]] = s
     if s.kind == "burst" then
-        s.fill, s.line = Render.Solid(s.frame, "ARTWORK", 0), Render.Solid(s.frame, "ARTWORK", 1)
-        s.fill:SetTexture(Media.COMIC.star.fill)
-        s.line:SetTexture(Media.COMIC.star.line)
-        s.fill:SetAllPoints(s.frame)
-        s.line:SetAllPoints(s.frame)
+        s.burst = ns.Burst.New(s.frame, "ARTWORK", 0)
+        s.burst.box:SetPoint("CENTER")
     else
         s.card = Render.Placard(s.frame, "ARTWORK", 0)
         s.card.box:SetAllPoints(s.frame)
@@ -325,8 +325,7 @@ local function layShape(p, s)
         s.W, s.H = Geometry.Even(2 * r * star.wide), Geometry.Even(2 * r * star.high)
         s.frame:SetPoint("CENTER", p.middle or fs, "CENTER")
         s.frame:SetSize(s.W * u, s.H * u)
-        Render.Paint(s.fill, v.color, v.alpha)
-        s.line:SetAlpha(v.alpha)
+        ns.Burst.Paint(s.burst, r, v.color, v.alpha, u)
         return
     end
     local w = widthOf(p, fs)

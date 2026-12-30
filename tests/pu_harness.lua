@@ -617,8 +617,13 @@ local function fitAnimations()
     end
 end
 
--- The width of a text's longest line as it wraps (SimpleFontStringAPIDocumentation.lua GetWrappedWidth).
+-- The width of a text's longest line as it wraps (SimpleFontStringAPIDocumentation.lua GetWrappedWidth), and 0 for a text not set yet.
 local function fitWrappedWidth()
+    local wide = stub.Widget.GetUnboundedStringWidth
+    stub.Widget.GetUnboundedStringWidth = function(self)
+        if stub.measure and self.__text == nil then return 0 end
+        return wide(self)
+    end
     stub.Widget.GetWrappedWidth = stub.Widget.GetWrappedWidth or function(self)
         if stub.measure and type(self.__text) == "string" then return (stub.measure(self)) end
     end

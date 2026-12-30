@@ -88,7 +88,7 @@ T.test("banners: on by default, each on PinnoUI's cards with Daylight UI's line 
     w:show("level")
     local p = w:part("level")
     T.rgb(ink(p.texts.Number), S.Hex("fff4df"), "the number")
-    T.rgb({ p.shapes.Burst.fill:GetVertexColor() }, S.COMIC.gold, "on a gold star")
+    T.rgb({ p.shapes.Burst.burst.fill:GetVertexColor() }, S.COMIC.gold, "on a gold star")
     T.eq(p.texts.Tagged:GetText(), "Level up")
     T.eq(p.texts.Gains:GetText(), "|cffFFF4DF+18|r Health    |cffFFF4DF+2|r Strength    |cffFFF4DF+1|r Stamina")
 end)

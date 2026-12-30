@@ -94,7 +94,7 @@ function View:card(piece, layer, x, y, w, h, lean, lines)
 end
 
 -- Text key on frame f in layer's color, px tall, its letters' foot at base px: from x to the right, to the left ("RIGHT") or round it
--- ("CENTER"). o: font, outline, shadow, room (the px it must fit in), lines (it wraps in room, this many lines at most).
+-- ("CENTER"). o: font, outline, heavy (Style.BURST.lines), room (the px it must fit in), lines (it wraps in room, this many lines at most).
 function View:text(key, f, layer, words, px, align, x, base, o)
     local fs = self.form.texts[key]
     if not fs then
@@ -105,7 +105,10 @@ function View:text(key, f, layer, words, px, align, x, base, o)
     local p = Geometry.Px(f, 1)
     fs:SetJustifyH(align)
     fs:SetWordWrap(o.lines ~= nil)
-    Render.Font(fs, o.font or Media.GENERAL, px, { outline = o.outline or "", shadow = o.shadow or false })
+    Render.Font(fs, o.font or Media.GENERAL, px, { outline = o.outline or "", shadow = false })
+    if o.heavy then
+        ns.Burst.Letters(fs, px * p, Style.BURST.lines[o.heavy], function(t) Render.Font(t, o.font or Media.GENERAL, px, { outline = "", shadow = false }) end)
+    end
     Render.TextColor(fs, color, alpha)
     fs:SetText(words)
     fs:ClearAllPoints()
@@ -150,9 +153,9 @@ function View:tag()
 end
 
 function View:clock()
-    local at, k = self.clockAt, self.k
+    local at = self.clockAt
     self:text("clock", self.form.frames.Clock, "Clock", self.said.clock, at.px * get("ClockSize"), at.align, at.x, at.base,
-        { font = Media.DISPLAY, outline = "THICKOUTLINE", shadow = { color = Style.COMIC.ink, alpha = 1, x = 4 * k, y = -4 * k } })
+        { font = Media.DISPLAY, heavy = "clock" })
 end
 
 -- The fact's words, on a frame of their own that fades as one goes and the next comes.

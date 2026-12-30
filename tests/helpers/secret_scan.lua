@@ -108,6 +108,7 @@ M.SCANS = {
     { "coverage", "UnitFrames/FrameIcons.lua", "local function flagged(", { "unit" } },
     { "coverage", "UnitFrames/Carriers.lua", "local function about(", { "unit" } },
     { "coverage", "UnitFrames/Carriers.lua", 'watch:SetScript("OnEvent", function(_, _, unit)', { "unit" } },
+    { "coverage", "UnitFrames/Boss.lua", 'watch:SetScript("OnEvent", function(_, event, unit)', { "unit" } },
     { "coverage", "UnitFrames/FrameIcons.lua", "    local function whose()", {} },
     { "coverage", "Daylight.lua", "function Daylight.Dots.Left(unit)", { "left" } },
     { "coverage", "UnitFrames/Player.lua", "    local function powerPercent(kind)", {} },

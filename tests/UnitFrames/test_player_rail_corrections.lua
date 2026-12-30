@@ -175,7 +175,7 @@ T.test("rail corrections: the rail's texts draw Asap Condensed 700 by default; a
     T.eq(seen[f.rail.name], M.Fonts.AsapCondensed700, "the Dev addon's saved name draws the shipped file")
 end)
 
-T.test("rail corrections: pUI 500, 600 and 700 register once, as the shipped file, and the Dev addon registers none of their old names", function()
+T.test("rail corrections: Comic Standard, Text and Title register once, as the shipped file, and the Dev addon registers none of their old names", function()
     local fonts, calls = {}, {}
     local lsm = { LOCALE_BIT_western = 1 }
     function lsm:Register(kind, name, file)
@@ -209,8 +209,8 @@ T.test("rail corrections: pUI 500, 600 and 700 register once, as the shipped fil
     end
     _G.LibStub = was
     local M = ns.Media
-    for _, w in ipairs({ 500, 600, 700 }) do
-        local name, key, old = "pUI " .. w, "AsapCondensed" .. w, "Asap Condensed " .. w
+    for w, name in pairs({ [500] = "Comic Standard", [600] = "Comic Text", [700] = "Comic Title" }) do
+        local key, old = "AsapCondensed" .. w, "Asap Condensed " .. w
         T.isnil(calls[old], old .. ": registered by neither addon")
         T.eq(calls[name], 1, name .. ": registered once")
         T.eq(fonts[name], M.Fonts[key], name .. ": as PinnoUI's file")

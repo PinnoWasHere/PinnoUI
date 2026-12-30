@@ -22,14 +22,11 @@ local Collections = {}
 ns.WindowCollections = Collections
 Game.Add("CollectionsJournal", Collections)
 
--- In reference px (Study 078). under: how far a page with no drawing goes down for the header. tabs: from the window's right, to their middle,
--- each one's room beside its word, and from one to the next. toys: the first card's place, the cards' height and step, an icon's place and
--- size in its card and its picture's, and the name's distance and end. search: the magnifier's size and distance, where the words start and the
--- room left for the clear button. close: the close button's middle, from the window's right and top.
-local AT = { wide = 920, high = 800, head = 52, rule = 3, foot = 56, dots = 132, under = 34,
-    tabs = { right = 42, mid = 27, pad = 12, gap = 2, high = 34 },
+-- In reference px (Study 078). under: how far a page with no drawing goes down for the header. toys: the first card's place, the cards' height
+-- and step, an icon's place and size in its card and its picture's, and the name's distance and end.
+local HEAD = Game.HEAD
+local AT = { wide = 920, high = 800, head = HEAD.head, rule = HEAD.rule, foot = 56, dots = 132, under = 34,
     top = { bar = { 25, 74, 270, 22 }, search = { 536, 72, 216, 26 }, filter = { 776, 72, 120, 26 } },
-    search = { icon = 14, pad = 12, word = 32, clear = 24 }, close = { 24, 27 },
     toys = { x = 24, y = 121, gap = 12, high = 86, step = 99, icon = 62, inset = 12, picture = 52, name = 14, pad = 10, star = 30, dot = 3.5 },
     pages = { mid = 28, back = 252, next = 134, wide = 104, high = 32 } }
 local CARD = (AT.wide - 2 * AT.toys.x - 2 * AT.toys.gap) / 3
@@ -79,41 +76,11 @@ local function journal() return rawget(_G, "CollectionsJournal") end
 
 -- == The header's tabs ==
 
-local ruler                                         -- an unseen text, for the width of a tab's word
-
-local function wordWide(s)
-    Render.Face(ruler, Media.FontFile(Style.TYPE.title.font), ns.WindowControls.PLATE.size * U)
-    ruler:SetText(s)
-    return ruler:GetUnboundedStringWidth()
-end
-
--- How wide word s of a tab is, in units. f: the window.
-function Collections.WordWide(s, f)
-    ruler = ruler or Render.Text(f)
-    ruler:SetAlpha(0)
-    return wordWide(s)
-end
-
--- Each tab hangs on the window, not on its neighbor: the game hangs one tab on another, and two on each other is an error.
-local function layTabs(f, move)
-    local A = AT.tabs
-    local x = A.right
-    for i = #TABS, 1, -1 do
-        local b = f[TABS[i]]
-        if b and b:IsShown() then
-            local wide = Collections.WordWide(b:GetText(), f) + 2 * A.pad * U
-            move(b, "RIGHT", f, "TOPRIGHT", -x * U, -A.mid * U)
-            b:SetSize(wide, A.high * U)
-            x = x + wide / U + A.gap
-        end
-    end
-end
-
 -- The game hangs the Appearances tab again each time the window opens.
 local function relayTabs()
     local f = journal()
     if not on or InCombatLockdown() then return end
-    layTabs(f, function(b, ...)
+    Game.LayTabs(f, TABS, function(b, ...)
         b:ClearAllPoints()
         b:SetPoint(...)
     end)
@@ -208,54 +175,16 @@ local function toy(f, b, i)
     page.Face(b.name, Media.WindowFile("strong"), 17, "LEFT")
     page.Place(b.name, nil, nil, "LEFT", b, "RIGHT", T.name * U, 0)
     b.name:SetWidth((CARD - T.icon - T.inset - T.name - T.pad) * U)
+    page.Face(b.new, Media.FontFile(Style.TYPE.title.font), 15)
+    Render.TextColor(b.new, C.gold, 1)
     paintToy(b)
 end
 
 -- == The foot ==
 
--- Button b, wide reference px, in the foot with its right side x from the window's, with word s on it (nil: its own) in the drawn windows'
--- button. main: gold while it can be clicked.
+-- Button b, wide reference px, in the foot with its right side x from the window's, with word s on it (nil: its own).
 local function turn(f, b, s, x, main, wide)
-    local P, o = AT.pages, made[b]
-    local own = b:GetFontString()
-    if not o then
-        o = { front = CreateFrame("Frame", nil, b) }        -- Daylight UI gives every text on a page button its own font
-        o.front:SetAllPoints(b)
-        o.text = Render.Text(o.front)
-        o.text:SetPoint("CENTER", b, "CENTER", 0, 0)
-        o.paint = function()
-            local v = ns.Windows.Values()
-            if not (on and v) then return end
-            o.arrow = o.arrow or Daylight.Controls.PageArrow(b)
-            if o.arrow then o.arrow:SetAlpha(0) end
-            if own then own:SetAlpha(0) end
-            local live = b:IsEnabled()
-            Render.TextColor(o.text, not live and v.quietText.color or main and Style.InkOn({ C.gold }, { C.ink, 0 }, { C.white, 1 }) or v.controlText.color, 1)
-        end
-        if own then hooksecurefunc(b, "SetText", function(_, now) if o.own then o.text:SetText(now) end end) end
-        b:HookScript("OnEnable", o.paint)
-        b:HookScript("OnDisable", o.paint)
-        made[b] = o
-    end
-    undo[#undo + 1] = function() ns.WindowButtons.Fill(b, nil) end
-    page.Place(b, wide or P.wide, P.high, "LEFT", f, "BOTTOMRIGHT", -x * U, P.mid * U)
-    Render.Face(o.text, Media.FontFile(Style.TYPE.title.font), 17 * U)
-    o.own = s == nil
-    if own then page.Fade(own) end
-    o.text:SetText(s or b:GetText())
-    o.text:Show()
-    undo[#undo + 1] = function()
-        o.text:Hide()
-        if o.arrow then o.arrow:SetAlpha(1) end
-    end
-
-    -- Daylight UI draws the button, and its arrow with it, after this page is first laid out.
-
-    ns.WindowButtons.Fill(b, function(live)
-        o.paint()
-        return main and live and { color = C.gold, alpha = 1 } or nil
-    end)
-    o.paint()
+    page.Button(b, wide or AT.pages.wide, AT.pages.high, s, main, 17, "LEFT", f, "BOTTOMRIGHT", -x * U, AT.pages.mid * U)
 end
 Collections.Button = turn
 
@@ -268,35 +197,12 @@ end
 
 local function paintPaging(p, v)
     Render.TextColor(p.PageText, v.controlText.color, 1)
-    made[p.PrevPageButton].paint()
-    made[p.NextPageButton].paint()
+    page.PaintButton(p.PrevPageButton)
+    page.PaintButton(p.NextPageButton)
 end
 Collections.Paging, Collections.PaintPaging = paging, paintPaging
 
 -- == Toy Box ==
-
-local function put(f, r, at)
-    page.Place(r, at[3], at[4], "TOPLEFT", f, "TOPLEFT", at[1] * U, -at[2] * U)
-    ns.WindowControls.Sized(r)
-end
-
-Collections.Put = put
-
--- Search box b at at: its magnifier, and its words after it.
-function Collections.Search(f, b, at)
-    local S = AT.search
-    put(f, b, at)
-    page.Place(b.searchIcon, S.icon, S.icon, "LEFT", b, "LEFT", S.pad * U, 0)
-    page.Points(b.Instructions, { "TOPLEFT", b, "TOPLEFT", S.word * U, 0 }, { "BOTTOMRIGHT", b, "BOTTOMRIGHT", -S.clear * U, 0 })
-    local l, r, t, m = b:GetTextInsets()
-    b:SetTextInsets(S.word * U, S.clear * U, t, m)
-    undo[#undo + 1] = function() b:SetTextInsets(l, r, t, m) end
-end
-
-function Collections.Dropdown(f, b, at)
-    put(f, b, at)
-    page.Place(b.Text, nil, nil, "LEFT", b, "LEFT", AT.search.pad * U, 0)
-end
 
 local Toys = {}
 Collections.Add("ToyBox", Toys)
@@ -313,10 +219,10 @@ end
 function Toys.dress(f, box)
     local bar, icons = box.progressBar, box.iconsFrame
     page.Clear(bar, { [bar:GetStatusBarTexture()] = true })
-    put(f, bar, AT.top.bar)
+    page.Put(f, bar, AT.top.bar)
     page.Bar(bar, bar.text)
-    Collections.Search(f, box.searchBox, AT.top.search)
-    Collections.Dropdown(f, box.FilterDropdown, AT.top.filter)
+    page.Search(f, box.searchBox, AT.top.search)
+    page.Dropdown(f, box.FilterDropdown, AT.top.filter)
     page.Clear(icons)
     page.Points(icons, { "TOPLEFT", f, "TOPLEFT", 0, -(AT.head + AT.rule) * U }, { "BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, (AT.foot + AT.rule) * U })
     for i = 1, TOYS do toy(f, icons["spellButton" .. i], i) end
@@ -371,8 +277,8 @@ local function dress(f)
     f:SetSize(AT.wide * U, AT.high * U)
     undo[#undo + 1] = function() f:SetSize(w, h) end
     page.Ground(f, AT)
-    layTabs(f, function(b, ...) page.Place(b, nil, nil, ...) end)
-    page.Place(f.CloseButton, nil, nil, "CENTER", f, "TOPRIGHT", -AT.close[1] * U, -AT.close[2] * U)
+    Game.LayTabs(f, TABS, function(b, ...) page.Place(b, nil, nil, ...) end)
+    page.Place(f.CloseButton, nil, nil, "CENTER", f, "TOPRIGHT", -HEAD.close[1] * U, -HEAD.close[2] * U)
     for _, name in ipairs(PAGES) do
         local r, p = rawget(_G, name), drawn[name]
         if r then page.Points(r, { "TOPLEFT", f, "TOPLEFT", 0, -AT.under * U }, { "BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0 }) end

@@ -14,7 +14,7 @@ local function wears(M, name, bars, set)
     end
     all(M.WHITE, "before")
     set("Glass")
-    all(M.Bars.Glass, "with pUI Glass")
+    all(M.Bars.Glass, "with Comic Glass")
     set("lsm:Pinline.Inlay")
     all(M.Bars.Inlay, "with an old name")
     set(nil)
@@ -43,7 +43,7 @@ local function offers(ns, page, tab, label)
     T.truthy(c, page .. " / " .. tab .. ": " .. label)
     local names = {}
     for _, ch in ipairs(c and c.o.choices() or {}) do names[ch[2]] = ch[3] or true end
-    T.eq(names["pUI Soft Relief"], ns.Media.Bars.SoftRelief, page .. " / " .. tab .. ": offers Soft Relief over its texture")
+    T.eq(names["Comic Relief"], ns.Media.Bars.SoftRelief, page .. " / " .. tab .. ": offers Soft Relief over its texture")
     return c
 end
 

@@ -44,8 +44,8 @@ end
 -- of the meters' rows in their three sizes, the two pairs of eyes and the class's figure.
 local PORTRAITS = 6 + 9 * 3 + 2 + 1
 
--- And the picture of a combo point (Daylight.Combo.File), which only Forever's target has.
-local POINT = os.getenv("PINNOUI_GAME") == "retail" and 0 or 1
+-- And one picture of each game's own: a combo point (Daylight.Combo.File) on Forever's target, the boss's eyes on retail.
+local POINT = 1
 
 -- Runs fn with the client's edges on every widget, solved from anchors (as test_p3_preview_scale).
 local function measured(fn)

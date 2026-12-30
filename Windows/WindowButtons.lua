@@ -109,11 +109,14 @@ WindowButtons.WAYS = { GameMenuFrame = { air = 3 } }
 
 local fills = setmetatable({}, WEAK)                -- a button of a game window's page -> what gives its fill
 
--- Button b's fill is what tone(live) gives, { color, alpha }, or nil for the shared look's.
+-- Button b's fill is what tone(live) gives, { color, alpha }, or nil for the shared look's. False: its page draws the whole button.
 function WindowButtons.Fill(b, tone)
     fills[b] = tone
     if known[b] and known[b].on then again(known[b]) end
 end
+
+-- Whether button b's page draws the whole of it.
+function WindowButtons.Owned(b) return fills[b] ~= nil and fills[b](true) == false end
 
 local function draw(r)
     r.live, r.main = DB.State(r.d)
@@ -122,7 +125,13 @@ local function draw(r)
     local way
     for _, name in ipairs(r.chain and r.chain.names or {}) do way = way or WindowButtons.WAYS[name] end
     r.o.air = way and way.air
-    K.DrawButton(r.d.frame, r.o, values, r.live, r.main, tone and tone(r.live) or nil)
+    local fill = tone and tone(r.live)
+    if fill == false then
+        K.ClearButton(r.o)
+        DB.Ink(r.d.frame, r.d.trace, values.lit.color, true, true)
+        return DB.Wash(r.d, true, r.over)
+    end
+    K.DrawButton(r.d.frame, r.o, values, r.live, r.main, fill or nil)
     DB.Ink(r.d.frame, r.d.trace, values.lit.color, r.o.leans, r.o.moves)
     DB.Wash(r.d, r.o.moves, r.o.hot)
 end

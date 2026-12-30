@@ -16,6 +16,9 @@ ns.Media = Media
 Media.ROOT = ROOT
 Media.WHITE = "Interface\\Buttons\\WHITE8X8"
 
+-- The game's picture of Trader's Tender, on the Traveler's Log.
+Media.TENDER = "Interface\\Icons\\TradingPostCurrency"
+
 -- Game icons for the plain Party test tiles.
 Media.AURA_SAMPLE = {
     fortitude = "Interface\\Icons\\Spell_Holy_WordFortitude",
@@ -197,7 +200,7 @@ Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8]
     button = { file = ROOT .. "Media\\Comic\\Button.tga", hover = { 0, 1, 0, 0.5, wide = 128 }, trail = { 0, 0.375, 0.5, 1, wide = 48 },
         band = { 0.40625, 0.46875, 0.5, 1 }, tick = { 0.5, 0.75, 0.5, 0.75 } },
     ending = { file = ROOT .. "Media\\Comic\\Ending.tga", cols = 4, rows = 2, box = 1.3, burst = 1, heart = 2, rings = { 3, 4, 5 }, dot = 6, shard = 7, stroke = 8 },
-    star = { fill = ROOT .. "Media\\Comic\\StarFill.tga", line = ROOT .. "Media\\Comic\\StarLine.tga", wide = 1.62, high = 1.25 },
+    star = { fill = ROOT .. "Media\\Comic\\StarFill.tga", wide = 1.62, high = 1.25 },
     panel = { left = ROOT .. "Media\\Comic\\Panel-L.tga", right = ROOT .. "Media\\Comic\\Panel-R.tga" },
     corner = ROOT .. "Media\\Comic\\Corner.tga",
     rise = { file = ROOT .. "Media\\Comic\\Rise.tga", rows = 16, across = 8 },
@@ -220,6 +223,9 @@ end
 -- The AFK screen's dots (AfkLook.lua), growing toward the bottom and toward the top; pitch: how far apart they stand across, as a share of
 -- the picture's height. One column, tiled across.
 Media.COMIC.sheet = { down = ROOT .. "Media\\Comic\\DotsDown.tga", up = ROOT .. "Media\\Comic\\DotsUp.tga", pitch = 1 / 32 }
+
+-- The same as down, for a ground a few hundred px tall.
+Media.COMIC.stage = { file = ROOT .. "Media\\Comic\\DotsStage.tga", pitch = 1 / 32 }
 
 -- Nothing at all, at any color or opacity.
 Media.COMIC.clear = ROOT .. "Media\\Comic\\Clear.tga"
@@ -307,9 +313,14 @@ Media.GRAIN_SIZE = 256
 -- The materials in the Lab's order.
 Media.MATERIALS = { "Flat", "SoftRelief", "Embedded", "Glass", "Inlay", "Porcelain" }
 
--- Names the bars carry in every menu, by Bars key.
-Media.BAR_NAMES = { SoftRelief = "pUI Soft Relief", Embedded = "pUI Embedded", Glass = "pUI Glass", Inlay = "pUI Inlay",
-    Porcelain = "pUI Porcelain" }
+-- Names the bars carry in every menu, by Bars key. Every name of ours in SharedMedia starts with "Comic", so they stand
+-- together in a sorted list, and has at most 16 characters.
+Media.BAR_NAMES = { SoftRelief = "Comic Relief", Embedded = "Comic Embedded", Glass = "Comic Glass", Inlay = "Comic Inlay",
+    Porcelain = "Comic Porcelain" }
+
+-- The backgrounds other addons can use, by the name they carry there: whole pictures that stand stretching to a box.
+Media.BACKGROUNDS = { ["Comic Dots"] = Media.COMIC.rise.file, ["Comic Corner"] = Media.COMIC.corner, ["Comic Fade"] = Media.COMIC.fades[6].file,
+    ["Comic Grain"] = Media.SHAPES.grain, ["Comic Slate"] = Media.SURFACE.base.left }
 
 -- Pinno (Study 013): Epilogue v2.112 at Instrumental 75%, SIL OFL 1.1 (Media/Fonts/OFL.txt).
 -- Built by the private tools/fonts.py; the legacy kern table carries the GPOS kerning.
@@ -326,25 +337,30 @@ Media.Fonts.AsapCondensed600 = ROOT .. "Media\\Fonts\\AsapCondensed-600.ttf"
 Media.Fonts.AsapCondensed700 = ROOT .. "Media\\Fonts\\AsapCondensed-700.ttf"
 -- The settings window's headings (059-J: bold italic); same family and license.
 Media.Fonts.AsapCondensed700Italic = ROOT .. "Media\\Fonts\\AsapCondensed-700-Italic.ttf"
--- The numbers' own name for the 500 file (owner, 2026-12-23, D23).
-Media.Fonts.AsapCondensedNumbers = Media.Fonts.AsapCondensed500
 
 -- Names the fonts carry in every menu, by Fonts key.
-Media.FONT_NAMES = { Pinline600 = "Pinno 600", Pinline450 = "Pinno 450", Pinline450Tabular = "Pinno 450 Tabular",
-    AsapCondensed500 = "pUI 500", AsapCondensed600 = "pUI 600", AsapCondensed700 = "pUI 700",
-    AsapCondensed700Italic = "pUI 700 Italic", AsapCondensedNumbers = "pUI Numbers" }
-Media.FONT_ORDER = { "AsapCondensed500", "AsapCondensed600", "AsapCondensed700", "AsapCondensed700Italic", "AsapCondensedNumbers",
-    "Pinline600", "Pinline450Tabular", "Pinline450" }
+Media.FONT_NAMES = { AsapCondensed500 = "Comic Standard", AsapCondensed600 = "Comic Text", AsapCondensed700 = "Comic Title",
+    AsapCondensed700Italic = "Comic Slant", Pinline450 = "Comic Page", Pinline600 = "Comic Page Bold", Pinline450Tabular = "Comic Page Num" }
+Media.FONT_ORDER = { "AsapCondensed500", "AsapCondensed600", "AsapCondensed700", "AsapCondensed700Italic",
+    "Pinline450", "Pinline600", "Pinline450Tabular" }
 
 -- SharedMedia names a saved pick can still hold ("lsm:Asap Condensed 600"), and the file each means. No menu lists them.
 Media.OLD_NAMES = {
     font = { ["Asap Condensed 500"] = "AsapCondensed500", ["Asap Condensed 600"] = "AsapCondensed600",
         ["Asap Condensed 700"] = "AsapCondensed700", ["Asap Condensed 700 Italic"] = "AsapCondensed700Italic",
         ["Pinline 600"] = "Pinline600", ["Pinline 450"] = "Pinline450",
-        ["Pinline 450 Tabular"] = "Pinline450Tabular" },
+        ["Pinline 450 Tabular"] = "Pinline450Tabular",
+        ["pUI 500"] = "AsapCondensed500", ["pUI Numbers"] = "AsapCondensed500", ["pUI 600"] = "AsapCondensed600",
+        ["pUI 700"] = "AsapCondensed700", ["pUI 700 Italic"] = "AsapCondensed700Italic",
+        ["Pinno 600"] = "Pinline600", ["Pinno 450"] = "Pinline450", ["Pinno 450 Tabular"] = "Pinline450Tabular" },
     statusbar = { ["Pinline.SoftRelief"] = "SoftRelief", ["Pinline.Embedded"] = "Embedded", ["Pinline.Glass"] = "Glass",
-        ["Pinline.Inlay"] = "Inlay", ["Pinline.Porcelain"] = "Porcelain" },
+        ["Pinline.Inlay"] = "Inlay", ["Pinline.Porcelain"] = "Porcelain",
+        ["pUI Soft Relief"] = "SoftRelief", ["pUI Embedded"] = "Embedded", ["pUI Glass"] = "Glass",
+        ["pUI Inlay"] = "Inlay", ["pUI Porcelain"] = "Porcelain" },
 }
+
+-- Font keys a saved pick can still hold, and the key each means now.
+local OLD_KEYS = { AsapCondensedNumbers = "AsapCondensed500" }
 
 -- The menu name of a bar texture.
 function Media.BarName(key) return Media.BAR_NAMES[key] or key end
@@ -356,14 +372,16 @@ for kind, names in pairs(NAMES) do
     for key, name in pairs(names) do KEYS[kind][name] = key end
 end
 
--- Our key for a "lsm:<name>" pick of one of our files, or nil.
+-- Our key for a "lsm:<name>" pick of one of our files or for an old key, or nil.
 local function ownKey(kind, pick)
-    if type(pick) ~= "string" or pick:sub(1, 4) ~= "lsm:" then return nil end
+    if type(pick) ~= "string" then return nil end
+    if kind == "font" and OLD_KEYS[pick] then return OLD_KEYS[pick] end
+    if pick:sub(1, 4) ~= "lsm:" then return nil end
     return KEYS[kind][pick:sub(5)]
 end
 
--- The values a menu may list for a pick saved under a SharedMedia name of ours, new or old: our key, and the
--- pick by the name now registered. Nil for any other pick.
+-- The values a menu may list for a pick saved under a SharedMedia name of ours, new or old, or an old key: our key,
+-- and the pick by the name now registered. Nil for any other pick.
 function Media.Listed(pick)
     for kind, names in pairs(NAMES) do
         local key = ownKey(kind, pick)
@@ -421,7 +439,7 @@ Media.GENERAL_HEADING = "pinlineHeading"
 Media.GENERAL_WINDOW = "pinnoWindow"   -- the words in Daylight UI's windows (WindowText.lua)
 Media.DAYLIGHT = "general"
 Media.GENERAL_KEY = "general"   -- the Layout store id
-Media.GENERAL_DEFAULTS = { font = "AsapCondensed600", numberFont = "AsapCondensedNumbers", headingFont = "AsapCondensed600",
+Media.GENERAL_DEFAULTS = { font = "AsapCondensed600", numberFont = "AsapCondensed500", headingFont = "AsapCondensed600",
     windowTextFont = "Pinline450" }
 Media.GENERAL_FOLLOW = { keys = { "font", "numberFont", "headingFont", "windowTextFont" }, inherits = { headingFont = "font" } }
 
@@ -475,7 +493,10 @@ function Media.FontName(key)
     key = ownKey("font", key) or key
     if Media.FONT_NAMES[key] then return Media.FONT_NAMES[key] end
     if key == Media.DAYLIGHT then return "Daylight UI font" end
-    if key == Media.DISPLAY then return "Comic italic" end
+    if key == Media.DISPLAY then
+        local face = Media.HeadingKey()
+        return Media.FontName(PICKS[face] and generalPick(face) or face) .. " (Titles)"
+    end
     if type(key) == "string" and key:sub(1, 4) == "lsm:" then return key:sub(5) end
     return tostring(key)
 end
@@ -503,8 +524,8 @@ end
 -- without that face gives its picked one.
 local KIN = {
     Pinline450 = { strong = "Pinline600", numbers = "Pinline450Tabular" }, Pinline450Tabular = { strong = "Pinline600" },
-    AsapCondensed500 = { strong = "AsapCondensed600", numbers = "AsapCondensedNumbers" },
-    AsapCondensed600 = { strong = "AsapCondensed700", numbers = "AsapCondensedNumbers" },
+    AsapCondensed500 = { strong = "AsapCondensed600" },
+    AsapCondensed600 = { strong = "AsapCondensed700", numbers = "AsapCondensed500" },
 }
 
 function Media.WindowFile(face)
@@ -515,8 +536,8 @@ function Media.WindowFile(face)
 end
 
 -- Dropdown choices { value, text, nil, font key } for a font setting: PinnoUI's General pick
--- first, named after the font it stands for (Daylight UI's convention), then the player's
--- Daylight UI font, PinnoUI's fonts and every SharedMedia font (Daylight UI's own included).
+-- first, named after the font it stands for (Daylight UI's convention), then the face of the big italic texts, PinnoUI's fonts,
+-- the player's Daylight UI font and every SharedMedia font (Daylight UI's own included).
 -- kind "numbers" leads with the General numbers font, kind "heading" with the General heading font
 -- before the General one; kind "base" (the General settings themselves) has no General pick.
 function Media.FontChoices(kind)
@@ -528,9 +549,10 @@ function Media.FontChoices(kind)
     if kind ~= "base" then
         local g = kind == "numbers" and Media.GENERAL_NUMBERS or Media.GENERAL
         out[#out + 1] = { g, Media.FontName(generalPick(g)) .. (kind == "numbers" and " (General numbers)" or " (General)"), nil, g }
+        out[#out + 1] = { Media.DISPLAY, Media.FontName(Media.DISPLAY), nil, Media.DISPLAY }
     end
-    out[#out + 1] = { Media.DAYLIGHT, "Daylight UI font", nil, Media.DAYLIGHT }
     for _, key in ipairs(Media.FONT_ORDER) do out[#out + 1] = { key, Media.FONT_NAMES[key], nil, key } end
+    out[#out + 1] = { Media.DAYLIGHT, "Daylight UI font", nil, Media.DAYLIGHT }
     for _, name in ipairs(LSM and LSM:List("font") or {}) do
         if not KEYS.font[name] then out[#out + 1] = { "lsm:" .. name, name, nil, "lsm:" .. name } end
     end
@@ -802,7 +824,7 @@ function Media.SettingsFiles()
     return out
 end
 
--- Registers a font or a bar of ours. The fonts hold Latin letters only: no Cyrillic, Korean or Chinese.
+-- Registers a font, a bar or a background of ours. The fonts hold Latin letters only: no Cyrillic, Korean or Chinese.
 local function register(kind, name, file)
     LSM:Register(kind, name, file, kind == "font" and LSM.LOCALE_BIT_western or nil)
 end
@@ -821,6 +843,7 @@ end
 if LSM then
     for key, file in pairs(Media.Fonts) do register("font", Media.FONT_NAMES[key] or key, file) end
     for key, file in pairs(Media.Bars) do register("statusbar", Media.BarName(key), file) end
+    for name, file in pairs(Media.BACKGROUNDS) do register("background", name, file) end
 
     -- An addon that loads late brings a name a setting already asked for: everything is drawn again, once for all it brings.
 

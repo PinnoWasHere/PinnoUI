@@ -25,7 +25,7 @@ Spine.GROUPS = {
     -- Indexed, so the ownership scan does not read "general", "profiles" as a Daylight UI setting.
     { id = "general", label = "General", items = { [1] = "general", [2] = "profiles", [3] = "life" } },
     { id = "units", label = "Unit frames",
-      items = { "allunits", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "party", "raid", "portraits", "totems", "druidbars" } },
+      items = { "allunits", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "boss", "party", "raid", "portraits", "totems", "druidbars" } },
     { id = "combat", label = "Combat", items = { "actionbars", "cooldowns", "plates", "personal", "procs", "combattext" } },
     { id = "auras", label = "Buffs & Auras", items = { "buffs", "unitauras" } },
     { id = "info", label = "Info & Chat",

@@ -22,6 +22,8 @@ FrameIcons.KINDS = {
     arena = { "marker", "leader", "pvp" },
     party = { "marker", "leader", "role", "pvp", "ready", "summon", "rez" },
     raid = { "marker", "leader", "role", "ready", "summon", "rez" },
+    -- A boss can wear a raid target marker (Study 078's skull); never a leader crown or PvP flag.
+    boss = { "marker" },
 }
 
 local SHOW = { marker = "showMarker", leader = "showLeader", role = "showRole", pvp = "showPvP", ready = "showReady", summon = "showSummon",
@@ -414,9 +416,13 @@ ns.me.On("SettingChanged", function(scope, path)
     for P in pairs(drawn) do Daylight.Run(P.Changed, frame) end
 end)
 
+-- Boss is retail only and has no description on Forever (Boss.lua returns before Player.Describe
+-- runs there).
 for name in pairs(FrameIcons.KINDS) do
     local D = Player.UNITS[name]
-    local parts = { unpack(D.parts or {}) }
-    parts[#parts + 1] = FrameIcons
-    D.parts = parts
+    if D then
+        local parts = { unpack(D.parts or {}) }
+        parts[#parts + 1] = FrameIcons
+        D.parts = parts
+    end
 end

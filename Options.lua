@@ -74,6 +74,9 @@ local DEFAULTS = {
     -- The flag and orb carriers: on means PinnoUI's stand in for Daylight UI's PvP frames (Carriers.lua,
     -- docs/tasks/lane-look-pvp.yaml). Their page owns the switch.
     arena = { enabled = true },
+    -- The boss frames (Study 078, retail only): on means PinnoUI's five stand in for Daylight UI's
+    -- (Boss.lua). It ships off, as the focus target does; its page owns the switch.
+    boss = { enabled = false },
     -- The Party page owns this switch. The secure header is built on first use.
     party = { enabled = true },
     -- The Raid page owns this switch. The secure headers are built on first use. size is the
@@ -309,6 +312,7 @@ local STEPS = {
         ns.Player.FocusTarget.Apply()
         ns.Player.Pet.Apply()
         ns.Player.Arena.Apply()
+        if ns.Player.Boss then ns.Player.Boss.Apply() end
     end,
     function() ns.Party.Apply() end,
     function() ns.Raid.Apply() end,
@@ -455,6 +459,8 @@ DUI:RegisterModule("PinnoUI", {
             ns.Player.Pet.Apply()
         elseif path == "arena.enabled" then
             ns.Player.Arena.Apply()
+        elseif path == "boss.enabled" then
+            if ns.Player.Boss then ns.Player.Boss.Apply() end
         elseif path == "healerMana.enabled" then
             ns.HealerMana.Apply()
         elseif path == "meter.enabled" then

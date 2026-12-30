@@ -1208,7 +1208,7 @@ T.test("chat field: the channel's name stands dark on a tag of its color with th
     T.rgb(color(), { 1, 0.5, 1 }, "no tag: the game's own color")
 end)
 
-T.test("chat field: the channel's name can be read on every channel's color, with no outline or shadow to fill it in", function()
+T.test("chat field: the channel's name can be read on every channel's color, with no outline or black shadow to fill it in", function()
     local ns, fx = load()
     ns.API.MotionOn = function() return false end
     ns.ChatPanel.Request(); stub.RunTimers()
@@ -1231,7 +1231,9 @@ T.test("chat field: the channel's name can be read on every channel's color, wit
         local a, b = S.Light({ box.header:GetTextColor() }), S.Light(c)
         T.truthy(math.max(a, b) / math.min(a, b) >= 4.3, name .. ": letters on tag " .. math.max(a, b) / math.min(a, b))
         T.eq(select(3, box.header:GetFont()), "", name .. ": no outline")
-        T.eq(select(4, box.header:GetShadowColor()), 0, name .. ": no shadow")
+        local _, down = box.header:GetShadowOffset()
+        local r, _, _, seen = box.header:GetShadowColor()
+        T.truthy(seen == 0 or down == 0 and r == box.header:GetTextColor(), name .. ": no shadow but the letters drawn again beside themselves")
         T.eq((box.header:GetFont()), ns.Media.FontFile(S.TYPE.title.font), name .. ": in the other tags' letters")
     end
 

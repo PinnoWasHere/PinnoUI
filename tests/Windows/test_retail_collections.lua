@@ -127,7 +127,7 @@ T.test("collections, Pets: names in their quality's color, levels on tags, and a
     local W, ns, _, U = open("pets")
     local J, P, rows = W.Journals, W.Pets, PetJournal.ScrollBox.rows
     T.truthy(J.Of(rows[1]).on, "the rows are dressed")
-    T.eq(P.Of(rows[2]).tag.fs:GetText(), "7", "a pet's level on its tag")
+    T.eq(P.Of(rows[2]).tag.text:GetText(), "7", "a pet's level on its tag")
     R.near(color(J.Of(rows[2]).rim), ns.Style.QUALITY[2], "the rim in its quality's color")
 
     rows[2]:Click()

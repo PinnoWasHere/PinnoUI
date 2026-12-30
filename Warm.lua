@@ -41,9 +41,10 @@ local function portraits(out)
     end
 end
 
--- The eyes the previews open on: the player's class's and the sample target's. The AFK screen's shows the class's figure.
+-- The eyes the previews open on: the player's class's, the sample target's and the boss's. The AFK screen's shows the class's figure.
 local function eyes(out)
     out[#out + 1] = Media.EYES .. "HUMANOID.tga"
+    if ns.Boss then out[#out + 1] = Media.EYES .. "BOSS.tga" end
     local _, own = UnitClass("player")
     if type(own) ~= "string" or secret(own) then return end
     if ns.Style.EYES.art[own] then out[#out + 1] = Media.EYES .. own .. ".tga" end

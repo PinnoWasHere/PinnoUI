@@ -34,6 +34,50 @@ function GroupTarget.Settings(scope)
     return c
 end
 
+-- == Boss: the gold arrow beside your target (Study 078) ==
+--
+-- A small filled wedge in the player's gold, standing to the left of whichever boss row is your
+-- current target. It slides and fades in when the target lands on a row, and the same way out
+-- when it leaves, off the same "is this my target" answer GroupTarget.Update already works out.
+
+local ARROW = { w = 14, h = 16, gap = 6, travel = 10 }
+
+-- Render.Quad's own corner order (top left, bottom left, top right, bottom right), the last two
+-- collapsed to one point so the quad draws as a right-pointing triangle.
+local function quadPoints(w, h)
+    return { { 0, 0 }, { 0, h }, { w, h / 2 }, { w, h / 2 } }
+end
+
+-- The same triangle as three distinct points, clockwise, for Render.InkPaint's own ring.
+local function ringPoints(w, h)
+    return { { 0, 0 }, { w, h / 2 }, { 0, h } }
+end
+
+-- Sets f's share of light (Look/Passage.lua): its opacity and its slide toward its host both
+-- read off the one share, so the fade and the slide finish together.
+local function place(f, share)
+    f:SetAlpha(share)
+    f:ClearAllPoints()
+    f:SetPoint("RIGHT", f.host, "LEFT", -ARROW.gap - ARROW.travel * (1 - share), 0)
+end
+
+local function newArrow(host)
+    local f = CreateFrame("Frame", nil, host:GetParent())
+    f:SetSize(ARROW.w, ARROW.h)
+    f:EnableMouse(false)
+    f.host = host
+    local fill = Render.Area(f, "ARTWORK", 1)
+    Render.Quad(fill, f, quadPoints(ARROW.w, ARROW.h), 1)
+    Render.Paint(fill, Style.COMIC.gold, 1)
+    local ink = Render.Ink(f, "ARTWORK", 2)
+    Render.InkPaint(ink, f, ARROW.w, ARROW.h, ringPoints(ARROW.w, ARROW.h), 0, Style.COMIC.barEnd.line, Style.COMIC.ink, 1)
+    place(f, 0)
+    return f
+end
+
+-- Looked up at call time, not load time: Look/Passage.lua loads after this file.
+local function animate(f, shown) ns.Passage.Light(f, shown, place) end
+
 -- == The part ==
 
 -- live: the parts a target change reaches. drawn: every part but a Settings Preview's, which its page draws.
@@ -47,6 +91,7 @@ function GroupTarget.New(I, o)
     if not D.markBox then return P end
     I.mark = P
     local view, cfg, fresh
+    local arrow = D.name == "boss"
 
     local function scope() return I.Settings().setup or D.name end
 
@@ -85,6 +130,7 @@ function GroupTarget.New(I, o)
             draw()
             view.layer:Show()
             if not Daylight.Guarded(view.layer.SetAlphaFromBoolean, view.layer, is, 1, 0) then view.layer:Hide() end
+            if arrow then animate(arrow, false) end
             return
         end
         if is == true then
@@ -92,6 +138,7 @@ function GroupTarget.New(I, o)
             view.layer:SetAlpha(1)
         end
         view.layer:SetShown(is == true)
+        if arrow then animate(arrow, is == true) end
     end
 
     function P.Layout()
@@ -101,6 +148,7 @@ function GroupTarget.New(I, o)
             view = Render.NewView(f.health, { id = I.key .. ":mark" })
             view.layer:Hide()
         end
+        if arrow == true then arrow = newArrow(f.frame) end
         cfg, fresh = GroupTarget.Settings(scope()), false
         drawn[P] = not I.alone or nil
         P.Update()
@@ -149,9 +197,13 @@ ns.me.On("SettingChanged", function(where, path)
     for P in pairs(drawn) do Daylight.Run(P.Changed, frame) end
 end)
 
-for _, name in ipairs({ "party", "raid" }) do
+-- Boss (Study 078: the current target among the bosses gets a class-color outline) is retail only
+-- and has no description on Forever (Boss.lua returns before Player.Describe runs there).
+for _, name in ipairs({ "party", "raid", "boss" }) do
     local D = Player.UNITS[name]
-    local parts = { unpack(D.parts or {}) }
-    parts[#parts + 1] = GroupTarget
-    D.parts = parts
+    if D then
+        local parts = { unpack(D.parts or {}) }
+        parts[#parts + 1] = GroupTarget
+        D.parts = parts
+    end
 end

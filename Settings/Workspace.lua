@@ -3140,6 +3140,7 @@ local globalUnits, unitActions = globalTab(ns.Links.GLOBAL_TABS.units, ns.Links.
 local globalCasts, castActions = globalTab(ns.Links.GLOBAL_TABS.casts, "cast bar")
 local globalPanels, panelActions = globalTab(ns.Links.GLOBAL_TABS.panels, "panel")
 local globalEndings, endingActions = globalTab(ns.Links.GLOBAL_TABS.endings, "ending")
+local globalBursts, burstActions = globalTab(ns.Links.GLOBAL_TABS.bursts, "burst")
 
 -- The Global appearance specimens (WorkspacePreview), read when drawn: that file loads after this one.
 local function typography(...) return ns.WorkspacePreview.Typography(...) end
@@ -3152,6 +3153,8 @@ local function castSamplePx(s) return ns.WorkspaceCastPreview.Px(s) end
 local function panelSample(frame) return ns.WorkspacePanelPreview.Draw(frame) end
 local function panelSamplePx(s) return ns.WorkspacePanelPreview.Px(s) end
 local function endingSample(frame) return ns.WorkspaceEndingPreview.Draw(frame) end
+local function burstSample(frame) return ns.WorkspaceBurstPreview.Draw(frame) end
+local function burstSamplePx(s) return ns.WorkspaceBurstPreview.Px(s) end
 
 -- Daylight UI's cards under own, a section's rows. WorkspaceTheirs.lua loads after this file and gives each its rows then.
 local later = {}
@@ -3191,6 +3194,11 @@ Workspace.AddModule({
         { id = "endings", label = "Endings", rows = globalEndings, specimen = endingSample, actions = endingActions, preview = { note = "ending", parts = {
             { to = { page = "general", section = "endings", row = "When a timer runs out" }, at = function(add) ns.WorkspaceEndingPreview.Timers(add) end },
         } } },
+        { id = "bursts", label = "Bursts", rows = globalBursts, specimen = burstSample, specimenHeight = burstSamplePx, actions = burstActions,
+            preview = { note = "burst", parts = {
+                { to = { page = "general", section = "bursts", row = "Burst" }, at = function(add) ns.WorkspaceBurstPreview.Star(add) end },
+                { to = { page = "general", section = "bursts", row = "Big lettering" }, at = function(add) ns.WorkspaceBurstPreview.Number(add) end },
+            } } },
         { id = "scale", label = "Scale and motion", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen" },
             rows = theirs({ { "appearance", "Language", "Bars", "Size", "Windows", "Motion", "Sound", "*",
                 without = { ["Show NEW on options added since"] = true } } }) },

@@ -144,6 +144,7 @@ local SWITCHES = { xpbar = { "InfoPanel", "xp.enabled" }, threat = { "InfoPanel"
     pet = { "UnitFrames", "pet.enabled" },
     party = { "UnitFrames", "party.enabled" },
     raid = { "UnitFrames", "raid.enabled" }, arena = { "UnitFrames", "arena.enabled" },
+    boss = { "UnitFrames", "boss.enabled" },
     healermana = { "UnitFrames", "healerMana.enabled" } }
 
 local function switchOf(what)
@@ -260,10 +261,10 @@ function Daylight.Take(what, lost)
     taken[what] = t
     local h = call(me.StandIn, what)
 
-    -- Daylight UI 3.1 lists no stand-in for its PvP frames, and 3.4 lists none for Healer Mana
-    -- either, so each switch is held as it holds the others' (public me.Override).
+    -- Daylight UI 3.1 lists no stand-in for its PvP frames or its boss frames, and 3.4 lists none
+    -- for Healer Mana either, so each switch is held as it holds the others' (public me.Override).
 
-    if h == nil and (what == "arena" or what == "healermana") and taken[what] == t then
+    if h == nil and (what == "arena" or what == "boss" or what == "healermana") and taken[what] == t then
         h = call(fn(me, "Override"), scope, path, false)
     end
     if taken[what] ~= t then
@@ -14109,10 +14110,45 @@ function Controls.GameInk(f)
     if K then after(K, "InkGameText", f) end
 end
 
+-- Calls f(text) after the Skins make one text of the game's light.
+function Controls.GameLight(f)
+    local K = Daylight.Buttons.Kit()
+    if K then after(K, "Light", f) end
+end
+
+-- Calls f(frame, pieces) after the Skins draw a box on a frame of the game's, and f(bar) after they dress a scrollbar of its.
+function Controls.GameShells(f)
+    local K = Daylight.Buttons.Kit()
+    if not K then return end
+    after(K, "Shell", function(host)
+        local s = K.ShellOf(host)
+        if s then f(host, s.lite and { s.bg, unpack(s.edges) } or { s }) end
+    end)
+end
+
+function Controls.GameScrolls(f)
+    local K = Daylight.Buttons.Kit()
+    if K then after(K, "ScrollBar", f) end
+end
+
 -- Calls f(button) after the Skins frame an item of the game's.
 function Controls.GameItems(f)
     local K = Daylight.Buttons.Kit()
     if K then after(K, "Item", f) end
+end
+
+-- The Skins' frame on item b of the game's now, so what they draw there is there to be cleared.
+function Controls.DressItem(b)
+    local K = Daylight.Buttons.Kit()
+    if K then guard(K.Item, b) end
+end
+
+-- The Skins' look on the game's button b, whose nine pieces of art their walk does not take for a button's.
+function Controls.DressButton(b)
+    local K = Daylight.Buttons.Kit()
+    if not K or K.ButtonOf(b) then return end
+    guard(K.Strip, b)
+    guard(K.Button, b)
 end
 
 -- Tab d's line painted by Daylight UI again. Its Paint colors the word too, which keeps the color it had.

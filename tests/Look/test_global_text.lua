@@ -340,7 +340,7 @@ T.test("heading font: it follows the General font until picked, and then reaches
     general.font = "Pinline450"
     T.eq(M.FontFile(M.GENERAL_HEADING), M.FontFile("Pinline450"), "unset, it is the General font")
     T.eq(M.HeadingKey(), M.GENERAL)
-    for _, name in ipairs({ "AsapCondensed600", "lsm:pUI 600", "lsm:Asap Condensed 600" }) do
+    for _, name in ipairs({ "AsapCondensed600", "lsm:Comic Text", "lsm:pUI 600", "lsm:Asap Condensed 600" }) do
         general.font = name
         T.eq(M.HeadingKey(), "AsapCondensed700Italic", name .. ": the settings window's headings are bold italic")
     end

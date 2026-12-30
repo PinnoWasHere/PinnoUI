@@ -5,12 +5,12 @@ local stub = require("stub")
 -- off, the selection staying inside the window, keys and focus, every page reachable with the
 -- same tabs, controls and values, the saved selection, the accent, and the spine's frame costs.
 
--- Retail has no druid form bars and no flight timer, so no page for either.
+-- Retail has no druid form bars and no flight timer, so no page for either. It alone has boss frames.
 local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
-local GONE = RETAIL and 2 or 0
+local GONE = RETAIL and 1 or 0
 
 local function pages(list)
-    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", "")) or list
+    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", ""):gsub(" arena", " arena boss")) or list
 end
 
 local function player()

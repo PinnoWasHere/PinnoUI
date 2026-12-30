@@ -87,6 +87,11 @@ Links.GLOBAL_TABS = {
     endings = {
         { id = "ending", title = "When a timer runs out", keys = { "ending.style", "ending.speed", "ending.size" } },
     },
+    bursts = {
+        { id = "burst", title = "Burst", keys = { "burst.lineColor", "burst.lineOpacity", "burst.lineSize", "burst.edgeColor", "burst.edgeOpacity",
+            "burst.edgeSize" } },
+        { id = "burstText", title = "Big lettering", keys = { "burst.textColor", "burst.textOpacity", "burst.textSize" } },
+    },
 }
 
 -- == The shared text (059-J, Typography) ==
@@ -175,6 +180,22 @@ do
         choices = { { "quick", "Quick pop" }, { "burst", "Burst" }, { "deflate", "Deflate" } } }
     G["ending.speed"] = { default = 1, spec = { lo = 0.5, hi = 2 }, step = 0.05, label = "Speed", desc = WHERE }
     G["ending.size"] = { default = 1, spec = { lo = 0.5, hi = 1.5 }, step = 0.05, label = "Size", desc = "How far the pop reaches. The timer keeps its own size." }
+end
+
+-- == Bursts and the line round big lettering (Look/Burst.lua) ==
+
+do
+    local G, SIZE, C = Links.GLOBAL, { lo = 0, hi = 2 }, Style.COMIC
+    local BURST = "The burst behind a level, on the level up and pull timer banners and in windows."
+    local WORDS = "The line round the number on a burst, the death banner's words and the AFK clock."
+    local function line(name, color, label, desc)
+        G["burst." .. name .. "Color"] = { default = color, spec = "color", label = label .. " color", desc = desc }
+        G["burst." .. name .. "Opacity"] = { default = 1, spec = SHARE, label = label .. " opacity", desc = desc }
+        G["burst." .. name .. "Size"] = { default = 1, spec = SIZE, step = 0.05, label = label .. " thickness", desc = desc }
+    end
+    line("line", C.ink, "Burst line", BURST)
+    line("edge", C.white, "Burst outer line", BURST)
+    line("text", C.ink, "Lettering line", WORDS)
 end
 
 -- == The cast bars' global keys ==
@@ -1261,6 +1282,7 @@ function Links.Changed(g)
         end
     end
     if TAG[g] or BARS[g] then ns.FlightLook.Apply() end     -- it has no settings store
+    if g:find("^burst%.") then ns.Burst.Refresh() end
 end
 
 -- Removes the stored global values of a Global appearance section (its id) and nothing else.

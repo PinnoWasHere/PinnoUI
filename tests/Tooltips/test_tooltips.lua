@@ -535,9 +535,9 @@ end)
 -- PinnoUI's own Lua per tooltip show: the hooks' early returns and the thin border after each of
 -- Daylight UI's paints. Measured 2026-12-19 (thin border): Rich 791, Simple 734, Very simple 193.
 -- Rich 2477 with the comic card (TipLook.lua), 2026-12-28; 2769 with its level in the unit frame's colors; 3526 with a spell's
--- cast/cost/range/cooldown as leaning tags of their own, 2026-12-29.
+-- cast/cost/range/cooldown as leaning tags of their own, 2026-12-29; 3833 with a title's dark letters drawn twice, 2026-12-30.
 -- The fake client's widget calls are counted apart; in the game they are C.
-local SHOW_BUDGET = { rich = 3750, simple = 1000, verysimple = 1000 }
+local SHOW_BUDGET = { rich = 4000, simple = 1000, verysimple = 1000 }
 
 for style, SHOW_BUDGET in pairs(SHOW_BUDGET) do
     T.test("tooltips: a show costs PinnoUI at most " .. SHOW_BUDGET .. " Lua instructions (" .. style .. ")", function()

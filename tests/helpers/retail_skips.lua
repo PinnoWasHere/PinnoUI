@@ -316,4 +316,8 @@ return {
               "target extras: the section holds every setting the signals draw from, once, and its preview shows each",
           },
       } },
+    { why = "boss frames are retail only; the test's own fake game is built as Forever", -- PinnoUI: Boss.lua
+      tests = {
+          test_boss = { "boss: Forever has no boss units, so the module never builds" },
+      } },
 }

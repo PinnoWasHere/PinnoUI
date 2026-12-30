@@ -135,6 +135,7 @@ local function dressRow(b, gone, from)
     page.Clear(drag, { [icon] = true, [o.star] = true })
     place(o.star, R.star, R.star, "CENTER", b, "TOPLEFT", (R.icon + 2) * U, -(R.high - R.size) / 2 * U)
     page.Face(name, Media.WindowFile("strong"), 17, "LEFT")
+    if b.new then page.Face(b.new, Media.FontFile(Style.TYPE.title.font), 15) end
     place(name, nil, nil, "LEFT", b, "LEFT", o.from * U, 0)
 end
 
@@ -158,14 +159,9 @@ Daylight.Controls.GameInk(function(b)
     light(b)
 end)
 
-local function paintBar(o, share)
-    o.light = share
-    ns.WindowControls.Paint("scroll", o, ns.WindowControls.Look(ns.Windows.Values()))
-end
-
--- List box of page r at the drawing's row height and its scrollbar, on a pane from top reference px down. template: its rows' in the game.
+-- List box of page r at the drawing's row height and its scrollbar, on a pane from top reference px down.
 -- Gives back what lays its rows again.
-local function list(f, r, box, bar, template, top)
+local function list(f, r, box, bar, top)
     local R, S, foot = AT.row, AT.scroll, Collections.AT.foot + Collections.AT.rule
     local o = made[r]
     if not o then
@@ -177,46 +173,25 @@ local function list(f, r, box, bar, template, top)
         o.line:SetPoint("TOPLEFT", o.pane, "TOPRIGHT", 0, 0)
         o.line:SetPoint("BOTTOMLEFT", o.pane, "BOTTOMRIGHT", 0, 0)
         o.line:SetWidth(AT.line * U)
-        o.bar = ns.WindowControls.Record(bar)
-        o.bar.d = { kind = "scroll", thumb = bar:GetThumb() }
         made[r] = o
-        for name, is in pairs({ OnEnter = true, OnLeave = false }) do
-            o.bar.d.thumb:HookScript(name, function()
-                if Collections.On() then Passage.Light(o.bar, is, function(_, share) paintBar(o.bar, share) end) end
-            end)
-        end
     end
     o.pane:Show()
     o.line:Show()
     undo[#undo + 1] = function()
         o.pane:Hide()
         o.line:Hide()
-        Passage.Forget(o.bar)
-        for _, t in ipairs({ o.bar.ground, o.bar.handle }) do t:Hide() end
     end
     page.Points(box, { "TOPLEFT", f, "TOPLEFT", R.x * U, -(R.y - R.over) * U }, { "BOTTOMRIGHT", f, "BOTTOMLEFT", (R.x + R.wide) * U, (foot + 2) * U })
-    page.Points(bar, { "TOPLEFT", f, "TOPLEFT", S.x * U, -S.y * U }, { "BOTTOMRIGHT", f, "BOTTOMLEFT", (S.x + S.wide) * U, (foot + S.foot) * U })
-    for _, key in ipairs({ "Back", "Forward" }) do if bar[key] then page.Fade(bar[key]) end end
-    page.Clear(bar.Track)
-    page.Clear(o.bar.d.thumb)
-    local view = box:GetView()
-    local was, extent = view:GetPadding(), C_XMLUtil.GetTemplateInfo(template).height
-    local function relay() if box:HasDataProvider() then box:Rebuild(ScrollBoxConstants.RetainScrollPosition) end end
-    view:SetPadding(R.over * U, 0, 0, 0, R.gap * U)
-    view:SetElementExtent(R.high * U)
-    undo[#undo + 1] = function()
-        view.padding = was
-        view:SetElementExtent(extent)
-        relay()
-    end
-    return relay
+    o.bar = bar
+    page.ScrollBar(bar, { "TOPLEFT", f, "TOPLEFT", S.x * U, -S.y * U }, { "BOTTOMRIGHT", f, "BOTTOMLEFT", (S.x + S.wide) * U, (foot + S.foot) * U })
+    return page.List(box, R.high * U, { R.over, 0, 0, 0, R.gap })
 end
 
 local function paintList(r, v)
     local o = made[r]
     Render.Paint(o.pane, v.side.color, v.side.alpha)
     Render.Paint(o.line, C.ink, 1)
-    paintBar(o.bar, Passage.Lit(o.bar))
+    page.PaintScroll(o.bar)
 end
 
 Journals.List, Journals.PaintList, Journals.Dress, Journals.Row = list, paintList, dressRow, paintRow
@@ -236,7 +211,7 @@ Collections.Add("MountJournal", Mounts)
 function Mounts.whole(r)
     local d, foot, random = r.MountDisplay, r.BottomLeftInset, r.SummonRandomFavoriteSpellFrame
     return r.ScrollBox and r.ScrollBox:GetView() and r.ScrollBar and r.searchBox and r.FilterDropdown and r.MountCount and r.MountButton and r.LeftInset and r.RightInset
-        and d and d.InfoButton and d.ModelScene and foot and foot.SlotButton and foot.SlotLabel and foot.SlotRequirementLabel and random and random.Button and true or false
+        and d and d.InfoButton and d.ModelScene and foot and foot.SlotButton and foot.SlotButton.NewAlert and foot.SlotLabel and foot.SlotRequirementLabel and random and random.Button and true or false
 end
 
 local function mountRow(b)
@@ -246,14 +221,12 @@ local function mountRow(b)
     local word = b.SteadyFlightLabel:IsShown() and b.SteadyFlightLabel:GetText() or rawget(_G, kindOf[select(5, C_MountJournal.GetMountInfoExtraByID(b.mountID))] or "")
     local v = ns.Windows.Values()
     paintRow(b, has, b.active and v and v.tab.color or nil, word, b.selected == true, b.mountID)
+    Render.TextColor(b.new, C.gold, 1)
 end
-
--- Words s in one color: the game's codes go.
-function Journals.Plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
 local function bare(fs)
     local s = fs:GetText()
-    if s then fs:SetText(Journals.Plain(s)) end
+    if s then fs:SetText(Game.Plain(s)) end
 end
 
 local function info(f, d)
@@ -304,6 +277,7 @@ local function equipment(f, r)
         o.edge:Hide()
         o.well:Hide()
     end
+    for _, key in ipairs({ "Label", "BGLabel" }) do page.Face(b.NewAlert[key], Media.FontFile(Style.TYPE.title.font), 15) end
     page.Face(foot.SlotLabel, Media.WindowFile("body"), 16, "LEFT")
     place(foot.SlotLabel, F.wordsEnd - F.words, 44, "LEFT", f, "BOTTOMLEFT", F.words * U, F.mid * U)
     page.Face(foot.SlotRequirementLabel, Media.WindowFile("body"), 16, "LEFT")
@@ -349,9 +323,9 @@ local followed = false
 
 function Mounts.dress(f, r)
     local d = r.MountDisplay
-    Collections.Search(f, r.searchBox, AT.search)
-    Collections.Dropdown(f, r.FilterDropdown, AT.filter)
-    local relay = list(f, r, r.ScrollBox, r.ScrollBar, "MountListButtonTemplate", Collections.AT.head + Collections.AT.rule)
+    page.Search(f, r.searchBox, AT.search)
+    page.Dropdown(f, r.FilterDropdown, AT.filter)
+    local relay = list(f, r, r.ScrollBox, r.ScrollBar, Collections.AT.head + Collections.AT.rule)
     for _, key in ipairs({ "LeftInset", "RightInset", "MountCount" }) do page.Fade(r[key]) end
     page.Points(d, { "TOPLEFT", f, "TOPLEFT", (AT.left + AT.line) * U, -(Collections.AT.head + Collections.AT.rule) * U },
         { "BOTTOMRIGHT", f, "BOTTOMRIGHT", -5 * U, (Collections.AT.foot + Collections.AT.rule) * U })
@@ -393,8 +367,7 @@ function Mounts.paint(v)
     Render.Paint(slot.well, v.search.color, 1)
     Mounts.gear()
     paintSpell(r.SummonRandomFavoriteSpellFrame)
-    made[r.MountButton] = made[r.MountButton] or Collections.Of(r.MountButton)
-    made[r.MountButton].paint()
+    page.PaintButton(r.MountButton)
     local text = r.MountDisplay.ModelScene.TogglePlayer
     if text and text.TogglePlayerText then Render.TextColor(text.TogglePlayerText, v.controlText.color, 1) end
     r.ScrollBox:ForEachFrame(mountRow)

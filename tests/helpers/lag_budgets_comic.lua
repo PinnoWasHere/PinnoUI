@@ -8,6 +8,7 @@ return {
         ["actionbars / Look / Ink inside the line (px)"] = 90100, -- measured 85800
         ["actionbars / Look / Line thickness (px)"] = 90100, -- measured 85800
         ["actionbars / Look / Panel fill opacity"] = 17500, -- measured 14500
+        ["afk / Screen / Clock size"] = 155000, -- measured 147600
         ["arena / General / Gap between frames (px)"] = 1045100, -- measured 995300
         ["arena / General / Height (px)"] = 1534500, -- measured 1461400
         ["arena / General / Width (px)"] = 1233100, -- measured 1174300
@@ -75,6 +76,13 @@ return {
         ["arena / Text / Percent shadow Y (px)"] = 1011000, -- measured 962800
         ["arena / Text / Percent shadow opacity (%)"] = 1011600, -- measured 963400
         ["arena / Text / Percent size (px)"] = 1067300, -- measured 1016400
+        ['banners / Pull timer / "Pull" (%)'] = 142400, -- measured 135600
+        ['banners / Pull timer / "Pull" text size'] = 160700, -- measured 153000
+        ["banners / Pull timer / Last seconds: how many"] = 211900, -- measured 201800
+        ["banners / Pull timer / Number (%)"] = 196800, -- measured 187400
+        ["banners / Pull timer / Number text size"] = 387100, -- measured 368600
+        ["banners / Pull timer / Star (%)"] = 168700, -- measured 160600
+        ["banners / Pull timer / Tag (%)"] = 141600, -- measured 134800
         ["buffs / General / Closing ink opacity (%)"] = 18800, -- measured 15800
         ["buffs / General / Debuff rim (% of the icon)"] = 18200, -- measured 15200
         ["buffs / General / Icon ink (% of the icon)"] = 19900, -- measured 16900

@@ -70,13 +70,13 @@ local SHARE = { lo = 0, hi = 1 }
 local LIST = "list"
 local SPECS = {
     debuffs = "switch", debuffSize = SIZE, maxDebuffs = COUNT, debuffPerRow = { lo = 0, hi = 40 },
-    debuffRows = { lo = 1, hi = 10 }, debuffSpacing = { lo = 0, hi = 30 }, debuffSpot = { "above", "below" },
+    debuffRows = { lo = 1, hi = 10 }, debuffSpacing = { lo = 0, hi = 30 }, debuffSpot = { "above", "below", "beside" },
     debuffGrow = { "left", "right" }, debuffX = OFF, debuffY = OFF, debuffFilter = { "all", "dispel" },
     debuffTimers = "switch", debuffShortTimers = "switch", debuffSwipe = "switch", debuffTips = "switch",
     debuffTimeSize = TEXT, debuffCountSize = TEXT, debuffHide = LIST, debuffBoss = "switch",
     debuffMaxTime = { lo = 0, hi = 3600 },
     buffs = "switch", buffSize = SIZE, maxBuffs = COUNT, buffPerRow = { lo = 0, hi = 40 }, buffRows = { lo = 1, hi = 10 },
-    buffSpacing = { lo = 0, hi = 30 }, buffSpot = { "above", "below" }, buffGrow = { "left", "right" }, buffX = OFF,
+    buffSpacing = { lo = 0, hi = 30 }, buffSpot = { "above", "below", "beside" }, buffGrow = { "left", "right" }, buffX = OFF,
     buffY = OFF, buffFilter = { "all", "mine" }, buffTimers = "switch", buffShortTimers = "switch", buffSwipe = "switch",
     buffTips = "switch", buffTimeSize = TEXT, buffCountSize = TEXT, buffHide = LIST, buffOnly = LIST, buffTimed = "switch",
     borderPx = { lo = 0, hi = 4 }, borderDebuff = { "dispel", "wine", "plain" }, borderNoType = { "wine", "plain" },
@@ -829,15 +829,16 @@ function PA.Plan(st, fw, fh, head, S)
         local gap = opt(st, kind, "Spacing")
         local per = opt(st, kind, "PerRow")
         local rows = opt(st, kind, "Rows")
+        local raw = opt(st, kind, "Spot")
         plan[kind] = { w = s[1], h = s[2], gap = gap, rows = rows, want = wantOf(S, st, kind),
             fixed = plain(per) and per > 0 and lineFor(s[1], gap, math.floor(per)) or nil,
-            spot = opt(st, kind, "Spot") == "below" and "below" or "above",
+            spot = (raw == "below" or raw == "beside") and raw or "above",
             grow = opt(st, kind, "Grow") == "left" and "left" or "right", x = opt(st, kind, "X"), y = opt(st, kind, "Y"),
             time = opt(st, kind, "TimeSize") }
         plan[kind].rise, plan[kind].drop = roomOf(st, kind, s[1])
     end
     local b, d = plan.buff, plan.debuff
-    if b.want > 0 and d.want > 0 and b.spot == d.spot and b.grow ~= d.grow then
+    if b.want > 0 and d.want > 0 and b.spot == d.spot and b.spot ~= "beside" and b.grow ~= d.grow then
         local bl = b.fixed or math.min(math.floor(fw / 2) - G, lineFor(b.w, b.gap, math.ceil(b.want / math.max(1, b.rows))))
         local dl = d.fixed or (fw - bl - 2 * G)
         if bl + dl + 2 * G <= fw then
@@ -847,7 +848,9 @@ function PA.Plan(st, fw, fh, head, S)
     end
     for _, kind in ipairs({ "buff", "debuff" }) do
         local r = plan[kind]
-        r.line = math.max(r.w, r.line or r.fixed or fw)
+        -- Beside has no frame-width line to fit against; its own line is just wide enough for the
+        -- icons it wants, one row unless the player sets fewer per row than that.
+        r.line = r.spot == "beside" and (r.fixed or lineFor(r.w, r.gap, r.want)) or math.max(r.w, r.line or r.fixed or fw)
         r.count = math.min(r.want, r.rows * perLine(r.w, r.gap, r.line))
         local n = math.ceil(r.count / perLine(r.w, r.gap, r.line))
         r.height = n == 0 and 0 or n * (r.h + r.drop) + (n - 1) * (r.gap + Style.AURA.lineExtra) + r.rise + 2
@@ -855,20 +858,26 @@ function PA.Plan(st, fw, fh, head, S)
 
     -- Places: above, a row's bottom sits G over the head room on the frame (past the rows nearer
     -- it), so no icon lies over the name, amount or class label; below, its top sits G under the
-    -- frame and the time's rise. Debuffs come first, so they sit nearest.
+    -- frame and the time's rise. Debuffs come first, so they sit nearest. Beside sits to the
+    -- frame's right, centered on its height, out of the above/below reach bookkeeping entirely.
 
     local reach = { above = head or 0, below = 0 }
     for _, kind in ipairs({ "debuff", "buff" }) do
         local r = plan[kind]
-        local push = plan.paired and (r.spot == "above" and (head or 0) or 0) or reach[r.spot]
-        local x = r.grow == "right" and r.x or fw - r.line + r.x
-        if r.spot == "above" then
-            r.top = -(G + push + r.h + r.drop) - r.y
+        if r.spot == "beside" then
+            r.left = fw + G + r.x
+            r.top = (fh - r.height) / 2 - r.y
         else
-            r.top = fh + G + push + r.rise - r.y
+            local push = plan.paired and (r.spot == "above" and (head or 0) or 0) or reach[r.spot]
+            local x = r.grow == "right" and r.x or fw - r.line + r.x
+            if r.spot == "above" then
+                r.top = -(G + push + r.h + r.drop) - r.y
+            else
+                r.top = fh + G + push + r.rise - r.y
+            end
+            r.left = x
+            if r.count > 0 and not plan.paired then reach[r.spot] = reach[r.spot] + r.height + G end
         end
-        r.left = x
-        if r.count > 0 and not plan.paired then reach[r.spot] = reach[r.spot] + r.height + G end
     end
     return plan
 end

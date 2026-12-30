@@ -71,6 +71,8 @@ UnitFrames\FocusTarget.lua
 UnitFrames\HealerMana.lua
 UnitFrames\Pet.lua
 UnitFrames\Carriers.lua
+UnitFrames\Boss.lua
+UnitFrames\BossPortrait.lua
 UnitFrames\Combo.lua
 UnitFrames\GroupHeader.lua
 UnitFrames\Party.lua
@@ -84,6 +86,7 @@ UnitFrames\Eyes.lua
 UnitFrames\CombatEdge.lua
 Look\Passage.lua
 Look\Ending.lua
+Look\Burst.lua
 Windows\ButtonMotion.lua
 Nameplates\Plates.lua
 Buffs\Buffs.lua
@@ -107,6 +110,8 @@ Windows\WindowMap.lua
 Tooltips\TipLook.lua
 Tooltips\Tooltips.lua
 Windows\GamePage.lua
+Windows\GameParts.lua
+Windows\GameSteps.lua
 Windows\WindowProfessions.lua
 Windows\BubbleShape.lua
 Windows\BubbleTalk.lua
@@ -114,6 +119,19 @@ Windows\WindowCollections.lua
 Windows\WindowJournals.lua
 Windows\WindowWardrobe.lua
 Windows\WindowPets.lua
+Windows\WindowGuide.lua
+Windows\WindowGuideBoss.lua
+Windows\WindowGuideJourneys.lua
+Windows\WindowGuideJourney.lua
+Windows\WindowGuideLog.lua
+Windows\WindowGuideSuggest.lua
+Windows\WindowGuideOverview.lua
+Windows\WindowGuideSets.lua
+Windows\WindowGuideTutorials.lua
+Windows\WindowHousing.lua
+Windows\WindowHousingLevel.lua
+Windows\WindowHousingWork.lua
+Windows\WindowHousingCatalog.lua
 Windows\Bubble.lua
 Windows\Shells.lua
 Windows\WindowButtons.lua
@@ -138,6 +156,7 @@ Settings\WorkspacePreview.lua
 Settings\WorkspaceCastPreview.lua
 Settings\WorkspacePanelPreview.lua
 Settings\WorkspaceEndingPreview.lua
+Settings\WorkspaceBurstPreview.lua
 Settings\WorkspaceUnitParts.lua
 Settings\WorkspacePlatePreview.lua
 Settings\WorkspaceBuffsPreview.lua
@@ -156,6 +175,7 @@ Settings\WorkspaceFocus.lua
 Settings\WorkspaceFocusTarget.lua
 Settings\WorkspacePet.lua
 Settings\WorkspaceCarriers.lua
+Settings\WorkspaceBoss.lua
 Settings\WorkspaceGroupPreview.lua
 Settings\WorkspaceGroup.lua
 Settings\WorkspacePortraits.lua

@@ -1133,6 +1133,8 @@ Style.KEYS = {
 
 -- The one green for good news: ready, finished, raised, friendly, uncommon.
 Style.GOOD = Style.Hex("6fe07a")
+-- And the red for what is wrong or not met.
+Style.BAD = Style.Hex("ff6a5c")
 
 -- The health of a battle pet on retail's Pet Journal.
 Style.PET_HEALTH = Style.Hex("3fae55")
@@ -1197,7 +1199,7 @@ Style.COMIC = {
         lightClasses = { ROGUE = true, PRIEST = true, MAGE = true } },
     shine = { color = Style.Hex("ffffff"), alpha = 0.35, y = 4, size = 3 },
     slant = { size = 3 }, fade = { alpha = 0.85, width = 110 },
-    paper = Style.Hex("f5f3ea"), gold = Style.Hex("ffcf49"), text = Style.Hex("fff4df"), white = Style.Hex("ffffff"),
+    paper = Style.Hex("f5f3ea"), gold = Style.Hex("ffcf49"), text = Style.Hex("fff4df"), white = Style.Hex("ffffff"), warband = Style.Hex("6fc4ff"),
     reactions = {
         HOSTILE = { Style.Hex("c8473d"), Style.Hex("7d1f1b") }, NEUTRAL = Style.M028.reactions.NEUTRAL,
         FRIENDLY = { Style.GOOD, Style.Hex("2f8a45") },
@@ -1211,6 +1213,12 @@ Style.COMIC = {
 -- A placard (Render.Placard; Study 071): its ink and white lines and its flat shadow in physical px, and its ends' lean as a share of its height.
 Style.PLACARD = { ink = 4, white = 2, x = 5, y = 6, lean = 0.29, inkColor = Style.COMIC.ink, whiteColor = Style.COMIC.white,
     shadow = Style.COMIC.drop.color, shadowAlpha = Style.COMIC.drop.alpha }
+
+-- A burst and the line round big lettering (Look/Burst.lua; Studies 071 and 078). points, turn, short, keep and wide: its shape, as in StarFill.tga
+-- (tools/comic_assets.py). ink and white: its two lines, in shares of its longest point up. lines: the line round big lettering, in shares of
+-- the letters' size: a number on a burst, a banner's words, the AFK clock.
+Style.BURST = { points = 13, turn = -0.3, short = 0.673, keep = 0.86, wide = 1.35, ink = 0.067, white = 0.029,
+    lines = { number = 0.1, words = 0.083, clock = 0.048 } }
 
 -- The experience bar's comic look (XPComic.lua; Study 074). pitch: a printed dot's room, px. under: how far the ground under the dots goes from
 -- the track to their color. line: the ink line at a part's end, px. gap: from the bar to a text beside it, up: to one over it, px. before and
@@ -1312,6 +1320,20 @@ Style.EYES = {
         ELEMENTAL = { aspect = 2.8235, x = 0.5, y = 0.47, zoom = 1.08, rest = 0.49 },
         DRAGON = { aspect = 2.8497, x = 0.37, y = 0.51, zoom = 1.08, rest = 0.53 },
         BOSS = { aspect = 2.8392, x = 0.5, y = 0.65, zoom = 1.08, rest = 0.67 },
+    },
+}
+
+-- The boss frames' own colors (Boss.lua, BossPortrait.lua, Study 078): the power lane's fixed
+-- gold fill (a boss's power rarely means anything a player tracks, so it gets one plain look
+-- instead of switching on whatever the boss happens to report), and the portrait panel's back
+-- fill, the art's fixed left-to-right tint standing in for a unit's own class-color pair, and
+-- the dots drawn over the art's lower share.
+Style.BOSS = {
+    power = Style.Hex("d8b13a"),
+    portrait = {
+        back = Style.Hex("0b0c0e"),
+        tint = { near = Style.Hex("ff8a7d"), far = Style.Hex("ffd9c9") },
+        dots = Style.Hex("7d1f1b"),
     },
 }
 
@@ -2420,6 +2442,10 @@ end
 -- The letters on a color c: ink, or white where black cannot be read on it.
 function Style.Letters(c, white) return Style.InkOn({ c }, { Style.COMIC.ink, 0 }, { white or Style.COMIC.white, 1 }) end
 
+-- Dark letters in the title face are drawn twice (Render.TextColor): again beside px to the right, at share of their opacity. dark: the
+-- most red, green or blue a dark color has.
+Style.TAG_LETTERS = { dark = 0.06, beside = 1, share = 1 }
+
 -- The default shadow color and opacity of a text: the unit texts' black for every source. A
 -- split Class (dark) text casts it on both sides.
 function Style.TextShadowColor()
@@ -3359,7 +3385,7 @@ Style.WINDOW = {
 
     -- The game's own windows built to their drawing (GamePage.lua): a tab is a word or a leaning plate in the header, and a dropdown a box.
 
-    pages = { CollectionsJournal = true },
+    pages = { CollectionsJournal = true, EncounterJournal = true, HousingDashboardFrame = true },
 
     -- The windows built to their own drawing: their header and their words' font are PinnoUI's.
 
@@ -3608,7 +3634,7 @@ end
 -- Daylight UI's seven banners and its crowd control alert, on leaning placards and stars. banners: { id, label, layers }. A layer: { key, label, kind, default
 -- opacity (none: no control), default size (none: no control), max size, color, from }. kind:
 --   name, words   a text, in the font for names and numbers or the one for the rest; its size is in Daylight UI's units, before its Text size.
---                 plain: it lies on a light color, so it has no outline and no shadow
+--                 plain: it lies on a light color, so it has no outline and no shadow. line: its heavy line (Style.BURST.lines)
 --   tint          a second color of the layer before it
 --   card, tag     a placard round text of, tall its height and pad its room at each side in shares of that text's height, wide the least
 --                 width in Daylight UI's units. bar: it fills like one. alert: its bar's height and width and its icon's size, each a setting, in
@@ -3654,7 +3680,7 @@ Style.BANNERS = {
     banners = {
         { "level", "Level up", {
             burst(GOLD, 1.13),
-            { "Number", "Level number", "name", 1, 76, 96, TEXT, bold = true },
+            { "Number", "Level number", "name", 1, 76, 96, TEXT, line = "number" },
             tag(PAPER),
             tagged("\"Level up\"", 17),
             card("GainsCard", "Gains card", KEY, { of = "Gains", tall = 1.9, pad = 1.4 }),
@@ -3683,7 +3709,7 @@ Style.BANNERS = {
         } },
         { "pull", "Pull timer", {
             burst(Style.Hex("e8443a"), 0.98),
-            { "Number", "Number", "name", 1, 70, 128, TEXT, bold = true },
+            { "Number", "Number", "name", 1, 70, 128, TEXT, line = "number" },
             { "Last", "Last seconds", "tint", nil, nil, nil, TEXT },
             tag(GOLD),
             tagged("\"Pull\"", 14),
@@ -3699,7 +3725,7 @@ Style.BANNERS = {
         { "death", "Death", {
             card("Card", "Card", RED, { of = "Name", tall = 1.38, pad = 0.83 }),
             { "Back", "Back to life", "tint", nil, nil, nil, GOOD },
-            { "Name", "Main words", "name", 1, 35, 72, TEXT },
+            { "Name", "Main words", "name", 1, 35, 72, TEXT, line = "words" },
             tag(PAPER),
             tagged("Small words", 14),
         } },
@@ -3838,7 +3864,7 @@ Style.DATABAR = {
 -- foot: the line under the pointed-at text, inset its ink's room round it with no strip. face and clock: the texts' and the middle one's
 -- letters. empty: what is worn off the shield. bad and warn: the shield of gear about to break and of worn gear.
 Style.DATABAR_LOOK = { lift = 1, foot = 3, inset = 2, face = "AsapCondensed600", clock = "AsapCondensed700Italic",
-    empty = Style.Hex("4a4c58"), bad = Style.Hex("ff6a5c"), warn = Style.COMIC.gold }
+    empty = Style.Hex("4a4c58"), bad = Style.BAD, warn = Style.COMIC.gold }
 
 -- The databar settings as defaults. lineSource "auto": Daylight UI's line keeps the color it has (Shells.lua's, or its accent), the slanted one
 -- takes the class color. lineAlpha below 0: the opacity that goes with the color.

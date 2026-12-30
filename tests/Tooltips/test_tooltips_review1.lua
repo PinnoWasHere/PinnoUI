@@ -355,9 +355,9 @@ end)
 -- Measured 2026-12-28: the first card 21600, with the comic card (TipLook.lua). The start 47228 and the first card 22285, with a card's
 -- header heard and its level in the unit frame's colors.
 -- Measured 2026-12-29: the first card 23178, with the title and tag in the letters that read on their color (Style.Letters).
--- Measured 2026-12-30: the start 38523 on Forever and 39562 on retail, where Daylight UI has more shells, with the module read once
+-- Measured 2026-12-30: the first card 23674, with its title's dark letters drawn twice, the start 38523 on Forever and 39562 on retail, where Daylight UI has more shells, with the module read once
 -- for them all.
-local FIRST_BUDGET, START_BUDGET = 23650, 40400
+local FIRST_BUDGET, START_BUDGET = 23900, 40400
 
 T.test("tooltips review 1: the first dressing of a Rich card and the pill costs PinnoUI at most " .. FIRST_BUDGET
     .. ", the start " .. START_BUDGET, function()

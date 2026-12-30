@@ -312,6 +312,7 @@ T.test("review1 seal rows: exactly the rows plan 2.4 names are Seals", function(
         "threat / Appearance / Border color",
         "chat / Appearance / Border color",
     }
+    if os.getenv("PINNOUI_GAME") == "retail" then want[#want + 1] = "boss / Health / Chromatic colors" end
     table.sort(want)
     T.deq(got, want, "Seal rows")
 end)

@@ -304,10 +304,14 @@ function Eyes.New(I, o)
     return P
 end
 
--- After every other description, which copies the Player's parts.
+-- After every other description, which copies the Player's parts. Boss draws its own static
+-- portrait instead (BossPortrait.lua, Study 078): a fixed box beside the bar, not this panel's
+-- open-in-a-fight one over its top.
 for _, name in ipairs({ "player", "target" }) do
     local D = Player.UNITS[name]
-    local parts = { unpack(D.parts or {}) }
-    parts[#parts + 1] = Eyes
-    D.parts = parts
+    if D then
+        local parts = { unpack(D.parts or {}) }
+        parts[#parts + 1] = Eyes
+        D.parts = parts
+    end
 end

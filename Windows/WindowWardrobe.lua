@@ -23,12 +23,10 @@ local U, hang, undo, place = Game.U, Game.Hang, page.undo, page.Place
 local AT = { wide = 920,
     top = { bar = { 180, 74, 220, 22 }, search = { 490, 72, 150, 26 }, class = { 662, 72, 110, 26 }, filter = { 794, 72, 102, 26 } },
     chips = { x = 26, mid = 85, pad = 12, gap = 6, high = 30 },
-    slots = { x = 34, mid = 143, size = 38, small = 26, gap = 9, smallGap = 8, lean = 0.2, right = 24, title = 24, weapon = { 732, 130, 164, 26 } },
-    looks = { x = 24, y = 191, wide = 398 / 3, high = 150, gap = 14, star = 30, starAt = 14, line = 5, edge = 3, dot = 3.5,
-        tag = { x = -6, y = 20, high = 23, size = 15, pad = 9 } },
+    slots = { x = 34, mid = 143, size = 38, small = 26, gap = 9, smallGap = 8, right = 24, title = 24, weapon = { 732, 130, 164, 26 } },
+    looks = { x = 24, y = 191, wide = 398 / 3, high = 150, gap = 14, star = 30, starAt = 14,
+        tag = { x = -6, y = 20, size = 15 } },
     sets = { top = 107, name = 360, label = 159, pieces = 188, size = 44, step = 54, rim = 3, variant = { 772, 126, 124, 26 }, limited = 172, progress = 5 } }
-
-local OFF = 0.6                                     -- an icon's opacity while it is not the picked one
 
 local made = {}                                     -- PinnoUI's pieces, by the frame they are on
 
@@ -46,7 +44,7 @@ local function show(list, on) for _, t in ipairs(list) do t:SetShown(on) end end
 local function layChips(w)
     local A, x = AT.chips, AT.chips.x
     for _, b in ipairs({ w.ItemsTab, w.SetsTab }) do
-        local wide = Collections.WordWide(b:GetText(), CollectionsJournal) + 2 * A.pad * U
+        local wide = ns.GamePage.WordWide(b:GetText(), CollectionsJournal) + 2 * A.pad * U
         b:ClearAllPoints()
         b:SetPoint("LEFT", CollectionsJournal, "TOPLEFT", x * U, -A.mid * U)
         b:SetSize(wide, A.high * U)
@@ -84,11 +82,11 @@ local function top(f, w)
     end
     local bar = w.progressBar
     page.Clear(bar, { [bar:GetStatusBarTexture()] = true })
-    Collections.Put(f, bar, AT.top.bar)
+    page.Put(f, bar, AT.top.bar)
     page.Bar(bar, bar.text)
-    Collections.Search(f, w.SearchBox, AT.top.search)
-    Collections.Dropdown(f, w.ClassDropdown, AT.top.class)
-    Collections.Dropdown(f, w.FilterButton, AT.top.filter)
+    page.Search(f, w.SearchBox, AT.top.search)
+    page.Dropdown(f, w.ClassDropdown, AT.top.class)
+    page.Dropdown(f, w.FilterButton, AT.top.filter)
     w.InfoButton:Hide()                             -- Daylight UI hangs it over the title's tag
     undo[#undo + 1] = function() w.InfoButton:Show() end
     layTop(w)
@@ -105,12 +103,7 @@ end
 local function lightSlot(b)
     local o, v = made[b], ns.Windows.Values()
     if not (Looks.on and v) then return end
-    local lit, picked = Passage.Lit(o), Passage.Lit(o.pick)
-    local px = ns.Geometry.Px(b, 1)
-    local side = b:GetWidth() / px
-    Render.LeanIcon(o.cell, o.icon, side, side, side * AT.slots.lean, 5, Style.Toward(Style.Toward(C.ink, C.white, lit), v.tab.color, picked))
-    o.icon:SetDesaturation(1 - picked)
-    o.icon:SetAlpha(OFF + (1 - OFF) * math.max(lit, picked))
+    Game.PickIcon(o, b:GetWidth() / ns.Geometry.Px(b, 1))
 end
 
 local function makeSlot(b)
@@ -172,7 +165,7 @@ local function slots(f, items)
         end
     end
     laySlots(f, items)
-    Collections.Dropdown(f, items.WeaponDropdown, S.weapon)
+    page.Dropdown(f, items.WeaponDropdown, S.weapon)
 end
 
 -- == A look's card ==
@@ -180,32 +173,15 @@ end
 local function lightLook(m)
     local o, v = made[m], ns.Windows.Values()
     if not (Looks.on and v and o.state) then return end
-    local s, lit = o.state, Passage.Lit(o)
-    local rest = s.worn and C.white or s.barred and Style.HARM or nil
-    Render.Paint(o.line, rest and Style.Toward(rest, v.tab.color, lit) or v.tab.color, rest and 1 or lit)
+    o.Light(o.state.worn and C.white or o.state.barred and Style.HARM or nil)
 end
 
 local function tag(m, words, color)
-    local o, T, px = made[m], AT.looks.tag, ns.Geometry.Px(m, 1)
-    o.word:SetShown(words ~= nil)
-    if not words then return Render.CellAway(o.cell) end
-    Render.Face(o.word, Media.FontFile(Style.TYPE.title.font), T.size * U)
-    o.word:SetText(words)
-    local wide = o.word:GetUnboundedStringWidth() + 2 * T.pad * U
-    o.cell.box:SetSize(wide, T.high * U)
-    local w, h = wide / px, T.high * U / px
-    Render.CellPaint(o.cell, w, h, h * C.button.lean, "plate", { color = color, alpha = 1 }, { color = C.ink, alpha = 1, size = C.button.line })
-    o.letters = Style.Letters(color)
-    Render.TextColor(o.word, o.letters, 1)
-end
-
--- The Skins make dark letters light again, with a shadow.
-Daylight.Controls.GameInk(function(m)
     local o = made[m]
-    if not (Looks.on and type(o) == "table" and o.letters) then return end
-    o.word:SetShadowOffset(0, 0)
-    Render.TextColor(o.word, o.letters, 1)
-end)
+    o.word:SetShown(words ~= nil)
+    if words then o.word:SetText(words) end
+    o.tag.Paint(color)
+end
 
 -- Card m as the game has just filled it. worn: the look of what you wear in this slot.
 local function paintLook(m, worn)
@@ -213,29 +189,19 @@ local function paintLook(m, worn)
     if not (Looks.on and v and info) then return end
     local has = info.isCollected
     o.state = { worn = info.visualID == worn, barred = has and not info.isUsable }
-    Render.Paint(o.edge, C.ink, 1)
-    Render.Paint(o.fill, has and v.strip.color or Style.Mix(v.body.color, v.strip.color, 0.4), 1)
-    Render.Paint(o.shade, v.body.color, 0.55)
-    Render.Paint(o.dots, C.ink, 0.4)
-    show({ o.shade, o.dots }, not has)
+    o.Paint(has)
     m:SetDesaturated(not has or m.SlotInvalidTexture:IsShown())
     if o.state.worn then tag(m, "Worn", v.tab.color) else tag(m, m.NewString:IsShown() and NEW or nil, C.gold) end
     lightLook(m)
 end
 
 local function makeLook(m)
-    local L, E = AT.looks, Media.COMIC.evenDots
-    local o = { line = Render.Solid(m, "BACKGROUND", 1), edge = Render.Solid(m, "BACKGROUND", 2), fill = Render.Solid(m, "BACKGROUND", 3),
-        shade = Render.Solid(m, "OVERLAY", -2), dots = Render.Solid(m, "OVERLAY", -1), cell = Render.Cell(m, "OVERLAY", 2) }
-    hang(o.line, m, -L.line, -L.line, L.wide + 2 * L.line, L.high + 2 * L.line)
-    hang(o.edge, m, -L.edge, -L.edge, L.wide + 2 * L.edge, L.high + 2 * L.edge)
-    for _, t in ipairs({ o.fill, o.shade, o.dots }) do t:SetAllPoints(m) end
-    o.dots:SetTexture(E.file, "REPEAT", "REPEAT")
-    o.dots:SetTexCoord(0, L.wide / (E.cols * L.dot), 0, L.high / (E.rows * L.dot))
+    local L = AT.looks
+    local o = Game.Tile(m, L.wide, L.high)
     o.word = Render.Text(m)
     o.word:SetDrawLayer("OVERLAY", 7)
-    o.cell.box:SetPoint("TOPLEFT", m, "BOTTOMLEFT", L.tag.x * U, L.tag.y * U)
-    o.word:SetPoint("CENTER", o.cell.box, "CENTER", 0, 0)
+    o.tag = Game.Tag(m, o.word, L.tag.size, 2)
+    o.tag.box:SetPoint("TOPLEFT", m, "BOTTOMLEFT", L.tag.x * U, L.tag.y * U)
     made[m] = o
     local function hot(is)
         return function()
@@ -255,11 +221,10 @@ local function look(f, m, i)
     local o = made[m]
     page.Clear(m, { [m.DisabledOverlay] = true, [m.SlotInvalidTexture] = true })
     page.Fade(m.NewString)
-    show({ o.line, o.edge, o.fill }, true)
+    o.tag.Dress(page)
+    o.On(page)
     undo[#undo + 1] = function()
-        show({ o.line, o.edge, o.fill, o.shade, o.dots, o.word }, false)
-        Render.CellAway(o.cell)
-        Passage.Forget(o)
+        o.word:Hide()
         o.state = nil
         m:SetDesaturated(m.SlotInvalidTexture:IsShown())
     end
@@ -386,7 +351,7 @@ local function details(f, sets)
     D.Label:SetWidth(S.name * U)
     page.Face(D.LimitedSet.Text, Media.WindowFile("body"), 15)
     page.Points(D.LimitedSet, { "TOPRIGHT", f, "TOPRIGHT", -AT.slots.right * U, -(S.limited - 10) * U })
-    Collections.Dropdown(f, D.VariantSetsDropdown, S.variant)
+    page.Dropdown(f, D.VariantSetsDropdown, S.variant)
     undo[#undo + 1] = function() piecesBack(D) end
 end
 
@@ -401,7 +366,7 @@ local function setsPage(f, sets)
     o.line:Show()
     undo[#undo + 1] = function() o.line:Hide() end
     details(f, sets)
-    return Journals.List(f, sets, box, bar, "WardrobeSetsScrollFrameButtonTemplate", AT.sets.top + 3)
+    return Journals.List(f, sets, box, bar, AT.sets.top + 3)
 end
 
 -- == On and off ==

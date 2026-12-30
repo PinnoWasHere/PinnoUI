@@ -91,25 +91,31 @@ local function paging(parent)
     return p
 end
 
--- A scroll list with its rows laid out by its view: rows made by make(box, i), and filled by fill(row).
+-- A scroll list with its rows laid out by its view: rows made by make(box, i), and filled by fill(row). The view lays them again when its data
+-- is told to have changed (ScrollBoxListView.lua), by its element extent, or what its calculator says of each.
 local function list(parent, count, make, fill)
     local box, heard = frame("Frame", parent, "ScrollBox", 260, 480), {}
-    local view = { extent = 46, padding = { top = 0, spacing = 0 } }
+    local view = { elementExtent = 46, padding = { top = 0, spacing = 0 } }
     box.rows = {}
     for i = 1, count do box.rows[i] = make(box, i) end
     function view:GetPadding() return self.padding end
     function view:SetPadding(top, _, _, _, spacing) self.padding = { top = top, spacing = spacing } end
-    function view:SetElementExtent(n) self.extent = n end
+    function view:SetElementExtent(n) self.elementExtent = n end
+    function view:ClearCachedData() end
+    function view:SignalDataChangeEvent() box:Rebuild() end
     function box:GetView() return view end
     function box:HasDataProvider() return true end
     function box:ForEachFrame(fn) for _, b in ipairs(self.rows) do fn(b) end end
     function box:Hear(fn) heard[#heard + 1] = fn end
     function box:Rebuild()
+        local y = view.padding.top
         for i, b in ipairs(self.rows) do
+            local high = view.elementExtentCalculator and view.elementExtentCalculator(i, b) or view.elementExtent
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -(view.padding.top + (i - 1) * (view.extent + view.padding.spacing)))
+            b:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -y)
             b:SetPoint("RIGHT", self, "RIGHT", 0, 0)
-            b:SetHeight(view.extent)
+            b:SetHeight(high)
+            y = y + high + view.padding.spacing
             fill(b)
             for _, fn in ipairs(heard) do fn(nil, b) end
         end
@@ -118,6 +124,7 @@ local function list(parent, count, make, fill)
     frame("Frame", s, "Track", 8, 400)
     local thumb = frame("Button", s.Track, "Thumb", 8, 60)
     s.GetThumb = function() return thumb end
+    s.HasScrollableExtent = function() return true end
     frame("Button", s, "Back")
     frame("Button", s, "Forward")
     return box
@@ -201,6 +208,9 @@ local function mounts(f)
     frame("Button", foot, "SlotButton", 38, 38)
     tex(foot.SlotButton, "ItemIcon", "ItemBorder")
     foot.SlotButton.ItemBorder:Hide()
+    frame("Frame", foot.SlotButton, "NewAlert", 38, 38)
+    for _, key in ipairs({ "Label", "BGLabel" }) do text(foot.SlotButton.NewAlert, key, "New") end
+    foot.SlotButton.NewAlert:Hide()
     text(foot, "SlotLabel", "Mount equipment")
     text(foot, "SlotRequirementLabel", "")
     spell(r, "SummonRandomFavoriteSpellFrame")
@@ -390,6 +400,7 @@ local function toys(f)
         local b = frame("CheckButton", r.iconsFrame, "spellButton" .. i, 50, 50)
         tex(b, "iconTexture", "iconTextureUncollected", "slotFrameCollected", "slotFrameUncollected", "slotFrameUncollectedInnerGlow", "HighlightTexture")
         text(b, "name", "")
+        text(b, "new", "New")
         art(b, "Pushed", "Checked")
         frame("Cooldown", b, "cooldown", 50, 50)
         frame("Frame", b, "cooldownWrapper", 50, 50)

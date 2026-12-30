@@ -85,6 +85,7 @@ WPv.NOTE = {
     material = "Shared health material.",
     cast = "One bar for each state. A cast bar's own settings remain its own.",
     panel = "A meter and an experience bar with no settings of their own.",
+    burst = "A sample. Each burst keeps its own size and color.",
     ending = "Totem timers. The middle one goes each time you change a setting.",
     profiles = "What the picked profile holds.",
     texts = "Sample texts under a still of the map. The panel's place is not shown.",

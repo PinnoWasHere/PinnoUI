@@ -73,10 +73,19 @@ local function client(tip)
 end
 
 -- style: "rich", "simple" or "verysimple".
+-- The stub keeps a text's shadow and does not tell it. The client tells it, and PinnoUI asks (Render.TextColor).
+local function tellShadows()
+    local Widget = stub.Widget
+    function Widget:GetShadowOffset() return unpack(rawget(self, "__shadowOffset") or { 0, 0 }) end
+    function Widget:GetShadowColor() return unpack(rawget(self, "__shadowColor") or { 0, 0, 0, 0 }) end
+    table.insert(stub.onReset, function() Widget.GetShadowOffset, Widget.GetShadowColor = nil, nil end)
+end
+
 function L.load(style, o)
     o = o or {}
     local DUI, ns, Tip = W.load(style, { before = function()
         S.before()
+        tellShadows()
         stub.units.player = { name = "Pinno", class = o.class or "WARRIOR", isPlayer = true }
         stub.SetScreen(5120, 1440, 0.64)
     end })

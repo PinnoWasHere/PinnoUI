@@ -124,6 +124,8 @@ return {
             "an icon's cooldown got a new time or none; PinnoUI only redraws its own tab and line, and passes no time on (study 071)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|fs|SetText"] =
             "Daylight UI's own key text on an icon (Cooldowns.StyleKey); shows or hides PinnoUI's tag under it (study 071)",
+        [require("stub").PLUGIN_DIR .. "Look/Burst.lua|fs|method"] =
+            "the copies that make big lettering's heavy line take their text's words, opacity, parent and visibility",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|fs|method"] =
             "SetText and SetAlpha on a Daylight UI plate's name and level strings; mirrors text, keeps alpha (p2-plates)",
         -- The minimap strip's slot texts (Minimap.lua watchText): FontStrings Daylight UI made on
@@ -288,15 +290,75 @@ return {
             "the words on a status bar of the game's; PinnoUI's text over them says the same",
         [require("stub").PLUGIN_DIR .. "Windows/GamePage.lua|words|SetFormattedText"] =
             "the words on a status bar of the game's; PinnoUI's text over them says the same",
-        -- The game's Toy Box (retail): the post-hook only draws PinnoUI's pieces on a toy again.
-        [require("stub").PLUGIN_DIR .. "Windows/WindowCollections.lua|b|SetText"] =
-            "a button of retail's collections window; its word is copied to PinnoUI's text over it",
+        [require("stub").PLUGIN_DIR .. "Windows/GamePage.lua|b|SetText"] =
+            "a button of one of retail's windows; its word is copied to PinnoUI's text over it",
+        [require("stub").PLUGIN_DIR .. "Windows/GamePage.lua|bar|SetVisibleExtentPercentage"] =
+            "a scrollbar of one of retail's windows; the post-hook only hides PinnoUI's bar where nothing scrolls",
+        -- Retail's adventure guide and collections: each post-hook only lays out or paints PinnoUI's pieces again.
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideJourneys.lua|b|UpdateHighlightForState"] =
+            "a card of the retail Journeys list shows its pictures again under the pointer: they stay out of sight (Study 078)",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideJourneys.lua|journal().instanceSelect.GreatVaultButton|UpdateHighlightForState"] =
+            "the Great Vault button of the retail adventure guide does the same",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideJourney.lua|p|Refresh"] =
+            "a journey was opened or its progress changed: the page follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideJourney.lua|p|OnTrackUpdate"] =
+            "the row of levels moved or another level was picked: the plates and the rewards follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideJourney.lua|b|UpdateHighlightForState"] =
+            "the companion's button on an encounter's journey shows its pictures again under the pointer: they stay out of sight",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideJourney.lua|p[key]|SetSelection"] =
+            "the game centers the picked level: the ends of the row keep seven in sight",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideSets.lua|s|ConfigureItemButton"] =
+            "the game learned what a piece of an item set is and colored it: PinnoUI's card is painted again",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideLog.lua|b|UpdateStateInternal"] =
+            "a kind in the retail Traveler's Log was picked or left: PinnoUI's plate follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideLog.lua|b|key"] =
+            "an activity of the retail Traveler's Log was filled, opened or tracked: PinnoUI's card follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideLog.lua|m|SetActivities"] =
+            "the retail Traveler's Log was filled again: PinnoUI counts its activities by kind",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideLog.lua|m|SetCurrentPoints"] =
+            "the month's points moved on: PinnoUI's bar and rewards follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowGuideLog.lua|m|UpdateTime"] =
+            "the days left of the month, which PinnoUI shows beside the window's title",
         [require("stub").PLUGIN_DIR .. "Windows/WindowJournals.lua|r.MountCount.Count|SetText"] =
             "retail's count of mounts, which PinnoUI shows beside the window's title",
         [require("stub").PLUGIN_DIR .. "Windows/WindowPets.lua|r.PetCount.Count|SetText"] =
             "retail's count of pets, which PinnoUI shows beside the window's title",
         [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|b|SetSelected"] =
             "a set's row in retail's Appearances; its plate follows the picked one",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousing.lua|f|SetTab"] =
+            "another page of retail's housing dashboard; its tabs and title follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousing.lua|f|UpdateSizeToContent"] =
+            "the game sizes the dashboard by its page; it goes back to the drawing's",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousing.lua|content|UpdateTabs"] =
+            "the House page's two tabs as the game has just made them; they take their plates",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousing.lua|content.TabSystem|Layout"] =
+            "the game lays its two tabs again; they go back to their places",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousing.lua|content.TabSystem|SetTabVisuallySelected"] =
+            "another of the two tabs picked; their color follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingLevel.lua|p|key"] =
+            "another house or level picked, or the track moved; the page's words and numbers follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingLevel.lua|p.TrackFrame|SetSelection"] =
+            "the game centers the picked level; the row goes back to its place",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingLevel.lua|p.RewardsFrame|Layout"] =
+            "a level's rewards as the game has just laid them; they go in the drawing's rows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingLevel.lua|p.TeleportToHouseButton|UpdateState"] =
+            "what the way home says and whether it can be clicked, once the game knows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingWork.lua|own.Icon|SetTexture"] =
+            "a reward's picture, which the game loads a moment later; PinnoUI's takes it",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingWork.lua|b|key"] =
+            "a task opened, closed or followed; its marks follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingWork.lua|p|RefreshInitiativeTab"] =
+            "the endeavor as the game has just filled it; the page follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingWork.lua|p|SetCurrentPoints"] =
+            "the endeavor's progress; the bar and its rewards follow",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingCatalog.lua|b|UpdateVisuals"] =
+            "a piece's tile as the game has just filled it; its look follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingCatalog.lua|c.Categories|key"] =
+            "the kinds of decor as the game has just laid them; they go back to their places",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingCatalog.lua|c|UpdateCatalogData"] =
+            "another list of pieces; how many there are follows",
+        [require("stub").PLUGIN_DIR .. "Windows/WindowHousingCatalog.lua|p|ApplyCurrentVariant"] =
+            "another piece picked; its words and its tile's line follow",
         [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|w|SetTab"] =
             "retail's Appearances opens Items or Sets; the top row goes back to its places",
         [require("stub").PLUGIN_DIR .. "Windows/WindowWardrobe.lua|w|ClickTab"] =

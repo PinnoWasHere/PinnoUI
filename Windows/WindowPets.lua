@@ -43,41 +43,12 @@ local function title() return Media.FontFile(Style.TYPE.title.font) end
 local function body() return Media.WindowFile("body") end
 local function quality(petID) return Style.QUALITY[math.max(1, (select(5, C_PetJournal.GetPetStats(petID)) or 1) - 1)] end
 
--- == A level's tag ==
-
-local tags = {}                                     -- a tag, by the frame the game's number is on
-
--- The tag behind the game's number fs on frame host, its right end x and its top y from region at's top left.
+-- The tag behind the level fs on frame host, its right end x and its top y from region at's top left.
 local function makeTag(host, fs, at, x, y, size)
-    local o = { cell = Render.Cell(host, "OVERLAY", -3), fs = fs, size = size }
-    o.cell.box:SetPoint("TOPRIGHT", at, "TOPLEFT", x * U, -y * U)
-    tags[fs:GetParent()] = o
+    local o = Game.Tag(host, fs, size, -3)
+    o.box:SetPoint("TOPRIGHT", at, "TOPLEFT", x * U, -y * U)
     return o
 end
-
-local function dressTag(o)
-    page.Face(o.fs, title(), o.size)
-    place(o.fs, nil, nil, "CENTER", o.cell.box, "CENTER", 0, 0)
-    undo[#undo + 1] = function() Render.CellAway(o.cell) end
-end
-
-local function paintTag(o, color)
-    if not o.fs:IsShown() then return Render.CellAway(o.cell) end
-    local px = ns.Geometry.Px(o.cell.host, 1)
-    local w, h = o.fs:GetUnboundedStringWidth() + 1.15 * o.size * U, 1.5 * o.size * U
-    o.cell.box:SetSize(w, h)
-    Render.CellPaint(o.cell, w / px, h / px, h / px * C.button.lean, "plate", { color = color, alpha = 1 }, { color = C.ink, alpha = 1, size = C.button.line })
-    o.letters = Style.Letters(color)
-    Render.TextColor(o.fs, o.letters, 1)
-end
-
--- The Skins make dark letters light again, with a shadow.
-ns.Daylight.Controls.GameInk(function(f)
-    local o = tags[f]
-    if not (Pets.on and o and o.letters) then return end
-    o.fs:SetShadowOffset(0, 0)
-    Render.TextColor(o.fs, o.letters, 1)
-end)
 
 -- == The list ==
 
@@ -92,8 +63,7 @@ local function petRow(b)
     end
     if not o.on then
         o.on = true
-        dressTag(o.tag)
-        page.Face(b.new, title(), 15)
+        o.tag.Dress(page)
         place(b.isDead, Journals.AT.row.picture, Journals.AT.row.picture, "CENTER", b.icon, "CENTER", 0, 0)
         undo[#undo + 1] = function() o.on = false end
     end
@@ -103,7 +73,7 @@ local function petRow(b)
     local ink = b.owned and b.petID and b.iconBorder:IsShown() and quality(b.petID) or nil
     Journals.Row(b, b.owned == true, ink, b.subName:IsShown() and b.subName:GetText() or nil, b.selected == true, b.petID or b.speciesID, ink)
     Render.Paint(Journals.Of(b).well, d.ActiveTexture:IsShown() and v.tab.color or C.ink, 1)
-    paintTag(o.tag, C.white)
+    o.tag.Paint(C.white)
     Render.TextColor(b.new, C.gold, 1)
 end
 
@@ -180,7 +150,7 @@ local function dressCard(host, on, M, icon, name, sub, level)
     name:SetWidth(0)
     page.Face(sub, body(), 16, "LEFT")
     place(sub, nil, nil, "LEFT", name, "RIGHT", 10 * U, 0)
-    dressTag(o.tag)
+    o.tag.Dress(page)
     return o
 end
 
@@ -197,7 +167,7 @@ local function paintCard(o, v, q, headed)
     o.name:SetHeight(0)
     Render.TextColor(o.name, q or v.controlText.color, 1)
     Render.TextColor(o.sub, Style.TRACKER.quiet, 1)
-    paintTag(o.tag, C.gold)
+    o.tag.Paint(C.gold)
 end
 
 -- Experience bar b along the foot of the card on frame host. Its numbers are in its tooltip too.
@@ -275,7 +245,7 @@ end
 
 -- Where a pet comes from, on one line in one color.
 local function source(s)
-    return (Journals.Plain(s or ""):gsub("|n", "\n"):gsub("%s*\n%s*", ", "):gsub("^[,%s]+", ""):gsub("[,%s]+$", ""))
+    return (Game.Plain(s or ""):gsub("|n", "\n"):gsub("%s*\n%s*", ", "):gsub("^[,%s]+", ""):gsub("[,%s]+$", ""))
 end
 
 local function paintPicked()
@@ -437,9 +407,9 @@ end
 local followed = false
 
 function Pets.dress(f, r)
-    Collections.Search(f, r.searchBox, Journals.AT.search)
-    Collections.Dropdown(f, r.FilterDropdown, Journals.AT.filter)
-    local relay = Journals.List(f, r, r.ScrollBox, r.ScrollBar, "CompanionListButtonTemplate", Collections.AT.head + Collections.AT.rule)
+    page.Search(f, r.searchBox, Journals.AT.search)
+    page.Dropdown(f, r.FilterDropdown, Journals.AT.filter)
+    local relay = Journals.List(f, r, r.ScrollBox, r.ScrollBar, Collections.AT.head + Collections.AT.rule)
     for _, key in ipairs({ "LeftInset", "RightInset", "PetCardInset", "PetCount", "loadoutBorder" }) do page.Fade(r[key]) end
     r.MainHelpButton:Hide()                         -- Daylight UI hangs it over the title's tag
     undo[#undo + 1] = function() r.MainHelpButton:Show() end
@@ -476,7 +446,7 @@ function Pets.paint(v)
     paintTeam()
     paintChoice()
     for _, b in ipairs({ r.SummonRandomPetSpellFrame, r.HealPetSpellFrame }) do Journals.PaintSpell(b) end
-    for _, b in ipairs({ r.FindBattleButton, r.SummonButton }) do Collections.Of(b).paint() end
+    for _, b in ipairs({ r.FindBattleButton, r.SummonButton }) do page.PaintButton(b) end
     r.ScrollBox:ForEachFrame(petRow)
 end
 

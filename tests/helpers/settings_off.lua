@@ -196,7 +196,7 @@ end
 -- Every page and its module's switch. false: it has none, and is walked with PinnoUI off.
 M.PAGES = { general = false, life = false, questtracker = false, questjournal = false, character = false, bags = false, npc = false, auction = false,
     profiles = false, databar = false, datatexts = false, loot = false, flight = false, allunits = false, cooldowns = false, personal = false, procs = false, combattext = false, player = "player.enabled", target = "target.enabled",
-    targettarget = "targettarget.enabled", focus = "focus.enabled", focustarget = "focustarget.enabled", pet = "pet.enabled", arena = "arena.enabled", party = "party.enabled", raid = "raid.enabled",
+    targettarget = "targettarget.enabled", focus = "focus.enabled", focustarget = "focustarget.enabled", pet = "pet.enabled", arena = "arena.enabled", boss = "boss.enabled", party = "party.enabled", raid = "raid.enabled",
     portraits = "portraits.enabled", totems = "totems.enabled", druidbars = "druidBars.enabled", plates = "plates.enabled",
     actionbars = "actionbars.enabled", buffs = "buffs.enabled", minimap = "minimap.enabled", xp = "xp.enabled", meters = "meter.enabled", threat = "threat.enabled",
     chat = "chat.enabled", tooltips = "tooltips.enabled", banners = "banners.enabled", windows = "windows.enabled",

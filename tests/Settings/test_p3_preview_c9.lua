@@ -5,12 +5,12 @@ local stub = require("stub")
 -- its preview is dimmed with the off note under it. Edits made while off reach the store and
 -- the preview and never start the live frames.
 
--- Retail has no druid form bars and no flight timer, so no page for either.
+-- Retail has no druid form bars and no flight timer, so no page for either. It alone has boss frames.
 local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
-local GONE = RETAIL and 2 or 0
+local GONE = RETAIL and 1 or 0
 
 local function pages(list)
-    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", "")) or list
+    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", ""):gsub(" arena", " arena boss")) or list
 end
 
 local ORDER = pages("general profiles life allunits player target targettarget focus focustarget pet arena party raid portraits totems druidbars actionbars cooldowns plates personal procs combattext buffs minimap databar datatexts xp meters"
@@ -239,7 +239,7 @@ T.test("C9: every module with a switch shows it in the header, reading its store
             T.isnil(win.switch, id .. ": no switch")
         end
     end
-    T.eq(seen, RETAIL and 23 or 24, "every module but Global appearance has one")
+    T.eq(seen, 24, "every module but Global appearance has one")
     ns.Workspace.Close()
 end)
 
@@ -337,7 +337,7 @@ T.test("header switch: one per module, no page-row copy, no label, a gap to the 
         end
         W.Close()
     end
-    T.eq(seen, RETAIL and 24 or 25, "the modules with a header switch")
+    T.eq(seen, 25, "the modules with a header switch")
 end)
 
 T.test("header switch: at the smallest window the title and switch keep the gap", function()

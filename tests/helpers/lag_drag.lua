@@ -262,6 +262,12 @@ local SLIDERS = {
     -- Daylight UI's own on its other tabs. The measure times 1.2.
 
     ["general / Borders and glow / Bar brightness"] = { "pinno", 222000, "" }, -- 185000
+    ["general / Bursts / Burst line opacity"] = { "pinno", 75600, "" }, -- 72000
+    ["general / Bursts / Burst line thickness"] = { "pinno", 239100, "" }, -- 227700
+    ["general / Bursts / Burst outer line opacity"] = { "pinno", 76000, "" }, -- 72300
+    ["general / Bursts / Burst outer line thickness"] = { "pinno", 157500, "" }, -- 150000
+    ["general / Bursts / Lettering line opacity"] = { "pinno", 91000, "" }, -- 86600
+    ["general / Bursts / Lettering line thickness"] = { "pinno", 90300, "" }, -- 86000
     ["general / Fading / Opacity"] = { "pinno", 2608900, "" }, -- 2174100
     ["general / Scale and motion / UI scale"] = { "pinno", 8700, "release" }, -- 7200
 
@@ -1485,7 +1491,7 @@ for name, budget in pairs({
 -- those pages, Damage meters, Player and Global appearance.
 -- Lowered with one read of the pixel a placed piece (Geometry.At): Profiles (174500), to its measure plus 5 percent.
 local GRIP_BUDGET = { general = 433200, actionbars = 479000, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 74000, target = 119000,
-    targettarget = 235000, focus = 139000, focustarget = 255400, pet = 125700, arena = 204800, party = 304600, raid = 485000, plates = 412300, minimap = 2108400,
+    targettarget = 235000, focus = 139000, focustarget = 255400, pet = 125700, arena = 204800, boss = 125100, party = 304600, raid = 485000, plates = 412300, minimap = 2108400,
     buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, datatexts = 615900, loot = 616200,
     flight = 402000, databar = 1203300, druidbars = 2903000,
     allunits = 112800, personal = 301000, combattext = 413800, cooldowns = 207100, procs = 402700,
@@ -1936,9 +1942,12 @@ local function departures(key, module, tried, found, what, problems)
     end
 end
 
-local PAGES = { "general", "profiles", "meters", "threat", "chat", "xp", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena",
+local PAGES = { "general", "profiles", "meters", "threat", "chat", "xp", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "boss",
     "party", "portraits", "raid", "actionbars", "cooldowns", "plates", "personal", "procs", "combattext", "allunits", "minimap", "databar", "datatexts", "buffs", "totems", "druidbars", "tooltips", "banners", "loot", "flight", "afk",
     "questtracker", "questjournal", "character", "bags", "npc", "auction", "life", "windows" }
+if not RETAIL then     -- Forever has no bosses to show
+    for i, page in ipairs(PAGES) do if page == "boss" then table.remove(PAGES, i) break end end
+end
 
 -- Whether this file's world turns the Target on: only a file that sweeps its page (register).
 local targetOn = false
@@ -1957,6 +1966,9 @@ local petOn = false
 
 -- Whether this file's world has three carriers and the PvP frames on: only a file that sweeps their page.
 local arenaOn = false
+
+-- Whether this file's world turns the boss frames on: only a file that sweeps their page.
+local bossOn = false
 
 -- Whether this file's world has Daylight UI's Character window open on its Skills page with
 -- PinnoUI's windows on: only a file that sweeps the Windows page, so each change is measured
@@ -2063,6 +2075,7 @@ local function world(module)
     ns.mod.db.focustarget.enabled = focusTargetOn
     ns.mod.db.pet.enabled = petOn
     ns.mod.db.arena.enabled = arenaOn
+    if RETAIL then ns.mod.db.boss.enabled = bossOn end
 
     -- A live Rare Elite target, so the Target's sliders are measured with both rails drawn.
 
@@ -2107,6 +2120,10 @@ local function world(module)
                 guid = "Player-1-0000ARENA" .. i }
         end
         ns.Player.Arena.Apply()
+    end
+    if bossOn then
+        for i = 1, 3 do stub.units["boss" .. i] = require("boss_world").boss(i) end
+        ns.Player.Boss.Apply()
     end
     if dressed then
         ns.mod.db.windows.enabled = true
@@ -3404,6 +3421,12 @@ local FILES = {
     bp = { "allunits", "personal", "combattext" },
     bq = { "cooldowns", "procs" },
     br = {},
+    bt = RETAIL and { "boss" } or {},
+    bu = {},
+    bv = {},
+    bw = {},
+    bx = {},
+    by = {},
     bs = { "questtracker", "questjournal", "character", "bags", "npc", "auction", "life" },
 }
 
@@ -3429,13 +3452,15 @@ local TAB_SPLIT = { player = { y = { 6 }, d = { 4 }, l = { 7 } }, chat = { e = {
 -- HIDDEN_MOVED's cases are: page -> { from, to }, from the file TAB_SPLIT or FILES gives the tab,
 -- to naming each file with its part { k, n }. from is one of them. The Target's Appearance tab
 -- is swept by files i and ak, the player's by files d and al, the target of target's page by n and ar, the
--- PvP frames' by bj and bk (its hidden cases in bl), the focus target's by bm and bn (its hidden cases in bo).
+-- PvP frames' by bj and bk (its hidden cases in bl), the focus target's by bm and bn (its hidden cases in bo), the boss frames', on
+-- retail alone, by bt, bu, bv and by (its hidden cases in bw and bx).
 local SWEEP_PARTED = {
     target = { from = "i", to = { i = { 1, 2 }, ak = { 2, 2 } } },
     player = { from = "d", to = { d = { 1, 2 }, al = { 2, 2 } } },
     targettarget = { from = "n", to = { n = { 1, 2 }, ar = { 2, 2 } } },
     focustarget = { from = "bm", to = { bm = { 1, 2 }, bn = { 2, 2 } } },
     arena = { from = "bj", to = { bj = { 1, 2 }, bk = { 2, 2 } } },
+    boss = { from = "bt", to = { bt = { 1, 4 }, bu = { 2, 4 }, bv = { 3, 4 }, by = { 4, 4 } } },
 }
 
 -- The files that sweep CLASSIC_SLIDERS, the two-lane swing look's pass and TONAL_CHAT_SLIDERS, the
@@ -3466,6 +3491,7 @@ local HIDDEN_MOVED = {
     pet = { { from = "p", owner = true, to = { ad = { 1, 1 } } } },
     focustarget = { { from = "bm", owner = true, to = { bo = { 1, 1 } } } },
     arena = { { from = "bj", owner = true, to = { bl = { 1, 1 } } } },
+    boss = { { from = "bt", owner = true, to = { bw = { 1, 2 }, bx = { 2, 2 } } } },
     raid = { { from = "c", owner = true, to = { av = { 1, 1 } } }, { from = "v", to = { aw = { 1, 1 } } } },
     targettarget = { { from = "n", owner = true, to = { ae = { 1, 1 } } } },
 }
@@ -3553,6 +3579,7 @@ local function register(pages)
     for _, e in ipairs(hidden) do if e[1] == "pet" then petOn = true end end
     for _, e in ipairs(entries) do if e[1] == "arena" then arenaOn = true end end
     for _, e in ipairs(hidden) do if e[1] == "arena" then arenaOn = true end end
+    for _, e in ipairs(entries) do if e[1] == "boss" then bossOn = true end end
     for _, e in ipairs(entries) do if e[1] == "windows" then windowsOn = true end end
     print("  lag drag pages: " .. table.concat(pages, ", "))
     registerSweeps(entries)
@@ -3598,6 +3625,15 @@ local function register(pages)
         druidCat = true
         registerDruidCat(file)
     end
+end
+
+-- The same for a page only retail has. Forever's own check is that it has none.
+local function registerRetail(pages)
+    if RETAIL then return register(pages) end
+    T.test("lag drag: Forever has no boss frames' page to sweep", function()
+        local ns = world("player")
+        T.isnil(ns.Player.Boss)
+    end)
 end
 
 -- == One slider from many starts, on many screens ==
@@ -4152,7 +4188,7 @@ function watch.stale(touched, win, quiet)
     return out
 end
 
-return { former = registerFormer, PAGES = PAGES, FILES = FILES, details = detailSweep, register = register, spread = registerSpread, live = registerLive, watch = watch,
+return { former = registerFormer, PAGES = PAGES, FILES = FILES, details = detailSweep, register = register, retail = registerRetail, spread = registerSpread, live = registerLive, watch = watch,
     escape = function(module, name, raw, setup)
         targetOn, totOn = module == "target", module == "targettarget"
         focusOn, petOn = module == "focus", module == "pet"

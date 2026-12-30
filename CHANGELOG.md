@@ -32,7 +32,7 @@
 - The unread count on a chat tab is bigger: 11, up from 8. Chat, Appearance, "Unread count text size" changes it.
 - The tab that slides the docked threat window out and in shows from anywhere on the damage meter, the threat window or the tab itself, and stays until the pointer has left all of them.
 - Every bar PinnoUI draws has a "Bar texture" choice now: player, target, target of target, focus and pet health and power, party, raid, nameplates, cast bars, the swing timer, druid bars, the experience bar and the banners' bars. The Windows, combo point and reputation settings show Daylight UI's own choice for theirs.
-- PinnoUI's textures and fonts have names you can find in any addon's list: pUI Soft Relief, pUI Embedded, pUI Glass, pUI Inlay and pUI Porcelain, and pUI 500, pUI 600, pUI 700, pUI 700 Italic and pUI Numbers. What you had picked under the old names in PinnoUI or Daylight UI stays as it was.
+- PinnoUI's textures and fonts have names you can find in any addon's list. What you had picked under the old names in PinnoUI or Daylight UI stays as it was.
 - Daylight UI's data bar has a page of its own, Info & Chat > Data bar, with every setting it has: what each slot shows, its width up to the whole screen, height, text, ends, box and fade. New there: X and Y, which move the pieces grouped with it too, its line's thickness, color and opacity, and a slanted line like the text banners'. The bar and its line look as before until you change them.
 - Canceling a slider or a color of one of Daylight UI's settings while another addon holds that setting puts your own value back, not that addon's.
 - The unread count on a chat tab and on the whispers icon is in your class color. Chat, Appearance has "Unread count color" (class color, Daylight UI's accent or your own) and "Unread count opacity".
@@ -134,3 +134,8 @@
 - Retail: the world map wears PinnoUI's look all the way in. Its quest log has your campaign on a card, a badge over each group and each quest's symbol and goals; one quest shows its goals as bars and its rewards on cards; Events stand on a line of time; and Quests, Events and Map Legend are tabs in the title strip. One page fades into the next, and the plate on the picked tab or quest moves over softly. Windows > World map turns it off.
 - A cast bar no longer stays up at 0.0 when the game never says how the cast ended, as for a party member who went out of range. It leaves half a second after the cast's time is up.
 - An enemy health bar in three or more colors is slanted at both ends from the start.
+- PinnoUI's fonts and bar textures have new names that start with "Comic", such as Comic Slant and Comic Glass, and other addons can use five of its backgrounds too. If you picked one in another addon, pick it again there.
+- Retail: bosses have PinnoUI frames of their own, up to five in a stack: name tag, level, health, power, cast bar, debuffs and a portrait panel. The one you have targeted has an outline and an arrow. Unit frames > Boss frames sets their size, place, gap, direction and colors. Off gives Daylight UI's back.
+- Retail: the Adventure Guide is drawn as a comic, on every page: journeys, the Traveler's Log, suggested content, dungeons and raids, each boss, item sets and tutorials.
+- Retail: the housing dashboard is drawn as a comic: House level, Endeavors and the Catalog.
+- The number bursts, banner words and the AFK clock have heavier ink lines, and dark letters on name tags are bolder.
