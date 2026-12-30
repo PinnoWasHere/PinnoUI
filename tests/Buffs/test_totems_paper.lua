@@ -1,4 +1,5 @@
 local stub = require("stub")
+local H = require("pu_harness")
 local L = require("totems_parity")
 
 -- The totem timers under Paper tags (PinnoUI/Buffs/Totems.lua, Study 082 A), on Daylight UI's real action bars module. That the
@@ -102,26 +103,55 @@ T.test("totems paper: with no time shown there is no tag, and with no sweep no i
     noErrors()
 end)
 
-T.test("totems paper: only a totem put down since the last update drops in", function()
-    local w = L.load()
-    local played = {}
-    for _, b in ipairs(w.live) do
-        local group = w.ns.Totems.Houses()[b].host.arrive
-        T.truthy(group, "each timer can")
-        group.Play = function() played[#played + 1] = b.slot end
+T.test("totems: only a totem put down since the last update drops in, icon and all, in both looks", function()
+    for _, look in ipairs({ "paper", "graphite" }) do
+        stub.timeAnimations = true
+        local w = L.load()
+        w.DUI:Set("general", "motion", true)
+        set(w, "look", look)
+        local function update()
+            local tf = _G.TotemFrame
+            tf:GetScript("OnEvent")(tf, "PLAYER_TOTEM_UPDATE")
+        end
+        local function pass(s)      -- the world's clock is stub.now
+            stub.now = (stub.now or 0) + s
+            stub.RunTimers()
+            H.StepFile("Totems%.lua$", s)
+        end
+        local function dropping()
+            local slots = {}
+            for _, b in ipairs(w.live) do
+                if b:IsShown() and b:GetAlpha() < 1 then slots[#slots + 1] = b.slot end
+            end
+            return table.concat(slots, " ")
+        end
+        update()
+        T.eq(dropping(), "", look .. ": none of those already down")
+        local b = w.live[2]
+        b:Hide()
+        update()
+        pass(1)
+        b:Show()
+        update()
+        T.eq(dropping(), tostring(b.slot), look .. ": the new one")
+        pass(0.05)
+        local mid = b:GetAlpha()
+        T.truthy(mid > 0, look .. ": on its way")
+        update()
+        T.truthy(b:GetAlpha() > 0.1 and b:GetAlpha() < 1, look .. ": another update carries on from there")
+        pass(1)
+        T.eq(dropping(), "", look .. ": whole")
+        for _, d in ipairs(H.OnUpdateFrames()) do
+            T.falsy(d.src:find("Totems%.lua$") and d.ours and not d.frame:GetParent(), look .. ": nothing runs at rest")
+        end
+        b:Hide()
+        update()
+        pass(1)
+        set(w, "paperEase", 0)
+        b:Show()
+        update()
+        T.eq(dropping(), "", look .. ": 0 ms is at once")
+        stub.timeAnimations, stub.now = nil, nil
+        noErrors()
     end
-    local tf = _G.TotemFrame
-    local function update()
-        tf:GetScript("OnEvent")(tf, "PLAYER_TOTEM_UPDATE")
-        stub.RunTimers()
-    end
-    update()
-    T.eq(#played, 0, "none of those already down")
-    local b = w.live[2]
-    b:Hide()
-    update()
-    b:Show()
-    update()
-    T.eq(table.concat(played, " "), tostring(b.slot))
-    noErrors()
 end)

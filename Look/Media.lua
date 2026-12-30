@@ -603,7 +603,7 @@ Media.ICON_TINTED = { Search = true, Addons = true, Puzzle = true, Kill = true, 
 -- The minimap's icons: <name>Shade-<n>.tga is their whole shape, white, for their shadow.
 Media.ICON_SHADED = { Search = true, Addons = true, Puzzle = true }
 
--- The icons a nameplate shows in a box of its own: <name>Bare-<n>.tga and its tints are the icon larger, with no line round it.
+-- The icons a nameplate or the target's name shows in a box of its own: <name>Bare-<n>.tga and its tints are the icon larger, with no line round it.
 Media.ICON_BARE = { Elite = true, Rare = true, RareElite = true, Boss = true }
 
 local SMALL = { 12, 16, 20, 24, 28, 32 }
@@ -791,8 +791,10 @@ function Media.SettingsFiles()
         Media.BUFF_SAMPLE, Media.TOTEM_SAMPLE, Media.BAR_SAMPLE, Media.TIP_SAMPLE, Media.MAP_ARROW })
     for key in pairs(Media.ICONS) do
         for n in pairs(Media.ICON_SIZES) do
-            local file, _, _, tints, shade = Media.Icon(key, n)
-            add({ file, tints, shade })
+            for _, bare in ipairs({ false, true }) do
+                local file, _, _, tints, shade = Media.Icon(key, n, bare)
+                add({ file, tints, shade })
+            end
         end
     end
     for key in pairs(Media.DAYLIGHT_FILES) do add(Media.Daylight(key)) end

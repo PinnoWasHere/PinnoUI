@@ -649,8 +649,8 @@ return {
     ["target / Appearance / Identity weight (px)|328000"] = 418500, -- measured 348700 with the Player, Target and group previews together, was 328000
     ["target / Appearance / Incoming heals opacity|14000"] = 259600, -- measured 216300 with the Player, Target and group previews together, was 14000
     ["target / Appearance / Maximum name width (px)|15000"] = 655100, -- measured 545900, was 15000
-    ["target / Appearance / Name rail X|16000"] = 266600, -- measured 222100 laid out at the live scale, was 16000
-    ["target / Appearance / Name rail Y|16000"] = 265700, -- measured 221400 laid out at the live scale, was 16000
+    ["target / Appearance / Rail X|16000"] = 266600, -- measured 222100 laid out at the live scale, was 16000
+    ["target / Appearance / Rail Y|16000"] = 265700, -- measured 221400 laid out at the live scale, was 16000
     ["target / Appearance / Overshield opacity|14000"] = 259700, -- measured 216400 with the Player, Target and group previews together, was 14000
     ["target / Appearance / Power angle size (px)|739000"] = 896600, -- measured 747100 laid out at the live scale, was 739000
     ["target / Appearance / Power bloom opacity|300600"] = 372300, -- measured 310200 with the Player, Target and group previews together, was 300600
@@ -685,10 +685,6 @@ return {
     ["target / Appearance / Rail level size (px)|15600"] = 445000, -- measured 427200 with the D28 frames and shared text joined, plus 2 percent; 436200 with last names on the samples
     ["target / Appearance / Rail name opacity|14000"] = 907200, -- measured 756000, was 14000
     ["target / Appearance / Rail name size (px)|15600"] = 452100, -- measured 434200 with the D28 frames and shared text joined, plus 2 percent; 443200 with last names on the samples
-    ["target / Appearance / Rank label opacity|14000"] = 1029500, -- measured 857900, was 14000
-    ["target / Appearance / Rank label size (px)|15600"] = 415200, -- measured 346000 with the Target type picker, was 345400
-    ["target / Appearance / Rank rail X|16000"] = 263900, -- measured 219900 laid out at the live scale, was 16000
-    ["target / Appearance / Rank rail Y|16000"] = 263400, -- measured 219500 laid out at the live scale, was 16000
     ["target / Appearance / Saturation %|13000"] = 564600, -- measured 470500, was 13000
     ["target / Appearance / Shadow X (px)|310000"] = 403500, -- measured 336200 with the Player, Target and group previews together, was 310000
     ["target / Appearance / Shadow Y (px)|296000"] = 384200, -- measured 320100 with the Player, Target and group previews together, was 296000

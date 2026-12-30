@@ -1951,10 +1951,32 @@ end
 -- A share of a layer's settings: 0 when the layer is left out.
 local function inkAlpha(v) return v and (v.alpha or 1) or 0 end
 
--- Paints rail's name tag from geometry g (Construct.IdentityRail): well { color, alpha }, box { color,
--- alpha } under the level (nil for none) and border { color, alpha, size } outside it, in reference
--- px through k.
-function Ink.Tag(rail, g, k, well, box, border)
+-- The box at the end of tag t of rail (Construct.TagEnd) in look { color, alpha }, over region at, with border's line, size px, at its left.
+local function tagEnd(rail, t, g, at, look, border, size)
+    local f, unit = rail.frame, Geometry.Px(rail.frame, 1)
+    local o = t.last
+    if not o then
+        o = Render.Cell(f, "ARTWORK", 2)
+        Render.Unsnapped(o.fill)
+        t.last = o
+    end
+    local w = g.last.w + g.cut
+    local pts, mid = Construct.TagEnd(g.w, g.h, g.cut, g.last.w, size / 2)
+    o.mid = mid
+    o.box:ClearAllPoints()
+    o.box:SetPoint("TOPRIGHT", at, "TOPRIGHT")
+    o.box:SetSize(w * unit, g.h * unit)
+    inkQuad(o.fill, o.box, w, g.h, pts, unit)
+    Render.Paint(o.fill, look.color, look.alpha)
+    o.fill:SetShown(look.alpha > 0)
+    pts.from, pts.to = 4, 5
+    Render.InkPaint(o.ink, o.box, w, g.h, pts, -size / 2, size / 2, border.color, look.alpha > 0 and (border.alpha or 1) or 0)
+end
+
+-- Paints rail's name tag from geometry g (Construct.IdentityRail) over region at: well { color, alpha }, box { color,
+-- alpha } under the level (nil for none), last { color, alpha, line } at the end (g.last) and border { color, alpha, size } outside it, in
+-- reference px through k. last.line { color, alpha, size } runs outside the border along the tag's top and free right end.
+function Ink.Tag(rail, g, k, well, box, border, last, at)
     local f, t = rail.frame, rail.tag
     if not t then
         t = { ink = Render.Ink(f, "ARTWORK", 4), well = Render.Unsnapped(Render.Solid(f, "ARTWORK", 1)),
@@ -1962,10 +1984,10 @@ function Ink.Tag(rail, g, k, well, box, border)
         rail.tag = t
     end
     local slab, cell = Construct.Tag(g.w, g.h, g.cut, g.side, box and math.max(0, g.box - 2))
-    local function lay(tex, pts, c)
+    local function lay(tex, on0, pts, c)
         local on = pts ~= nil and inkAlpha(c) > 0
         if on then
-            inkQuad(tex, f, g.w, g.h, pts, Geometry.Px(f, 1))
+            inkQuad(tex, on0, g.w, g.h, pts, Geometry.Px(f, 1))
             local r, gr, b = channels(c.color)
             tex:SetVertexColor(r, gr, b, c.alpha or 1)
         end
@@ -1977,8 +1999,8 @@ function Ink.Tag(rail, g, k, well, box, border)
 
     local size = (border.size or 0) * k * (border.alpha or 1)
     local under = math.min(1, size / 2)
-    lay(t.well, Construct.Grow(slab, under), well)
-    lay(t.box, cell and Construct.Grow(cell, under), box)
+    lay(t.well, at, Construct.Grow(slab, under), well)
+    lay(t.box, f, cell and Construct.Grow(cell, under), box)
     local seam = cell and inkAlpha(box) > 0
     if seam then
         local a, b = g.side == "left" and 4 or 2, g.side == "left" and 1 or 3
@@ -1986,7 +2008,17 @@ function Ink.Tag(rail, g, k, well, box, border)
     else
         Render.InkAway(t.seam)
     end
-    Render.InkPaint(t.ink, f, g.w, g.h, slab, 0, (border.size or 0) * k, border.color, border.alpha or 1)
+    if g.last then
+        tagEnd(rail, t, g, at, last, border, size)
+        t.line = t.line or Render.Ink(f, "ARTWORK", 3)
+        local v, reach = last.line, (border.size or 0) * k
+        local rim = { slab[1], slab[2], slab[3], slab[4], from = 1, to = 3 }
+        Render.InkPaint(t.line, at, g.w, g.h, rim, math.max(0, reach - 1), reach + v.size * k, v.color, v.size > 0 and v.alpha or 0)
+    else
+        Render.CellAway(t.last)
+        if t.line then Render.InkAway(t.line) end
+    end
+    Render.InkPaint(t.ink, at, g.w, g.h, slab, 0, (border.size or 0) * k, border.color, border.alpha or 1)
 end
 
 -- Puts the offset print of shell s where its glide has it: s.plateOut, 0 behind the outlines (hidden) to 1 (nil: 1) all the way out.
@@ -4302,6 +4334,50 @@ function Render.RailWidth(rail, key, px, outline, s)
     return w
 end
 
+-- A secret text's width as the client answers it, in its measurer's units, and that unit's px. The answer is secret too: it only goes into
+-- a bar's SetValue, never into arithmetic. The measurer is on a frame of PinnoUI's own and takes no plain text, so a secret aspect never
+-- reaches another.
+local secretMeasure
+function Render.SecretWidth(key, px, outline, text)
+    if not secretMeasure then
+        local f = CreateFrame("Frame", nil, UIParent)
+        f:Hide()
+        secretMeasure = Render.Text(f)
+        secretMeasure:SetWordWrap(false)
+    end
+    Render.Font(secretMeasure, key, px, { outline = outline })
+    secretMeasure:SetText(text)
+    return secretMeasure:GetStringWidth(), Geometry.Px(secretMeasure, 1)
+end
+
+-- The region rail's tag is drawn over: its frame, or with a hidden name (o.hidden, laid out at its widest box) one that ends where the name
+-- does. An unseen bar over the name's box takes the name's width, and that region's right side hangs on the bar's fill, so nothing reads
+-- it. least: the px of the box the tag takes at the least.
+local function railSpan(rail, g, o)
+    local f, n = rail.frame, o.name
+    if type(o.hidden) == "nil" then
+        if rail.fit then rail.fit:Hide() end
+        return f
+    end
+    local fit, unit = rail.fit, Geometry.Px(f, 1)
+    if not fit then
+        fit = Render.CarrierBar(f)
+        rail.fit, rail.span = fit, CreateFrame("Frame", nil, f)
+        rail.span:EnableMouse(false)
+        rail.span:SetPoint("TOPLEFT", f, "TOPLEFT")
+    end
+    local w = g.name.r - g.name.l
+    local least = math.max(0, math.min(o.least or 0, w - 1))
+    local v, mu = Render.SecretWidth(n.font, n.px, n.outline, o.hidden)
+    fit:ClearAllPoints()
+    Geometry.At(fit, f, g.name.l + least, 0, w - least, g.h)
+    fit:SetMinMaxValues(least * mu, w * mu)
+    fit:SetValue(v)
+    fit:Show()
+    rail.span:SetPoint("BOTTOMRIGHT", fit:GetStatusBarTexture(), "BOTTOMRIGHT", (g.w - g.name.r) * unit, 0)
+    return rail.span
+end
+
 -- One rail text at its place: o { on, font, px, outline, shadow, ink, from, alpha }. A text off,
 -- at size 0 or opacity 0 hides. from draws the gradient from it to ink (Render.TextGradient).
 local function railText(rail, fs, o, x0, x1, base, align)
@@ -4328,9 +4404,9 @@ local function railText(rail, fs, o, x0, x1, base, align)
     fs:Show()
 end
 
--- A square mark on the rail (the crest, the skull): icon (Media.ICONS) in color at alpha, at x, y px, size px square, made on the
--- first paint that shows it.
-local function railMark(rail, key, m, x, y, size)
+-- A square mark on the rail (the crest, the skull): icon (Media.ICONS) in color at alpha, at x, y px from region at's top left, size px
+-- square, made on the first paint that shows it.
+local function railMark(rail, key, m, at, x, y, size)
     local t = rail[key]
     if not (m and m.icon and size and size > 0 and (m.alpha or 1) > 0) then
         if t then t:Hide() end
@@ -4341,8 +4417,8 @@ local function railMark(rail, key, m, x, y, size)
         rail[key] = t
     end
     t:ClearAllPoints()
-    Geometry.At(t, rail.frame, x, y, size, size)
-    Render.TintedIconPaint(t, m.icon, size, m.color or Style.TINT_WHITE, m.alpha or 1)
+    Geometry.AtUnit(t, at, Geometry.Px(rail.frame, 1), x, y, size, size)
+    Render.TintedIconPaint(t, m.icon, size, m.color or Style.TINT_WHITE, m.alpha or 1, nil, m.bare)
     t:Show()
 end
 
@@ -4353,7 +4429,9 @@ end
 --   box        { color, alpha }, under the level
 --   divider    { color, alpha }
 --   level, name  the texts (railText)
---   crest      optional { icon, color, alpha }, drawn in g.crest
+--   last       { color, alpha, line }, the box at the end (g.last), with crest { icon, color, alpha, size, bare } in its middle
+--   hidden     optional: the name itself when the client keeps it secret, so the tag ends where it does (railSpan). It has no glow, whose
+--              width is worked out from the tag's. least: the px the name's box takes at the least
 --   skull      optional { icon, color, alpha, size }: drawn in the level's place instead of it
 -- The divider's and marks' textures are
 -- made on the first paint that shows them. A rail with no height draws nothing.
@@ -4365,7 +4443,10 @@ function Render.IdentityRailPaint(rail, o)
     for key, v in pairs(o.housing or {}) do hv[key] = v end
     hv.w, hv.h, hv.scale, hv.side = g.w, g.h, o.scale or 1, g.side
     local border = hv.border or {}
-    Ink.Tag(rail, g, hv.scale, hv.well, o.level and o.level.on and o.box or nil, border)
+    local at = railSpan(rail, g, o)
+    rail.body = at
+    if at ~= f then hv.glow = nil end
+    Ink.Tag(rail, g, hv.scale, hv.well, o.level and o.level.on and o.box or nil, border, o.last, at)
     hv.well, hv.border = nil, { color = border.color, alpha = border.alpha, size = 0 }
     Render.HousingPaint(rail.housing, hv)
     local dv = o.divider
@@ -4387,14 +4468,22 @@ function Render.IdentityRailPaint(rail, o)
     if sk and sk.size and sk.size > 0 then
         rail.level:Hide()
         local x = g.level.align == "RIGHT" and g.level.x - sk.size or g.level.x
-        railMark(rail, "skull", sk, x, math.floor((g.h - sk.size) / 2 + 0.5), sk.size)
+        railMark(rail, "skull", sk, f, x, math.floor((g.h - sk.size) / 2 + 0.5), sk.size)
     else
         railMark(rail, "skull", nil)
         railText(rail, rail.level, o.level, g.level.x, nil, g.level.base, g.level.align)
     end
     railText(rail, rail.name, o.name, g.name.l, g.name.r, g.name.base, g.name.align)
-    local c = g.crest
-    railMark(rail, "crest", c and o.crest, c and c.x, c and c.y, c and c.size)
+    local c, e = g.last and o.crest, rail.tag.last
+    if c then
+
+        -- In the middle of what the box's line leaves of it.
+
+        local lineW = o.last.alpha > 0 and (border.alpha or 1) > 0 and (border.size or 0) * hv.scale or 0
+        railMark(rail, "crest", c, e.box, math.floor(e.mid[1] + lineW / 4 - c.size / 2 + 0.5), math.floor(e.mid[2] - c.size / 2 + 0.5), c.size)
+    else
+        railMark(rail, "crest", nil)
+    end
     f:Show()
 end
 

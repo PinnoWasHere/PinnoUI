@@ -1189,47 +1189,37 @@ Player.UNITS = { player = Player.SELF }
 -- cost, regeneration or druid mana, no resting or combat cue and no PvP countdown; it draws
 -- again when the target changes. It stands in for Daylight UI's target frame and its attached
 -- cast bar while target.enabled is on, and shows only while a target exists (the game's unit
--- watch). Its body is mirrored: the bevel on the right and the fill anchored at the right. Two
--- rails stand on the body's top (owner, 2026-12-14, D10): the name rail at the left carries the
--- level and the name, the rank rail at the right the rank word and crest. With the rails off the
+-- watch). Its body is mirrored: the bevel on the right and the fill anchored at the right. Its
+-- rail stands on the body's top at the left with the level, the name and the rank's icon in a dark
+-- box at its end (Study 090, owner, 2026-12-30). With the rail off the
 -- name sits over the body's right end, at TARGET_TEXT_V2.name.
 Player.TARGET_TEXT_V2 = {
     name = { inset = 8, base = -8, size = 19 },
     amount = TV2.amount, percent = TV2.percent, powerText = TV2.powerText,
 }
 
--- The rank rail's places in reference px (Study 029-C B, 029-E C): the rank label 10 px with its
--- baseline 7 above the rail's bottom and 7 of room after it, the crest 21 square in a 22 px slot
--- at the rail's top before its bevel. The label starts at the identity rail's level place (8),
--- since the rank rail carries no level. base and x are Study 029-C's single rail (level, divider, label at 39), kept for the Studio's
--- record of it.
-Player.RANK_RAIL = { base = 36, x = 39, labelBase = 7, size = 10, pad = 7, crest = 21, slot = 22 }
-
--- The classifications that draw a rank, by UnitClassification's answer, and their label.
+-- The classifications that draw a rank, by UnitClassification's answer.
 Player.RANKS = { elite = "elite", rare = "rare", rareelite = "rareElite", worldboss = "boss" }
-Player.RANK_LABEL = { elite = "ELITE", rare = "RARE", rareElite = "RARE ELITE", boss = "BOSS" }
 Player.RANK_ORDER = { "normal", "elite", "rare", "rareElite", "boss" }
 
 local RANK_PROPS = {}
 do
     local R = Style.RANKS
-    -- A Normal unit draws no rank rail (029-E C), so only the ranks have a label ink and an edge.
+    -- A Normal unit has no icon, so only the ranks have an ink.
     for _, r in ipairs(Player.RANK_ORDER) do
         if r ~= "normal" then
             RANK_PROPS[#RANK_PROPS + 1] = { A, "rank", "rank." .. r .. ".ink", R[r].ink, COLOR }
-            RANK_PROPS[#RANK_PROPS + 1] = { A, "rank", "rank." .. r .. ".edge", R[r].edge, COLOR }
         end
     end
-    local C, IR = Style.RANK_CREST, Style.IDENTITY_RAIL
+    local C = Style.RANK_CREST
     for _, p in ipairs({
         { "railCrest", "rail.crest.on", true, SWITCH }, { "railCrest", "rail.crest.source", "rank", { "rank", "custom" } },
         { "railCrest", "rail.crest.color", C.color, COLOR }, { "railCrest", "rail.crest.alpha", C.alpha, SHARE },
         { "railCrest", "rail.crest.size", C.size, { lo = 0, hi = 60 } },
-        { "rankLabel", "rank.label.on", true, SWITCH }, { "rankLabel", "rank.label.font", IR.font, LIST },
-        { "rankLabel", "rank.label.size", Player.RANK_RAIL.size, { lo = 0, hi = 60 } },
-        { "rankLabel", "rank.label.outline", "", { "", "OUTLINE", "THICKOUTLINE" } },
-        { "rankLabel", "rank.label.shadow", false, SWITCH }, { "rankLabel", "rank.label.alpha", 1, SHARE },
-        { "rankRail", "rank.x", 0, OFFSET }, { "rankRail", "rank.y", 0, OFFSET },
+        { "railCrest", "rail.crest.box.on", true, SWITCH }, { "railCrest", "rail.crest.box.color", C.well.color, COLOR },
+        { "railCrest", "rail.crest.box.alpha", C.well.alpha, SHARE }, { "railCrest", "rail.crest.box.pad", C.pad, { lo = 0, hi = 30 } },
+        { "railCrest", "rail.crest.line.on", true, SWITCH }, { "railCrest", "rail.crest.line.color", C.line.color, COLOR },
+        { "railCrest", "rail.crest.line.alpha", C.line.alpha, SHARE }, { "railCrest", "rail.crest.line.size", C.line.size, { lo = 0, hi = 10 } },
     }) do
         RANK_PROPS[#RANK_PROPS + 1] = { A, p[1], p[2], p[3], p[4] }
     end
@@ -1278,7 +1268,7 @@ Player.UNITS.target = Player.Describe({
     props = RANK_PROPS,
     threat = "mob", follows = { ["target.showThreat"] = "showThreat" },
 
-    -- The outline passes under the rails' texts and the power strip, and over the rails.
+    -- The outline passes under the rail's texts and the power strip, and over the rail.
 
     aggro = function(f, ...)
         ns.Secondary.Aggro(f, ...)
@@ -2885,11 +2875,11 @@ function Player.New(o)
         return Geometry.Px(frame, g.head or 0), Geometry.Px(frame, foot)
     end
 
-    -- The top of the rails over the frame's top where their offsets put them, in the frame's
-    -- units, 0 with none above. A rank rail counts on a unit with no rank too (f.rankTop).
+    -- The top of the rail over the frame's top where its offsets put it, in the frame's
+    -- units, 0 with none above.
     function I.RailTop()
         if not (f and f.px) then return 0 end
-        local top = math.max(0, f.railBox and -f.railBox.t or 0, f.rankTop or 0)
+        local top = math.max(0, f.railBox and -f.railBox.t or 0)
         return Geometry.Px(f.frame, math.ceil(top - 1e-9))
     end
 
@@ -4721,7 +4711,7 @@ function Player.New(o)
     -- Frame levels over the health bar L (unit contract 5.1). Porcelain: predictions L + 2, the
     -- overshield L + 3, text L + 4. V2 puts its clip, overlay and flash at L + 1 to L + 3
     -- (Render.MATERIAL_LEVELS), so the predictions, overshield and text sit two higher. The
-    -- rails stand between the body's border and its texts (Player.RAIL_DEPTH).
+    -- rail stands between the body's border and its texts (Player.RAIL_DEPTH).
     local function levels()
         local L = f.health:GetFrameLevel()
         local up = f.arch == "v2" and Render.MATERIAL_LEVELS.flash - 1 or 0
@@ -4734,9 +4724,7 @@ function Player.New(o)
         end
         f.text.layer:SetFrameLevel(L + 4 + up)
         for _, name in ipairs(Player.BAR_TEXTS) do Render.TextSplitLevel(f.text[name], L + 4 + up) end
-        for _, rail in ipairs({ f.rail, f.rankRail or false }) do
-            if rail then Render.IdentityRailLevel(rail, L - Player.RAIL_DEPTH) end
-        end
+        Render.IdentityRailLevel(f.rail, L - Player.RAIL_DEPTH)
     end
 
     -- Makes arch the body drawn. The leaving body's flash and health ghost end (its wait, drain
@@ -5283,7 +5271,7 @@ function Player.New(o)
         -- The rail's anchored end sits over the body's square end, or past the bevel's top when
         -- the bevel is on that end (the player's unflipped rail, a secondary frame's; a mirrored
         -- body's flipped one).
-        -- The Target's name rail always stands at the body's square end, the rank rail at the other.
+        -- The Target's rail always stands at the body's square end.
 
         if D.rank then r.flip = false end
         local DV = IR.divider
@@ -5295,8 +5283,8 @@ function Player.New(o)
     end
 
     -- The unit's rank (Study 029): "elite", "rare", "rareElite" or "boss", or nil for a normal
-    -- unit or a secret classification, which draws no rank and no crest. Only a description with
-    -- a rank rail reads it.
+    -- unit or a secret classification, which draws no icon. Only a description with
+    -- ranks reads it.
     function I.Rank()
         if not D.rank then return nil end
         local c = game("UnitClassification", U)
@@ -5306,8 +5294,7 @@ function Player.New(o)
 
     -- == The rails on the body's top border (D36; docs/tasks/comic-look.yaml) ==
     --
-    -- Every rail is a name tag (Construct.Tag) on levels over the body's border (levels): the Player's and
-    -- the Target's two. It stands Construct.TAG.lift of its height over the body's top line and runs
+    -- Every rail is a name tag (Construct.Tag) on levels over the body's border (levels). It stands Construct.TAG.lift of its height over the body's top line and runs
     -- TAG.out of it out from the place it is given. Where a tag overlaps the body, the tag draws in front, under the body's texts.
     -- The player's offsets move a tag and nothing else.
 
@@ -5329,26 +5316,20 @@ function Player.New(o)
 
     -- A rail's edge from st on housing h: the body's drawn border color for the border and its
     -- bloom color for the glow (the body's pair start by default), or each one's own color.
-    -- rankEdge, when the Target's rank rail gave way, carries the rank on both instead, unless the player picked that layer's color.
-    local function railEdge(st, h, rankEdge)
+    local function railEdge(st, h)
         local m = f.material
         local start = bodyPair()()[1]
         local body = { border = m and m.border and m.border.color or start,
             glow = m and m.bloom and m.bloom.color or start }
         for _, layer in ipairs({ "border", "glow" }) do
-            local key = RAIL .. layer
-            if st[key .. ".source"] ~= "custom" then
-                h[layer].color = rankEdge or body[layer]
-            elseif rankEdge and not Layout.Touched(st, key .. ".source") and not Layout.Touched(st, key .. ".color") then
-                h[layer].color = rankEdge
-            end
+            if st[RAIL .. layer .. ".source"] ~= "custom" then h[layer].color = body[layer] end
         end
     end
 
-    -- A rail's offsets from st under prefix ("rail." or "rank."), in px: x right, y up.
-    local function railOffset(st, prefix)
+    -- The rail's offsets from st, in px: x right, y up.
+    local function railOffset(st)
         local k = f.px.k
-        return math.floor((st[prefix .. "x"] or 0) * k + 0.5), math.floor((st[prefix .. "y"] or 0) * k + 0.5)
+        return math.floor((st[RAIL .. "x"] or 0) * k + 0.5), math.floor((st[RAIL .. "y"] or 0) * k + 0.5)
     end
 
     -- Anchors rail by its box on the body's top (px from the body's top left, y down), at the tag's
@@ -5390,12 +5371,9 @@ function Player.New(o)
         return box.color, look.from and Style.Mix(look.from, look.ink, 0.5) or look.ink
     end
 
-    local function rankAway()
-        f.rankBox = nil
-        if f.rankRail and not f.rankAway then
-            f.rankAway = true
-            Render.IdentityRailAway(f.rankRail)
-        end
+    -- A name the client keeps secret, when text look t draws it: the rail then ends where the name does (Render.IdentityRailPaint). Else nil.
+    local function hiddenName(name, t)
+        if secret(name) and t.on and t.px > 0 and t.alpha > 0 then return name end
     end
 
     -- The px the name's widest box gives up to the icons after the name (f.railTrail, FrameIcons.lua), so the rail keeps the room it
@@ -5404,22 +5382,14 @@ function Player.New(o)
         return Layout.Touched(st, "rail.maxWidth") and 0 or f.railTrail or 0
     end
 
-    -- == The Target's two rails (owner, 2026-12-14, D10; docs/tasks/p1-target-rail-two.yaml) ==
+    -- == The Target's rail (Study 090) ==
     --
-    -- The name rail stands over the body's square left end: the level, the divider and the name,
-    -- in the identity rail's construction. Its edge and glow are the body's own border and bloom
-    -- colors, so it reads as one piece with the body at every rank. The rank rail stands over the
-    -- body's right end: the rank word and the crest in the rank's ink, edged and glowing in the
-    -- rank's edge color. Its bevel lands on the top of the body's bevel at the body's angle, so
-    -- the body's angled line runs on up the rail. A Normal unit has no rank rail.
-    --
-    -- Each rail takes its own width as set: the rank rail its natural width, the name rail its
-    -- name's widest box. On a narrow body they overlap each other and run past it (D14 U4). A
-    -- secret name is never measured: its least box is a plain stand-in's, "W...", and the client
-    -- fits it to the box.
+    -- The rail stands over the body's square left end from start: the level, the name, and for a ranked unit its icon in a dark box at the
+    -- end, in the identity rail's construction inside one outline. It takes its own width as set and may run past a narrow body (D14 U4). A
+    -- secret name's least box is a plain stand-in's, "W...".
 
-    local function twoRails(st, rf, g, name, token, rank, levelText, skull, start, stop)
-        local rail, k, IR, RR = f.rail, rf.k, Style.IDENTITY_RAIL, Player.RANK_RAIL
+    local function rankedRail(st, rf, name, token, rank, levelText, skull, start)
+        local rail, k, IR = f.rail, rf.k, Style.IDENTITY_RAIL
         local r, v = rf.r, rf.v
 
         -- The name's least box: its first letter and "...", or its whole width when shorter. A
@@ -5445,87 +5415,35 @@ function Player.New(o)
             rail.name:SetText("")
         end
 
-        -- The rank rail: its label and crest at their natural width on a dark tag. The crest draws at its
-        -- set size from the rail's top, past the rail when taller (D14). Size 0 is off; any size
+        -- The icon draws at its set size, past the rail when taller (D14), and its box is as wide as it needs. Size 0 is off; any size
         -- over 0 draws at least one physical px.
 
-        local rankRail = f.rankRail
-        local p = "rank.label."
-        local labelText, label, labelW = nil, nil, 0
-        local crest = false
-        local cs = st[RAIL .. "crest.size"]
-        if rank and rankRail then
-            labelText = { on = st[p .. "on"] ~= false, font = st[p .. "font"], px = st[p .. "size"] * k,
-                outline = st[p .. "outline"], shadow = st[p .. "shadow"] == true, alpha = st[p .. "alpha"],
-                ink = st["rank." .. rank .. ".ink"] }
-            label = Daylight.Text(Player.RANK_LABEL[rank])
-            if labelText.on and labelText.px > 0 and labelText.alpha > 0 and type(label) == "string" and label ~= "" then
-                labelW = Render.RailWidth(rankRail, labelText.font, labelText.px, labelText.outline, label) or 0
-            end
-            crest = st[RAIL .. "crest.on"] ~= false and cs > 0
+        local C, B = Style.RANK_CREST, RAIL .. "crest."
+        local size, crest, last = st[B .. "size"], nil, nil
+        if rank and st[B .. "on"] ~= false and size > 0 then
+            local alpha = st[B .. "alpha"]
+            local px = math.max(1, math.floor(size * k + 0.5))
+            last = { color = st[B .. "box.color"], alpha = st[B .. "box.on"] ~= false and st[B .. "box.alpha"] * alpha or 0 }
+            last.line = { color = st[B .. "line.color"], size = st[B .. "line.size"],
+                alpha = last.alpha > 0 and st[B .. "line.on"] ~= false and st[B .. "line.alpha"] or 0 }
+            crest = { icon = rank, size = px, alpha = alpha, bare = last.alpha > 0,
+                color = st[B .. "source"] == "custom" and st[B .. "color"] or st["rank." .. rank .. ".ink"] }
         end
-        local function rankGeo(withCrest)
-            if labelW <= 0 and not withCrest then return nil end
-            return Construct.IdentityRail({ k = k, height = r.height, cut = r.cut, flip = false,
-                level = { x = 0, base = IR.level.base }, divider = { x = 0, top = 0, bottom = 0, size = 0 },
-                name = { x = IR.level.x, base = RR.labelBase, pad = RR.pad }, nameW = labelW,
-                maxW = math.ceil(labelW - 1e-9), trail = withCrest and math.floor((cs + 1) * k + 0.5) or 0,
-                crest = withCrest and math.max(1, cs * k) or nil })
-        end
-
-        -- The rails take the body's top from start to stop (layRails). The name rail starts at
-        -- start with its name's widest box as set, the rank rail ends at stop. Neither gives way
-        -- to the other or to the body's width; where they meet they overlap (D14 U4).
-
-        local rg = rank and rankRail and rankGeo(crest) or nil
-        local x2 = rg and stop - rg.w or nil
-        local trail = f.railTrail or 0
-        local box = math.max(0, maxName - I.TrailCut(st))
-
-        -- The name rail at start, the body's left end unless an amount stands there.
 
         local d = rf.d
-        d.nameW, d.maxW, d.trail, d.crest, d.base = nameW, box, trail, nil, nil
+        d.nameW, d.maxW, d.trail, d.base = nameW, math.max(0, maxName - I.TrailCut(st)), f.railTrail or 0, nil
+        d.last = crest and { w = crest.size + 2 * math.floor(st[B .. "box.pad"] * k + 0.5), gap = math.floor(C.gap * k + 0.5) } or nil
         local geo = Construct.IdentityRail(d)
-        railEdge(st, r.housing, rank and not rg and st["rank." .. rank .. ".edge"] or nil)
+        railEdge(st, r.housing)
 
-        -- Each rail at its place moved by its offsets, as set; moved rails may overlap (D14).
-
-        local face = { l = start, r = start + geo.w, t = -geo.h, b = 0 }
-        local dx, dy = railOffset(st, RAIL)
-        local rface, rdx, rdy, rv, h
-        if rg then
-            rface = { l = x2, r = x2 + rg.w, t = -rg.h, b = 0 }
-            rdx, rdy = railOffset(st, "rank.")
-            rv = Style.IdentityRailValues(st, RAIL, token)
-            h = rv.housing
-        end
-        local moved = railPlace(rail, face, geo, dx, dy)
-        Render.IdentityRailPaint(rail, { g = geo, scale = k,
-            housing = r.housing, box = I.LevelBox(st, r.box), divider = r.divider, level = levelText, name = nameText,
+        local dx, dy = railOffset(st)
+        local moved = railPlace(rail, { l = start, r = start + geo.w, t = -geo.h, b = 0 }, geo, dx, dy)
+        Render.IdentityRailPaint(rail, { g = geo, scale = k, hidden = hiddenName(name, nameText),
+            housing = r.housing, box = I.LevelBox(st, r.box), divider = r.divider, level = levelText, name = nameText, last = last, crest = crest,
             skull = skull and levelText.on and { icon = "skull", alpha = levelText.alpha,
                 size = math.floor(levelText.px + 0.5),
                 color = levelText.ink == IR.ink and Style.COMIC.paper or levelText.ink } or nil })
         f.railBox = { l = moved.l, r = moved.r, t = moved.t, b = moved.b, geo = geo, border = r.housing.border }
-        local ranked = rankRail and (st[RAIL .. "crest.on"] ~= false and cs > 0
-            or st[p .. "on"] ~= false and st[p .. "size"] > 0 and st[p .. "alpha"] > 0)
-        f.rankTop = ranked and Player.TagRoom(geo.h) + select(2, railOffset(st, "rank.")) or nil
-
-        -- The rank rail at the body's right end, in the rank's edge.
-
-        if not rg then return rankAway() end
-        h.well.color = Style.COMIC.well
-        h.border.color, h.glow.color = st["rank." .. rank .. ".edge"], st["rank." .. rank .. ".edge"]
-        rankRail.level:SetText("")
-        rankRail.name:SetText(labelW > 0 and label or "")
-        f.rankAway = false
-        local rmoved = railPlace(rankRail, rface, rg, rdx, rdy)
-        Render.IdentityRailPaint(rankRail, { g = rg, scale = k, housing = h, divider = rv.divider,
-            level = { on = false, px = 0, alpha = 0 }, name = labelW > 0 and labelText or { on = false, px = 0, alpha = 0 },
-            crest = crest and { icon = rank, alpha = st[RAIL .. "crest.alpha"],
-                color = st[RAIL .. "crest.source"] == "custom" and st[RAIL .. "crest.color"] or st["rank." .. rank .. ".ink"] }
-                or nil })
-        f.rankBox = { l = rmoved.l, r = rmoved.r, t = rmoved.t, b = rmoved.b, geo = rg, border = h.border }
     end
 
     -- With no plain maximum health and no plain amount seen, the amount reserves the widest of
@@ -5682,10 +5600,9 @@ function Player.New(o)
             f.railPlan, f.railOn = nil, type(rf) ~= "nil"
         end
         local function away()
-            f.railBox, f.rankTop = nil, nil
+            f.railBox = nil
             shiftAmount(0)
             boxAmount(nil)
-            rankAway()
             if not f.railAway then
                 f.railAway = true
                 Render.IdentityRailAway(rail)
@@ -5730,9 +5647,8 @@ function Player.New(o)
         if type(name) == "nil" then name = "" elseif cut then name = Player.Cut(name, limit) end
         rail.name:SetText(name)
         Render.TextGradientSpan(rail.name, cut and limit or nil)
-        -- The Target's rails run from start to stop: the body's square end to the top of its
-        -- bevel. An amount box on their rows keeps its place, and the rails take the wider room
-        -- beside it, the pad clear of it (the left room on a tie). Both ends are whole px.
+        -- The Target's rail runs from the body's square end. An amount box on its rows keeps its place, and the rail takes the wider room
+        -- beside it, the pad clear of it (the left room on a tie). Its start is a whole px.
 
         if D.rank then
             shiftAmount(0)
@@ -5742,14 +5658,10 @@ function Player.New(o)
             if a0 and top < 0 and bottom > -rf.h and a1 > start and a0 < stop then
                 local pad = math.floor(IR.name.pad * k + 0.5)
                 local left, right = math.floor(a0 - pad), math.ceil(a1 + pad)
-                if left - start >= stop - right then stop = math.min(stop, left) else start = right end
+                if left - start < stop - right then start = right end
             end
             f.railAway = false
-            if twoRails(st, rf, g, name, token, rank, railLook(st, "level", I.LevelInk(st), v, token, k), skull,
-                start, stop) == false then
-                return away()
-            end
-            return
+            return rankedRail(st, rf, name, token, rank, railLook(st, "level", I.LevelInk(st), v, token, k), skull, start)
         end
 
         -- Each text Solid (its default or its own color) or Gradient (D9). The level's color goes to
@@ -5781,9 +5693,8 @@ function Player.New(o)
         end
         local d = rf.d
         d.trail = f.railTrail or 0
-        if D.member or D.railLayout then
-            if nameW then nameW = math.max(nameW, IR.minW * k - chrome - d.trail) end
-        end
+        local least = (D.member or D.railLayout) and IR.minW * k - chrome - d.trail or 0
+        if nameW then nameW = math.max(nameW, least) end
         local widest = math.max(0, r.maxWidth * k - I.TrailCut(st))
         if D.member then
             room = room - math.ceil(math.max(IR.inset, v.mat.cut) * k - 1e-9)
@@ -5819,10 +5730,10 @@ function Player.New(o)
         local levelText = railLook(st, "level", I.LevelInk(st), v, token, k)
         if not D.member then railEdge(st, r.housing) end
         local face = { l = r.flip and W - inset - geo.w or inset, r = r.flip and W - inset or inset + geo.w, t = -geo.h, b = 0 }
-        local dx, dy = railOffset(st, RAIL)
+        local dx, dy = railOffset(st)
         local moved = railPlace(rail, face, geo, dx, dy)
         Render.IdentityRailPaint(rail, { g = geo, scale = k, housing = r.housing, box = I.LevelBox(st, r.box), divider = r.divider,
-            level = levelText, name = nameText })
+            level = levelText, name = nameText, least = least, hidden = geo.side == "right" and hiddenName(name, nameText) or nil })
         f.railBox = { l = moved.l, r = moved.r, t = moved.t, b = moved.b, geo = geo, border = r.housing.border }
     end
 
@@ -6670,10 +6581,6 @@ function Player.New(o)
         f = { frame = frame, health = health, power = power, mana = mana, track = track, view = view, text = text,
             events = events, predict = predict, cost = cost, regen = regen, status = status, level = level, extra = extra,
             origin = { x = 0, y = 0 }, combat = combat, measure = measure, head = head, rail = newRail(I.key .. ":rail") }
-        if D.rank then
-            f.rankRail = newRail(I.key .. ":rankRail")
-            f.rankAway = true
-        end
         f.railAway = true
         if D.aggro then
             f.aggro = Render.NewView(health, { id = I.key .. ":aggro" })

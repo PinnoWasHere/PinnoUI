@@ -2400,13 +2400,12 @@ end
 --                        (a secret name): the name's box then takes maxW
 --   maxW                 the name's widest box in px
 --   trail                px after the name's box and before the pad, for a cap (0 when left out)
---   base                 optional: the width before the bevel when the name box is empty (the
---                        rank rail's 36 with no rank); no pad or trail is added then
---   crest                optional px: a square of that size at the top, ending where the bevel
---                        starts (the rank rail's crest at w - 21, -21)
+--   base                 optional: the width before the bevel when the name box is empty;
+--                        no pad, trail or last is added then
+--   last                 optional: a box at the bevelled end, { w, gap } in px: its width, and the name's room before it, in place of the pad
 -- Returns px from the rail's top left, y down: w, h, cut, side (the end the bevel cuts),
 -- level { x, base, align } (x is the anchored edge), divider { x, y, w, h } or nil,
--- box (the level box's width, up to the divider), name { l, r, base, align }, trail { l, r } or nil and crest { x, y, size } or nil. Flipped,
+-- box (the level box's width, up to the divider), name { l, r, base, align }, trail { l, r } or nil and last { w } or nil. Flipped,
 -- the shape and every place mirror and the texts anchor at their right edge.
 -- The rail's chrome and height in px for description d (as Construct.IdentityRail takes it): its
 -- width with an empty name box and no trail.
@@ -2425,8 +2424,9 @@ function Construct.IdentityRail(d)
     local slack = (measured and d.nameW <= maxW) and 1 or 0
     local nr = nl + cw
     local trail = max(0, round(d.trail or 0))
-    local W = nr + trail + round(d.name.pad * k) + cut
     local bare = type(d.base) == "number" and measured and d.nameW <= 0
+    local last = not bare and d.last or nil
+    local W = nr + trail + (last and last.gap + last.w or round(d.name.pad * k)) + cut
     if bare then
         trail, nr, slack = 0, nl, 0
         W = max(0, round(d.base * k)) + cut
@@ -2441,15 +2441,12 @@ function Construct.IdentityRail(d)
         level = { x = round(d.level.x * k), base = H - d.level.base * k, align = "LEFT" },
         divider = div, name = { l = nl, r = nr + slack, base = H - d.name.base * k, align = "LEFT" },
         box = round(dv.x * k),
-        trail = trail > 0 and { l = nr, r = nr + trail } or nil }
-    local cs = (not bare and type(d.crest) == "number") and max(0, round(d.crest)) or 0
-    if cs > 0 then g.crest = { x = W - cut - cs, y = 0, size = cs } end
+        trail = trail > 0 and { l = nr, r = nr + trail } or nil, last = last and { w = last.w } or nil }
     if not d.flip then return g end
     g.level.x, g.level.align = W - g.level.x, "RIGHT"
     if div then div.x = W - div.x - div.w end
     g.name.l, g.name.r, g.name.align = W - g.name.r, W - g.name.l, "RIGHT"
     if g.trail then g.trail.l, g.trail.r = W - g.trail.r, W - g.trail.l end
-    if g.crest then g.crest.x = W - g.crest.x - g.crest.size end
     return g
 end
 
@@ -2496,7 +2493,7 @@ function Construct.RailWithFoot(g, cut, k, foot)
             return c
         end
         out.level, out.name = moved(g.level, "x"), moved(g.name, "l", "r")
-        out.divider, out.trail, out.crest = moved(g.divider, "x"), moved(g.trail, "l", "r"), moved(g.crest, "x")
+        out.divider, out.trail = moved(g.divider, "x"), moved(g.trail, "l", "r")
     end
     local inset = grow - run
     return out, cut * (g.h + foot) / g.h, inset > 1e-9 and inset or 0
@@ -2670,6 +2667,21 @@ function Construct.Tag(W, H, cut, side, box)
     end
     local x = box and box > 0 and max(cut, W - box)
     return slab(0, cut), x and slab(x, x - slip) or nil
+end
+
+-- The box at the free right end of a tag W by H px (Construct.Tag), w px wide, its left side leaning as that end does: its corners clockwise
+-- from the top left, and the middle of its face. All are px from the top left of the tag's last w + cut px. over: how far it reaches past
+-- the tag's top, bottom and end, under the line round them.
+function Construct.TagEnd(W, H, cut, w, over)
+    local T = Construct.TAG
+    local slip, A = cut * T.slip, w + cut
+    local y0, y1 = T.fall * H, H - T.rise * H
+    local function top(x) return T.fall * H * (W - A + x) / W end
+    local function foot(x) return H - T.rise * H * (W - A + x - slip) / math.max(1, W - cut - slip) end
+    local function right(y) return A - cut * (y - y0) / math.max(1, y1 - y0) end
+    local a, b, c, d = top(cut) - over, y0 - over, y1 + over, foot(0) + over
+    local x = (w + cut) / 2
+    return { { right(a) - w, a }, { right(b) + over, b }, { right(c) + over, c }, { right(d) - w, d } }, { x, (top(x) + foot(x)) / 2 }
 end
 
 -- The eye panel over a chassis W px wide whose angled top corner is cut px in: h px tall, its

@@ -476,10 +476,8 @@ local SLIDERS = {
     -- rails out.
     ["player / Appearance / Rail X"] = { "pinno", 14000, "" },
     ["player / Appearance / Rail Y"] = { "pinno", 14000, "" },
-    ["target / Appearance / Name rail X"] = { "pinno", 16000, "" },
-    ["target / Appearance / Name rail Y"] = { "pinno", 16000, "" },
-    ["target / Appearance / Rank rail X"] = { "pinno", 16000, "" },
-    ["target / Appearance / Rank rail Y"] = { "pinno", 16000, "" },
+    ["target / Appearance / Rail X"] = { "pinno", 16000, "" },
+    ["target / Appearance / Rail Y"] = { "pinno", 16000, "" },
     ["player / Visibility / Opacity"] = { "pinno", 14000, "" },
 
     -- The Target's page (docs/tasks/p1-target.yaml): the player page's builders on the target's
@@ -498,6 +496,10 @@ local SLIDERS = {
     ["target / Appearance / Brightness %"] = { "pinno", 13000, "" },
     ["target / Appearance / Crest opacity"] = { "pinno", 16000, "" },
     ["target / Appearance / Crest size (px)"] = { "pinno", 15600, "" },
+    ["target / Appearance / Crest box opacity"] = { "pinno", 15600, "" },
+    ["target / Appearance / Room beside the crest (px)"] = { "pinno", 15600, "" },
+    ["target / Appearance / Ranked line opacity"] = { "pinno", 15600, "" },
+    ["target / Appearance / Ranked line size (px)"] = { "pinno", 15600, "" },
     ["target / Appearance / Ghost opacity"] = { "pinno", 258000, "" },
     ["target / Appearance / Ghost wait"] = { "pinno", 239000, "" },
     ["target / Appearance / Grain opacity"] = { "pinno", 245000, "" },
@@ -554,8 +556,6 @@ local SLIDERS = {
     ["target / Appearance / Rail name opacity"] = { "pinno", 14000, "" },
     ["target / Appearance / Rail name size (px)"] = { "pinno", 15600, "" },
     ["target / Appearance / Maximum name width (px)"] = { "pinno", 15000, "" },
-    ["target / Appearance / Rank label opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rank label size (px)"] = { "pinno", 15600, "" },
     ["target / Appearance / Saturation %"] = { "pinno", 13000, "" },
     ["target / Appearance / Shadow X (px)"] = { "pinno", 310000, "" },
     ["target / Appearance / Shadow Y (px)"] = { "pinno", 296000, "" },
@@ -1404,7 +1404,6 @@ for name, budget in pairs({
     ["party / General / Rail height"] = 1123000,
     ["target / Appearance / Crest opacity"] = 410000,
     ["target / Appearance / Rail divider opacity"] = 412000,
-    ["target / Appearance / Rank label size (px)"] = 418000,
 }) do SLIDERS[name][2] = budget end
 
 -- Measured with the raid's debuffs and crowd control icons on, and the target outline (group-auras-default), each to its measure

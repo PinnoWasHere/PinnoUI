@@ -583,31 +583,17 @@ local function onText(fs)
     guard(s.p, relayout, s)
 end
 
--- One hidden string that measures names, on a frame of PinnoUI's own under UIParent: a plate
--- hangs off the game's nameplate, a restricted region, so nothing on it is measured.
-local measure, secretMeasure
-local function newMeasurer()
-    local f = CreateFrame("Frame", nil, UIParent)
-    f:Hide()
-    local m = Render.Text(f)
-    m:SetWordWrap(false)
-    return m
-end
-
+-- One hidden string that measures plain names, on a frame of PinnoUI's own under UIParent: a plate
+-- hangs off the game's nameplate, a restricted region, so nothing on it is measured. Secret ones have their own (Render.SecretWidth).
+local measure
 local function measurer()
-    measure = measure or newMeasurer()
+    if not measure then
+        local f = CreateFrame("Frame", nil, UIParent)
+        f:Hide()
+        measure = Render.Text(f)
+        measure:SetWordWrap(false)
+    end
     return measure
-end
-
--- A secret name's width as the client answers it, in its measurer's units, and that unit's px.
--- The answer is secret too: it only goes into a bar's SetValue, never into arithmetic. Secret
--- names get a measurer of their own, so a secret aspect never reaches the plain one.
-local function secretWidth(key, px, text)
-    secretMeasure = secretMeasure or newMeasurer()
-    local m = secretMeasure
-    Render.Font(m, key, px, { outline = "" })
-    m:SetText(text)
-    return m:GetStringWidth(), Geometry.Px(m, 1)
 end
 
 -- A plain text's width in px at size px, remembered in slot c until text, size or scale change.
@@ -1552,7 +1538,7 @@ local function placeRail(s)
         -- the name's width over that span, in the measurer's units, so the fill ends where the
         -- housing should.
 
-        local v, mu = secretWidth(font, namePx, text)
+        local v, mu = Render.SecretWidth(font, namePx, "", text)
         local rest = g.w - nw + ohR + gap + box
         local fb = s.fitBar
         if not fb then

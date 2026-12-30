@@ -4,11 +4,10 @@ local Face = require("rail_face")
 local drawn = require("drawn")
 require("former_look").Use()
 
--- The rails' offsets (docs/tasks/rail-layered.yaml): the Player's rail and the Target's name
--- and rank rails each move in x and y by the player's offsets, in logical units, default 0. An
--- offset moves its rail and nothing else; wherever the rail goes, the body's border is whole and
--- in front of it, and the rail's outline is whole. Offsets are never corrected; the Target's two
--- rails overlap where the offsets take them (D14).
+-- The rails' offsets (docs/tasks/rail-layered.yaml): the Player's and the Target's rail
+-- each move in x and y by the player's offsets, in logical units, default 0. An offset moves its
+-- rail and nothing else; wherever the rail goes, the body's border is whole and in front of it,
+-- and the rail's outline is whole. Offsets are never corrected (D14).
 
 local function moved(ns, f, rail, before)
     local now = Face.rect(ns, f, rail)
@@ -74,51 +73,32 @@ T.test("rail offsets: a rail moved down over the body stays in front of it, unde
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
--- The Target's three offsets, the same way.
-local TCASES = { { "rail.x", -11 }, { "rail.y", 7 }, { "rank.x", -9 }, { "rank.y", 12 }, { "rank.y", -5 } }
+-- The Target's offsets, the same way.
+local TCASES = { { "rail.x", -11 }, { "rail.y", 7 }, { "rail.x", 100 } }
 
 for _, scale in ipairs(L.SCALES) do
-    T.test(("rail offsets: the Target's name and rank rails move by their offsets and nothing else moves, at UI scale %s"):format(scale), function()
+    T.test(("rail offsets: the Target's rail moves by its offsets and nothing else moves, at UI scale %s"):format(scale), function()
         local bad = {}
         for _, c in ipairs(TCASES) do
             local ns, inst, f = L.target("rareelite", scale)
-            local rail = c[1]:find("^rank") and f.rankRail or f.rail
-            local still = rail == f.rail and f.rankRail or f.rail
-            local face, other, rest = Face.rect(ns, f, rail), Face.rect(ns, f, still), L.rest(f)
+            local face, rest = Face.rect(ns, f, f.rail), L.rest(f)
             T.truthy(inst.Set(c[1], c[2]), c[1] .. " stored")
-            local dx, dy = moved(ns, f, rail, face)
+            local dx, dy = moved(ns, f, f.rail, face)
             local want = px(f, c[2])
             local what = ("%s = %s at %s"):format(c[1], c[2], scale)
             local got, across = c[1]:find("x$") and dx or dy, c[1]:find("x$") and dy or dx
             if math.abs(got - want) > 1e-6 or math.abs(across) > 1e-6 then
                 bad[#bad + 1] = ("%s: the face moved %.3f, %.3f px, want %d"):format(what, dx, dy, want)
             end
-            local ox, oy = moved(ns, f, still, other)
-            if math.abs(ox) + math.abs(oy) > 1e-6 then bad[#bad + 1] = what .. ": the other rail moved" end
             if L.rest(f) ~= rest then bad[#bad + 1] = what .. ": something besides the rail moved" end
             for _, x in ipairs(L.wholeBorder(ns, f, what)) do bad[#bad + 1] = x end
-            for _, it in ipairs({ f.rail, f.rankRail }) do
-                for _, x in ipairs(L.wholeRail(ns, f, it, what)) do bad[#bad + 1] = x end
-                for _, x in ipairs(L.wholeTag(ns, f, it, what)) do bad[#bad + 1] = x end
-            end
+            for _, x in ipairs(L.wholeRail(ns, f, f.rail, what)) do bad[#bad + 1] = x end
+            for _, x in ipairs(L.wholeTag(ns, f, f.rail, what)) do bad[#bad + 1] = x end
             if #stub.errors > 0 then bad[#bad + 1] = what .. ": " .. table.concat(stub.errors, "; ") end
         end
         T.eq(table.concat(bad, "\n"), "")
     end)
 end
-
-T.test("rail offsets: the Target's name rail moves by its offset into the rank rail and overlaps it", function()
-    local ns, inst, f = L.target("rareelite", 0.64)
-    local u = Face.unit(ns, f)
-    local a0 = Face.rect(ns, f, f.rail)
-    inst.Set("rail.x", 100)
-    local a, b = Face.rect(ns, f, f.rail), Face.rect(ns, f, f.rankRail)
-    T.near((a.l - a0.l) / u, px(f, 100), 1e-6, "the name rail's offset stands as set")
-    T.truthy(a.r > b.l, "over the rank rail")
-    inst.Set("rank.x", -60)
-    T.near((Face.rect(ns, f, f.rail).l - a0.l) / u, px(f, 100), 1e-6, "the rank rail moving into it moves nothing else")
-    T.eq(table.concat(stub.errors, "\n"), "")
-end)
 
 -- == The controls ==
 
@@ -158,8 +138,7 @@ T.test("rail offsets: each offset control on the Player's and the Target's Appea
     end
     ns.Workspace.Close()
     local tns, inst, tf = L.target("rareelite", 0.64)
-    for _, it in ipairs({ { "Name rail X", -7, "x", tf.rail }, { "Name rail Y", 6, "y", tf.rail },
-        { "Rank rail X", -5, "x", tf.rankRail }, { "Rank rail Y", 8, "y", tf.rankRail } }) do
+    for _, it in ipairs({ { "Rail X", -7, "x", tf.rail }, { "Rail Y", 6, "y", tf.rail } }) do
         local c = find(tns, "target", it[1])
         if not c then
             bad[#bad + 1] = "target: no control " .. it[1]

@@ -30,8 +30,7 @@ local RENAMES = {
         { "f%.text%.name%f[^%w_]", "f.text.nameFs" }, { "rail%.name%f[^%w_]", "rail.nameFs" },
         { "IR%.name%f[^%w_]", "IR.nameBox" }, { "rail%.level%f[^%w_]", "rail.levelFs" }, { "r%.v%f[^%w_]", "v" },
         { "last%.rank%f[^%w_]", "last.rankWas" }, { "last%.level%f[^%w_]", "last.levelWas" },
-        { "last%.name%f[^%w_]", "last.nameWas" }, { "rankRail%.name%f[^%w_]", "rankRail.nameFs" },
-        { "rankRail%.level%f[^%w_]", "rankRail.levelFs" },
+        { "last%.name%f[^%w_]", "last.nameWas" },
     },
     threat = {
         { "r%.name%f[^%w_]", "r.nameFs" }, { "r%.value%f[^%w_]", "r.valueFs" },
@@ -57,8 +56,8 @@ M.SCANS = {
 
     { "target", "UnitFrames/Player.lua", "    local function bodyPair(token)", {} },
     { "target", "UnitFrames/Player.lua", "    function I.Rank()", { "c" } },
-    { "target", "UnitFrames/Player.lua", "    local function railEdge(st, h, rankEdge)", {} },
-    { "target", "UnitFrames/Player.lua", "    local function twoRails(st, rf, g, name, token, rank, levelText, skull, start, stop)", { "name" } },
+    { "target", "UnitFrames/Player.lua", "    local function railEdge(st, h)", {} },
+    { "target", "UnitFrames/Player.lua", "    local function rankedRail(st, rf, name, token, rank, levelText, skull, start)", { "name" } },
     { "target", "UnitFrames/Player.lua", "    function I.LevelColor(st)", { "level" } },
     { "target", "UnitFrames/Player.lua", "    local function layRails()", { "level", "name", "m" } },
     { "target", "UnitFrames/Player.lua", "    local function inGroup()", { "party", "raid", "same" } },

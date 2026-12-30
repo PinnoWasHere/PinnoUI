@@ -4,10 +4,9 @@ local clip = require("chat_clip")
 local Face = require("rail_face")
 local mob, ally, load, retarget = W.mob, W.ally, W.load, W.retarget
 
--- The Target's two rails (owner, 2026-12-14, D10; docs/tasks/p1-target-rail-two.yaml): the name
--- rail at the top left (level, name) outlined in ink or the body's own color, and the rank rail
--- at the top right (the rank word and crest) in the rank's edge. Both are name tags behind the
--- body, as the Player's is (Construct.TAG): lifted over its top line and out past its ends.
+-- The Target's rail (Study 090): the level and the name at the top left, outlined in ink or the body's own color, and for a ranked unit the
+-- rank's icon in a dark box at the end. It is a name tag, as the Player's is (Construct.TAG): lifted over the body's top line and out
+-- past its end.
 
 local REF = 1.2
 
@@ -25,7 +24,7 @@ local function tagAt(ns, h)
     return math.floor(TAG.lift * h + 0.5), math.floor(TAG.out * h + 0.5)
 end
 
--- The body's and the name rail's outlines in the unit's color, as the settings page offers.
+-- The body's and the rail's outlines in the unit's color, as the settings page offers.
 local function classEdges(ns)
     ns.Player.Target.Set("border.source", "class")
     ns.Player.Target.Set("rail.border.source", "class")
@@ -41,10 +40,10 @@ end
 -- One physical px in screen units on f's frame.
 local function px1(ns, f) return ns.Geometry.Px(f.frame, 1) * f.frame:GetEffectiveScale() end
 
--- The crest as drawn: shown, its rect and its vertex color.
+-- The crest as drawn: its rect and its vertex color, or nil when it does not show.
 local function crestDrawn(f)
-    local c = f.rankRail.crest
-    if not (c and c:IsShown() and f.rankRail.frame:IsShown()) then return nil end
+    local c = f.rail.crest
+    if not (c and c:IsShown() and f.rail.frame:IsShown()) then return nil end
     return { rect = rectOf(c), color = { c.fill:GetVertexColor() } }
 end
 
@@ -63,13 +62,12 @@ local function oneLine(fs, what)
     T.eq(#(rawget(fs, "__points") or {}), 2, what .. ": two anchors fix its box")
 end
 
--- The last paint of each rail.
+-- The last paint of the rail, in last.name.
 local function watch(ns)
     local last = {}
     local real = ns.Render.IdentityRailPaint
     ns.Render.IdentityRailPaint = function(rail, o)
-        local f = ns.Player.Target.Frame() or {}
-        if rail == f.rail then last.name = o elseif rail == f.rankRail then last.rank = o end
+        if rail == (ns.Player.Target.Frame() or {}).rail then last.name = o end
         return real(rail, o)
     end
     return last
@@ -81,16 +79,17 @@ local function painted(ns, unit)
     return last, ns.Player.Target.Frame()
 end
 
--- == Which rails draw ==
+-- == What the rail draws ==
 
-T.test("target rails: a Normal unit draws the name rail only: level and name, outlined in ink or the body's color", function()
+T.test("target rails: a Normal unit has no icon: level and name, outlined in ink or the body's color", function()
     local _, ns = load({ target = mob() })
     local last, f = painted(ns, mob({ classification = "normal" }))
     local o = last.name
-    T.truthy(o, "the name rail painted")
+    T.truthy(o, "the rail painted")
     T.truthy(f.rail.frame:IsShown())
-    T.falsy(f.rankRail.frame:IsShown(), "no rank rail")
-    T.isnil(f.rankBox)
+    T.falsy(crestDrawn(f), "no icon")
+    T.isnil(o.g.last, "no box")
+    T.falsy(f.rail.tag.line and f.rail.tag.line.on, "no light line")
     T.eq(stub.Text(f.rail.level), "58")
     T.eq(stub.Text(f.rail.name), "Dark Iron Sapper")
     local IR = ns.Style.IDENTITY_RAIL
@@ -110,69 +109,54 @@ T.test("target rails: a Normal unit draws the name rail only: level and name, ou
     sameColor(last.name.housing.border.color, ns.Style.COMIC.reactions.HOSTILE[1], "hostile")
 end)
 
-local RANKS = {
-    { "elite", "ELITE", "ffcf49", "e7c47c", "elite" },
-    { "rare", "RARE", "c3cfde", "d6e0e9", "rare" },
-    { "rareelite", "RARE ELITE", "c3cfde", "e7c47c", "rareElite" },
-    { "worldboss", "BOSS", "f0453f", "ff9872", "boss" },
-}
+local RANKS = { { "elite", "ffcf49", "elite" }, { "rare", "c3cfde", "rare" }, { "rareelite", "c3cfde", "rareElite" }, { "worldboss", "f0453f", "boss" } }
 
 for _, r in ipairs(RANKS) do
-    T.test("target rails: " .. r[2] .. ": both rails; the rank rail's word, ink, edge, glow and crest at the right", function()
+    T.test("target rails: " .. r[3] .. ": its icon in a dark box at the end of the name, inside one outline", function()
         local _, ns = load({ target = mob() })
         local last, f = painted(ns, mob({ classification = r[1], level = r[1] == "worldboss" and -1 or 58 }))
-        local k = f.px.k / REF
-        local o = last.rank
-        T.truthy(f.rail.frame:IsShown() and f.rankRail.frame:IsShown(), "both rails")
-        T.eq(stub.Text(f.rankRail.name), r[2], "the rank word")
-        T.eq(stub.Text(f.rankRail.level), "", "no level on the rank rail")
-        sameColor(o.name.ink, ns.Style.Hex(r[3]), "label ink")
-        near(o.name.px, 10 * k, "10 px label")
-        sameColor(o.housing.border.color, ns.Style.Hex(r[4]), "rank edge")
-        sameColor(o.housing.glow.color, ns.Style.Hex(r[4]), "rank glow")
-        near(o.housing.glow.alpha, ns.Style.IDENTITY_RAIL.glow.alpha, "glow")
-        T.isnil(o.g.divider, "no divider on the rank rail")
-        near(o.g.name.l, math.floor(ns.Style.IDENTITY_RAIL.level.x * k + 0.5), "the word at the level's place", 1)
-        T.truthy(f.rankRail.name:IsShown(), "the rank word drawn")
+        local k, u, C = f.px.k / REF, px1(ns, f), ns.Style.RANK_CREST
+        local o, tag = last.name, f.rail.tag
+        T.eq(stub.Text(f.rail.name), "Dark Iron Sapper")
 
-        -- The crest as drawn: a 26 px square at the rail's top, ending where the bevel starts,
-        -- in the rank's ink.
+        -- The icon: square at its set size, in the rank's ink, clear of the name and inside the tag's end.
 
-        local c = crestDrawn(f)
-        T.truthy(c, "the crest drawn")
-        local u, rr = px1(ns, f), Face.rect(ns, f, f.rankRail)
-        near((c.rect.r - c.rect.l) / u, math.floor(26 * k + 0.5), "26 px wide", 1e-6)
-        near((c.rect.t - c.rect.b) / u, math.floor(26 * k + 0.5), "26 px tall", 1e-6)
-        near(c.rect.t, rr.t, "at the rail's top", 1e-6)
-        near(c.rect.r, rr.r - math.floor(Face.cut(f.rankRail) * k + 0.5) * u, "ending where the bevel starts", 1e-6)
-        T.eq(f.rankRail.crest.icon, r[5])
-        sameColor(c.color, ns.Style.Hex(r[3]), "crest tint")
+        local c, rr = crestDrawn(f), Face.rect(ns, f, f.rail)
+        T.truthy(c, "the icon drawn")
+        T.eq(f.rail.crest.icon, r[3])
+        sameColor(c.color, ns.Style.Hex(r[2]), "its color")
+        local size = math.floor(C.size * k + 0.5)
+        near((c.rect.r - c.rect.l) / u, size, "its width")
+        near((c.rect.t - c.rect.b) / u, size, "its height")
+        T.truthy(c.rect.l >= rectOf(f.rail.name).r, "after the name")
+        T.truthy(c.rect.r <= rr.r and c.rect.t <= rr.t + 1e-6 and c.rect.b >= rr.b - 1e-6, "inside the tag")
 
-        -- The rank rail's free end leans in from the top of the body's bevel, and its bevel is its own.
+        -- Its box in the nameplates' dark color, and the light line outside the outline.
 
-        local cut = f.values.mat.cut
-        local _, out = tagAt(ns, o.g.h)
-        near(f.rankBox.r, f.px.W - math.floor(cut * k + 0.5) - out, "ends in from the body's bevel top", 1e-9)
-        near(Face.cut(f.rankRail), ns.Player.Target.Store()["rail.cut"], "the rail's own angle", 1e-9)
+        T.truthy(tag.last.fill:IsShown(), "the box drawn")
+        sameColor({ tag.last.fill:GetVertexColor() }, ns.Style.PLATES.crest.well.color, "as a nameplate's")
+        T.truthy(tag.line.on and tag.line.quads[1]:IsShown() and tag.line.quads[2]:IsShown(), "the line along the top and the end")
+        T.falsy(tag.line.quads[3]:IsShown() or tag.line.quads[4]:IsShown(), "none along the bottom and the body's end")
+        sameColor({ tag.line.quads[1]:GetVertexColor() }, C.line.color, "the line's color")
 
-        -- The name rail keeps the body's color; the two rails do not meet.
+        -- The outline is the body's at every rank.
 
-        sameColor(last.name.housing.border.color, f.material.border.color, "the name rail in the body's color")
-        T.truthy(Face.rect(ns, f, f.rail).r + math.floor(8 * k + 0.5) * u <= rr.l + 1e-6, "the gap between the rails")
+        sameColor(o.housing.border.color, f.material.border.color, "the body's border color")
+        near(Face.cut(f.rail), ns.Player.Target.Store()["rail.cut"], "the rail's own angle", 1e-9)
         T.eq(table.concat(stub.errors, "\n"), "")
     end)
 end
 
-T.test("target rails: a friendly NPC with no rank draws the name rail only, edged friendly", function()
+T.test("target rails: a friendly NPC with no rank has no icon and is edged friendly", function()
     local _, ns = load({ target = mob() })
     local last, f = painted(ns, mob({ reaction = 5, name = "Smokey LaRue" }))
-    T.falsy(f.rankRail.frame:IsShown())
+    T.falsy(crestDrawn(f))
     T.eq(stub.Text(f.rail.name), "Smokey LaRue")
     classEdges(ns)
     sameColor(last.name.housing.border.color, ns.Style.COMIC.reactions.FRIENDLY[1], "friendly")
 end)
 
-T.test("target rails: at Normal rank the name rail's edge is the body's border color for a class, hostile, neutral, friendly and tapped unit", function()
+T.test("target rails: at Normal rank the rail's edge is the body's border color for a class, hostile, neutral, friendly and tapped unit", function()
     local _, ns = load({ target = mob() })
     classEdges(ns)
     local R = ns.Style.COMIC.reactions
@@ -188,7 +172,7 @@ T.test("target rails: at Normal rank the name rail's edge is the body's border c
         sameColor(h.border.color, f.material.border.color, c[3] .. ": the body's border")
         sameColor(h.glow.color, f.material.bloom.color, c[3] .. ": the body's bloom")
         if c[2] then sameColor(h.border.color, c[2], c[3]) end
-        T.falsy(f.rankRail.frame:IsShown(), c[3] .. ": no rank rail")
+        T.falsy(crestDrawn(f), c[3] .. ": no icon")
     end
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
@@ -202,123 +186,110 @@ local function rects(ns, f, rail)
 end
 
 for _, scale in ipairs({ 1, 0.64, 0.5333 }) do
-    T.test(("target rails: at UI scale %s both rails stand on the body's border, lifted over its top line"):format(scale), function()
+    T.test(("target rails: at UI scale %s the rail stands on the body's border, lifted over its top line"):format(scale), function()
         local _, ns = load({ target = mob({ classification = "elite" }), before = function() stub.SetScreen(5120, 1440, scale) end })
         local last, f = painted(ns, mob({ classification = "elite" }))
         local L = f.health:GetFrameLevel()
-        for _, it in ipairs({ { f.rail, last.name, "name rail" }, { f.rankRail, last.rank, "rank rail" } }) do
-            local rail, o, what = it[1], it[2], it[3]
-            local rr, body, unit = rects(ns, f, rail)
-            T.truthy(rr.l, what .. ": placed")
-            local lift, out = tagAt(ns, o.g.h)
-            near(rr.b, body.t + lift * unit, what .. ": lifted over the body's top line", unit)
-            T.truthy(rr.l >= body.l - (out + 1) * unit and rr.r <= body.r + unit, what .. ": out past the body's near end alone")
+        local rail, o = f.rail, last.name
+        local rr, body, unit = rects(ns, f, rail)
+        T.truthy(rr.l, "placed")
+        local lift, out = tagAt(ns, o.g.h)
+        near(rr.b, body.t + lift * unit, "lifted over the body's top line", unit)
+        T.truthy(rr.l >= body.l - (out + 1) * unit and rr.r <= body.r + unit, "out past the body's near end alone")
 
-            -- The rail stands on the body's border, under the body's texts, its glow behind the bar.
+        -- The rail stands on the body's border, under the body's texts, its glow behind the bar.
 
-            T.truthy(o.housing.border.alpha > 0, what .. ": its stroke draws")
-            T.truthy(rail.tag.ink.on and rail.tag.ink.quads[1]:IsShown(), what .. ": its outline shows")
-            local border, texts = f.health.material.view.layer:GetFrameLevel(), f.text.layer:GetFrameLevel()
-            for _, part in ipairs({ rail.frame, rail.housing.view.layer, rail.layer }) do
-                local lv = part:GetFrameLevel()
-                T.truthy(lv > border and lv < texts, what .. ": over the body's border, under its texts")
-            end
-            if rail.housing.under then T.truthy(rail.housing.under:GetFrameLevel() < L, what .. ": its glow behind the bar") end
+        T.truthy(o.housing.border.alpha > 0, "its stroke draws")
+        T.truthy(rail.tag.ink.on and rail.tag.ink.quads[1]:IsShown(), "its outline shows")
+        local border, texts = f.health.material.view.layer:GetFrameLevel(), f.text.layer:GetFrameLevel()
+        for _, part in ipairs({ rail.frame, rail.housing.view.layer, rail.layer }) do
+            local lv = part:GetFrameLevel()
+            T.truthy(lv > border and lv < texts, "over the body's border, under its texts")
         end
+        if rail.housing.under then T.truthy(rail.housing.under:GetFrameLevel() < L, "its glow behind the bar") end
         local u = px1(ns, f)
         near(clip.Screen(f.rail.frame), select(1, clip.Screen(f.health)) - select(2, tagAt(ns, last.name.g.h)) * u,
-            "the name rail out past the body's left end", u)
+            "out past the body's left end", u)
         T.eq(table.concat(stub.errors, "\n"), "")
     end)
 end
 
-T.test("target rails: a thicker body border leaves both rails' own outlines and their place", function()
+T.test("target rails: a thicker body border leaves the rail's own outline and its place", function()
     local _, ns = load({ target = mob({ classification = "rare" }) })
     local inst = ns.Player.Target
     local f = inst.Frame()
-    local rails, was = { f.rail, f.rankRail }, {}
-    for i, rail in ipairs(rails) do was[i] = { rail.tag.ink.key, Face.rect(ns, f, rail) } end
+    local key, was = f.rail.tag.ink.key, Face.rect(ns, f, f.rail)
     local size = inst.Store()["border.size"] + 1.5
     inst.Set("border.size", size)
     T.eq(f.material.border.size, size)
-    for i, rail in ipairs(rails) do
-        T.truthy(rail.tag.ink.on, "its outline drawn")
-        T.eq(rail.tag.ink.key, was[i][1], "its outline as before")
-        local rr = Face.rect(ns, f, rail)
-        for _, s in ipairs({ "l", "r", "t", "b" }) do near(rr[s], was[i][2][s], "its place: " .. s) end
-    end
+    T.truthy(f.rail.tag.ink.on, "its outline drawn")
+    T.eq(f.rail.tag.ink.key, key, "its outline as before")
+    local rr = Face.rect(ns, f, f.rail)
+    for _, s in ipairs({ "l", "r", "t", "b" }) do near(rr[s], was[s], "its place: " .. s) end
 end)
 
 -- == The narrow body ==
 
--- What the rails draw, read from the drawn objects: "crest" and "label" on the rank rail;
--- "name" (or "name..." when its box ends it in an ellipsis) and "level" on the name rail.
-local function drawn(ns)
-    local f = ns.Player.Target.Frame()
-    local parts = {}
-    if f.rankRail.frame:IsShown() then
-        if crestDrawn(f) then parts[#parts + 1] = "crest" end
-        if f.rankRail.name:IsShown() and (stub.Text(f.rankRail.name) or "") ~= "" then parts[#parts + 1] = "label" end
-    end
-    if f.rail.frame:IsShown() then
-        local fs = f.rail.name
-        if fs:IsShown() and (stub.Text(fs) or "") ~= "" then
-            oneLine(fs, "the name")
-            parts[#parts + 1] = ellipsized(fs) and "name..." or "name"
-        end
-        if f.rail.level:IsShown() then parts[#parts + 1] = "level" end
-    end
-    return #parts > 0 and table.concat(parts, " ") or "none"
-end
-
-T.test("target rails: at every width both rails draw as set; on a narrow body they overlap and run past it", function()
+T.test("target rails: at every body width and icon size the level, the name and the icon draw, the rail at its own width", function()
     local long = mob({ classification = "rareelite", name = "Overlord Mok'Morokk the Unyielding" })
     local _, ns = load({ target = long })
     local inst = ns.Player.Target
     retarget(long)
     local bad = {}
-    for _, size in ipairs({ 21, 26, 60 }) do
+    for _, size in ipairs({ 18, 26, 60 }) do
         inst.Set("rail.crest.size", size)
-        local width = {}
+        local wide
         for w = 368, 40, -1 do
             T.truthy(inst.Set("w", w), "width " .. w)
             local f = inst.Frame()
-            local what = drawn(ns)
-            if what ~= "crest label name... level" then
-                bad[#bad + 1] = ("crest %d, width %d: drew %s"):format(size, w, what)
+            local fs = f.rail.name
+            oneLine(fs, "the name")
+            if not (crestDrawn(f) and fs:IsShown() and ellipsized(fs) and f.rail.level:IsShown()) then
+                bad[#bad + 1] = ("crest %d, width %d: a part is missing"):format(size, w)
             end
-            for i, rail in ipairs({ f.rail, f.rankRail }) do
-                local rr = Face.rect(ns, f, rail)
-                local wide = rr.r - rr.l
-                width[i] = width[i] or wide
-                if math.abs(wide - width[i]) > 1e-3 then
-                    bad[#bad + 1] = ("crest %d, width %d: rail %d %.3f wide, %.3f at 368"):format(size, w, i, wide, width[i])
-                end
-            end
+            local rr = Face.rect(ns, f, f.rail)
+            wide = wide or rr.r - rr.l
+            if math.abs(rr.r - rr.l - wide) > 1e-3 then bad[#bad + 1] = ("crest %d, width %d: %.3f wide, %.3f at 368"):format(size, w, rr.r - rr.l, wide) end
         end
         inst.Reset("w")
     end
-    T.eq(table.concat(bad, "\n"), "", "every part drawn, each rail at its own width")
+    T.eq(table.concat(bad, "\n"), "")
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
-T.test("target rails: the rank rail stays on a narrow body; with no word and no crest the name rail carries the rank", function()
-    local _, ns = load({ target = mob({ classification = "elite" }) })
-    local inst = ns.Player.Target
-    local last = watch(ns)
-    inst.Set("w", 100)
-    local f = inst.Frame()
-    T.truthy(f.rankRail.frame:IsShown(), "the rank rail drawn at 100")
-    inst.Set("rank.label.on", false)
-    inst.Set("rail.crest.on", false)
-    T.falsy(f.rankRail.frame:IsShown(), "nothing for the rank rail to draw")
-    sameColor(last.name.housing.border.color, ns.Style.Hex("e7c47c"), "the Elite edge on the name rail")
-    sameColor(last.name.housing.glow.color, ns.Style.Hex("e7c47c"), "and its glow")
+T.test("target rails: with the icon off a ranked unit's rail is a Normal one's", function()
+    local _, ns = load({ target = mob() })
+    local f = ns.Player.Target.Frame()
+    local r0 = Face.rect(ns, f, f.rail)
+    retarget(mob({ classification = "elite" }))
+    T.truthy(Face.rect(ns, f, f.rail).r > r0.r, "the box widens the rail")
+    ns.Player.Target.Set("rail.crest.on", false)
+    T.falsy(crestDrawn(f), "no icon")
+    T.falsy(f.rail.tag.last.fill:IsShown() or f.rail.tag.line.on, "no box and no line")
+    near(Face.rect(ns, f, f.rail).r, r0.r, "its width")
 end)
 
-T.test("target rails: a secret name goes whole to the rail, is never measured, and takes the room left", function()
-    local _, ns = load({ target = mob({ classification = "elite" }) })
-    local secretName = stub.Secret("Khaelyn Steelwing")
+-- == A name the client keeps secret (every mob's in a dungeon) ==
+
+-- Where the tag's right end is on screen when the unseen bar holds value v, its fill put where the client puts it.
+local function hiddenEnd(f, v)
+    local fit = f.rail.fit
+    local lo, hi = fit:GetMinMaxValues()
+    local l, r = clip.Screen(fit)
+    local fill = l + (r - l) * math.max(0, math.min(1, (v - lo) / (hi - lo)))
+    local points = rawget(f.rail.span, "__points")
+    local last = points[#points]
+    T.eq(last[2], fit:GetStatusBarTexture(), "the tag's end hangs on the bar's fill")
+    return fill + last[4] * f.rail.span:GetEffectiveScale()
+end
+
+T.test("target rails: a secret name is shown whole, its width goes only to a bar, and the tag ends where a plain one's would", function()
+    local name = "Khaelyn"
+    local _, ns = load({ target = mob({ classification = "elite", name = name }) })
+    local _, f = painted(ns, mob({ classification = "elite", name = name }))
+    local want = Face.rect(ns, f, f.rail).r
+    T.eq(f.rail.body, f.rail.frame, "a plain name's tag is its frame's")
+
     local measured = {}
     for _, fn in ipairs({ "RailWidth", "TextWidth" }) do
         local real = ns.Render[fn]
@@ -327,27 +298,29 @@ T.test("target rails: a secret name goes whole to the rail, is never measured, a
             return real(a, b, c, d, s, ...)
         end
     end
-    local _, f = painted(ns, mob({ classification = "elite", name = secretName }))
-    T.eq(stub.Plain(stub.Text(f.rail.name)), "Khaelyn Steelwing", "the name whole")
-    T.eq(#measured, 0, "no secret measured")
-    local k, u = f.px.k / REF, px1(ns, f)
-    local fs = f.rail.name
-    T.truthy(fs:IsShown(), "the name drawn")
-    oneLine(fs, "the secret name")
+    painted(ns, mob({ classification = "elite", name = stub.Secret(name) }))
+    T.eq(stub.Plain(stub.Text(f.rail.name)), name, "the name whole")
+    T.eq(#measured, 0, "no secret measured into the layout")
+    oneLine(f.rail.name, "the secret name")
+    T.eq(f.rail.tag.ink.at, f.rail.span, "the outline is drawn over the region that follows the name")
+    T.eq(select(2, f.rail.tag.last.box:GetPoint(1)), f.rail.span, "and the box")
+    T.eq(select(2, f.rail.crest:GetPoint(1)), f.rail.tag.last.box, "with the icon in it")
+    T.truthy(f.rail.crest:IsShown())
 
-    -- The name's drawn box runs from its place to the rank rail less the gap and the name
-    -- rail's pad and bevel.
+    -- The fake game draws 7 units a letter; it answers a secret's width with a fixed one.
 
-    local box, rank = rectOf(fs), Face.rect(ns, f, f.rankRail)
-    local IR = ns.Style.IDENTITY_RAIL
-    near((box.r - box.l) / u, IR.name.max * k, "the name's box is its widest as set (D14 U4)", 1)
-    T.truthy(f.rankRail.frame:IsShown(), "the rank rail stays")
+    T.truthy(issecretvalue(f.rail.fit:GetValue()), "the bar holds the game's own answer")
+    near(hiddenEnd(f, 7 * #name), want, "its end beside the plain name's", 2 * px1(ns, f))
+
+    painted(ns, mob({ classification = "elite", name = name }))
+    T.eq(f.rail.body, f.rail.frame, "a plain name again")
+    T.falsy(f.rail.fit:IsShown(), "the bar put away")
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
 -- == Repaint on events ==
 
-T.test("target rails: each event repaints the rail it changes", function()
+T.test("target rails: each event repaints what it changes", function()
     local _, ns = load({ target = mob() })
     classEdges(ns)
     local last = watch(ns)
@@ -372,12 +345,12 @@ T.test("target rails: each event repaints the rail it changes", function()
 
     u.classification = "rare"
     stub.FireEvent("UNIT_CLASSIFICATION_CHANGED", "target")
-    T.truthy(f.rankRail.frame:IsShown(), "a classification change brings the rank rail")
-    T.eq(stub.Text(f.rankRail.name), "RARE")
+    T.truthy(crestDrawn(f), "a classification change brings the icon")
+    T.eq(f.rail.crest.icon, "rare")
 
     retarget(mob({ name = "Murloc", classification = "normal" }))
     T.eq(stub.Text(f.rail.name), "Murloc", "a target change")
-    T.falsy(f.rankRail.frame:IsShown(), "and the rank rail goes with the rank")
+    T.falsy(crestDrawn(f), "and the icon goes with the rank")
     retarget(nil)
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
@@ -409,11 +382,11 @@ T.test("target rails: the level: plain in Daylight UI's level color, a secret on
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
-T.test("target rails: a secret classification draws no rank rail", function()
+T.test("target rails: a secret classification draws no icon", function()
     local _, ns = load({ target = mob() })
     local _, f = painted(ns, mob({ classification = stub.Secret("elite") }))
     T.isnil(ns.Player.Target.Rank())
-    T.falsy(f.rankRail.frame:IsShown())
+    T.falsy(crestDrawn(f))
     T.truthy(f.rail.frame:IsShown())
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
@@ -445,7 +418,7 @@ end)
 
 -- == Status icons ==
 
-T.test("target rails: the leader and PvP icons sit mirrored beside the body, clear of both rails", function()
+T.test("target rails: the leader and PvP icons sit mirrored beside the body, clear of the rail", function()
     local _, ns = load({ target = mob({ classification = "rareelite" }) })
     stub.units.target.leader, stub.units.target.pvp = true, true
     local inst = ns.Player.Target
@@ -462,11 +435,8 @@ T.test("target rails: the leader and PvP icons sit mirrored beside the body, cle
     local leader, pvp = rectOf(s.icons.leader), rectOf(s.icons.pvp)
     T.truthy(leader.l >= body.r, "the leader outside the body's right end")
     T.truthy(pvp.r <= body.l, "the PvP flag outside its left end")
-    T.truthy(f.rail.frame:IsShown() and f.rankRail.frame:IsShown(), "a ranked target: both rails")
-    for _, rail in ipairs({ f.rail, f.rankRail }) do
-        local rr = Face.rect(ns, f, rail)
-        T.truthy(apart(leader, rr) and apart(pvp, rr), "clear of the rail")
-    end
+    local rr = Face.rect(ns, f, f.rail)
+    T.truthy(apart(leader, rr) and apart(pvp, rr), "clear of the rail")
 end)
 
 -- == A fight ==
@@ -481,7 +451,7 @@ T.test("target rails: in a fight with enforcement on, rank, name and width chang
         function() retarget(mob({ classification = "rareelite", name = "Overlord Mok'Morokk the Unyielding" })) end,
         function() stub.units.target.classification = "normal"; stub.FireEvent("UNIT_CLASSIFICATION_CHANGED", "target") end,
         function() stub.units.target.reaction = 5; stub.FireEvent("UNIT_FACTION", "target") end,
-        function() inst.Set("rank.label.size", 14) end,
+        function() inst.Set("rail.crest.size", 24) end,
         function() retarget(mob({ name = stub.Secret("Hidden") , classification = "elite" })) end,
         function() inst.Set("w", 200) end,
         function() inst.Set("health.cut", 16) end,
@@ -490,13 +460,11 @@ T.test("target rails: in a fight with enforcement on, rank, name and width chang
         T.truthy(ok, "step " .. i .. ": " .. tostring(err))
     end
 
-    -- The width waits for the fight's end, as the button's size is protected; the rails follow
-    -- the body's angle at once, on the layout they have.
+    -- The width waits for the fight's end, as the button's size is protected.
 
     local f = inst.Frame()
     near(f.px.W, W0, "the body keeps its width in the fight", 1e-6)
-    near(f.rankBox.r, f.px.W - math.floor(16 * f.px.k / REF + 0.5) - select(2, tagAt(ns, f.rankBox.geo.h)),
-        "the rank rail moved with the body's bevel")
+    T.truthy(crestDrawn(f), "the icon drawn in the fight")
     stub.LeaveCombat()
     stub.secure = false
     near(f.px.W, 200 * f.px.k, "the width after the fight", 1e-6)

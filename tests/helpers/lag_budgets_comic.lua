@@ -764,6 +764,7 @@ return {
         ["target / Appearance / Combat edge Y (px)"] = 530700, -- measured 505400
         ["target / Appearance / Combat edge glide (seconds)"] = 466100, -- measured 443900
         ["target / Appearance / Combat edge opacity"] = 518300, -- measured 493600
+        ["target / Appearance / Crest box opacity"] = 453500, -- measured 431900
         ["target / Appearance / Crest opacity"] = 472400, -- measured 449900
         ["target / Appearance / Crest size (px)"] = 495500, -- measured 471900
         ["target / Appearance / Debuff rim (% of the icon)"] = 1388900, -- measured 1322700
@@ -793,8 +794,8 @@ return {
         ["target / Appearance / Level box opacity"] = 475700, -- measured 453000
         ["target / Appearance / Lost health dots opacity"] = 533100, -- measured 507700
         ["target / Appearance / Lost health dots width (px)"] = 528100, -- measured 502900
-        ["target / Appearance / Name rail X"] = 324400, -- measured 308900
-        ["target / Appearance / Name rail Y"] = 323700, -- measured 308200
+        ["target / Appearance / Rail X"] = 324400, -- measured 308900
+        ["target / Appearance / Rail Y"] = 323700, -- measured 308200
         ["target / Appearance / Other end's angle (px)"] = 687800, -- measured 655000
         ["target / Appearance / Outer line opacity"] = 528800, -- measured 503600
         ["target / Appearance / Outer line size (px)"] = 619700, -- measured 590100
@@ -839,10 +840,9 @@ return {
         ["target / Appearance / Rail level opacity"] = 475200, -- measured 452500
         ["target / Appearance / Rail level size (px)"] = 551700, -- measured 525400
         ["target / Appearance / Rail name size (px)"] = 485300, -- measured 462100
-        ["target / Appearance / Rank label opacity"] = 495000, -- measured 471400
-        ["target / Appearance / Rank label size (px)"] = 479000, -- measured 456100
-        ["target / Appearance / Rank rail X"] = 319900, -- measured 304600
-        ["target / Appearance / Rank rail Y"] = 320900, -- measured 305600
+        ["target / Appearance / Ranked line opacity"] = 453000, -- measured 431400
+        ["target / Appearance / Ranked line size (px)"] = 468300, -- measured 446000
+        ["target / Appearance / Room beside the crest (px)"] = 501300, -- measured 477400
         ["target / Appearance / Seconds it stays"] = 462700, -- measured 440600
         ["target / Appearance / Seconds to open"] = 467300, -- measured 445000
         ["target / Appearance / Shadow Y (px)"] = 413300, -- measured 393600

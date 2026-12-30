@@ -13,8 +13,15 @@ Daylight UI's does: a changed file runs the tests that name it, the tests that u
 namespace (ns.Meter for Meter.lua), and the tests named after it (test_meter*), with the
 checks that read every shipped file. Nothing is registered anywhere: a new test is picked up
 by its name and by what it mentions. Every test loads the whole plugin, so only the whole
-suite proves a change. Run it once before you open a pull request (luajit tests/run.lua
---par, or --all here); a change to a file others are built on says so.
+suite proves a change. GitHub runs it for each release, and nobody runs it on a PC. A change to
+a file others are built on is said, so the release's run is known to matter for it.
+
+PinnoUI runs on WoW: Forever and on retail. Every shipped change logs in on both (test_load_retail).
+A fight, the settings window and an update from the last release are played on both for a change to
+the files each covers (COVERS). The tests you changed run a second time as retail (PINNOUI_GAME=retail), and so do the tests
+of a file that asks which game it is.
+
+A shipped file no test names, and shipped code changed with no test beside it, are said at the end.
 
 The sweeps (tests/Sweeps/ and tests/Parity/) try every setting and are slow. --quick leaves
 them out, except one you changed yourself.
@@ -30,7 +37,19 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 # Read every shipped file: a few seconds together, so any shipped change runs them.
-EVERY_SHIPPED = ["test_load", "test_hygiene", "test_guards", "test_lag"]
+EVERY_SHIPPED = ["test_load", "test_load_retail", "test_hygiene", "test_guards", "test_lag"]
+# The steps played on both games, by the files each covers. A setting or a place is given by a file that has DEFAULTS or Movers.
+# test_first_login_shapes finds a piece off the screen or over another: a file that places a piece, or that others take sizes from.
+COVERS = {
+    "test_fight_retail": lambda f, text: re.match(r"(UnitFrames|Nameplates|Buffs|ActionBars|Popups|InfoBars|Meter)/|Daylight\.lua$|PinnoUI\.lua$", f),
+    "test_settings_retail": lambda f, text: re.match(r"Settings/|(Daylight|PinnoUI|Options|Preset)\.lua$", f),
+    "test_first_login_shapes": lambda f, text: re.match(r"UnitFrames/|Look/(?!Media)|(Preset|Daylight|PinnoUI)\.lua$", f)
+        or re.search(r"\bDEFAULTS\b|\bMovers\b", text),
+    "test_release_moves": lambda f, text: f in ("Preset.lua", "Settings/Former.lua") or re.search(r"\bDEFAULTS\b|\bMovers\b", text),
+}
+# Code that differs between the two games.
+ASKS_GAME = re.compile(r"\bRetail\(\)")
+RETAIL_MOST = 40
 # The .toc decides what loads and what ships.
 TOC_TESTS = ["test_load", "test_hygiene", "test_guards"]
 # Files most others are built on: the whole suite is owed before a pull request.
@@ -133,7 +152,7 @@ def test_files(dirs):
         for sub, f in lua_files(d):
             if sub in ("", "helpers") and not f.startswith("test_"):
                 helpers[f[:-4]] = requires_of(text_of(os.path.join(d, sub, f)))
-    for d in dirs:
+    for at, d in enumerate(dirs):
         for sub, f in lua_files(d):
             prefix = "repro/" if sub == "repro" else ""
             if not prefix and not f.startswith("test_"):
@@ -145,7 +164,8 @@ def test_files(dirs):
                 if m not in reach:
                     reach.add(m)
                     todo.extend(helpers.get(m, ()))
-            found[prefix + f[:-4]] = {"text": text, "requires": reach, "sweep": sub in SWEEPS}
+            found[prefix + f[:-4]] = {"text": text, "requires": reach, "sweep": sub in SWEEPS,
+                                        "addon": at == 0}
     return found
 
 
@@ -223,6 +243,8 @@ def pick(files, tests):
                     wide.append(f)
         elif f.endswith(".lua"):
             add(EVERY_SHIPPED, "every shipped Lua change")
+            text = text_of(os.path.join(ROOT, f))
+            add([n for n, covers in COVERS.items() if covers(f, text)], f + " (what it covers: COVERS)")
             if f in SHARED or f not in ship:
                 wide.append(f)
             for pattern, family, drags in FAMILIES:
@@ -236,44 +258,54 @@ def pick(files, tests):
     return picked, wide
 
 
+def on_retail(files, tests, root=None):
+    """The addon's tests to run a second time as retail: each changed test, and the tests of each
+    shipped file that asks which game it is. The sweeps are left to a full run, and so is a file
+    others are built on (SHARED, or over RETAIL_MOST tests)."""
+    ship, out = shipped(), set()
+    for f in files:
+        name = os.path.basename(f)[:-4]
+        if f.startswith("tests/") and f.endswith(".lua") and name in tests:
+            out.add(name)
+        elif f in ship and f not in SHARED and ASKS_GAME.search(text_of(os.path.join(root or ROOT, f))):
+            users = [n for n in users_of(f, tests) if not tests[n]["sweep"]]
+            if len(users) <= RETAIL_MOST:
+                out.update(users)
+    return sorted(n for n in out if tests[n]["addon"])
+
+
+def missing_tests(files, tests):
+    """What to say about shipped code that changed without a test."""
+    code = [f for f in files if f in shipped()]
+    out = ["No test names %s: add one, or say in the commit which test covers it." % f
+           for f in code if not users_of(f, tests)]
+    if code and not any(f.startswith("tests/") for f in files):
+        out.append("Shipped code changed and no test did. A change adds or updates its test in the same commit.")
+    return out
+
+
 def without_sweeps(files, picked, tests):
     """picked without the sweeps, but for one that is itself a changed file."""
     changed_names = {os.path.basename(f)[:-4] for f in files if f.endswith(".lua")}
     return {n: why for n, why in picked.items() if not tests[n]["sweep"] or n in changed_names}
 
 
-def report_and_run(files, picked, wide, only_list, cwd, runner="tests/run.lua", every=None, run_all=False, quick=False):
-    """Says what was selected and why, runs it, and checks that it ran. every lists the test
-    files of the whole suite. 0 only when every selected test file ran and passed, or when
-    nothing in the change needs a test."""
-    if quick:
-        print("The sweeps are left out (--quick): this does not prove a finished change.")
-        picked = without_sweeps(files, picked, every)
-        every = [n for n in every if not every[n]["sweep"]]
-    if run_all:
-        print("Every test file but the sweeps." if quick else "The whole suite.")
-        cmd = ["luajit", runner, "--par"] + (["--quick"] if quick else [])
-        expected = sorted(every) if every is not None else None
-    elif picked:
-        print("Quick selection, %d test file(s) for %d changed file(s):" % (len(picked), len(files)))
-        for name in sorted(picked):
-            print("  %-28s %s" % (name, picked[name]))
-        cmd = ["luajit", runner, "--par", "--only"] + sorted(picked)
-        expected = sorted(picked)
-    else:
-        cmd, expected = None, None
-        print("No test is selected for these changes (%s)." % ", ".join(files[:6]))
-    if wide and not run_all:
-        print("The whole suite is owed before review (%s%s): run with --all, or `luajit %s --par`."
-              % (", ".join(wide[:6]), " ..." if len(wide) > 6 else "", runner))
-    if cmd is None:
-        return 0
+def run_checked(cmd, expected, cwd, only_list, game=None):
+    """Runs the runner and checks that every expected test file ran (None: any number). 0 only when all passed."""
     print("$ " + " ".join(cmd))
     if only_list:
         return 0
     sys.stdout.flush()
-    res = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    out = (res.stdout + res.stderr).strip()
+    env = dict(os.environ, PINNOUI_GAME=game) if game else None
+    res = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                           errors="replace")
+    lines = []
+    for line in res.stdout:
+        lines.append(line)
+        if "Waiting" in line:
+            print(line, end="", flush=True)
+    res.wait()
+    out = "".join(lines).strip()
     print("\n".join(out.splitlines()[-30:]))
     # The runner's last lines say what ran: the files that returned a result, then the count.
     # A selection that did not all run is not a pass, whatever the exit code.
@@ -298,11 +330,45 @@ def report_and_run(files, picked, wide, only_list, cwd, runner="tests/run.lua", 
     if failed > 0:
         print("FAIL: %d failed." % failed)
         return res.returncode or 1
-    if passed == 0:
+    if passed == 0 and not (game and re.search(r"^\d+ tests skipped", out, re.M)):
         print("FAIL: the test files that ran registered no test.")
         return res.returncode or 3
     print("Ran %d test file(s): %s. %d tests passed, %d failed." % (count, ", ".join(ran), passed, failed))
     return res.returncode
+
+
+def report_and_run(files, picked, wide, only_list, cwd, runner="tests/run.lua", every=None, run_all=False, quick=False,
+                   retail=()):
+    """Says what was selected and why, runs it, and checks that it ran. every lists the test
+    files of the whole suite, retail the ones to run again as retail. 0 only when every selected
+    test file ran and passed, or when nothing in the change needs a test."""
+    if quick:
+        print("The sweeps are left out (--quick): this does not prove a finished change.")
+        picked = without_sweeps(files, picked, every)
+        every = [n for n in every if not every[n]["sweep"]]
+    if run_all:
+        print("Every test file but the sweeps." if quick else "The whole suite.")
+        cmd = ["luajit", runner, "--par"] + (["--quick"] if quick else [])
+        expected = sorted(every) if every is not None else None
+    elif picked:
+        print("Quick selection, %d test file(s) for %d changed file(s):" % (len(picked), len(files)))
+        for name in sorted(picked):
+            print("  %-28s %s" % (name, picked[name]))
+        cmd = ["luajit", runner, "--par", "--only"] + sorted(picked)
+        expected = sorted(picked)
+    else:
+        cmd, expected = None, None
+        print("No test is selected for these changes (%s)." % ", ".join(files[:6]))
+    if wide and not run_all:
+        print("Others are built on %s%s: the release's whole run on GitHub covers the rest."
+              % (", ".join(wide[:6]), " ..." if len(wide) > 6 else ""))
+    if cmd is None:
+        return 0
+    code = run_checked(cmd, expected, cwd, only_list)
+    if retail:
+        print("The same as retail, %d test file(s): PINNOUI_GAME=retail" % len(retail))
+        code = run_checked(["luajit", runner, "--par", "--only"] + retail, retail, cwd, only_list, game="retail") or code
+    return code
 
 
 def relative(path, root):
@@ -415,8 +481,11 @@ def main(argv):
         print("Nothing changed.")
         return 0
     picked, wide = pick(files, tests)
-    return report_and_run(files, picked, wide, args["list"], ROOT, every=tests, run_all=args["all"],
-                          quick=args["quick"])
+    code = report_and_run(files, picked, wide, args["list"], ROOT, every=tests, run_all=args["all"],
+                          quick=args["quick"], retail=on_retail(files, tests))
+    for line in missing_tests(files, tests):
+        print(line)
+    return code
 
 
 if __name__ == "__main__":

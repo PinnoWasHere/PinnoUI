@@ -140,14 +140,14 @@ T.test("combo place: under the attached cast bar the row is clear of it, drawn o
     noErrors()
 end)
 
-T.test("combo place: a rank rail raised over the name's moves the row the same on a unit with no rank", function()
+T.test("combo place: a raised rail moves the row the same at every rank", function()
     local DUI, ns = load({ target = mob(TARGETS[1]), combo = { side = "above" } })
     local low = placeOf(DUI)
-    ns.Player.Target.Set("rank.y", 20)
+    ns.Player.Target.Set("rail.y", 20)
     stub.RunTimers()
     local want = placeOf(DUI)
     T.truthy(want ~= low, "fixture: the raised rail moves the row")
-    walk(DUI, ns, want, "rank rail raised")
+    walk(DUI, ns, want, "rail raised")
     noErrors()
 end)
 

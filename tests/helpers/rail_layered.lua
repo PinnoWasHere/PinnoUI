@@ -127,6 +127,8 @@ function M.roles(ns, rail)
     if tag then
         for i, t in ipairs(tag.ink.quads) do out["outline " .. i] = t end
         out["tag well"], out["level box"] = tag.well, tag.box
+        if tag.last then out["rank box"] = tag.last.fill end
+        for i, t in ipairs(tag.line and tag.line.quads or {}) do out["line " .. i] = t end
     end
     if h.well then out.well = h.well end
     if h.bloom then for i, t in ipairs(h.bloom.pool) do out["glow " .. i] = t end end
@@ -208,7 +210,7 @@ end
 function M.wholeTag(ns, f, rail, what)
     local out, t, h = {}, rail.tag, rail.housing.last
     if not rail.frame:IsShown() then return out end
-    local b = (rail == f.rankRail and f.rankBox or f.railBox).border
+    local b = f.railBox.border
     local size = b.size * h.scale
     local on = size > 0 and (b.alpha or 1) > 0
     if (t.ink.on == true) ~= on then out[#out + 1] = what .. ": its outline on " .. tostring(t.ink.on) end
@@ -294,9 +296,7 @@ function M.picture(f)
         local s = line(r, tag)
         if s then lines[#lines + 1] = s end
     end
-    for _, rail in ipairs({ f.rail, f.rankRail or false }) do
-        if rail then for _, r in ipairs(M.railRegions(rail)) do add(r, "rail") end end
-    end
+    for _, r in ipairs(M.railRegions(f.rail)) do add(r, "rail") end
     local m = f.health.material
     for _, v in ipairs({ m.view, m.flash.view }) do
         for key, tex in pairs(v.jk) do if key:find("border") or key:find("flash") then add(tex, "border") end end
@@ -308,12 +308,10 @@ function M.picture(f)
     return table.concat(lines, "\n")
 end
 
--- Everything the client draws on f's frame but the rails, as one string.
+-- Everything the client draws on f's frame but the rail, as one string.
 function M.rest(f)
     local skip = {}
-    for _, rail in ipairs({ f.rail, f.rankRail or false }) do
-        if rail then for _, fr in ipairs(M.railFrames(rail)) do skip[fr] = true end end
-    end
+    for _, fr in ipairs(M.railFrames(f.rail)) do skip[fr] = true end
     local lines = {}
     local function walk(fr)
         if skip[fr] then return end

@@ -1398,19 +1398,22 @@ end
 -- Daylight UI's gray for a unit with no reaction (Style.NEUTRAL, DaylightUI/Style.lua).
 Style.NPC_NEUTRAL = Style.Hex("6b6b70")
 
--- Study 029 rank colors (phase-i-values.json target.rankColors): the label's ink and the rail's
--- edge per rank. A Normal unit's edge is 1 px and draws no glow (029-E C); a ranked edge takes
--- the rail's border size and glow.
+-- Study 029 rank colors (phase-i-values.json target.rankColors): the icon's ink per rank.
 Style.RANKS = {
-    normal = { ink = Style.Hex("c8b291"), edge = Style.Hex("3b454a"), size = 1 },
-    elite = { ink = Style.Hex("ffcf49"), edge = Style.Hex("e7c47c") },
-    rare = { ink = Style.Hex("c3cfde"), edge = Style.Hex("d6e0e9") },
-    rareElite = { ink = Style.Hex("c3cfde"), edge = Style.Hex("e7c47c") },
-    boss = { ink = Style.Hex("f0453f"), edge = Style.Hex("ff9872") },
+    normal = { ink = Style.Hex("c8b291") },
+    elite = { ink = Style.Hex("ffcf49") },
+    rare = { ink = Style.Hex("c3cfde") },
+    rareElite = { ink = Style.Hex("c3cfde") },
+    boss = { ink = Style.Hex("f0453f") },
 }
 
--- The crest (029-E C, crests addendum): tinted by its rank's ink unless set, 26 reference px.
-Style.RANK_CREST = { size = 26, alpha = 1, color = Style.Hex("e7c47c") }
+-- The dark box a rank's icon stands in, on a nameplate and on the target frame.
+Style.RANK_WELL = { color = Style.Hex("342c1e"), alpha = 1 }
+
+-- The rank's icon in its box at the end of the target's name (Study 090), in reference px: pad is the room on each side of it, gap the
+-- name's room before the box, line the light one outside the tag's top and end. Tinted by its rank's ink unless color is picked.
+Style.RANK_CREST = { size = 18, alpha = 1, color = Style.Hex("e7c47c"), pad = 5, gap = 5, well = Style.RANK_WELL,
+    line = { color = Style.COMIC.paper, alpha = 1, size = 1.25 } }
 
 -- A hidden class's color (Daylight.HiddenClass): a player's class color as the client's secret
 -- numbers, kept whole behind GetRGB as a client color object is, so only a setter takes it. id is
@@ -3147,7 +3150,7 @@ Style.PLATES = {
         ink = Style.COMIC.gold, text = Style.COMIC.ink, skull = { 1, 0.15, 0.15 }, alpha = 1 },
     name = { size = 12, ink = Style.COMIC.ink, alpha = 1, font = "AsapCondensed700" },
     -- The rank crest in its box at the rail's end. pad: the least room on each side of it.
-    crest = { size = 14, pad = 2, alpha = 1, well = { color = Style.Hex("342c1e"), alpha = 1 } },
+    crest = { size = 14, pad = 2, alpha = 1, well = Style.RANK_WELL },
     -- Daylight UI's faction crest, moved left of the rail: the gap between them.
     faction = { gap = 3 },
     tapped = { Style.Hex("9a9a9a"), Style.Hex("5c5c5c") },

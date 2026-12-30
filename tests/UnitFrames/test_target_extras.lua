@@ -128,7 +128,7 @@ T.test("target extras: a boss's hidden numbers go to the client whole, in white"
     clean()
 end)
 
-T.test("target extras: the tag is clear of the rails, the amount, the flag, the level and the portrait", function()
+T.test("target extras: the tag is clear of the rail, the amount, the flag, the level and the portrait", function()
     local DUI, ns = W.load({ target = W.ally({ name = "Marshalbriscolofstormwind" }) })
     local I = ns.Player.Target
     local f, tag = I.Frame(), I.signals.Tag()
@@ -142,7 +142,7 @@ T.test("target extras: the tag is clear of the rails, the amount, the flag, the 
     T.truthy(f.status.icons.pvp:IsShown() and I.signals.Skull():IsShown(), "a flag and a skull to be clear of")
     local function clear(when)
         T.truthy(tag:IsShown(), when)
-        for name, r in pairs({ body = f.health, rail = f.rail.frame, rank = f.rankRail.frame, flag = f.status.icons.pvp, crown = f.status.icons.leader,
+        for name, r in pairs({ body = f.health, rail = f.rail.frame, flag = f.status.icons.pvp, crown = f.status.icons.leader,
             amount = f.text.amount, skull = I.signals.Skull() }) do
             T.falsy(meet(tag, r), when .. ": over the " .. name)
         end

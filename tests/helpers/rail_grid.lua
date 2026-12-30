@@ -10,7 +10,7 @@ local L = require("rail_layered")
 
 local M = {}
 
--- Logical offsets, x right and y up. The x run crosses the Target's bevel near the rank rail and
+-- Logical offsets, x right and y up. The x run crosses the Target's bevel and
 -- the body's right end near the Player's rail; the y run takes a rail from over the body's top,
 -- through it and below it.
 M.X = { -100, -64, -24, -10, -6, -1, 0, 1, 2, 6, 10, 24, 64, 100 }
@@ -53,35 +53,22 @@ function M.player(scale)
     return bad
 end
 
--- The faults over the grid for the Target's rail moved by prefix ("rail." or "rank.") on a Rare
--- Elite at UI scale: the moved rail read at each place, and the name rail too where the rank
--- rail's move made it give way to keep the gap.
-function M.target(prefix, scale)
+-- The faults over the grid for the Target's rail on a Rare Elite at UI scale.
+function M.target(scale)
     local bad = {}
     for _, l in ipairs(M.LOOKS) do
         local ns, inst, f = L.target("rareelite", scale)
         look(inst.Set, l)
-        local still = f.railBox.l
         for _, x in ipairs(M.X) do
             for _, y in ipairs(M.Y) do
-                inst.Set(prefix .. "x", x)
-                inst.Set(prefix .. "y", y)
-                local what = ("%s at %s, border %s, glow %s/%s, x %d y %d"):format(prefix, scale, l[1], tostring(l[2]),
-                    tostring(l[3]), x, y)
-                add(bad, L.levels(f, prefix == "rail." and f.rail or f.rankRail, what))
-                if prefix == "rail." then
-                    add(bad, L.wholeRail(ns, f, f.rail, what .. ", name rail"))
-                else
-                    add(bad, L.wholeRail(ns, f, f.rankRail, what .. ", rank rail"))
-                    if f.railBox.l ~= still then add(bad, L.wholeRail(ns, f, f.rail, what .. ", name rail given way")) end
-                end
+                inst.Set("rail.x", x)
+                inst.Set("rail.y", y)
+                local what = ("target at %s, border %s, glow %s/%s, x %d y %d"):format(scale, l[1], tostring(l[2]), tostring(l[3]), x, y)
+                add(bad, L.levels(f, f.rail, what))
+                add(bad, L.wholeRail(ns, f, f.rail, what))
             end
         end
-
-        -- The name rail moving leaves the rank rail where it stands.
-
-        if prefix == "rail." then add(bad, L.wholeRail(ns, f, f.rankRail, prefix .. " at " .. scale .. ", rank rail")) end
-        add(bad, L.wholeBorder(ns, f, prefix .. " at " .. scale))
+        add(bad, L.wholeBorder(ns, f, "target at " .. scale))
         if #stub.errors > 0 then bad[#bad + 1] = table.concat(stub.errors, "; ") end
     end
     return bad

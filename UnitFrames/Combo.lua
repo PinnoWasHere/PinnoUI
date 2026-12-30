@@ -195,10 +195,12 @@ local function friendly()
     return there == true and attack == false
 end
 
--- The hosted row at opacity 0 on a target you cannot attack, else at 1. Test mode always shows it.
+local function veil(row, share) row:SetAlpha(1 - share) end
+
+-- The hosted row fades to opacity 0 on a target you cannot attack, else to 1. Test mode always shows it.
 local function reveal()
     local row = Daylight.Combo.Row()
-    if row then row:SetAlpha(on and not Daylight.Combo.Sampling(row) and friendly() and 0 or 1) end
+    if row then ns.Passage.Light(row, on and not Daylight.Combo.Sampling(row) and friendly(), veil, not on) end
 end
 
 local function revealLate()
@@ -543,6 +545,7 @@ local following = false                                -- Place, Paint and Layou
 local hookTried = false                                -- the hooks were asked for since the last setting change
 local seating = false                                  -- Daylight UI's layout under way for PinnoUI's seat
 local seat = {}                                        -- { x, y, w, slope } the row was last given
+local standing                                         -- the plate it showed dressed on after the last placement
 
 function C.PlateWanted() return ns.ModuleOn("plates") end
 
@@ -655,7 +658,7 @@ local function keep(err) return err end
 -- Daylight UI's own pips back, each step on its own guard, then its layout and paint. Nothing
 -- runs while the row's plate or a pip is refused. Owed until every step runs to its end.
 local function plateUndress(row)
-    plateOn, plateOwed = false, true
+    plateOn, plateOwed, standing = false, true, nil
 
     -- The full-row callbacks stop now, even when the rest waits.
 
@@ -715,10 +718,53 @@ local function plateSync(force, paintOnly)
     if plateOn or plateOwed then plateUndress(row) end
 end
 
--- After Daylight UI's Place, Paint or LayoutRow. A Place or LayoutRow of the row is a completed
+-- == The row leaving a plate ==
+--
+-- Daylight UI has one row and hides or moves it in one step. A second row, the twin, takes its place on the plate it left,
+-- shows what it showed and fades out there. When the client takes the plate itself, the row goes with it.
+
+local twin                  -- the second row, once one was needed
+local twinPieces = {}       -- its pip -> Render.ComboPieces
+local held = {}             -- what the row's bars showed at the last placement
+
+-- share: how far the twin has faded out.
+local function fadeTwin(row, share)
+    veil(row, share)
+    if share >= 1 then row:Hide() end
+end
+
+local function twinGone() ns.Passage.Light(twin, true, fadeTwin, true) end
+
+-- The twin fades out on plate p, where the row stood.
+local function leave(row, p)
+    if not (ns.Passage.Moves() and PC.HearsLeave() and skinned(p) and PC.Size(row) and answers(row)) then return end
+    if not twin then
+        twin = PC.Twin()
+        if not twin then return end
+        twin:SetScript("OnHide", twinGone)
+    end
+    twinGone()
+    if not PC.Match(twin, row, p, held) then return end
+    plateLay(twin, p, ns.Plates.States()[p], twinPieces)
+    ns.Passage.Light(twin, false, fadeTwin, true)
+    twin:Show()
+    ns.Passage.Light(twin, true, fadeTwin, false, "NORMAL")
+end
+
+-- Notes where the row stands dressed after a placement, and what it shows.
+local function stands(row)
+    standing = plateOn and row:IsShown() and PC.Plate(row) or nil
+    if standing then PC.Values(row, held) end
+end
+
+-- After Daylight UI's Place, Paint, LayoutRow or Leave. A Place or LayoutRow of the row is a completed
 -- placement; a Paint only refreshes a dressed row on the plate already placed.
 function C.PlateFollow(kind, a)
     if not following or seating then return end
+    if kind == "Leave" then
+        if standing == a then standing = nil end
+        return
+    end
 
     -- An inactive row with nothing owed is left alone; a setting that turns the plates on reads
     -- the row's plate then (C.PlateApply).
@@ -735,8 +781,10 @@ function C.PlateFollow(kind, a)
 
     -- A Place that only read the count left the row where it was.
 
-    if kind == "Place" and a and plateOn and plateAt == placedOn and plateShaped and PC.SameShape(row, plateShape) then return end
+    if kind == "Place" and a and plateOn and plateAt == placedOn and plateShaped and PC.SameShape(row, plateShape) then return stands(row) end
+    if kind == "Place" and standing and standing ~= placedOn then Daylight.Run(leave, row, standing) end
     plateSync(true)
+    if kind == "Place" then stands(row) end
 end
 
 -- A preview's row (Daylight.Plates.SampleRow) on its plate p, seated and dressed as the live one once

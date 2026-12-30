@@ -221,7 +221,8 @@ local function fitRestrictions()
 end
 
 -- PINNOUI_GAME=retail runs any test on Daylight UI's fake retail game, with a character of the
--- class PINNOUI_CLASS names (a warrior without it, which the shared tests assume), unless the test asks for a game itself. The
+-- class PINNOUI_CLASS names (a warrior without it, which the shared tests assume), unless the test asks for a game itself. A test
+-- that loads with retail = "<class>" gets the same for that load. The
 -- game's retail code comes from Daylight UI's tools/fetch_blizzard.py --game retail.
 local GAME, CLASS = os.getenv("PINNOUI_GAME"), os.getenv("PINNOUI_CLASS")
 
@@ -261,12 +262,12 @@ end
 local OFF_ON_RETAIL = { { "Quests", "journal" }, { "Guild", "enabled" }, { "AuctionHouse", "enabled" }, { "Professions", "enabled" } }
 
 local function asked(opts)
-    if GAME ~= "retail" or opts.game then return opts end
+    if opts.game or not (GAME == "retail" or opts.retail) then return opts end
     local out = {}
     for k, v in pairs(opts) do out[k] = v end
-    out.game = GAME
+    out.game = "retail"
     out.before = function(...)
-        require("retailworld").Player({ class = CLASS or "WARRIOR" })
+        require("retailworld").Player({ class = opts.retail or CLASS or "WARRIOR" })
         RAID_CLASS_COLORS.WARRIOR = RAID_CLASS_COLORS.WARRIOR or { r = 0.78, g = 0.61, b = 0.43 }
         countPoints()
         if opts.before then return opts.before(...) end
@@ -457,6 +458,13 @@ function H.OnUpdateFrames()
         end
     end
     return found
+end
+
+-- Runs a frame of s seconds of every OnUpdate a plugin file named so (a Lua pattern) runs now.
+function H.StepFile(file, s)
+    for _, d in ipairs(H.OnUpdateFrames()) do
+        if d.ours and d.src:find(file) then stub.RunOnUpdate(d.frame, s) end
+    end
 end
 
 -- How many of those run the plugin's code.

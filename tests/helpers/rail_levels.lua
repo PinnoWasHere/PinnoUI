@@ -36,7 +36,7 @@ function M.read(f, what, ns)
         end
     end
     local skip = { f.health, f.power, f.mana }
-    for _, rail in ipairs({ f.rail or false, f.rankRail or false }) do
+    for _, rail in ipairs({ f.rail or false }) do
         if rail then
             skip[#skip + 1] = rail.frame
             if rail.housing and rail.housing.under then skip[#skip + 1] = rail.housing.under end

@@ -490,7 +490,8 @@ function GroupHeader.Auras(o)
             p.host:SetAllPoints(s.frame)
         end
         local st = s.st
-        p.host:SetAlpha(st["private.alpha"])
+        p.alpha = st["private.alpha"]
+        p.host:SetAlpha(p.alpha)
         for i = 1, r.count do
             local slot = p.slots[i]
             if not slot then
@@ -532,6 +533,16 @@ function GroupHeader.Auras(o)
         p.plan = r
     end
 
+    -- Fades the slots in. They go at once: what they hold may be of a member who left the tile.
+    -- The client shows and hides the icons in them by itself and tells no addon.
+    local function showPrivate(p)
+        if p.host:IsShown() then return end
+        ns.Passage.Forget(p.host)
+        p.host:SetAlpha(0)
+        p.host:Show()
+        ns.Passage.Light(p.host, true, function(host, share) host:SetAlpha(p.alpha * share) end, false, "NORMAL")
+    end
+
     -- A removal has no return value. A stopped tile may never refresh, so keep
     -- one retry per row until the client accepts every removal, including rollback.
     local function clearPrivate(p)
@@ -571,7 +582,7 @@ function GroupHeader.Auras(o)
             p.ids[i] = id
         end
         p.unit = unit
-        p.host:Show()
+        showPrivate(p)
     end
 
     -- A secure assignment can change during combat. Hide mismatched art now
@@ -595,14 +606,14 @@ function GroupHeader.Auras(o)
             -- Moving our plain parents needs no new registrations. Keep them
             -- beside the public rows between fights, even during a match.
             if p.plan ~= r then placePrivate(p, s, r) end
-            p.host:Show()
+            showPrivate(p)
             return
         end
         if p.host then p.host:Hide() end
         if not unit and not next(p.ids) then return end
         if s.fx then
             placePrivate(p, s, r)
-            p.host:Show()
+            showPrivate(p)
             return
         end
         if ns.PlayerAuras.Restricted() then

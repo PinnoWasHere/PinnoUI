@@ -178,14 +178,14 @@ local look = {
     "Look",
     { dropdown("Timer look", "look", LOOKS, "Paper tags: a square icon in ink with its time on a tag under it, as the buffs have"
         .. (ELEMENTS and ", tag and rim in the element's color. Graphite housing: a dark edge with a strip and a faint glow in the element's color."
-            or ". Graphite housing: a dark edge with a strip.")), openEndings },
+            or ". Graphite housing: a dark edge with a strip.")), openEndings,
+      amount("Drop in time (ms)", "paperEase", 0, 600, nil, 10, "ms") },
     "Paper tags",
     { share("Tag height (% of the icon)", "paperTag", 20, 100, 1, notPaper), percent("Tag opacity (%)", "paperAlpha", notPaper),
       swatch("Tag text color", "paperText", PAPER.text, notPaper) },
     { swatch("Icon ink color", "paperInk", PAPER.ink, notPaper), share("Icon ink (% of the icon)", "paperLine", 0, 15, 0.5, notPaper),
       share(ELEMENTS and "Element rim (% of the icon)" or "Rim (% of the icon)", "paperRim", 0, 20, 0.5, notPaper) },
-    { swatch("Closing ink color", "paperDrain", PAPER.drain, noInk), percent("Closing ink opacity (%)", "paperDrainAlpha", noInk),
-      amount("Drop in time (ms)", "paperEase", 0, 600, notPaper, 10, "ms") },
+    { swatch("Closing ink color", "paperDrain", PAPER.drain, noInk), percent("Closing ink opacity (%)", "paperDrainAlpha", noInk) },
     ELEMENTS and "Element colors (the tag and rim, or the housing's strip, which runs to the end color)" or "Color",
     { swatch(ELEMENTS and "Color without an element" or "Tag and rim color", "paperColor", PAPER.color, notPaper) },
 }

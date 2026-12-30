@@ -4,8 +4,8 @@ local D = require("lag_drag")
 -- precisely. Each held frame that changes the value moves the live frame and the preview in that
 -- same frame, not at the release.
 
-T.test("live drag: a held drag of the Target's name rail X moves the live rail and the preview at each step", function()
-    local frames = D.liveSteps("target", "target / Appearance / Name rail X")
+T.test("live drag: a held drag of the Target's rail X moves the live rail and the preview at each step", function()
+    local frames = D.liveSteps("target", "target / Appearance / Rail X")
     local changed, live, preview = 0, 0, 0
     for _, f in ipairs(frames) do
         if f.changed then

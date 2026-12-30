@@ -240,7 +240,7 @@ end
 -- The card's list starts under the name's tag. Daylight UI places it again at the end of each fill.
 local function lower(h, c, route)
     put(h, route, "TOPLEFT", c.art, "BOTTOMLEFT", 0, -AT.title / 2)
-    h:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, AT.under)
+    K.Quietly(h.SetPoint, h, "BOTTOMRIGHT", c, "BOTTOMRIGHT", 0, AT.under)      -- its own hook hears this point
 end
 
 -- The card's picture is higher, with the dungeon's name on a gold tag over its foot, and what it tells in boxes.

@@ -853,9 +853,8 @@ local function build(Player, WP)
         }
     end
 
-    -- The Target's name rail stands at the body's square end and its rank rail at the other, so
-    -- its rails do not flip.
-    WP.NO_FLIP = "The name rail stands at the square end and the rank rail at the angled end, so they do not flip."
+    -- The Target's rail stands at the body's square end, so it does not flip.
+    WP.NO_FLIP = "The name stands at the square end of the bar, so it does not flip."
     local flipControl = toggle("Flip the rail", R .. "flip", railOn)
     local function noFlip(make)
         return function(parent)
@@ -868,10 +867,10 @@ local function build(Player, WP)
 
     local rail = {
         "Identity rail",
-        { toggle(D.rank and "Rails" or "Identity rail", R .. "on"), flipControl,
+        { toggle("Identity rail", R .. "on"), flipControl,
             amount("Rail height (px)", R .. "height", 0, 60, 0.5, nil, railOn) },
-        { amount(D.rank and "Name rail X" or "Rail X", R .. "x", -100, 100, 1, nil, railOn),
-            amount(D.rank and "Name rail Y" or "Rail Y", R .. "y", -100, 100, 1, nil, railOn) },
+        { amount("Rail X", R .. "x", -100, 100, 1, nil, railOn),
+            amount("Rail Y", R .. "y", -100, 100, 1, nil, railOn) },
         { amount("Rail bevel (px)", R .. "cut", 0, 30, 0.5, nil, railOn),
             amount("Maximum name width (px)", R .. "maxWidth", 0, 600, 1, nil, railOn) },
         { toggle("Rail background", R .. "well.on", railOn), color("Rail background color", R .. "well.color", railLayer("well")),
@@ -895,32 +894,26 @@ local function build(Player, WP)
         for _, row in ipairs(part) do rail[#rail + 1] = row end
     end
 
-    -- The rank rail's own rows (Study 029-E C): each rank's label and edge color, the rank label's
-    -- look, the crest. Its well, border and glow sizes and opacities are the name rail's above.
+    -- The rank's icon and its box at the rail's end.
     if D.rank then
         local function crestOn(s) return railOn(s) and s[R .. "crest.on"] ~= false end
-        local function labelOn(s) return railOn(s) and s["rank.label.on"] ~= false end
-        local RANK_NAMES = { elite = "Elite", rare = "Rare", rareElite = "Rare Elite", boss = "Boss" }
-        rail[#rail + 1] = "Rank rail"
-        rail[#rail + 1] = { amount("Rank rail X", "rank.x", -100, 100, 1, nil, railOn),
-            amount("Rank rail Y", "rank.y", -100, 100, 1, nil, railOn) }
-        for _, r in ipairs(Player.RANK_ORDER) do
-            if r ~= "normal" then
-                rail[#rail + 1] = { color(RANK_NAMES[r] .. " label", "rank." .. r .. ".ink", railOn),
-                    color(RANK_NAMES[r] .. " edge", "rank." .. r .. ".edge", railOn) }
-            end
-        end
-        rail[#rail + 1] = { toggle("Rank label", "rank.label.on", railOn),
-            amount("Rank label size (px)", "rank.label.size", 0, 60, 0.5, nil, labelOn),
-            opacity("Rank label opacity", "rank.label.alpha", labelOn) }
-        rail[#rail + 1] = { pick("Rank label font", "rank.label.font", function() return Media.FontChoices("body") end, labelOn),
-            pick("Rank label outline", "rank.label.outline", OUTLINES, labelOn), toggle("Rank label shadow", "rank.label.shadow", labelOn) }
+        local function boxOn(s) return crestOn(s) and s[R .. "crest.box.on"] ~= false end
+        local function lineOn(s) return boxOn(s) and s[R .. "crest.line.on"] ~= false end
+        local function ranked(s) return crestOn(s) and s[R .. "crest.source"] ~= "custom" end
         rail[#rail + 1] = "Crest"
-        rail[#rail + 1] = { toggle("Crest", R .. "crest.on", railOn), pick("Crest color", R .. "crest.source",
+        rail[#rail + 1] = { toggle("Crest", R .. "crest.on", railOn), amount("Crest size (px)", R .. "crest.size", 0, 60, 0.5, nil, crestOn),
+            opacity("Crest opacity", R .. "crest.alpha", crestOn) }
+        rail[#rail + 1] = { pick("Crest color", R .. "crest.source",
             list({ { "rank", "Rank color" }, { "custom", "Custom color" } }), crestOn),
             color("Custom crest color", R .. "crest.color", function(s) return crestOn(s) and s[R .. "crest.source"] == "custom" end) }
-        rail[#rail + 1] = { opacity("Crest opacity", R .. "crest.alpha", crestOn),
-            amount("Crest size (px)", R .. "crest.size", 0, 60, 0.5, nil, crestOn) }
+        rail[#rail + 1] = { color("Elite color", "rank.elite.ink", ranked), color("Rare color", "rank.rare.ink", ranked) }
+        rail[#rail + 1] = { color("Rare elite color", "rank.rareElite.ink", ranked), color("Boss color", "rank.boss.ink", ranked) }
+        rail[#rail + 1] = { toggle("Crest box", R .. "crest.box.on", crestOn), color("Crest box color", R .. "crest.box.color", boxOn),
+            opacity("Crest box opacity", R .. "crest.box.alpha", boxOn) }
+        rail[#rail + 1] = { amount("Room beside the crest (px)", R .. "crest.box.pad", 0, 30, 0.5, nil, crestOn),
+            toggle("Line around a ranked name", R .. "crest.line.on", boxOn), color("Ranked line color", R .. "crest.line.color", lineOn) }
+        rail[#rail + 1] = { opacity("Ranked line opacity", R .. "crest.line.alpha", lineOn),
+            amount("Ranked line size (px)", R .. "crest.line.size", 0, 10, 0.25, nil, lineOn) }
     end
     for _, entry in ipairs(rail) do
         if type(entry) == "table" then
@@ -1555,7 +1548,7 @@ end
 WP.Facade = facade
 
 WP.Target = { PLACES = placesOf("target") }
-WP.Target.PLACES.rank = { page = "target", section = "appearance", row = "Rank rail" }
+WP.Target.PLACES.rank = { page = "target", section = "appearance", row = "Crest" }
 ns.WorkspaceIcons.Places("target", WP.Target.PLACES)
 ns.WorkspaceSignals.Places(WP.Target.PLACES)
 local targetFacade = facade(Units.Target)

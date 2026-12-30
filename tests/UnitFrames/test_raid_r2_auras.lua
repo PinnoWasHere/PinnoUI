@@ -1,4 +1,5 @@
 local stub = require("stub")
+local H = require("pu_harness")
 local W = require("raid_world")
 
 local function set(ns, tile)
@@ -114,6 +115,36 @@ T.test("raid R2: one private anchor per member, centered, registered for its uni
     stub.RunTimers()
     T.eq(T.count(W.Private(tile.Frame().frame)), 0, "switching the raid off releases every ID")
     T.eq(stub.lockErrors, 0)
+    W.Clean()
+end)
+
+T.test("raid R2: the private slots fade in, and go at once when the member changes in a fight", function()
+    stub.timeAnimations = true
+    local DUI, ns = W.Load({ raid = 10 })
+    DUI:Set("general", "motion", true)
+    ns.Raid.Set("private.alpha", 0.5)
+    local tile = ns.Raid.Tile(3)
+    ns.Daylight.SetOwn("raid.enabled", false)
+    stub.RunTimers()
+    ns.Daylight.SetOwn("raid.enabled", true)
+    local host
+    for _ = 1, 10 do
+        for _, a in pairs(W.Private(tile.Frame().frame)) do host = a.parent:GetParent() end
+        if host then break end
+        stub.RunTimers()
+    end
+    T.truthy(host, "fixture: a slot is registered")
+    local function alpha() return stub.Plain(host:GetAlpha()) end
+    T.eq(alpha(), 0, "not at once")
+    H.StepFile("Passage%.lua$", ns.Passage.Seconds() / 2)
+    T.truthy(alpha() > 0 and alpha() < 0.5, "coming in: " .. alpha())
+    H.StepFile("Passage%.lua$", 1)
+    T.eq(alpha(), 0.5, "it ends at the row's own opacity")
+    stub.EnterCombat()
+    W.Assign(ns.Raid.Header(1):GetAttribute("child3"), "raid5")
+    T.falsy(host:IsShown(), "no other member's aura is left to see")
+    stub.LeaveCombat()
+    stub.timeAnimations = nil
     W.Clean()
 end)
 

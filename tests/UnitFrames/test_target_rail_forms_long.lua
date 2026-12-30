@@ -17,55 +17,45 @@ for _, scale in ipairs({ 1, 0.64, 0.5333 }) do
     end)
 end
 
--- The rails against the amount's box, within a tenth of a px, so a quarter-px shift fails. They
--- take the wider room beside the box, the pad clear of it in whole px. On the left room the rank
--- rail ends the pad before the box; on the right room the name rail starts the pad after it and
--- the rank rail ends at the top of the body's bevel. Each tag stands from there by Construct.TAG:
--- out to its fixed end and lifted. The amount is on the bar by default, so the test raises it to
--- the rails' rows.
+-- The rail against the amount's box, within a tenth of a px, so a quarter-px shift fails. It
+-- takes the wider room beside the box: from the body's end on the left room, or the pad after the
+-- box in whole px on the right one. The tag stands from there by Construct.TAG: out to its fixed
+-- end and lifted. The amount is on the bar by default, so the test raises it to the rail's rows.
 
 local TOL = 0.1
 local RAISED = 35 / 1.2
 
 local function px(ns, f, x) return (x - A.rect(f.health).l) / A.unit(ns, f) end
 
--- The faults of the drawn rails against the amount's drawn box on f, into bad.
-local function railsAtBox(ns, f, pad, what, bad)
+-- The faults of the drawn rail against the amount's drawn box on f, into bad. True when the rail stands after the box.
+local function railAtBox(ns, f, pad, what, bad)
     local fs = f.text.amount
     local k = f.px.k / 1.2
     local box = A.rect(fs)
     local bl, br = px(ns, f, box.l), px(ns, f, box.r)
     if fs:GetWidth() <= 0 or fs:CanWordWrap() then bad[#bad + 1] = what .. ": the amount has no box" end
-    local rr, nr, body = Face.rect(ns, f, f.rankRail), Face.rect(ns, f, f.rail), A.rect(f.health)
+    local nr, body = Face.rect(ns, f, f.rail), A.rect(f.health)
     local bevel = f.px.W - math.floor((f.values.mat.cut or 0) * k + 0.5)
-    local start, stop = 0, bevel
+    local start = 0
     if br > 0 and bl < bevel then
         local left, right = math.floor(bl - pad + 1e-3), math.ceil(br + pad - 1e-3)
-        if left >= bevel - right then stop = math.min(bevel, left) else start = right end
+        if left < bevel - right then start = right end
     end
     local TAG, h = ns.Construct.TAG, f.railBox.geo.h
-    local out, lift = math.floor(TAG.out * h + 0.5), math.floor(TAG.lift * h + 0.5)
-    start, stop = start - out, stop - out
-    local gotR = px(ns, f, rr.r)
-    if math.abs(gotR - stop) > TOL then
-        bad[#bad + 1] = ("%s: rank rail's right %.3f px, want %d (box %.3f..%.3f)"):format(what, gotR, stop, bl, br)
+    local want, lift = start - math.floor(TAG.out * h + 0.5), math.floor(TAG.lift * h + 0.5)
+    local got = px(ns, f, nr.l)
+    if math.abs(got - want) > TOL then
+        bad[#bad + 1] = ("%s: the rail's left %.3f px, want %d (box %.3f..%.3f)"):format(what, got, want, bl, br)
     end
-    local drop = (body.t - rr.b) / A.unit(ns, f)
-    if math.abs(drop + lift) > TOL then bad[#bad + 1] = ("%s: rank rail's bottom %.3f px off its lift"):format(what, drop + lift) end
-    if f.rail.frame:IsShown() then
-        local gotL = px(ns, f, nr.l)
-        if math.abs(gotL - start) > TOL then
-            bad[#bad + 1] = ("%s: name rail's left %.3f px, want %d"):format(what, gotL, start)
-        end
-    end
+    local drop = (body.t - nr.b) / A.unit(ns, f)
+    if math.abs(drop + lift) > TOL then bad[#bad + 1] = ("%s: the rail's bottom %.3f px off its lift"):format(what, drop + lift) end
+    return start > 0
 end
 
--- The default format (fullmax) and the narrow percent, so a Rare Elite's rank rail also stands
--- beside a box.
-T.test("target rail forms: with Show amount on the drawn rank rail stands where the amount's box puts it, to a quarter px", function()
-    local bad, beside = {}, {}
+T.test("target rail forms: with Show amount on the rail stands where the amount's box puts it, to a quarter px", function()
+    local bad, after = {}, 0
     for _, scale in ipairs({ 1, 0.64, 0.5333 }) do
-        for _, c in ipairs({ "elite", "rare", "rareelite", "worldboss" }) do
+        for _, c in ipairs({ "elite", "worldboss" }) do
             local u0 = W.mob({ classification = c, level = c == "worldboss" and -1 or 58 })
             local _, ns = W.load({ target = u0, before = function() stub.SetScreen(5120, 1440, scale) end })
             local inst = ns.Player.Target
@@ -80,26 +70,17 @@ T.test("target rail forms: with Show amount on the drawn rank rail stands where 
                     inst.Set("amount.align", align)
                     for w = 368, 40, scale == 0.64 and -1 or -8 do
                         inst.Set("w", w)
-                        if f.rankRail.frame:IsShown() and f.text.amount:IsShown() then
-                            local key = c .. " " .. fmt
-                            beside[key] = (beside[key] or 0) + 1
-                            railsAtBox(ns, f, pad, ("%s %s %s %s width %d"):format(scale, c, fmt, align, w), bad)
-                        end
+                        T.truthy(f.rail.frame:IsShown() and f.text.amount:IsShown(), "both drawn")
+                        if railAtBox(ns, f, pad, ("%s %s %s %s width %d"):format(scale, c, fmt, align, w), bad) then after = after + 1 end
                     end
                 end
             end
             T.eq(table.concat(stub.errors, "\n"), "")
         end
     end
-    local counts = {}
-    for key, n in pairs(beside) do counts[#counts + 1] = key .. " " .. n end
-    table.sort(counts)
-    print("cases with the rank rail beside the box: " .. table.concat(counts, ", "))
-    T.truthy((beside["elite fullmax"] or 0) > 0, "an Elite's rank rail stands beside the default box")
-    T.truthy((beside["rareelite percent"] or 0) > 0, "a Rare Elite's rank rail stands beside the percent's box")
+    T.truthy(after > 0, "the rail stands after a box at the left")
     T.eq(table.concat(bad, "\n"), "")
 end)
-
 
 T.test("target rail forms: in a fight with enforcement on, the amount's box follows its settings and touches nothing protected", function()
     local u0 = W.mob({ classification = "elite" })
@@ -124,15 +105,4 @@ T.test("target rail forms: in a fight with enforcement on, the amount's box foll
     stub.LeaveCombat()
     stub.secure = false
     T.eq(table.concat(stub.errors, "\n"), "")
-end)
-
-T.test("target rail forms: an Elite at width 368 shows its rank rail beside the amount's box", function()
-    local u0 = W.mob({ classification = "elite" })
-    local _, ns = W.load({ target = u0 })
-    local inst = ns.Player.Target
-    W.retarget(u0)
-    inst.Set("showAmount", true)
-    inst.Set("w", 368)
-    local f = inst.Frame()
-    T.truthy(f.rankRail.frame:IsShown() and f.text.amount:IsShown(), "the rank rail and the amount both drawn")
 end)

@@ -4,7 +4,7 @@ local A = require("target_amount")
 
 for _, c in ipairs({ "rareelite", "worldboss" }) do
     for _, align in ipairs({ "RIGHT", "LEFT" }) do
-        T.test(("target rail amount: %s, amount %s: both rails as set at every width, alive, revived, on a secret or the widest maximum")
+        T.test(("target rail amount: %s, amount %s: the rail as set at every width, alive, revived, on a secret or the widest maximum")
             :format(c, align), function()
             local bad = {}
             A.sweep(c, align, bad)

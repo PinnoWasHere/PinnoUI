@@ -258,9 +258,12 @@ function FrameIcons.New(I, o)
         placed = trail
         list = list or onRail(f, portrait())
         if not trail then return away(list, f) end
-        local x, y = trail.l / f.px.k, -f.rail.face.h / f.px.k / 2
+
+        -- From the tag's end, which may hang on a hidden name's.
+
+        local x, y = (trail.l - f.rail.face.w) / f.px.k, -f.rail.face.h / f.px.k / 2
         for _, it in ipairs(list) do
-            put(it[1], it[2], "CENTER", f.rail.frame, "TOPLEFT", x + GAP + it[2] / 2, y)
+            put(it[1], it[2], "CENTER", f.rail.body, "TOPRIGHT", x + GAP + it[2] / 2, y)
             x = x + GAP + it[2]
         end
     end

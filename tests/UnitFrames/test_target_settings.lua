@@ -12,19 +12,12 @@ local function sameColor(a, b)
     return true
 end
 
--- The last paint of the target's rails: o is the rank rail's, o.nameRail the name rail's.
+-- The last paint of the target's rail, in o.
 local function watch(ns)
     local last = {}
     local real = ns.Render.IdentityRailPaint
     ns.Render.IdentityRailPaint = function(rail, o)
-        local f = ns.Player.Target.Frame() or {}
-        if rail == f.rankRail then
-            last.o = o
-            o.nameRail = last.nameRail
-        elseif rail == f.rail then
-            last.nameRail = o
-            if last.o then last.o.nameRail = o end
-        end
+        if rail == (ns.Player.Target.Frame() or {}).rail then last.o = o end
         return real(rail, o)
     end
     return last
@@ -44,20 +37,19 @@ end
 
 local NEW = { 0.11, 0.22, 0.33 }
 
--- What a player sees of the rank rail: its label's text and its border.
-local function rail(ns) return ns.Player.Target.Frame().rankRail end
-local function labelShown(o, ns) return o.name.on and (stub.Text(rail(ns).name) or "") ~= "" and rail(ns).frame:IsShown() end
+-- What a player sees of the rank: its icon, and the box and line round it.
+local function rail(ns) return ns.Player.Target.Frame().rail end
 local function crestShown(ns) local c = rail(ns).crest return rail(ns).frame:IsShown() and c and c:IsShown() or false end
-local function borderShown(o) return o.housing.border.size > 0 and (o.housing.border.alpha or 1) > 0 end
+local function crestInk(ns) return { rail(ns).crest.fill:GetVertexColor() } end
+local function box(ns) return rail(ns).tag.last.fill end
+local function line(ns) return rail(ns).tag.line end
 
 -- Each new key: the unit it needs, the value set alone, and what a player then sees. A Normal
--- unit draws no rank rail (029-E C), so it has no rank setting.
+-- unit has no icon, so it has no rank setting.
 local CASES = {}
 for _, r in ipairs({ { "elite", "elite" }, { "rare", "rare" }, { "rareElite", "rareelite" }, { "boss", "worldboss" } }) do
     CASES[#CASES + 1] = { key = "rank." .. r[1] .. ".ink", class = r[2], value = NEW,
-        live = function(o, ns) return labelShown(o, ns) and sameColor(o.name.ink, NEW) end }
-    CASES[#CASES + 1] = { key = "rank." .. r[1] .. ".edge", class = r[2], value = NEW,
-        live = function(o) return borderShown(o) and sameColor(o.housing.border.color, NEW) end }
+        live = function(_, ns) return crestShown(ns) and sameColor(crestInk(ns), NEW) end }
 end
 local more = {
     { key = "rail.crest.on", class = "rare", value = false, live = function(_, ns) return not crestShown(ns) end },
@@ -67,25 +59,29 @@ local more = {
 
     { key = "rail.crest.source", class = "rare", value = "custom",
         live = function(_, ns)
-            local c = { rail(ns).crest.fill:GetVertexColor() }
+            local c = crestInk(ns)
             return crestShown(ns) and sameColor(c, ns.Style.RANK_CREST.color) and not sameColor(c, ns.Style.RANKS.rare.ink)
         end },
     { key = "rail.crest.alpha", class = "rare", value = 0.4,
         live = function(_, ns) return crestShown(ns) and math.abs(select(4, rail(ns).crest.fill:GetVertexColor()) - 0.4) < 1e-6 end },
     { key = "rail.crest.size", class = "rare", value = 0, live = function(_, ns) return not crestShown(ns) end },
-    { key = "rank.label.on", class = "elite", value = false,
-        live = function(o, ns) return (stub.Text(rail(ns).name) or "") == "" and o.g.crest ~= nil end },
-    { key = "rank.label.size", class = "elite", value = 14,
-        live = function(o, ns) return math.abs(o.name.px - 14 * ns.Player.Target.Frame().px.k / 1.2) < 1e-6 end },
-    { key = "rank.label.alpha", class = "elite", value = 0.5, live = function(o) return o.name.alpha == 0.5 end },
-    { key = "rank.label.font", class = "elite", value = "Pinline600", live = function(o) return o.name.font == "Pinline600" end },
-    { key = "rank.label.outline", class = "elite", value = "OUTLINE", live = function(o) return o.name.outline == "OUTLINE" end },
-    { key = "rank.label.shadow", class = "elite", value = true, live = function(o) return o.name.shadow == true end },
-    { key = "rail.border.source", class = "normal", value = "custom", rail = "name",
+    { key = "rail.crest.box.on", class = "elite", value = false,
+        live = function(_, ns) return crestShown(ns) and not box(ns):IsShown() and not line(ns).on end },
+    { key = "rail.crest.box.color", class = "elite", value = NEW, live = function(_, ns) return sameColor({ box(ns):GetVertexColor() }, NEW) end },
+    { key = "rail.crest.box.alpha", class = "elite", value = 0.5,
+        live = function(_, ns) return math.abs(select(4, box(ns):GetVertexColor()) - 0.5) < 1e-6 end },
+    { key = "rail.crest.box.pad", class = "elite", value = 20, live = function(o) return o.g.last.w > 2 * 20 end },
+    { key = "rail.crest.line.on", class = "elite", value = false, live = function(_, ns) return box(ns):IsShown() and not line(ns).on end },
+    { key = "rail.crest.line.color", class = "elite", value = NEW,
+        live = function(_, ns) return line(ns).on and sameColor({ line(ns).quads[1]:GetVertexColor() }, NEW) end },
+    { key = "rail.crest.line.alpha", class = "elite", value = 0.5,
+        live = function(_, ns) return math.abs(select(4, line(ns).quads[1]:GetVertexColor()) - 0.5) < 1e-6 end },
+    { key = "rail.crest.line.size", class = "elite", value = 0, live = function(_, ns) return not line(ns).on end },
+    { key = "rail.border.source", class = "normal", value = "custom",
         live = function(o, ns) return sameColor(o.housing.border.color, ns.Player.Target.Store()["rail.border.color"]) end },
-    { key = "rail.glow.source", class = "normal", value = "custom", rail = "name",
+    { key = "rail.glow.source", class = "normal", value = "custom",
         live = function(o, ns) return sameColor(o.housing.glow.color, ns.Player.Target.Store()["rail.glow.color"]) end },
-    { key = "nameLimitLen", class = "normal", value = 4, rail = "name",
+    { key = "nameLimitLen", class = "normal", value = 4,
         live = function(_, ns) return stub.Text(ns.Player.Target.Frame().rail.name) == "Dark" end },
     { key = "showAmount", class = "normal", value = true,
         live = function(_, ns) return ns.Player.Target.Frame().text.amount:IsShown() end },
@@ -110,8 +106,7 @@ T.test("target settings: each new setting changed alone reaches what the frame d
             class = c.class
         end
         T.truthy(inst.Set(c.key, c.value), c.key .. " stored")
-        local o = c.rail == "name" and last.nameRail or last.o
-        if not ((o or c.rail == nil and c.class == "normal") and c.live(o, ns)) then missed[#missed + 1] = c.key end
+        if not c.live(last.o, ns) then missed[#missed + 1] = c.key end
         inst.Reset(c.key)
     end
     T.eq(table.concat(missed, ", "), "", "settings whose change alone drew nothing")
@@ -184,8 +179,7 @@ T.test("target settings: each of the Target's own groups resets whole, and the f
         end
     end
     T.eq(table.concat(left, ", "), "", "values a group reset kept")
-    T.truthy(sameColor(last.o.name.ink, ns.Style.RANKS.elite.ink), "the rank's label in its default ink")
-    T.eq(last.o.name.px, 10 * ns.Player.Target.Frame().px.k / 1.2, "the rank's label at its default size")
+    T.truthy(sameColor(last.o.last.color, ns.Style.RANK_CREST.well.color), "the box in its default color")
     T.truthy(last.o.crest and sameColor(last.o.crest.color, ns.Style.RANKS.elite.ink), "the crest back on, in the rank's ink")
     local n = counts(ns)
     T.eq(n.rest, 3)

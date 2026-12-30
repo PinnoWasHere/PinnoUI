@@ -11370,24 +11370,72 @@ function Daylight.PlateCombo.Answers(pip)
 end
 
 -- after(kind, ...) after each of Daylight UI's Combo.Place (countOnly), Combo.Paint (row) and
--- Combo.LayoutRow (row, plate). Hooked once for the session; a later call swaps after. True while
--- all three are hooked.
+-- Combo.LayoutRow (row, plate), and after Combo.Leave (plate). Hooked once for the session; a later
+-- call swaps after. True while the first three are hooked: without Leave the row only goes at once.
 function Daylight.PlateCombo.Hook(after)
     plateComboAfter = after
     local C = plateComboParts()
     local me = ns.me
     if not (C and fn(me, "Hook")) then return false end
     local all = true
-    for _, name in ipairs({ "Place", "Paint", "LayoutRow" }) do
-        if not plateComboHooks[name] then
+    for _, name in ipairs({ "Place", "Paint", "LayoutRow", "Leave" }) do
+        if not plateComboHooks[name] and fn(C, name) then
             local h = call(me.Hook, C, name, function(...)
                 if plateComboAfter then plateComboAfter(name, ...) end
             end)
             plateComboHooks[name] = type(h) == "table" and h or nil
         end
-        if not plateComboHooks[name] then all = false end
+        if not plateComboHooks[name] and name ~= "Leave" then all = false end
     end
     return all
+end
+
+-- Whether the row's plate going away is followed (Combo.Leave).
+function Daylight.PlateCombo.HearsLeave() return plateComboHooks.Leave ~= nil end
+
+-- The bars of a pip whose values say how full it is: its own, the full-row one and retail's ready one.
+do
+local PIP_BARS = { "bar", "full", "ready" }
+
+-- What the row's bars show, into out: pip after pip, one value a bar. They may be secret and are only kept.
+function Daylight.PlateCombo.Values(row, out)
+    local n = 0
+    for _, pip in ipairs(row.pips) do
+        for _, k in ipairs(PIP_BARS) do
+            n = n + 1
+            out[n] = pip[k] and pip[k]:GetValue()
+        end
+    end
+end
+
+-- A second row like Daylight UI's, which hears no event and is on no plate, or nil.
+function Daylight.PlateCombo.Twin()
+    local C = plateComboParts()
+    local twin = C and call(C.NewRow, UIParent)
+    return platePipsOk(twin) and twin or nil
+end
+
+-- Twin put on plate p as Daylight UI puts the row (Combo.Place), with row's pips, colors and pip size, and values as Values
+-- gave them. True when that ran.
+function Daylight.PlateCombo.Match(twin, row, p, values)
+    local C = plateComboParts()
+    if not C then return false end
+    if #twin.pips ~= #row.pips then call(C.Count, twin, #row.pips) end
+    if #twin.pips ~= #row.pips then return false end
+    twin.charged = row.charged
+    twin.pipW, twin.pipH = twin.pipW or row.pipW, row.pipH
+    twin:SetParent(p)
+    twin:SetFrameLevel(p.hp:GetFrameLevel() + 2)
+    if DUI.SafeReturn(C.Paint, twin) ~= true then return false end
+    local n = 0
+    for _, pip in ipairs(twin.pips) do
+        for _, k in ipairs(PIP_BARS) do
+            n = n + 1
+            if pip[k] then pip[k]:SetValue(values[n]) end
+        end
+    end
+    return true
+end
 end
 
 -- Daylight UI's large solid mask image (Style.lua MASK_SOLID): the client blurs a stretched mask's

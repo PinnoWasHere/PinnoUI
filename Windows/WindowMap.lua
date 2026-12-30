@@ -253,6 +253,14 @@ local function shine(l, hot, key, paint)
     Passage.Light(l, hot, paint, other)
 end
 
+-- The plate of the tab or quest picked eases in as the one before eases out. key: as shine's.
+local function pick(l, chosen, key, paint)
+    l.pick = l.pick or {}
+    local other = l.pick.of ~= key
+    l.pick.of = key
+    Passage.Light(l.pick, chosen, paint, other)
+end
+
 -- == The pages' frames ==
 
 local function view(host, over)
@@ -283,6 +291,11 @@ local function rest(f, n)
     for i = n + 1, #f.leaves do
         local l = f.leaves[i]
         l.row, l.of, l.tick = nil, nil, nil
+        Passage.Forget(l)                           -- a light still moving would paint the leaf and so show it again
+        if l.pick then
+            Passage.Forget(l.pick)
+            l.pick.of = nil
+        end
         l:Hide()
     end
 end
@@ -293,7 +306,7 @@ local function scrollbar(f, b)
     local thumb = type(track) == "table" and track.Thumb
     if not thumb then return end
     if not f.bar then
-        f.bar = CreateFrame("Frame", nil, f:GetParent())
+        f.bar = CreateFrame("Frame", nil, ground.pages)
         f.bar:EnableMouse(false)
         f.bar:SetFrameLevel(b:GetFrameLevel() + 3)
         f.bar.track, f.bar.fill = Render.Solid(f.bar, "BACKGROUND", 0), Render.Solid(f.bar, "BACKGROUND", 1)
@@ -328,6 +341,12 @@ local function strip(m, v)
         g.pane:EnableMouse(false)
         g.pane:SetAllPoints(_G.QuestMapFrame)
         for i, key in ipairs({ "side", "edge", "foot", "footLine" }) do g[key] = Render.Solid(g.pane, "BACKGROUND", i) end
+
+        -- The pages stand on a frame of their own, not on the game's pages, which the game hides in one step: so a page can fade out too.
+
+        g.pages = CreateFrame("Frame", nil, _G.QuestMapFrame)
+        g.pages:SetAllPoints(_G.QuestMapFrame)
+        g.pages:EnableMouse(false)
         g.tags, g.tabs = view(m, m), view(_G.QuestMapFrame, m)
         ground = g
     end
@@ -422,13 +441,14 @@ local function places(fresh)
     rest(ground.tags, #tagged)
 end
 
-local function tabWord(l, v, tab, chosen)
+local function tabWord(l, v, tab)
     local T = AT.tab
     local s = type(tab.tooltipText) == "string" and tab.tooltipText or ""
-    local c = chosen and dark(v.tab.color) or Style.Toward(INK.quiet, C.text, Passage.Lit(l))
+    local chosen = Passage.Lit(l.pick)
+    local c = Style.Toward(Style.Toward(INK.quiet, C.text, Passage.Lit(l)), dark(v.tab.color), chosen)
     local fs = text(l, "word", s, "title", T.size, c)
     local w = fs:GetStringWidth() / U + 2 * T.pad
-    if chosen then box(l, "plate", v.tab.color, 0, 0, w, T.high) end
+    if chosen > 0 then box(l, "plate", v.tab.color, 0, 0, w, T.high, nil, chosen) end
     fs:SetPoint("CENTER", l, "TOPLEFT", w / 2 * U, -T.high / 2 * U)
     return w
 end
@@ -444,13 +464,14 @@ local function tabs()
         if tab and tab:IsShown() then
             n = n + 1
             local l = leaf(ground.tabs, n, m)
-            local chosen = Q.displayMode == tab.displayMode
+            local function paint() draw(l, tabWord, tab) end
+            pick(l, Q.displayMode == tab.displayMode, tab, paint)
             local w
-            draw(l, function(...) w = tabWord(...) end, tab, chosen)
+            draw(l, function(...) w = tabWord(...) end, tab)
             x = x - w * U
             l:ClearAllPoints()
             l:SetPoint("TOPLEFT", m, "TOPLEFT", x, -T.top * U)
-            l.tick = function() shine(l, tab:IsMouseOver(), tab, function() draw(l, tabWord, tab, Q.displayMode == tab.displayMode) end) end
+            l.tick = function() shine(l, tab:IsMouseOver(), tab, paint) end
             fade(tab)
             move(tab, false, w * U, T.high * U, { "TOPLEFT", m, "TOPLEFT", x, -T.top * U })
             kept[tab].level = kept[tab].level or tab:GetFrameLevel()
@@ -663,30 +684,29 @@ local function card(l, v, r)
     if r.badge then badge(l, v, _G.TRACKER_HEADER_CAMPAIGN_QUESTS or "Campaign", layer, r.count, 4 + D.high + 24) end
 end
 
+-- chosen: the share of the picked quest's plate under it.
 local function tick(l, v, tracked, chosen, x, y)
     local T = AT.quest.tick
     solid(l, "tickEdge", C.ink, 1, x, y, T, T, 4)
-    solid(l, "tickFill", tracked and (chosen and C.white or v.tab.color) or v.strip.color, 1, x + 3, y + 3, T - 6, T - 6, 5)
+    solid(l, "tickFill", tracked and Style.Toward(v.tab.color, C.white, chosen) or v.strip.color, 1, x + 3, y + 3, T - 6, T - 6, 5)
     if tracked then
         local t = art(l, "tick", nil, T - 3, x + T / 2, y + T / 2)
         t:SetTexture(Daylight.Picture("ui-check"))
-        Render.Paint(t, chosen and C.ink or C.white, 1)
+        Render.Paint(t, Style.Toward(C.white, C.ink, chosen), 1)
     end
 end
 
 local function questLeaf(l, v, r)
     local D, f = AT.quest, r.frame
     local id, mid = f.questID, 4 + AT.quest.high / 2
-    local chosen, hot = id == quests.chosen, Passage.Lit(l)
+    local chosen = Passage.Lit(l.pick)
+    local hot = Passage.Lit(l) * (1 - chosen)
     local done = C_QuestLog.IsComplete(id) == true
     local failed = C_QuestLog.IsFailed(id) == true
-    if chosen then
-        box(l, "pick", v.tab.color, -3, 4, AT.wide + 7, D.high, 9)
-    elseif hot > 0 then
-        box(l, "hover", v.fieldOver.color, -3, 4, AT.wide + 7, D.high, 9, hot)
-    end
+    if chosen > 0 then box(l, "pick", v.tab.color, -3, 4, AT.wide + 7, D.high, 9, chosen) end
+    if hot > 0 then box(l, "hover", v.fieldOver.color, -3, 4, AT.wide + 7, D.high, 9, hot) end
     symbol(l, id, failed and "failed" or done and "ready" or "active", D.symbol, 21, mid)
-    local c = chosen and dark(v.tab.color) or failed and Style.HARM or done and INK.ready or INK.title
+    local c = Style.Toward(failed and Style.HARM or done and INK.ready or INK.title, dark(v.tab.color), chosen)
     local right = AT.wide - D.right
     for _, key in ipairs({ "TagTexture", "StorylineTexture" }) do
         local t = f[key]
@@ -743,9 +763,9 @@ function quests.paint()
     local s = _G.QuestScrollFrame
     local f = quests.view
     if not f then
-        f = view(s, s)
+        f = view(ground.pages, s)
         quests.view = f
-        quests.top = leafOn(s)
+        quests.top = leafOn(ground.pages)
         quests.top:SetFrameLevel(s:GetFrameLevel() + 3)
     end
     if not quests.list then spread(s.Contents) end
@@ -760,13 +780,15 @@ function quests.paint()
         l:ClearAllPoints()
         l:SetPoint("LEFT", s, "LEFT", AT.side * U, 0)
         l:SetPoint("TOP", r.frame, "TOP", 0, 0)
-        l.tick = function() shine(l, hotRow(r), keyOf(r), function() draw(l, LEAVES[r.kind], r) end) end
+        local function paint() draw(l, LEAVES[r.kind], r) end
+        l.tick = function() shine(l, hotRow(r), keyOf(r), paint) end
         if l.of ~= keyOf(r) then
             l.of, lit[l] = keyOf(r), hotRow(r)
             Passage.Forget(l)
-            Passage.Light(l, lit[l], function() draw(l, LEAVES[r.kind], r) end, true)
+            Passage.Light(l, lit[l], paint, true)
         end
-        draw(l, LEAVES[r.kind], r)
+        pick(l, r.kind == "quest" and r.frame.questID == quests.chosen, keyOf(r), paint)
+        paint()
 
         -- The quest's own mark on the map's list is a button, and stays under its symbol.
 
@@ -855,11 +877,18 @@ local function rewards()
     return cards, sums
 end
 
+local lights = {}                                   -- a reward's button -> what paints its card's light
+
 local function reward(l, v, b, x, y, w, i)
     local D = AT.reward
-    local hot = b:IsMouseOver() and quest.view:IsMouseOver()
-    solid(l, "cardLine" .. i, hot and v.tab.color or C.ink, 1, x - 3, y - 3, w + 6, D.high + 6, 1)
-    solid(l, "card" .. i, hot and v.fieldOver.color or v.strip.color, 1, x, y, w, D.high, 2)
+    local edge = solid(l, "cardLine" .. i, C.ink, 1, x - 3, y - 3, w + 6, D.high + 6, 1)
+    local back = solid(l, "card" .. i, v.strip.color, 1, x, y, w, D.high, 2)
+    local function light(_, hot)
+        Render.Paint(edge, Style.Toward(C.ink, v.tab.color, hot), 1)
+        Render.Paint(back, Style.Toward(v.strip.color, v.fieldOver.color, hot), 1)
+    end
+    lights[b] = light
+    light(b, Passage.Lit(b))
     local info = b.objectType == "item" and (b.type == "choice" and GetQuestLogChoiceInfo or GetQuestLogRewardInfo) or nil
     local rarity = info and select(4, info(b:GetID()))
     local q = rarity and { C_Item.GetItemQualityColor(rarity) } or nil
@@ -994,8 +1023,8 @@ function quest.paint()
     local side, high = _G.QuestMapFrame:GetLeft() - m:GetLeft() + AT.side * U, m:GetHeight()
     local top = AT.head + AT.page + 44
     if not quest.view then
-        quest.view = view(d, s)
-        quest.buttons = view(d, d)
+        quest.view = view(ground.pages, s)
+        quest.buttons = view(ground.pages, d)
         quest.buttons:SetClipsChildren(false)
     end
     fade(s.Contents)
@@ -1008,6 +1037,7 @@ function quest.paint()
     move(c, false, nil, nil, { "TOPLEFT", s, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", s, "BOTTOMRIGHT", 0, 0 })
     local l = leaf(quest.view, 1, s.Contents)
     local tall
+    wipe(lights)
     draw(l, function(...) tall = page(...) end, id)
     move(s.Contents, false, nil, tall * U)
     s.Contents:SetPoint("TOPLEFT", s, "TOPLEFT", 0, 0)
@@ -1038,14 +1068,15 @@ function quest.paint()
     end
 end
 
--- A reward under the pointer, a reward's name (the game fills it in once it has the item), and the three buttons' own states and words.
+-- A reward under the pointer lights its own card. The whole page is painted again for a reward's name (the game fills it in once it has the item), and the three buttons' own states and words.
 function quest.tick()
     local d, key = _G.QuestMapFrame.DetailsFrame, ""
     for _, name in ipairs(FOOT) do key = key .. tostring(d[name]:IsEnabled()) .. plain(d[name].Text or d[name]:GetFontString()) end
     local R = _G.MapQuestInfoRewardsFrame
-    for i, b in ipairs(R and R:IsShown() and R.RewardButtons or {}) do
-        if b:IsShown() then key = key .. plain(b.Name) .. (b:IsMouseOver() and i or "") end
+    for _, b in ipairs(R and R:IsShown() and R.RewardButtons or {}) do
+        if b:IsShown() then key = key .. plain(b.Name) end
     end
+    for b, light in pairs(lights) do Passage.Light(b, b:IsMouseOver() and quest.view:IsMouseOver(), light) end
     if key == quest.key then return end
     quest.key = key
     quest.paint()
@@ -1137,7 +1168,7 @@ end
 function events.paint()
     local e = _G.QuestMapFrame.EventsFrame
     local box = e.ScrollBox
-    events.view = events.view or view(e, box)
+    events.view = events.view or view(ground.pages, box)
     for _, r in ipairs({ box, e.BorderFrame, e.TitleText }) do fade(r) end
     for _, r in ipairs({ e:GetRegions() }) do fade(r) end       -- the game left a plain yellow one behind its list
     local f, list = events.view, eventRows(box)
@@ -1188,7 +1219,7 @@ end
 function legend.paint()
     local g = _G.QuestMapFrame.MapLegend
     local s = g.ScrollFrame
-    legend.view = legend.view or view(g, s)
+    legend.view = legend.view or view(ground.pages, s)
     for _, r in ipairs({ s.ScrollChild, s.Background, g.BorderFrame, g.TitleText }) do fade(r) end
     local f, n, D, y = legend.view, 0, AT.legend, 16
     for _, c in ipairs({ s.ScrollChild:GetChildren() }) do
@@ -1315,14 +1346,56 @@ local function lay()
     end
 end
 
+-- PinnoUI's drawing and the game's own change places in one step: in a fade the two would lie over each other.
 local function showGround(shown)
-    for _, f in ipairs({ ground, ground.pane, ground.tags, ground.tabs }) do f:SetShown(shown) end
-    for _, p in pairs(pages) do
-        if p.view then p.view:SetShown(shown) end
-        if p.view and p.view.bar then p.view.bar:SetShown(shown) end
+    for _, f in ipairs({ ground, ground.pane, ground.tags, ground.tabs, ground.pages }) do f:SetShown(shown) end
+end
+
+local function scrolls(f) return f.thumb:IsVisible() and f.scroll:IsShown() end
+
+-- A page's frame f comes or goes with its page. first: the map only just opened, so f is there at once.
+local function turn(f, shown, first)
+    if not f then return end
+    local new = shown and Passage.Shown(f)          -- made in this step, so it has not come yet
+    Passage.Frame(f, shown)
+    if first then Passage.End(f) elseif new then Passage.In(f) end
+end
+
+local coming = {}                                   -- a frame of the game's -> { own: its opacity }, while it fades in
+
+-- Fades in the game's own frame r by its opacity alone. Passage.In would hang an animation and its script on it.
+local function come(r)
+    local key = coming[r]
+    if not key then
+        key = { own = r:GetAlpha() }
+        coming[r] = key
     end
-    if quests.top then quests.top:SetShown(shown) end
-    if quest.buttons then quest.buttons:SetShown(shown) end
+    Passage.Forget(key)
+    if Passage.Moves() then r:SetAlpha(0) end
+    Passage.Light(key, true, function(_, share)
+        r:SetAlpha(key.own * share)
+        if share == 1 then coming[r] = nil end
+    end, false, "NORMAL")
+end
+
+-- One page's frames fade out while the next one's fade in.
+local function turnPage(now, first)
+    for name, p in pairs(pages) do
+        local f = p.view
+        turn(f, name == now, first)
+        if f and f.bar then turn(f.bar, name == now and scrolls(f), first) end
+    end
+    turn(quests.top, now == "quests", first)
+    turn(quest.buttons, now == "quest", first)
+    turn(ground.foot, now == "quest", first)
+    turn(ground.footLine, now == "quest", first)
+
+    -- The game's own search box and menu go with its page in one step, so they only fade in.
+
+    if now == "quests" and not first then
+        come(_G.QuestScrollFrame.SearchBox)
+        come(_G.QuestScrollFrame.SettingsDropdown)
+    end
 end
 
 local function away()
@@ -1366,15 +1439,13 @@ local function step()
     if now ~= shownPage then
         local first = shownPage == nil
         shownPage = now
-        ground.foot:SetShown(now == "quest")
-        ground.footLine:SetShown(now == "quest")
         due.strip = nil
         lay()
         if now then
             due[now] = nil
             pages[now].paint()
-            if not first then Passage.In(pages[now].view) end
         end
+        turnPage(now, first)
     elseif now and due[now] then
         due[now] = nil
         pages[now].paint()
@@ -1385,7 +1456,7 @@ local function step()
     if now then ticks(ground.tabs) end
     ticks(ground.tags)
     local f = now and pages[now].view
-    if f and f.bar then f.bar:SetShown(f.thumb:IsVisible() and f.scroll:IsShown()) end
+    if f and f.bar then Passage.Frame(f.bar, scrolls(f)) end
 end
 
 -- Daylight UI's own journal covers the game's quest log when the player turned it on.

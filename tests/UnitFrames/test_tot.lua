@@ -90,7 +90,7 @@ T.test("tot: draws the compact body and nothing else", function()
     T.isnil(inst.cast)
     T.falsy(f.rail.frame:IsShown(), "no name rail")
     T.truthy(f.text.name:IsShown(), "the name inside the body")
-    T.isnil(f.rankRail, "no rank rail")
+    T.isnil(f.rail.crest, "no rank icon")
     T.falsy(f.text.amount:IsShown(), "no amount")
     T.falsy(f.level:IsShown(), "no level")
     for _, icon in pairs(f.status.icons) do T.falsy(icon:IsShown(), "no status icon") end

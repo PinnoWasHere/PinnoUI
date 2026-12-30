@@ -5,7 +5,7 @@ local mob, load = W.mob, W.load
 -- The Target's page in PinnoUI Settings (docs/tasks/p1-target.yaml): the player page's
 -- builders on the target's instance, no copied page. Listed whether the Target is on or off; every
 -- control writes the target's store; the parts the Target does not draw are off with a reason;
--- the rank rail's colors, the crest and the amount have their own controls.
+-- the rank's icon, its box and the amount have their own controls.
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Combo points", "Icons", "Threat and damage" }
 if os.getenv("PINNOUI_GAME") == "retail" then table.remove(TABS, 7) end     -- its points are Forever's
@@ -62,7 +62,7 @@ T.test("target page: built from the player page's builders on the target's descr
     T.eq(WP.Target.facade.description, ns.Player.UNITS.target)
     T.eq(WP.Target.facade.KEY, "target")
     local s = sections(ns, 4)
-    for _, name in ipairs({ "Identity rail", "Rail level", "Rail name", "Rank rail", "Crest", "V2 border" }) do
+    for _, name in ipairs({ "Identity rail", "Rail level", "Rail name", "Crest", "V2 border" }) do
         T.truthy(s:find("," .. name .. ",", 1, true), "Appearance has " .. name)
     end
     ns.Workspace.Close()
@@ -86,35 +86,28 @@ T.test("target page: its controls write the target's store, never the player's",
     T.truthy(ns.Player.Target.Frame().text.amount:IsShown())
     local others = find(ns, 3, "Most others' debuffs")
     T.truthy(others, "the others' debuff count")
-    local elite = find(ns, 4, "Elite label")
-    T.truthy(elite, "each rank's label color")
+    local elite = find(ns, 4, "Elite color")
+    T.truthy(elite, "each rank's color")
     ns.Controls.Set(elite, { 0.2, 0.4, 0.6 })
     T.eq(rawget(ns.Layout.Peek("target"), "rank.elite.ink")[2], 0.4)
     ns.Workspace.Close()
 end)
 
-T.test("target page: a Normal unit has no rank rail, so no Normal row; the rank label, the name rail and the flip", function()
+T.test("target page: a Normal unit has no icon, so no Normal row; the ranks, the box, the name and the flip", function()
     local _, ns = load({ target = mob() })
-    T.falsy(find(ns, 4, "Normal label"), "no Normal label color")
-    T.falsy(find(ns, 4, "Normal edge"), "no Normal edge color")
-    T.falsy(find(ns, 4, "Normal edge thickness (px)"), "no Normal edge thickness")
-    for _, r in ipairs({ "Elite", "Rare", "Rare Elite", "Boss" }) do
-        T.truthy(find(ns, 4, r .. " label"), r .. " label color")
-        T.truthy(find(ns, 4, r .. " edge"), r .. " edge color")
-    end
-    for _, label in ipairs({ "Rank label", "Rank label size (px)", "Rank label opacity", "Rank label font",
-        "Rank label outline", "Rank label shadow", "Rail name size (px)", "Rail name color", "Rail border color",
-        "Rail glow color", "Maximum name width (px)" }) do
+    T.falsy(find(ns, 4, "Normal color"), "no Normal color")
+    for _, label in ipairs({ "Elite color", "Rare color", "Rare elite color", "Boss color", "Crest box", "Crest box color", "Crest box opacity",
+        "Room beside the crest (px)", "Line around a ranked name", "Ranked line color", "Ranked line opacity", "Ranked line size (px)",
+        "Rail name size (px)", "Rail name color", "Rail border color", "Rail glow color", "Maximum name width (px)" }) do
         T.truthy(find(ns, 4, label), label)
     end
     local D = ns.Player.Tables(ns.Player.UNITS.target).defaults
     for _, key in ipairs({ "rank.normal.ink", "rank.normal.edge", "rail.border.normalSize" }) do
         T.eq(D[key], nil, "no setting " .. key)
     end
-    T.eq(D["rail.name.size"], ns.Style.IDENTITY_RAIL.name.size, "the name rail's name at the identity rail's")
-    T.eq(D["rank.label.size"], 10, "the rank word at 10")
+    T.eq(D["rail.name.size"], ns.Style.IDENTITY_RAIL.name.size, "the name at the identity rail's")
     local flip = find(ns, 4, "Flip the rail")
-    T.truthy(flip.o.disabled(), "the rails do not flip")
+    T.truthy(flip.o.disabled(), "the rail does not flip")
     T.eq(flip.o.reason(), ns.WorkspacePlayer.Target.NO_FLIP)
     local border = find(ns, 4, "Rail border color")
     T.eq(border.o.get(), D["rail.border.source"], "the setting's own default")
@@ -162,8 +155,8 @@ T.test("target page: the Settings Preview is a target instance of its own on a r
     T.truthy(p.Mirrored(), "mirrored")
     T.eq(p.Rank(), "elite")
     T.eq(stub.Text(f.rail.name), "Dark Iron Sapper")
-    T.eq(stub.Text(f.rankRail.name), "ELITE")
-    T.truthy(f.rankRail.frame:IsShown(), "the rank rail on the preview")
+    T.eq(f.rail.crest.icon, "elite")
+    T.truthy(f.rail.crest:IsShown(), "the icon on the preview")
     ns.Workspace.Close()
     T.eq(table.concat(stub.errors, "\n"), "")
 end)

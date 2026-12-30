@@ -2,15 +2,16 @@
 -- frame, in one of two looks (totems.look). Paper tags (Study 082 A) draws them as the buffs are drawn.
 -- The graphite housing (Study 042-B B; docs/tasks/p2-totems.yaml) stands round Daylight UI's own icon.
 --
--- When a totem goes, its timer ends as Global appearance, Endings says (Look/Ending.lua), and the timers beside it hold their places until
--- then and slide over.
+-- A totem put down drops its timer in. When a totem goes, its timer ends as Global appearance, Endings says (Look/Ending.lua), and
+-- the timers beside it hold their places until then and slide over.
 --
 -- Daylight UI keeps everything the timers do: the game's order (fire, earth, water, air), the
 -- times, expiry and removal, the right click that destroys a totem, the mover, size, gap, the
 -- time's place and size, the sweep, the fade and whether edges take the element's color. PinnoUI
--- draws only on frames of its own on each timer, and an animation carries a timer that slides. Nothing of
--- the game's is set, hooked, placed or reparented, and no field is written on a game frame; the pass follows Daylight UI's own
--- (Daylight.Totems.OnSkin), which runs after each of the game's timer updates.
+-- draws only on frames of its own on each timer, and an animation carries a timer that drops in or slides. Of the
+-- game's it sets only a timer's opacity, as the timer drops in. It hooks, places and reparents nothing and writes no
+-- field on a game frame; the pass follows Daylight UI's own (Daylight.Totems.OnSkin), which runs after each of the
+-- game's timer updates.
 --
 -- Paper tags lays AuraPaper's icon over the whole timer, its art exactly on the game's, so the frame
 -- grows outwards and the timers stand further apart (Daylight.Totems.Room). The tag and rim take the
@@ -306,7 +307,6 @@ end
 local Host = {
     SetDurationBar = function(self, bar) self.bar = bar end,
     ClearDurationBar = function(self) self.bar = nil end,
-    AddAuraShownAnimation = function(self, group) self.arrive = group end,
 }
 
 local TICK = 0.1        -- s between two writes of the time, as Daylight UI's
@@ -402,7 +402,8 @@ local function dress(btn, set, sample)
     house(btn, h, icon, tex)
 end
 
-local slides = {}   -- slot -> its timer's way to its place { x, y (UIParent's units it starts off by), hold, since }
+-- slot -> its timer's way to its place { x, y (UIParent's units it starts off by), alpha (it starts at), hold, lasts, since }
+local slides = {}
 local movers = setmetatable({}, { __mode = "k" })   -- timer button -> the animation that carries it
 
 -- How timer btn looks and stands: x and y its art's middle in UIParent's units. Nil where that is not plain or it is out of sight.
@@ -448,18 +449,42 @@ local function finish(was, dx, dy)
         strata = was.strata, level = was.level })
 end
 
--- How far slot's timer still shows from its place, in UIParent's units, and how long it still holds there.
+-- How far slot's timer still shows from its place, in UIParent's units, how long it still holds there and at what opacity.
 local function off(slot)
     local s = slides[slot]
-    if not s then return 0, 0, 0 end
+    if not s then return 0, 0, 0, 1 end
     local t = GetTime() - s.since - s.hold
-    local lasts = Passage.Seconds()
-    local left = t <= 0 and 1 or t < lasts and (1 - t / lasts) ^ 2 or 0
-    return s.x * left, s.y * left, math.max(0, -t)
+    local left = t <= 0 and 1 or t < s.lasts and (1 - t / s.lasts) ^ 2 or 0
+    return s.x * left, s.y * left, math.max(0, -t), 1 - (1 - s.alpha) * left
 end
 
--- Shows btn, slot's timer, x and y units of UIParent's off its place for hold s, then slides it there.
-local function slide(btn, slot, x, y, hold)
+-- The timers that fade in, by their own opacity a frame at a time. The client's alpha animation would show the art Daylight UI hid
+-- on the game's button.
+local fading = {}   -- slot -> timer button
+local driver = CreateFrame("Frame")
+driver:Hide()
+driver:SetScript("OnUpdate", function(self)
+    for slot, btn in pairs(fading) do
+        local alpha = select(4, off(slot))
+        btn:SetAlpha(alpha)
+        if alpha >= 1 then fading[slot] = nil end
+    end
+    if not next(fading) then self:Hide() end
+end)
+
+-- Every timer in its place and whole.
+local function settle()
+    for _, g in pairs(movers) do g:Stop() end
+    for slot, btn in pairs(fading) do
+        fading[slot] = nil
+        btn:SetAlpha(1)
+    end
+    driver:Hide()
+end
+
+-- Shows btn, slot's timer, x and y units of UIParent's off its place at opacity alpha for hold s, then slides it there in
+-- lasts s as it fades in.
+local function slide(btn, slot, x, y, alpha, hold, lasts)
     local g = movers[btn]
     if not g then
         g = btn:CreateAnimationGroup()
@@ -474,15 +499,19 @@ local function slide(btn, slot, x, y, hold)
     g.away:SetOffset(x * k, y * k)
     g.away:SetEndDelay(hold)
     g.home:SetOffset(-x * k, -y * k)
-    g.home:SetDuration(Passage.Seconds())
+    g.home:SetDuration(lasts)
     g:Play()
-    slides[slot] = { x = x, y = y, hold = hold, since = GetTime() }
+    slides[slot] = { x = x, y = y, alpha = alpha, hold = hold, lasts = lasts, since = GetTime() }
+    if alpha < 1 then
+        fading[slot] = btn
+        btn:SetAlpha(alpha)
+        driver:Show()
+    end
 end
 
--- What changed since the last pass: a totem that went ends, and the timers that stay slide to where the game put them. The game fills
--- its timers again with every update, so a button may hold another totem now.
+-- What changed since the last pass: a totem that went ends, the timers that stay slide to where the game put them, and a new one drops
+-- in as the buffs do. The game fills its timers again with every update, so a button may hold another totem now.
 local function moved(now, buttons)
-    for _, g in pairs(movers) do g:Stop() end
     local hold, changed = 0, false
     for slot, was in pairs(up or {}) do
         if not now[slot] then
@@ -497,27 +526,29 @@ local function moved(now, buttons)
     for slot in pairs(now) do changed = changed or up ~= nil and not up[slot] end
     for slot, btn in pairs(buttons) do
         local was, is = up and up[slot], now[slot]
-        local dx, dy, wait = off(slot)
+        local dx, dy, wait, alpha = off(slot)
+        local lasts = slides[slot] and slides[slot].lasts or Passage.Seconds()
         slides[slot] = nil
-        if type(was) == "table" and type(is) == "table" and (changed or dx ~= 0 or dy ~= 0) and Passage.Moves() then
-            local x, y, px = was.x + dx - is.x, was.y + dy - is.y, Geometry.Px(UIParent, 1)
-            if math.abs(x) >= px or math.abs(y) >= px then slide(btn, slot, x, y, math.max(hold, wait)) end
+        if up and not was then
+            local ms = num("paperEase", Style.AURA.paper.ease)
+            if ms > 0 and Passage.Moves() then
+                local art = artPx(btn, iconOf(btn):GetWidth()) * Geometry.Px(UIParent, 1)
+                slide(btn, slot, 0, art * Style.AURA.paper.rise, 0, hold, ms / 1000)
+            end
+        elseif (changed or dx ~= 0 or dy ~= 0) and Passage.Moves() then
+            local x, y, px = dx, dy, Geometry.Px(UIParent, 1)
+            if type(was) == "table" and type(is) == "table" then x, y = x + was.x - is.x, y + was.y - is.y end
+            if math.abs(x) >= px or math.abs(y) >= px then slide(btn, slot, x, y, alpha, math.max(hold, wait), lasts) end
         end
     end
 end
 
--- A totem put down since the last pass drops in, one that went ends and the others slide over. The game fills its timers again with
--- every update, so a timer that comes up says nothing by itself.
 local function follow(buttons)
+    settle()
     local now, at = {}, {}
     for _, btn in ipairs(buttons) do
-        local slot = btn:IsShown() and slotOf(btn)
-        if slot then
-            now[slot], at[slot] = seen(btn, slot) or true, btn
-            local h = houses[btn]
-            local group = h and h.host and h.host:IsShown() and h.host.arrive
-            if group and up and not up[slot] then group:Play() end
-        end
+        local slot = btn:IsShown() and iconOf(btn) and slotOf(btn)
+        if slot then now[slot], at[slot] = seen(btn, slot) or true, btn end
     end
     moved(now, at)
     up = now
@@ -556,7 +587,7 @@ end
 local function stop()
     on, up = false, nil
     Daylight.Totems.OnSkin(nil)
-    for _, g in pairs(movers) do g:Stop() end
+    settle()
     slides = {}
     for _, h in pairs(houses) do
         h.frame:Hide()

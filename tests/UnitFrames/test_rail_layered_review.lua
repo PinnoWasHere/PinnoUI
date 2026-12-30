@@ -37,17 +37,15 @@ T.test("rail review: the owner's rail moved 1 right at 0.64 stands whole on the 
     T.eq(table.concat(bad, "\n"), "")
 end)
 
-T.test("rail review: the Target's name rail at x -1 and rank rail at x 10 stand whole on the dimmed body", function()
+T.test("rail review: the Target's rail at x -1 and 10 stands whole on the dimmed body", function()
     local bad = {}
-    for _, c in ipairs({ { "rail.x", -1 }, { "rank.x", 10 } }) do
+    for _, x in ipairs({ -1, 10 }) do
         local ns, inst, f = L.target("rareelite", 0.64)
-        inst.Set(c[1], c[2])
+        inst.Set("rail.x", x)
         f.frame:SetAlpha(0.45)
-        for _, rail in ipairs({ f.rail, f.rankRail }) do
-            local what = ("%s %d, range dim"):format(c[1], c[2])
-            add(bad, whole(ns, f, rail, what))
-            add(bad, L.levels(f, rail, what))
-        end
+        local what = ("rail.x %d, range dim"):format(x)
+        add(bad, whole(ns, f, f.rail, what))
+        add(bad, L.levels(f, f.rail, what))
     end
     T.eq(table.concat(bad, "\n"), "")
 end)
@@ -60,12 +58,6 @@ T.test("rail review: the owner's rail moved wholly below the body draws its whol
     local face, body = Face.rect(ns, f, f.rail), L.rect(f.health)
     T.truthy(face.t < body.b, "the rail below the body")
     T.eq(table.concat(whole(ns, f, f.rail, "owner, rail.y -65"), "\n"), "")
-end)
-
-T.test("rail review: the rank rail moved 6 right draws its stroke past the bevel's end", function()
-    local ns, inst, f = L.target("rareelite", 0.64)
-    inst.Set("rank.x", 6)
-    T.eq(table.concat(whole(ns, f, f.rankRail, "rank.x 6"), "\n"), "")
 end)
 
 -- The outline whole whatever the border and glow.
@@ -87,13 +79,11 @@ T.test("rail review: the outline whole at rail border 3 with the glow off, and a
 end)
 
 -- Every health level and opacity at offsets over, across and off the body: the rule holds, and
--- the rails draw the same at every health.
+-- the rail draws the same at every health.
 
 local OFFSETS = { { 0, 0 }, { 1, 0 }, { -1, 0 }, { 6, 0 }, { 10, 0 }, { 0, -12 }, { 0, -65 }, { 100, 18 }, { -24, -18 }, { 64, -40 } }
 local OPACITY = { {}, { ["missing.alpha"] = 0.3 }, { ["health.alpha"] = 0.4 }, { ["missing.alpha"] = 0, ["health.alpha"] = 0 },
     { dim = 0.45 } }
-
-local function rails(f) return f.rankRail and { f.rail, f.rankRail } or { f.rail } end
 
 local function sweep(make, unit, xk, yk)
     local bad = {}
@@ -109,9 +99,9 @@ local function sweep(make, unit, xk, yk)
             for _, pct in ipairs({ 100, 55, 12, 0 }) do
                 health(unit, pct)
                 local what = ("%s opacity %d, %d, %d at %d%%"):format(unit, oi, off[1], off[2], pct)
-                for _, rail in ipairs(rails(f)) do add(bad, whole(ns, f, rail, what)) end
+                add(bad, whole(ns, f, f.rail, what))
                 local now = L.picture(f)
-                if now:gsub("border[^\n]*", "") ~= full:gsub("border[^\n]*", "") then bad[#bad + 1] = what .. ": the rails draw otherwise than at full health" end
+                if now:gsub("border[^\n]*", "") ~= full:gsub("border[^\n]*", "") then bad[#bad + 1] = what .. ": the rail draws otherwise than at full health" end
             end
         end
     end
@@ -126,35 +116,10 @@ T.test("rail review: the Player's rail at every health and opacity, over, across
     T.eq(table.concat(bad, "\n"), "")
 end)
 
-T.test("rail review: the Target's rails at every health and opacity, over, across and off the body", function()
-    local bad = {}
-    for _, k in ipairs({ "rail.", "rank." }) do
-        add(bad, sweep(function()
-            local ns, inst, f = L.target("rareelite", 0.64)
-            return ns, inst.Set, f
-        end, "target", k .. "x", k .. "y"))
-    end
-    T.eq(table.concat(bad, "\n"), "")
-end)
-
--- Finding 6, under D14: the Target's name rail goes where its offsets put it, over the rank rail
--- if that is where they lead, and both outlines stay whole.
-
-T.test("rail review 6: a Rare Elite's name rail moved 100 right and 18 up draws there, both outlines whole", function()
-    local bad = {}
-    for _, scale in ipairs(L.SCALES) do
-        local ns, inst, f = L.target("rareelite", scale)
-        local u = Face.unit(ns, f)
-        local a0 = Face.rect(ns, f, f.rail)
-        inst.Set("rail.x", 100)
-        inst.Set("rail.y", 18)
-        local a = Face.rect(ns, f, f.rail)
-        local want = math.floor(100 * f.px.k + 0.5)
-        if math.abs((a.l - a0.l) / u - want) > 1e-6 then
-            bad[#bad + 1] = ("at %s: moved %.3f px right, want %d"):format(scale, (a.l - a0.l) / u, want)
-        end
-        add(bad, whole(ns, f, f.rail, "name rail at " .. scale))
-        add(bad, whole(ns, f, f.rankRail, "rank rail at " .. scale))
-    end
+T.test("rail review: the Target's rail at every health and opacity, over, across and off the body", function()
+    local bad = sweep(function()
+        local ns, inst, f = L.target("rareelite", 0.64)
+        return ns, inst.Set, f
+    end, "target", "rail.x", "rail.y")
     T.eq(table.concat(bad, "\n"), "")
 end)

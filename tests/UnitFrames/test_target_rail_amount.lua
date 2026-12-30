@@ -4,7 +4,7 @@ local A = require("target_amount")
 
 for _, c in ipairs({ "normal", "elite" }) do
     for _, align in ipairs({ "RIGHT", "LEFT" }) do
-        T.test(("target rail amount: %s, amount %s: both rails as set at every width, alive, revived, on a secret or the widest maximum")
+        T.test(("target rail amount: %s, amount %s: the rail as set at every width, alive, revived, on a secret or the widest maximum")
             :format(c, align), function()
             local bad = {}
             A.sweep(c, align, bad)
@@ -37,40 +37,36 @@ for _, scale in ipairs({ 1, 0.64, 0.5333 }) do
         faults(ns, f, scale .. " revived", bad)
         T.eq(table.concat(bad, "\n"), "")
 
-        -- The secret maximum reserves nine digits; the name rail keeps its widest and may meet it (D14 U4).
+        -- The secret maximum reserves nine digits; the rail keeps its widest and may meet it (D14 U4).
 
         retarget(mob({ classification = "rareelite" }))
         retarget(secretMob("rareelite"))
-        T.truthy(f.text.amount:IsShown() and f.rail.frame:IsShown() and f.rankRail.frame:IsShown(), "all drawn")
+        T.truthy(f.text.amount:IsShown() and f.rail.frame:IsShown(), "both drawn")
 
-        -- Both rails' faces on whole physical px.
+        -- The rail's face on whole physical px.
 
         local frac = {}
         local u = unit(ns, f)
         local body = rect(f.health)
-        for _, it in ipairs({ { f.rail, "name" }, { f.rankRail, "rank" } }) do
-            if it[1].frame:IsShown() then
-                local r = Face.rect(ns, f, it[1])
-                for _, x in ipairs({ r.l, r.r }) do
-                    local p = (x - body.l) / u
-                    if math.abs(p - math.floor(p + 0.5)) > 1e-3 then frac[#frac + 1] = ("%s rail edge at %.3f px"):format(it[2], p) end
-                end
-            end
+        local r = Face.rect(ns, f, f.rail)
+        for _, x in ipairs({ r.l, r.r }) do
+            local p = (x - body.l) / u
+            if math.abs(p - math.floor(p + 0.5)) > 1e-3 then frac[#frac + 1] = ("rail edge at %.3f px"):format(p) end
         end
         T.eq(table.concat(frac, "\n"), "", "whole px")
         T.eq(table.concat(stub.errors, "\n"), "")
     end)
 end
 
--- A health event or a new target never lays the rails out again for the amount: the box is fixed.
-T.test("target rail amount: health events and a new maximum leave the rails where they are", function()
+-- A health event or a new target never lays the rail out again for the amount: the box is fixed.
+T.test("target rail amount: health events and a new maximum leave the rail where it is", function()
     local u0 = mob({ classification = "rareelite" })
     local _, ns = load({ target = u0 })
     local inst = ns.Player.Target
     retarget(u0)
     inst.Set("showAmount", true)
     local f = inst.Frame()
-    local before = rect(f.rankRail.frame)
+    local before = rect(f.rail.frame)
     local laid = 0
     local real = ns.Render.IdentityRailPaint
     ns.Render.IdentityRailPaint = function(...) laid = laid + 1 return real(...) end
@@ -87,7 +83,7 @@ T.test("target rail amount: health events and a new maximum leave the rails wher
     end
     ns.Render.IdentityRailPaint = real
     T.eq(laid, 0, "no rail paint on a health event")
-    local after = rect(f.rankRail.frame)
-    T.truthy(math.abs(after.l - before.l) < 1e-9, "the rank rail stays")
+    local after = rect(f.rail.frame)
+    T.truthy(math.abs(after.l - before.l) + math.abs(after.r - before.r) < 1e-9, "the rail stays")
     T.eq(table.concat(stub.errors, "\n"), "")
 end)

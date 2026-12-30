@@ -76,6 +76,7 @@ return {
           test_lag_drag_bi = { "*" },
           test_combo_plate = {
               "combo plate: an empty fill, either color, ends where nothing draws",
+              "combo plate: the row fades out on the plate it leaves, with the points it had",
               "combo plate: on dresses every pip in the C look at Daylight UI's size",
               "combo plate: a power tick on the same plate leaves the pieces; a new target takes them along",
               "combo plate: takes its own look settings and follows Daylight UI's colors and size",

@@ -1,4 +1,5 @@
 local stub = require("stub")
+local H = require("pu_harness")
 local W = require("plates_world")
 
 -- Combo points on the target's nameplate (PinnoUI/UnitFrames/Combo.lua, "On the nameplate";
@@ -222,6 +223,96 @@ T.test("combo plate: the row fades in on a new target", function()
     T.truthy(stub.AnimatedAlpha(row()) < 0.1, "coming in, not at once")
     stub.Advance(1)
     T.eq(stub.AnimatedAlpha(row()), 1)
+    stub.timeAnimations = nil
+    noErrors()
+end)
+
+-- The rows PinnoUI made that stand shown on plate p.
+local function twins(p)
+    local out = {}
+    for _, c in ipairs({ p:GetChildren() }) do if c.pips and c ~= row() and c:IsShown() then out[#out + 1] = c end end
+    return out
+end
+
+-- Your target changed, with no timer run: one ends the fade.
+local function aim(unit)
+    stub.units.target = unit and stub.units[unit] or nil
+    stub.FireEvent("PLAYER_TARGET_CHANGED")
+end
+
+local function moving(o)
+    stub.timeAnimations = true
+    local DUI, ns = load(o or { plates = true })
+    DUI:Set("general", "motion", true)
+    return DUI, ns
+end
+
+T.test("combo plate: the row fades out on the plate it leaves, with the points it had", function()
+    local _, ns = moving()
+    local p = targeted(3)
+    stub.Advance(1)
+    T.eq(#twins(p), 0, "none while it stands there")
+    local at = { row():GetPoint(1) }
+    stub.comboPoints = 0
+    aim(nil)
+    T.falsy(row():IsShown(), "fixture: Daylight UI hides its row at once")
+    local t = twins(p)[1]
+    T.truthy(t, "a row stays")
+    T.eq(#twins(p), 1)
+    T.eq(t.pips[3].bar:GetValue(), 3)
+    T.eq(t.pips[4].bar:GetValue(), 3, "the fourth is empty")
+    T.near(({ t:GetPoint(1) })[4], at[4], 1, "where it stood")
+    T.eq(t.pips[1].body.holder:GetAlpha(), 0, "in PinnoUI's look")
+    T.eq(t:GetAlpha(), 1)
+    H.StepFile("Passage%.lua$", 0.05)
+    local mid = t:GetAlpha()
+    T.truthy(mid > 0 and mid < 1, "fading: " .. mid)
+    H.StepFile("Passage%.lua$", 1)
+    T.eq(#twins(p), 0, "gone")
+    stub.timeAnimations = nil
+    noErrors()
+end)
+
+T.test("combo plate: a new target takes the row, and a second one fades on the old plate", function()
+    local _, ns = moving()
+    local other = W.show("nameplate2", W.mob("Defias Thug"))
+    local p = targeted(3)
+    stub.Advance(1)
+    stub.comboPoints = 0
+    aim("nameplate2")
+    T.eq(row().plate, other)
+    T.eq(#twins(p), 1)
+    T.eq(#twins(other), 0)
+    T.eq(ns.Combo.PlateState(), "on")
+    stub.comboPoints = 2
+    aim("nameplate1")
+    T.eq(#twins(other), 1, "the same second row again")
+    T.eq(#twins(p), 0)
+    T.eq(twins(other)[1]:GetAlpha(), 1, "whole again")
+    H.StepFile("Passage%.lua$", 1)
+    T.eq(#twins(other), 0)
+    stub.timeAnimations = nil
+    noErrors()
+end)
+
+T.test("combo plate: a plate the client takes keeps no row for the next unit, and motion off leaves none", function()
+    local DUI = moving()
+    local p = targeted(3)
+    stub.Advance(1)
+    aim(nil)
+    T.eq(#twins(p), 1)
+    p:Hide()
+    p:Show()
+    T.eq(#twins(p), 0, "gone with its plate")
+    aim("nameplate1")
+    stub.nameplates.Combo.Leave(p)
+    aim(nil)
+    T.eq(#twins(p), 0, "the unit left the plate first")
+    aim("nameplate1")
+    stub.Advance(1)
+    DUI:Set("general", "motion", false)
+    aim(nil)
+    T.eq(#twins(p), 0, "motion off")
     stub.timeAnimations = nil
     noErrors()
 end)

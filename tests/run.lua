@@ -1,11 +1,14 @@
 -- PinnoUI's test runner. From the repo root:
 --
---   luajit tests/run.lua                      every test file, one after another
+--   luajit tests/run.lua                      every test file
 --   luajit tests/run.lua grammar              files whose name holds "grammar"
 --   luajit tests/run.lua --par                every file in its own process, a few at a time
 --   luajit tests/run.lua --par --quick        the same without the sweeps, while you work
 --   luajit tests/run.lua --par --only test_a test_b   exactly these files
 --   luajit tests/run.lua --one test_a         one file (each --par process runs this)
+--
+-- More than a few files always run as --par: in one process their memory adds up to tens of GB.
+-- A file starts only when the PC has memory for it, and waits in line until then (tests/memory.lua).
 --
 -- The fake game is Daylight UI's, loaded from a checkout at the tag in tests/pin.lua
 -- (see tests/pu_harness.lua and CONTRIBUTING.md). The game's own UI code the fake game
@@ -22,7 +25,12 @@
 local ON_WINDOWS = package.config:find("\\", 1, true) == 1
 local ROOT = rawget(_G, "PU_ROOT") or ""
 local EXTRA = rawget(_G, "PU_EXTRA_TESTS")
+if arg and not arg[0] then
+    io.write("FAIL the options were lost: run luajit tests/run.lua <options>, without -e \"arg={}\"\n")
+    os.exit(2)
+end
 local SELF = arg and arg[0] or "tests/run.lua"
+local Memory = assert(loadfile(ROOT .. "tests/memory.lua"))()
 
 -- A file over this many CPU seconds fails a --par run, so a slow file is split
 -- before it sets the pace of the whole run. PINNOUI_FILE_BUDGET changes it (CI runners
@@ -97,6 +105,8 @@ end
 -- Each test process holds one of these named mutexes while it runs, so PinnoUI's runs
 -- share one cap per machine. The names are PinnoUI's own, so another project's suite
 -- does not wait on this one. The system frees the mutex of a process that dies.
+-- A wait for a slot or for another large run ends after an hour: what holds it hangs.
+local HOUR, TIMEOUT = 60 * 60 * 1000, 0x102
 local function machineSlots()
     if not ON_WINDOWS then return function() end, function() end end
     local k, n = kernel32(), processCount()
@@ -104,7 +114,11 @@ local function machineSlots()
     for i = 0, n - 1 do mutexes[i] = k.C.CreateMutexA(nil, 0, "Local\\PinnoUI_tests_" .. (i + 1)) end
     local mine
     return function()
-        local r = k.C.WaitForMultipleObjects(n, mutexes, 0, 0xFFFFFFFF)
+        local r = k.C.WaitForMultipleObjects(n, mutexes, 0, 0)
+        if r == TIMEOUT then
+            Memory.Say(("%s Waiting: other test runs have all %d places on this PC. It stops after an hour."):format(os.date("%H:%M"), n))
+            r = k.C.WaitForMultipleObjects(n, mutexes, 0, HOUR)
+        end
         -- 0x80 and up: the last holder died, and the mutex is ours now.
         if r < 0x100 then
             mine = mutexes[r % 0x80]
@@ -122,11 +136,11 @@ local function oneLargeRunAtATime()
     if not ON_WINDOWS then return end
     local k = kernel32()
     local mutex = k.C.CreateMutexA(nil, 0, "Local\\PinnoUI_tests_full_run")
-    local TIMEOUT = 0x102
     if k.C.WaitForSingleObject(mutex, 0) ~= TIMEOUT then return end
-    io.write("Waiting: another large test run is going on this PC.\n")
-    io.flush()
-    k.C.WaitForSingleObject(mutex, 0xFFFFFFFF)
+    Memory.Say("Waiting: another large test run is going on this PC. It stops after an hour.")
+    if k.C.WaitForSingleObject(mutex, HOUR) ~= TIMEOUT then return end
+    io.write("FAIL not run: another large test run has gone on for an hour\n0 passed, 1 failed (0 files, 0 processes)\n")
+    os.exit(2)
 end
 
 -- == Which files ==
@@ -160,7 +174,7 @@ local function allTestFiles()
     return order, pathOf, twice
 end
 
-local FLAGS = { par = true, quick = true, only = true, one = true, worker = true }
+local FLAGS = { par = true, quick = true, only = true, one = true, worker = true, held = true, silent = true }
 local mode, picks = {}, {}
 for i = 1, #(arg or {}) do
     local word = arg[i]
@@ -206,25 +220,41 @@ end
 
 if mode.worker then
     local queue = picks[1]
+    -- The parent reads the first worker's output while it runs. Another's stays in a pipe of 1 KB, and a full pipe would
+    -- stop it where it stands.
+    if mode.silent then Memory.Say = function() end end
     local take, give = machineSlots()
     local masks = ON_WINDOWS and coreMasks() or {}
     for job in io.lines(queue .. ".list") do
         local ticket = queue .. "." .. job:gsub("/", "~")
         if os.rename(ticket, ticket .. ".taken") then
             local slot = take()
+            local held, why
+            if ON_WINDOWS and not slot then
+                why = "not run after an hour: other test runs hold every place on this PC"
+            else
+                held, why = Memory.hold(job, Memory.need(job), Memory.Say)
+            end
+            if not held then
+                give()
+                save(ticket .. ".out", why)
+                os.remove(ticket .. ".taken")
+                break
+            end
             local mask = slot and masks[slot + 1]
             if mask then kernel32().C.SetProcessAffinityMask(kernel32().C.GetCurrentProcess(), mask) end
             -- The shell adds the last line itself, from the child's exit code: no test can
             -- print after it.
             local child = io.popen("luajit " .. SELF .. " --one " .. job
-                .. " 2>&1 && echo child-exit ok || echo child-exit failed")
+                .. " --held 2>&1 && echo child-exit ok || echo child-exit failed")
             local text = child:read("*a")
             child:close()
+            Memory.drop(held)
             give()
             save(ticket .. ".out", text)
             os.remove(ticket .. ".taken")
             -- The parent reads this pipe. Once it's gone, stop.
-            local alive = io.write(".")
+            local alive = io.write(".\n")
             alive = alive and io.flush()
             if not alive then break end
         end
@@ -277,11 +307,14 @@ end
 
 -- == --par: each file in its own process ==
 
-if mode.par then
-    local jobs = {}
-    for _, name in ipairs(order) do
-        if chosen(name) then jobs[#jobs + 1] = name end
-    end
+local jobs = {}
+for _, name in ipairs(order) do
+    if chosen(name) then jobs[#jobs + 1] = name end
+end
+-- The most files one process runs.
+local FEW = 4
+
+if mode.par or #jobs > FEW then
     if #jobs >= LARGE_RUN then oneLargeRunAtATime() end
 
     local tmp = os.getenv("TEMP") or os.getenv("TMPDIR") or "/tmp"
@@ -290,13 +323,15 @@ if mode.par then
     save(queue .. ".list", table.concat(jobs, "\n") .. "\n")
 
     local procs = {}
-    for _ = 1, math.min(processCount(), #jobs) do
-        local cmd = "luajit " .. SELF .. ' --worker "' .. queue .. '" 2>&1'
+    for i = 1, math.min(processCount(), #jobs) do
+        local cmd = "luajit " .. SELF .. (i > 1 and " --silent" or "") .. ' --worker "' .. queue .. '" 2>&1'
         if ON_WINDOWS then cmd = 'start "" /b /low /wait ' .. cmd end
         procs[#procs + 1] = io.popen(cmd)
     end
     for i = 1, #procs do
-        procs[i]:read("*a")
+        for line in procs[i]:lines() do
+            if line:find("Waiting", 1, true) then Memory.Say(line) end
+        end
         procs[i]:close()
     end
     os.remove(queue .. ".list")
@@ -365,6 +400,16 @@ if mode.par then
 end
 
 -- == In this process ==
+
+if not mode.held and #jobs > 0 then
+    local need = 0
+    for _, job in ipairs(jobs) do need = need + Memory.need(job) end
+    local held, why = Memory.hold(table.concat(jobs, ","), need, Memory.Say)
+    if not held then
+        io.write("FAIL ", why, "\n0 passed, 1 failed\n")
+        os.exit(2)
+    end
+end
 
 -- Each test loads the whole addon again. LuaJIT spends more time compiling that code than the
 -- compiled code saves, so the tests run interpreted.
@@ -550,5 +595,8 @@ end
 -- text a test or an error printed can stand in for them.
 for _, entry in ipairs(report) do io.write("\n--- ", entry, "\n") end
 io.write(("\n%d passed, %d failed\n"):format(good, bad))
-if mode.one then io.write(("cpu %.1f\n"):format(processCpu())) end
+if mode.one then
+    Memory.learn(picks[1])
+    io.write(("cpu %.1f\n"):format(processCpu()))
+end
 os.exit(bad > 0 and 1 or 0)

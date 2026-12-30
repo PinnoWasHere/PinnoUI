@@ -4,7 +4,7 @@ local PW = require("party_world")
 local drawn = require("drawn")
 
 -- At the owner's defaults the portraits keep clear of what the frames draw beside them
--- (docs/tasks/p3-portraits.yaml): the name and level on the rails, the rank rail and crest, the
+-- (docs/tasks/p3-portraits.yaml): the name, level and crest on the rail, the
 -- bar texts, the aura rows and the Party's dispel cue, with long names. The status icons ride on
 -- the portrait by design (D12), so they are not counted. Nothing moves to keep them clear: a
 -- portrait the player sets larger or moves may cover a neighbor. PinnoUI's frames draw no raid
@@ -28,10 +28,7 @@ local function neighbours(ns, inst, f)
     for name, fs in pairs(f.text or {}) do
         if type(fs) == "table" and fs.GetObjectType and fs:GetObjectType() == "FontString" then out["text." .. name] = fs end
     end
-    for _, key in ipairs({ "rail", "rankRail" }) do
-        local r = f[key]
-        if r and r.frame then out[key] = r.frame end
-    end
+    if f.rail and f.rail.frame then out.rail = f.rail.frame end
     local A = ns.PlayerAuras.For(inst.key, inst.unit, inst.description.auraRules)
     local S = A and A.Set and A.Set()
     for _, kind in ipairs({ "buff", "debuff", "dispel", "private" }) do
@@ -109,12 +106,12 @@ T.test("portraits: the clearance check finds a portrait moved over the target's 
     T.truthy(#hit > 0, "an overlap is found: " .. table.concat(hit, ", "))
 end)
 
-T.test("portraits clear a ranked mob's rank rail and crest and its name rail", function()
+T.test("portraits clear a ranked mob's rail and crest", function()
     local _, ns = W.load({ target = W.mob({ name = LONG, classification = "rareelite" }) })
     ns.mod.db.portraits.enabled, ns.mod.db.portraits.player, ns.mod.db.portraits.target = true, true, true
     ns.Portrait.Apply()
     W.retarget(stub.units.target)
-    T.truthy(ns.Player.Target.Frame().rankRail, "the rank rail")
+    T.truthy(ns.Player.Target.Frame().rail.crest:IsShown(), "the crest")
     T.truthy(clear(ns, ns.Player.Target, "rare elite") >= 3)
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
