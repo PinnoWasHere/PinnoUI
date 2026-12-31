@@ -287,6 +287,7 @@ return {
       tests = {
           test_windows_tracker_preview = {
               "tracker: the heading's words stand on its block over Daylight UI's own, at any size",
+              "tracker: the heading is seen once, whatever opacity or color Daylight UI gives its own",
               "tracker: with its badge off the live heading is Daylight UI's own text again",
           },
       } },

@@ -479,7 +479,8 @@ T.test("buffs: the timer and stacks draw over the sweep at 100% at every timer p
             T.deq(points(L.count), points(parts.count), pos .. ": the stacks where Daylight UI places its own")
             T.eq(L.time:IsShown(), parts.duration:IsShown(), pos .. ": the timer shown as Daylight UI's")
             T.deq({ L.time:GetFont() }, { parts.duration:GetFont() }, pos .. ": the timer in PinnoUI's font")
-            T.deq({ L.count:GetTextColor() }, { parts.count:GetTextColor() }, pos .. ": the stacks' color")
+            local ours, own = { L.count:GetTextColor() }, { parts.count:GetTextColor() }
+            T.deq({ ours[1], ours[2], ours[3] }, { own[1], own[2], own[3] }, pos .. ": the stacks' color")
             T.eq(parts.duration:GetAlpha(), 0, pos .. ": Daylight UI's timer hidden")
             T.eq(parts.count:GetAlpha(), 0, pos .. ": Daylight UI's stacks hidden")
 
@@ -497,6 +498,33 @@ T.test("buffs: the timer and stacks draw over the sweep at 100% at every timer p
     T.eq(stub.parentRefusals, 0, "no refused parent")
     T.eq(ns.Buffs.Refused and ns.Buffs.Refused(), 0, "nothing refused")
     noErrors()
+end)
+
+-- The client keeps one opacity per text: the later of SetAlpha's and SetTextColor's (stub.AlphaRule).
+T.test("buffs: the timer and stacks are seen once, over the sweep, and off shows Daylight UI's again", function()
+    stub.AlphaRule = true
+    local ok, why = pcall(function()
+        local DUI, ns = load()
+        local list = swept(auraFrames(DUI))
+        T.truthy(count(list) > 0, "fixture: bar buttons with a sweep")
+        set(ns, "enabled", true)
+        for _, alpha in ipairs({ 1, 0.5 }) do
+            set(ns, "stacksAlpha", alpha)
+            for b, parts in pairs(list) do
+                T.near(layerOf(ns, b).count:GetAlpha(), alpha, 1e-6, "the layer's stacks at their own opacity")
+                T.eq(parts.count:GetAlpha(), 0, "Daylight UI's stacks unseen")
+                T.eq(parts.duration:GetAlpha(), 0, "Daylight UI's timer unseen")
+            end
+        end
+        set(ns, "enabled", false)
+        for _, parts in pairs(list) do
+            T.eq(parts.count:GetAlpha(), 1, "off: its stacks show")
+            T.eq(parts.duration:GetAlpha(), 1, "off: its timer shows")
+        end
+        noErrors()
+    end)
+    stub.AlphaRule = nil
+    if not ok then error(why, 0) end
 end)
 
 T.test("buffs: off gives the client Daylight UI's texts back, and the sweep's level never moves", function()

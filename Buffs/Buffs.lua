@@ -323,7 +323,8 @@ local function dress(btn, parts, info, records)
     end
     if parts.shade then parts.shade:SetAlpha(num("shadeAlpha", S.shade)) end
 
-    -- Daylight UI's texts and the layer's take the same look, so either reads the same.
+    -- Daylight UI's texts and the layer's take the same look, so either reads the same. Its stacks stay unseen under the layer's: a color
+    -- brings an opacity with it.
 
     local L = lift(btn, parts, info)
     local key, style = get("font") or S.font, textStyle()
@@ -333,7 +334,7 @@ local function dress(btn, parts, info, records)
         if set.time then font(set.time, key, tsize, style) end
         if set.count then
             font(set.count, key, csize, style)
-            Render.TextColor(set.count, stacks, stacksAlpha)
+            Render.TextColor(set.count, stacks, L and set ~= L and 0 or stacksAlpha)
         end
     end
 end

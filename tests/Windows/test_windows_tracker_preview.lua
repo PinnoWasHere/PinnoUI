@@ -183,6 +183,35 @@ T.test("tracker: the heading's words stand on its block over Daylight UI's own, 
     end
 end)
 
+-- The client keeps one opacity per text: the later of SetAlpha's and SetTextColor's (stub.AlphaRule).
+T.test("tracker: the heading is seen once, whatever opacity or color Daylight UI gives its own", function()
+    stub.AlphaRule = true
+    local ok, why = pcall(measured, {}, function(_, ns, qns)
+        local label, b = Q.header(qns.Tracker).label, ns.Windows.Body(qns.Tracker.holder)
+        local function once(what)
+            T.eq(label:GetAlpha(), 0, what .. ": Daylight UI's own is unseen")
+            T.eq(b.words:GetAlpha(), 1, what .. ": the block's words show")
+        end
+        once("painted")
+        label:SetAlpha(1)
+        once("as the list's buttons show or go")
+        label:SetTextColor(1, 1, 1, 1)
+        once("colored again")
+        stub.RunTimers()
+        once("a frame later")
+        label:SetAlpha(0.4)
+        T.eq(label:GetAlpha(), 0, "fading: its own is unseen")
+        T.eq(b.words:GetAlpha(), 0.4, "and the block's words fade in its place")
+        label:SetAlpha(1)
+        ns.Daylight.SetOwn("windows.trackerQuestsAlpha", 0)
+        Q.settle()
+        T.eq(label:GetAlpha(), 1, "no block: its own shows")
+        T.eq(b.words:GetAlpha(), 0, "and the block's words do not")
+    end)
+    stub.AlphaRule = nil
+    if not ok then error(why, 0) end
+end)
+
 T.test("tracker: with its badge off the live heading is Daylight UI's own text again", function()
     measured({}, function(_, ns, qns)
         local label, b = Q.header(qns.Tracker).label, ns.Windows.Body(qns.Tracker.holder)

@@ -943,9 +943,10 @@ LX.LiftTitle = function(t, up)
     quietly(fs.SetPoint, fs, p, to, at, x, t.y)
 end
 
--- How strongly the words over t's own text show: as the text would, in its row.
-local function wordsAlpha(t)
+-- The words over t's own text show as strongly as the text would, in its row. The text stays unseen: its color brings an opacity too.
+LX.OverAlpha = function(t)
     local row = t.fs:GetParent()
+    quietly(t.fs.SetAlpha, t.fs, 0)
     t.b.words:SetAlpha(row:IsShown() and t.alpha * row:GetAlpha() or 0)
 end
 
@@ -960,11 +961,10 @@ LX.TitleOver = function(t, up, c)
     b.words:ClearAllPoints()
     b.words:SetPoint("TOPLEFT", fs, "TOPLEFT", 0, up)
     Render.TextColor(b.words, c)
-    local function follow() if b.title and b.title.over then wordsAlpha(b.title) end end
+    local function follow() if b.title and b.title.over then LX.OverAlpha(b.title) end end
     for _, name in ipairs({ "SetAlpha", "Show", "Hide", "SetShown" }) do MX.HookOnce(fs:GetParent(), name, follow) end
     t.over = true
-    quietly(fs.SetAlpha, fs, 0)
-    wordsAlpha(t)
+    LX.OverAlpha(t)
 end
 
 LX.TitleHome = function(t)
@@ -1032,7 +1032,7 @@ LX.PaintTitle = function(b)
     t.on = true
     if fresh then return LX.PaintTitle(b) end           -- its new font has another width
     if t.look then LX.TitleOver(t, up, look.text) end
-    quietly(Render.TextColor, fs, look.text, 1)
+    quietly(Render.TextColor, fs, look.text, t.over and 0 or 1)
     LX.Sheet.Level(b)
 end
 
@@ -1057,6 +1057,7 @@ local function recolored(fs, r, g, b, a)
     local t = titles[fs]
     if mine > 0 or not (t and t.on) then return end
     if readable(r) and readable(g) and readable(b) then t.had = { r, g, b, readable(a) and a or 1 } end
+    if t.over then LX.OverAlpha(t) end
     moved(fs)
 end
 
@@ -1064,6 +1065,7 @@ local function faded(fs, a)
     local t = titles[fs]
     if mine > 0 or not t then return end
     t.alpha = readable(a) and a or 1
+    if t.over then LX.OverAlpha(t) end
     moved(fs)
 end
 
