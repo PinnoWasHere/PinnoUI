@@ -59,12 +59,17 @@ end
 
 local AGGRO = { 0.92, 0.2, 0.18 }
 
--- What a skinned plate shows of threat: its face, edge, bloom, Daylight UI's ring and light.
+-- Whether PinnoUI's glow shows round skin s: on Daylight UI's own glow frame, so it shows only with that.
+local function glowing(s, p)
+    return s.glow ~= nil and s.glow.frame:IsShown() and s.glow.frame:GetParent() == p.threatGlow and p.threatGlow:IsShown()
+end
+
+-- What a skinned plate shows of threat: its face, edge, bloom, glow, Daylight UI's ring and light.
 local function look(s, p)
     local f = face(s)
     local body = s.housing.last
     return { face = f, edge = body.border.color, bloom = body.glow.color,
-        ring = p.threatGlow.pieces.TOP:GetAlpha(), ringShown = p.threatGlow:IsShown(),
+        ring = p.threatGlow.pieces.TOP:GetAlpha(), glow = glowing(s, p),
         light = p.threatLight:IsShown() }
 end
 
@@ -149,7 +154,13 @@ T.test("group: Fill and Daylight UI's border and glow shows all of Daylight UI's
     sameColor(now.face.lo, AGGRO, "the threat fill")
     sameColor(now.edge, AGGRO, "Daylight UI's threat border on the edge")
     sameColor(now.bloom, AGGRO, "the bloom takes the edge's color")
-    T.truthy(now.ringShown and now.ring > 0, "Daylight UI's glow ring shows")
+    T.eq(now.ring, 0, "Daylight UI's square ring stays held")
+    T.truthy(now.glow, "the glow shows")
+    local g, body = s.glow.housing.last, s.housing.last
+    sameColor(g.glow.color, AGGRO, "in the threat color")
+    for _, key in ipairs({ "w", "h", "cut", "side", "lean" }) do T.eq(g[key], body[key], "its " .. key .. " is the plate's") end
+    T.truthy(g.cut > 0 and g.tail.cut == body.tail.cut and g.tail.lean == body.tail.lean, "both ends lean")
+    T.truthy(s.leans[p.threatLight], "the pulse light leans too")
     T.truthy(now.light, "Daylight UI's pulse light shows")
     grouped(false)
     noErrors()
@@ -165,8 +176,8 @@ T.test("group: each set has its own Threat look", function()
     grouped(true)
     standing("nameplate1", 3, 100)
     standing("nameplate2", 3, 100)
-    T.truthy(p.threatGlow.pieces.TOP:GetAlpha() > 0, "the targeted plate: All")
-    T.eq(q.threatGlow.pieces.TOP:GetAlpha(), 0, "the other plates: Off")
+    T.truthy(glowing(skin(ns, p), p), "the targeted plate: All")
+    T.falsy(glowing(skin(ns, q), q), "the other plates: Off")
     sameColor(look(skin(ns, p), p).edge, AGGRO)
     grouped(false)
     noErrors()
@@ -199,26 +210,36 @@ T.test("group: release gives Daylight UI's threat border, glow and pulse back ex
     W.switch(ns, true)
     ns.mod.db.plates.other = { threatLook = "all" }
     ns.Plates.Repaint()
+    local s = skin(ns, p)
     W.switch(ns, false)
     T.eq(W.snapshot(ns, p), after, "a look switched to All gives the same plate back")
+    T.falsy(glowing(s, p), "with no glow of PinnoUI's left")
     stub.units.nameplate1.threatList = nil
     grouped(false)
     noErrors()
 end)
 
-T.test("group: switching a drawn plate's look to All shows Daylight UI's glow and pulse as Daylight UI left them", function()
+T.test("group: switching a drawn plate's look to All shows the glow and Daylight UI's pulse, and back ends both", function()
     local DUI, ns = W.load({ on = false })
     threatOn(DUI)
     grouped(true)
     local p = W.show("nameplate1", W.mob())
     standing("nameplate1", 3, 100)
-    local ring, shown = p.threatGlow.pieces.TOP:GetAlpha(), p.threatLight:IsShown()
+    local shown = p.threatLight:IsShown()
     W.switch(ns, true)
     T.eq(p.threatGlow.pieces.TOP:GetAlpha(), 0)
     ns.mod.db.plates.other = { threatLook = "all" }
     ns.Plates.Repaint()
-    T.eq(p.threatGlow.pieces.TOP:GetAlpha(), ring, "the ring's alpha given back")
+    local s = skin(ns, p)
+    T.truthy(glowing(s, p))
     T.eq(p.threatLight:IsShown(), shown, "the light's shown state given back")
+    ns.mod.db.plates.other = { threatLook = "fill" }
+    ns.Plates.Repaint()
+    T.falsy(glowing(s, p), "Fill only has no glow")
+    ns.mod.db.plates.other = { threatLook = "all" }
+    DUI:Set("Nameplates", "threatGlow", false)
+    stub.RunTimers()
+    T.falsy(glowing(s, p), "Daylight UI's own glow switch is off")
     grouped(false)
     noErrors()
 end)

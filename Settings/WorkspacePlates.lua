@@ -53,12 +53,19 @@ local function marked(key)
     return type(marks) == "table" and rawget(marks, key) == true
 end
 
--- A linked key given back its default takes it over a value saved before the sets; one marked to follow
--- holds nothing, so it reads the global value.
+-- Whether a value of key saved before the sets would show through a set that holds none.
+local function shared(key)
+    local db = ns.mod and ns.mod.db.plates
+    local v = db and rawget(db, key)
+    return v ~= nil and not Layout.Alike(v, Plates.Defaults()[key])
+end
+
+-- A linked key given back its default takes it over a value saved before the sets; without one, or marked to follow,
+-- it holds nothing, so it reads the global value. A control shows a color as the plate draws it.
 local B = Workspace.Binder({ store = function() return view(editing) end, missing = missing, changed = changed,
-    defaults = DEFAULTS, link = linkId,
+    defaults = DEFAULTS, link = linkId, read = function(key) return Plates.Opt(key, editing) end,
     set = function(key, v)
-        if v == nil and Links.Of(linkId(), key) and not marked(key) then v = Layout.Default({}, DEFAULTS, key) end
+        if v == nil and Links.Of(linkId(), key) and not marked(key) and shared(key) then v = Layout.Default({}, DEFAULTS, key) end
         local db = ns.mod and ns.mod.db.plates
         if db and type(rawget(db, editing)) ~= "table" then
             local t = view(editing)
@@ -85,9 +92,11 @@ function B.reset(key)
     local r = plainReset(key)
     if not Links.Of(linkId(), key) then return r end
     return {
-        isDefault = function() return r.isDefault() or marked(key) and not Layout.Touched(view(editing), key) end,
+        isDefault = function()
+            return r.isDefault() or not Layout.Touched(view(editing), key) and (marked(key) or not shared(key))
+        end,
         run = function()
-            if missing() or not marked(key) then return r.run() end
+            if missing() then return end
             B.write(key, nil)
             changed()
         end,

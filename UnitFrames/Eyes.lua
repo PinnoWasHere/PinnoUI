@@ -241,7 +241,8 @@ function Eyes.New(I, o)
         panel, figure = Render.EyePanel(f.frame, f.health), Render.Figure(f.frame, f.health)
         impact = Render.Impact(f.text.layer, f.health)
         ticker = CreateFrame("Frame", nil, f.frame)
-        ticker:SetScript("OnShow", function() P.Refresh() end)
+        -- A preview's page draws it, and may have scaled it since: a repaint of the art alone would not fit the rest.
+        if not I.alone then ticker:SetScript("OnShow", function() P.Refresh() end) end
         if I.description.player then
             zs = {}
             for i = 1, 3 do zs[i] = Render.ComicLabel(f.text.layer, "Z") end

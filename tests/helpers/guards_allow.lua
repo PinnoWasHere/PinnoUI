@@ -425,8 +425,8 @@ return {
     -- Geometry.SizePx reads GetWidth and GetHeight under pcall (a frame sized from a
     -- restricted container refuses the read) and returns nil on a refusal.
     -- Daylight.UnitIcons.Marked hands a secret raid marker index to SetSpriteSheetCell: the client raises when the unit
-    -- has no marker, and that refusal is the answer.
-    pcalls = { [require("stub").PLUGIN_DIR .. "Look/Geometry.lua"] = 2, [require("stub").PLUGIN_DIR .. "Daylight.lua"] = 1 },
+    -- has no marker, and that refusal is the answer. Its redraw notes read a frame's size as Daylight UI's slantMeasure does.
+    pcalls = { [require("stub").PLUGIN_DIR .. "Look/Geometry.lua"] = 2, [require("stub").PLUGIN_DIR .. "Daylight.lua"] = 2 },
     itemTips = {},
     rules = {},
     media = {},

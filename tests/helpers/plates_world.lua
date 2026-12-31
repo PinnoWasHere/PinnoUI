@@ -277,6 +277,7 @@ function W.Mine(ns, p)
     for _, key in ipairs({ "root", "body", "levelBox", "rail", "words", "ghostBar" }) do
         if s[key] then mine[s[key]] = true end
     end
+    if s.glow then mine[s.glow.frame] = true end
     for _, h in ipairs({ s.housing, s.levelHousing, s.railHousing }) do
         if h.under then mine[h.under] = true end
         if h.well then mine[h.well] = true end

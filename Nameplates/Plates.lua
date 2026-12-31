@@ -820,9 +820,9 @@ local function stateOf(p, parts, unit)
     return states[p]
 end
 
--- Daylight UI's threat glow ring and pulse light, followed so they can be held while the set's
--- Threat look leaves them out: each ring texture with every write of its alpha followed, the
--- light with its Show, Hide and SetShown. Made on the first draw that may need them, once Daylight
+-- Daylight UI's threat glow ring and pulse light, followed so they can be held: the ring always, for it is
+-- square (threatGlow), the light while the set's Threat look leaves it out. Each ring texture has every write of its alpha
+-- followed, the light its Show, Hide and SetShown. Made on the first draw that may need them, once Daylight
 -- UI's threat colors are on; a piece the client refuses marks the skin refused.
 local function threatHooks(s)
     s.threatHooked = true
@@ -840,6 +840,32 @@ local function threatHooks(s)
     s.lightHooked = light ~= nil and DP.HookText(light, "Show", onShow) == true
         and DP.HookText(light, "Hide", onHide) == true and DP.HookText(light, "SetShown", onSetShown) == true
     if light then byRegion[light] = s end
+end
+
+-- The threat glow in color c (nil: none) round the body as painted, in place of Daylight UI's square ring. It hangs on
+-- the ring's own frame, so it shows and pulses as Daylight UI has that.
+local function threatGlow(s, c)
+    local g = s.glow
+    if not c then
+        if g then ns.Passage.Frame(g.frame, false) end
+        return
+    end
+    if not g then
+        g = { frame = CreateFrame("Frame", nil, s.pieces.glow), spec = { lean = "bottom", side = "right", glow = {} } }
+        g.frame:Hide()
+        g.host = CreateFrame("Frame", nil, g.frame)
+        g.host:SetAllPoints(s.bar)
+        g.host:EnableMouse(false)
+        g.housing = Render.Housing(g.host, { id = "plateThreat", under = BODY_UNDER })
+        s.glow = g
+    end
+    g.host:SetFrameLevel(s.body:GetFrameLevel())
+    local body, spec, look, line = s.bodySpec, g.spec, S.threatGlow, s.keyline
+    spec.w, spec.h, spec.scale, spec.cut, spec.tail = body.w, body.h, body.scale, body.cut, body.tail
+    spec.glow.color, spec.glow.alpha, spec.glow.sigma = c, look.alpha, look.sigma
+    spec.glow.spread = look.spread + body.border.size / 2 + (line.alpha > 0 and line.size or 0)
+    Render.HousingPaint(g.housing, spec)
+    ns.Passage.Frame(g.frame, true)
 end
 
 -- Frame levels from the bar's, B (D10's layered rail, as on the Player and Target): the body's
@@ -1080,6 +1106,7 @@ undo = function(s)
         left = true
         shut(s, s.root)
     end
+    if s.glow and not safely(s.glow.frame, "Hide") then left = true end
     for _, key in ipairs(TEX) do
         local t = s.tex[key]
         if t and not safely(t, "Hide") then left = true end
@@ -1184,6 +1211,8 @@ local function reachable(s)
     if subCopies then for _, fs in pairs(subCopies) do if refused(fs) then return false end end end
     if s.ring then for _, t in pairs(s.ring) do if refused(t) then return false end end end
     if refused(s.light) then return false end
+    local g = s.glow
+    if g and (refused(pc.glow) or refusedOwn(g.frame) or Render.HousingAny(g.housing, refusedOwn)) then return false end
     local sh = s.shade
     if sh and (refused(sh.veil) or refused(sh.bar) or refusedOwn(sh.shade.frame)) then return false end
     for _, h in ipairs(s.housings) do
@@ -1883,19 +1912,14 @@ local function draw(s)
 
     -- The set's Threat look (owner, 2026-12-17: in a group the plates look as solo): "off" shows
     -- no threat at all, "fill" Daylight UI's threat color on the face only, "all" the face and
-    -- Daylight UI's own threat border, glow and pulse. Below "all" the glow ring and the pulse
-    -- light are held; Daylight UI's border is held on every skinned plate.
+    -- Daylight UI's own threat border, glow and pulse, in the plate's shape. Below "all" the pulse
+    -- light is held; Daylight UI's border and glow ring are held on every skinned plate.
 
     local look = lookOf(s)
     local threat = look ~= "off" and DP.Threat(s.p) or nil
-    if not s.threatHooked and look ~= "all" and DP.Setting("threat") == true then threatHooks(s) end
-    if look == "all" then
-        if s.ring then for _, t in pairs(s.ring) do let(s, t) end end
-        letShown(s, s.light)
-    else
-        if s.ring and s.ringHooked then for _, t in pairs(s.ring) do hold(s, t) end end
-        if s.lightHooked then holdShown(s, s.light) end
-    end
+    if not s.threatHooked and DP.Setting("threat") == true then threatHooks(s) end
+    if s.ring and s.ringHooked then for _, t in pairs(s.ring) do hold(s, t) end end
+    if look == "all" then letShown(s, s.light) elseif s.lightHooked then holdShown(s, s.light) end
     if s.refused then return undo(s) end
 
     local pair = pairOf(s)
@@ -1952,6 +1976,7 @@ local function draw(s)
     body.shadow.color, body.shadow.alpha, body.shadow.sigma = color(s, "shadowColor"), get(s, "shadowAlpha"),
         get(s, "shadowSize")
     Render.HousingPaint(s.housing, body)
+    threatGlow(s, look == "all" and s.ringHooked and s.pieces.glow and DP.Setting("threatGlow") == true and threat or nil)
 
     -- The face: the pair or the set's own two colors, or the threat color to the dark end; D
     -- keeps it to the bottom track unless Daylight UI marks the plate the player's target. A
@@ -1998,11 +2023,13 @@ local function draw(s)
         end
     end
 
-    -- A fill of Daylight UI's in sight leans with the body.
+    -- A fill of Daylight UI's in sight leans with the body, and so does its threat light.
 
+    local light = look == "all" and s.light or nil
+    if light then lean(s, light, spec.reverse) end
     if faceOn then
         for r in pairs(s.leans) do
-            if not upright(s, r) then s.refused = true end
+            if r ~= light and not upright(s, r) then s.refused = true end
         end
     else
         if lean(s, s.fill, spec.reverse) and DP.Stops(s.fill) then DP.LayStops(s.tex.bar) end

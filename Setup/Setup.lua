@@ -136,17 +136,20 @@ PAGES.cover = {
     end,
 }
 
+-- The page before (dir -1) or after (1) question id, or nil.
+local function stepBeside(id, dir) return win.steps[Setup.Step(id) + dir] or dir < 0 and win.cover and "cover" or nil end
+
 -- The foot of a question. see: whether it can be looked at on the real screen.
 local function questions(see)
     return function(f, id)
         if see then B.Button(f, 14, 12, 212, "See it on my screen", false, function() Setup.See() end) end
         B.Text(f, "Nothing is saved until the end.", see and 244 or 16, 28.5, { size = 17, color = P.muted })
-        local i = Setup.Step(id)
-        local before, after = win.steps[i - 1] or win.cover and "cover", win.steps[i + 1]
-        if before then B.Button(f, B.W - 276, 12, 108, "Back", false, function() Setup.Go(before) end) end
-        B.Button(f, B.W - 156, 12, 134, after and "Next" or "Finish", true, function()
-            if after then Setup.Go(after) else Setup.Finish() end
-        end)
+        if stepBeside(id, -1) then B.Button(f, B.W - 276, 12, 108, "Back", false, function() Setup.Turn(-1) end) end
+        local on = B.Button(f, B.W - 156, 12, 134, "Next", true, function() Setup.Turn(1) end)
+        function f.Draw()
+            local more = PAGES[id].more and PAGES[id].more(win.pages[id])
+            on.Say((more or stepBeside(id, 1)) and "Next" or "Finish")
+        end
     end
 end
 
@@ -304,8 +307,9 @@ local function changed(topic)
     return false
 end
 
-local function topicRow(f, topic, y)
-    local b = B.Frame(f, 13, y, LIST - 6, ROW - 12, "Button")
+-- A topic's row, the row-th. It opens once Next has come to it, and rests while its module is off.
+local function topicRow(f, topic, row)
+    local b = B.Frame(f, 13, 59 + (row - 1) * ROW, LIST - 6, ROW - 12, "Button")
     local function solid(sub, out)
         local t = Render.Solid(b, "BACKGROUND", sub)
         B.At(t, b, -out, -out, LIST - 6 + 2 * out, ROW - 12 + 2 * out)
@@ -314,18 +318,20 @@ local function topicRow(f, topic, y)
     local rim, fill = solid(-2, 3), solid(-1, 0)
     local name = B.Text(b, topic.label, 14, 17, { size = 19, face = "title" })
     local word = B.Text(b, "", 14, 39, { size = 15 })
-    local key, rests = {}, nil
+    local key, open = {}, {}
     local function paint()
-        local on, lit = Passage.Lit(key), Passage.Lit(b)
-        local letters, quiet = Style.Letters(Style.Accent()), rests and P.muted or changed(topic) and C.gold or P.muted
+        local on, lit, free = Passage.Lit(key), Passage.Lit(b), Passage.Lit(open)
+        local letters, quiet = Style.Letters(Style.Accent()), changed(topic) and C.gold or P.muted
         Render.Paint(rim, C.ink, on)
-        Render.Paint(fill, Style.Mix(Style.Mix(rests and P.field or P.raised, P.plate, rests and 0 or lit), Style.Accent(), on), 1)
-        Render.TextColor(name, Style.Mix(rests and P.muted or C.text, letters, on))
-        Render.TextColor(word, Style.Mix(quiet, letters, on))
+        Render.Paint(fill, Style.Mix(Style.Mix(P.field, Style.Mix(P.raised, P.plate, lit), free), Style.Accent(), on), 1)
+        Render.TextColor(name, Style.Mix(Style.Mix(P.muted, C.text, free), letters, on))
+        Render.TextColor(word, Style.Mix(Style.Mix(P.muted, quiet, free), letters, on))
     end
     function b.Draw()
-        rests = Answers.Rests(topic)
+        local rests = Answers.Rests(topic)
+        b.free = not rests and row <= f.reached
         word:SetText(rests or says(topic))
+        Passage.Light(open, b.free, paint, b.told == nil)
         Passage.Light(key, f.topic == topic, paint, b.told == nil)
         b.told = true
         paint()
@@ -333,11 +339,20 @@ local function topicRow(f, topic, y)
     b:SetScript("OnEnter", function() Passage.Light(b, true, paint) end)
     b:SetScript("OnLeave", function() Passage.Light(b, false, paint) end)
     b:SetScript("OnClick", function()
-        if rests then return end
+        if not b.free then return end
         f.topic = topic
         Setup.Refresh()
     end)
     return b
+end
+
+-- The topic next to topic at in direction dir (1 or -1) that does not rest, or nil. at nil: the first one, or the last.
+local function topicBeside(at, dir)
+    local list = topics()
+    local i = dir > 0 and 0 or #list + 1
+    for n, t in ipairs(list) do if t == at then i = n end end
+    repeat i = i + dir until not list[i] or not Answers.Rests(list[i])
+    return list[i]
 end
 
 PAGES.style = {
@@ -345,8 +360,8 @@ PAGES.style = {
     build = function(f)
         B.Panel(f, rect(0, 0, W, H), P.side)
         B.Title(f, "Make it yours", "Change what you like, or go on with these.")
-        f.rows, f.panes = {}, {}
-        for i, topic in ipairs(topics()) do f.rows[i] = topicRow(f, topic, 59 + (i - 1) * ROW) end
+        f.rows, f.panes, f.reached = {}, {}, 0
+        for i, topic in ipairs(topics()) do f.rows[i] = topicRow(f, topic, i) end
         B.Button(f, 18, H - 50, LIST - 20, "Back to the preset", false, function()
             Answers.Preset()
             Setup.Refresh()
@@ -356,11 +371,9 @@ PAGES.style = {
         f.none:Hide()
     end,
     refresh = function(f)
-        local first
-        for _, topic in ipairs(topics()) do
-            if not Answers.Rests(topic) then first = first or topic elseif f.topic == topic then f.topic = nil end
-        end
-        f.topic = f.topic or first
+        if f.topic and Answers.Rests(f.topic) then f.topic = nil end
+        f.topic = f.topic or topicBeside(nil, 1)
+        for i, topic in ipairs(topics()) do if f.topic == topic then f.reached = math.max(f.reached, i) end end
         for _, row in ipairs(f.rows) do row.Draw() end
         Passage.Frame(f.none, f.topic == nil)
         local topic = f.topic
@@ -380,6 +393,14 @@ PAGES.style = {
             Passage.Frame(pane, on)
         end
     end,
+    -- Next and Back go through the topics before they leave the page. Coming from Places, the last topic is first.
+    more = function(f) return topicBeside(f.topic, 1) ~= nil end,
+    turn = function(f, dir)
+        local to = topicBeside(f.topic, dir)
+        f.topic = to or f.topic
+        return to ~= nil
+    end,
+    enter = function(f, dir) f.topic = topicBeside(nil, dir) end,
     foot = questions(true),
 }
 
@@ -509,23 +530,26 @@ function Setup.Step(id)
     for i, step in ipairs(win.steps) do if step == id then return i end end
 end
 
--- The row of steps in the head: the one shown in the class's color, those behind it with a check. Any of them can be clicked.
+-- The row of steps in the head: the one shown in the class's color, those behind it with a check. One Next has not come to yet is dim and
+-- takes no click.
 local STEP = 116
 local function steps(head)
     local out = {}
     local x = B.W - 62 - #win.steps * (STEP + 8)
     for i, id in ipairs(win.steps) do
         local b = B.Plate(head, x + (i - 1) * (STEP + 8), 16, STEP, 29, PAGES[id].label, { color = P.plate, kind = "Button" })
-        local mark, key = B.Check(b, 11, 7, 14, Style.GOOD), {}
+        local mark, key, open = B.Check(b, 11, 7, 14, Style.GOOD), {}, {}
         local function paint()
-            local on = Passage.Lit(key)
-            b.Tint(Style.Mix(Style.Mix(P.plate, P.muted, 0.3 * Passage.Lit(b)), Style.Accent(), on), Style.Mix(C.text, Style.Letters(Style.Accent()), on))
+            local on, free = Passage.Lit(key), Passage.Lit(open)
+            b.Tint(Style.Mix(Style.Mix(P.field, Style.Mix(P.plate, P.muted, 0.3 * Passage.Lit(b)), free), Style.Accent(), on),
+                Style.Mix(Style.Mix(P.muted, C.text, free), Style.Letters(Style.Accent()), on))
         end
-        b:SetScript("OnClick", function() Setup.Go(id) end)
-        b:SetScript("OnEnter", function() Passage.Light(b, true, paint) end)
+        b:SetScript("OnClick", function() if i <= win.reached then Setup.Go(id) end end)
+        b:SetScript("OnEnter", function() Passage.Light(b, i <= win.reached, paint) end)
         b:SetScript("OnLeave", function() Passage.Light(b, false, paint) end)
         paint()
         out[i] = function(at)
+            Passage.Light(open, i <= win.reached, paint)
             Passage.Light(key, at == i, paint)
             mark.Alpha(at > i and 1 or 0)
             b.Shift(at > i and 7 or 0)
@@ -545,7 +569,7 @@ local function build(plan)
     f:EnableMouse(true)
     f.w, f.h = B.Px(B.W), B.Px(B.H)
     f:SetSize(Geometry.Px(f, f.w), Geometry.Px(f, f.h))
-    win = { frame = f, s = s, unit = Geometry.Px(f, 1), pages = {}, feet = {}, steps = plan.steps, cover = plan.cover }
+    win = { frame = f, s = s, unit = Geometry.Px(f, 1), pages = {}, feet = {}, steps = plan.steps, reached = 0, cover = plan.cover }
     Sheet.BoxPaint(Sheet.Box(f), f.w, f.h, s)
     Sheet.PagePaint(Sheet.Page(f), f.w, f.h, s)
 
@@ -623,25 +647,37 @@ function Setup.Refresh()
     if not (win and win.page) then return end
     local f = win.pages[win.page]
     PAGES[win.page].refresh(f)
+    local foot = win.feet[win.page]
+    if foot.Draw then foot.Draw() end
 end
 
 local ORDER = { cover = 0, done = 9 }
 local function rank(id) return ORDER[id] or Setup.Step(id) end
 
--- Goes to a page.
-function Setup.Go(id)
+-- Goes to a page. dir: Next (1) or Back (-1) brought the player there.
+function Setup.Go(id, dir)
     if win.page == id then return end
     if win.rest then win.rest() end
     local was = win.page
     local to = page(id)
     win.page = id
-    PAGES[id].refresh(to)
+    local step = Setup.Step(id)
+    win.reached = math.max(win.reached, step or 0)
+    if dir and PAGES[id].enter then PAGES[id].enter(to, dir) end
+    Setup.Refresh()
     if was then Passage.Frame(win.feet[was], false) end
     Passage.Frame(win.feet[id], true)
-    local step = Setup.Step(id)
     Passage.Frame(win.row, step ~= nil)
     for _, mark in ipairs(win.marks) do mark(step or 0) end
     slide(was and win.pages[was], to, was and rank(was) > rank(id) and -1 or 1, function() if PAGES[id].shown then PAGES[id].shown(to) end end)
+end
+
+-- Next (dir 1) or Back (-1): through what the page has of its own first, then to the page beside it. Next past the last one finishes.
+function Setup.Turn(dir)
+    local at, f = PAGES[win.page], win.pages[win.page]
+    if at.turn and at.turn(f, dir) then return Setup.Refresh() end
+    local to = stepBeside(win.page, dir)
+    if to then Setup.Go(to, dir) elseif dir > 0 then Setup.Finish() end
 end
 
 local function show(on)

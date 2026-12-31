@@ -5,6 +5,7 @@ local W = require("plates_world")
 -- in as many rows (owner, 2026-12-31).
 
 local BLUE, GREEN = { 0.1, 0.2, 0.8 }, { 0.1, 0.8, 0.2 }
+local CHARCOAL = { 0.1019608, 0.1254902, 0.1333333 }      -- the well color before 2026-12-31
 
 local function text(c) return ("%.3f %.3f %.3f"):format(c[1], c[2], c[3]) end
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
@@ -116,5 +117,63 @@ T.test("nameplate dots: none over the health a unit has, as on the target frame,
     ns.mod.db.plates.other = { toneAlpha = 0.5 }
     ns.Plates.Repaint()
     T.truthy(s.tex.print.tone:IsShown(), "the player's own")
+    noErrors()
+end)
+
+-- The page's Well color control for set.
+local function wellControl(ns, set)
+    local function find(tab, label)
+        ns.Workspace.Open("plates")
+        ns.Workspace.SelectTab(tab)
+        for _, row in ipairs(ns.Workspace.Window().page.rows) do
+            for _, c in ipairs(row.controls or {}) do
+                if type(c) == "table" and c.label and T.label(c) == label then return c end
+            end
+        end
+    end
+    find(1, "Settings for").o.set(set)
+    return assert(find(2, "Well color"), "the Well color control")
+end
+
+T.test("nameplate backdrop: a reset gives the target frame's color, on the plate and in the setting", function()
+    local ns = load()
+    local s = skin(ns)
+    for _, set in ipairs({ "other", "target" }) do
+        W.target(set == "target" and "nameplate1" or nil)
+        local c = wellControl(ns, set)
+        T.eq(text(c.o.get()), frame(ns), set .. ": untouched")
+        c.o.set(GREEN)
+        T.eq(well(s), text(GREEN), set .. ": picked")
+        wellControl(ns, set).o.reset.run()
+        T.eq(well(s), frame(ns), set .. ": the plate")
+        T.eq(text(wellControl(ns, set).o.get()), frame(ns), set .. ": the setting")
+        T.truthy(ns.Links.SetGlobal("unit.healthWell", BLUE))
+        ns.Links.Changed("unit.healthWell")
+        T.eq(well(s), text(BLUE), set .. ": and it follows the health background color again")
+        ns.Links.SetGlobal("unit.healthWell", nil)
+        ns.Links.Changed("unit.healthWell")
+    end
+    ns.Workspace.Close()
+    noErrors()
+end)
+
+T.test("nameplate backdrop: a reset saved as the plain default, or over a color from before the sets, shows the same", function()
+    local ns = load()
+    local s = skin(ns)
+    local d = ns.DEFAULTS.plates.wellColor
+    ns.mod.db.plates.other = { wellColor = { d[1], d[2], d[3] } }
+    ns.Plates.Repaint()
+    T.eq(well(s), frame(ns), "the plate")
+    T.eq(text(wellControl(ns, "other").o.get()), frame(ns), "the setting")
+    for _, earlier in ipairs({ CHARCOAL, GREEN }) do
+        ns.mod.db.plates.other = nil
+        ns.mod.db.plates.wellColor = earlier
+        ns.Plates.Repaint()
+        T.eq(well(s), text(earlier))
+        wellControl(ns, "other").o.reset.run()
+        T.eq(well(s), frame(ns), "over an earlier " .. text(earlier))
+        T.eq(text(wellControl(ns, "other").o.get()), frame(ns))
+    end
+    ns.Workspace.Close()
     noErrors()
 end)

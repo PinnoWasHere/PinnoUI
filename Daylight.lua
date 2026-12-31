@@ -7501,7 +7501,7 @@ local IDENTITY = { "name", "level", "dragon" }
 --             Gradients.ClassLayers), shown for a unit whose class is secret
 --   sample    Daylight UI's options preview (Plate.lua:439)
 --   ring      the threat glow ring's eight textures, key -> Texture (p.threatGlow.pieces,
---             Plate.lua:490, 1825-1831), when every one is a region
+--             Plate.lua:490, 1825-1831), when every one is a region; glow, their frame, which Daylight UI shows and pulses
 --   light     the threat pulse's light over the fill (p.threatLight, Plate.lua:496-501,
 --             1975-1995)
 --   faction   the faction crest by a player's name (p.factionIcon, Plate.lua:549-551), placed
@@ -7529,7 +7529,7 @@ function Daylight.Plates.Pieces(p, out)
             end
         end
     end
-    out.ring = ring
+    out.ring, out.glow = ring, ring and region(glow)
     out.light = region(p.threatLight)
     out.faction, out.factionOn = region(p.factionIcon), p.factionOn == true
     return true
@@ -10543,6 +10543,145 @@ if handle then
     end)
 end
 
+end
+
+-- == A redraw that leaves standing shapes alone (internal: core Style.LayoutSlant, PlaceSoftRing, GetSlant, GetShell, BorderPx,
+-- ResyncMasks, Pixel.Px, Palette.Apply) ==
+--
+-- Each General setting makes Daylight UI place every frame's slanted ends and its shadow and glow again, most frames two or
+-- three times, though a color or a texture moves none of them. During a redraw both functions note what they placed a shape
+-- from. Asked again with the same, they leave it. Colors, textures and texts are painted as ever. Outside a redraw a call only
+-- drops the note, so a note always tells of the last placing.
+
+do
+
+local S, P = DUI.Style, DUI.Pixel
+local PIECES = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOP", "BOTTOM", "LEFT", "RIGHT" }
+local slants, rings = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+local redrawing = false
+local now, NONE = {}, {}
+
+local function measure(f, method)
+    local ok, v = pcall(f[method], f)
+    if ok and not issecretvalue(v) and type(v) == "number" then return v end
+    return nil
+end
+
+local function drops(ref)
+    local d = type(ref) == "table" and ref.drop
+    if type(d) == "table" then return d.left, d.right end
+    return d, d
+end
+
+-- What a slant's masks are placed from (Style.lua slantMeasure, relayInputs and LayoutSlant), into t. How many values, or nil
+-- when they do not tell: a size the game keeps secret, or masks shared with another frame.
+local function slantFrom(t, frame, sl)
+    local w, h = measure(frame, "GetWidth"), measure(frame, "GetHeight")
+    if not (w and h) then return nil end
+    local shell, ref = S.GetShell(frame), sl.ref
+    t[1], t[2], t[3], t[4], t[5] = sl.side or false, sl.cut or 0, sl.under or false, w, h
+    t[6], t[7], t[8] = P.Px(frame, S.BorderPx(frame)), P.Px(frame, 1), shell and shell.radius or 0
+    t[9], t[10] = ref and ref.frame or false, ref and ref.height or false
+    t[11], t[12] = drops(ref)
+    t[13] = #sl.clips
+    local n = 13
+    for _, clip in ipairs(sl.clips) do
+        local owner = clip.tex:GetParent()
+        if owner ~= frame and owner ~= shell then
+            local up = owner and owner:GetParent()
+            if up ~= frame and up ~= shell then return nil end
+        end
+        local far, on, off = clip.until_, clip.masked or NONE, clip.stopped or NONE
+        if type(far) == "function" then far = far() end
+        t[n + 1], t[n + 2], t[n + 3], t[n + 4], t[n + 5] = clip.tex, clip.inset, far, clip.only, clip.near
+        t[n + 6], t[n + 7], t[n + 8], t[n + 9] = on.left, on.right, off.left, off.right
+        n = n + 9
+    end
+    return n
+end
+
+-- The same for a soft ring (Style.PlaceSoftRing), with which of its pieces show.
+local function ringFrom(t, s, set, reach, geo, art)
+    local seam, angled = s.seam, geo.angled
+    t[1], t[2], t[3], t[4], t[5], t[6] = s, reach, geo.T, geo.R, angled.left, angled.right
+    t[7], t[8], t[9], t[10], t[11] = geo.under, geo.cut, geo.joined, geo.H, geo.refH
+    t[12], t[13], t[14], t[15] = geo.seamT, geo.seamB, seam and seam.TOP, seam and seam.BOTTOM
+    t[16], t[17], t[18], t[19] = art.square, art.round, art.hollow, P.Px(s, 1)
+    t[20], t[21] = drops(geo.sl and geo.sl.ref)
+    for i, key in ipairs(PIECES) do
+        local shown = set[key]:IsShown()
+        if issecretvalue(shown) then return nil end
+        t[21 + i] = shown
+    end
+    return 21 + #PIECES
+end
+
+local function note(notes, key, from, ...)
+    local rec = notes[key] or {}
+    rec.n = from(rec, ...)
+    notes[key] = rec
+end
+
+local function stands(rec, from, ...)
+    if not (rec and rec.n) then return false end
+    local n = from(now, ...)
+    if n ~= rec.n then return false end
+    for i = 1, n do if rec[i] ~= now[i] then return false end end
+    return true
+end
+
+local placeSlant, placeRing = fn(S, "LayoutSlant"), fn(S, "PlaceSoftRing")
+
+local function laySlant(frame)
+    local sl = S.GetSlant(frame)
+    if not sl then return end
+    if not redrawing then
+        slants[frame] = nil
+        return placeSlant(frame)
+    end
+    if stands(slants[frame], slantFrom, frame, sl) then
+        for _, clip in ipairs(sl.clips) do S.ResyncMasks(clip.tex) end
+        return
+    end
+    placeSlant(frame)
+    note(slants, frame, slantFrom, frame, sl)
+end
+
+local function layRing(s, set, reach, geo, art)
+    if not redrawing then
+        rings[set] = nil
+        return placeRing(s, set, reach, geo, art)
+    end
+    if stands(rings[set], ringFrom, s, set, reach, geo, art) then return end
+    placeRing(s, set, reach, geo, art)
+    note(rings, set, ringFrom, s, set, reach, geo, art)
+end
+
+local function over() redrawing = false end
+
+local known = placeSlant and placeRing and fn(P, "Px")
+for _, name in ipairs({ "GetSlant", "GetShell", "BorderPx", "ResyncMasks" }) do known = known and fn(S, name) end
+
+-- Palette.Apply is a redraw's first step, and all of the redraw is in one frame.
+if known and fn(DUI.Palette, "Apply") and fn(ns.me, "Hook") and quietly(ns.me.Hook, DUI.Palette, "Apply", function()
+    if redrawing or not ns.IsOn("enabled") then return end
+    redrawing = true
+    C_Timer.After(0, over)
+end) then
+    S.LayoutSlant, S.PlaceSoftRing = laySlant, layRing
+end
+
+end
+
+-- == Daylight UI's "Show everything only when something changes" switch (internal: core Fade.SetAllFloat, Batch) ==
+--
+-- It sets each part's fade one by one, and each bar's makes every bar be laid out and dressed again. Together they are one.
+
+if fn(ns.me, "Wrap") and fn(DUI.Fade, "SetAllFloat") and fn(DUI, "Batch") then
+    quietly(ns.me.Wrap, DUI.Fade, "SetAllFloat", function(original, on)
+        if not ns.IsOn("enabled") then return original(on) end
+        DUI.Batch(function() original(on) end)
+    end)
 end
 
 -- == Daylight UI's class icons while PinnoUI is on (internal: core DUI.ClassIcon and the places that ask it, wrapped through

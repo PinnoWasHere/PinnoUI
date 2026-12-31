@@ -350,7 +350,7 @@ local function face(p, host, w, h, option)
         store.showThreat, store.showLeader, store.showPvP = false, false, false
     end
     local I = Player.New({ key = Player.KEY .. ".setup" .. faces, unit = "player", store = function() return store end, fixture = fixture,
-        sample = true, events = false, portraits = function() return portraits end })
+        sample = true, events = false, shows = Player.KEY, portraits = function() return portraits end })
     local stage = CreateFrame("Frame", nil, p.frame)
     stage:SetSize(1, 1)
     stage:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)

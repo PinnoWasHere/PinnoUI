@@ -65,7 +65,7 @@ end
 Answers.STYLE = {
     { id = "face", label = "Portraits", module = "frames", options = {
         { id = "eyes", label = "Eyes", desc = "Over your health bar", sets = face("cut", false) },
-        { id = "fight", label = "Figure in a fight", desc = "Leaps up, eyes at rest", sets = face("breakout", false) },
+        { id = "fight", label = "Figure in a fight", desc = "Leaps out in combat", sets = face("breakout", false) },
         { id = "always", label = "Figure always", desc = "Stands at the bar's end", sets = face("splash", false) },
         { id = "round", label = "Round", desc = "A circle beside the bar", sets = face("none", true) },
         { id = "bar", label = "Just the bar", desc = "No art at all", sets = face("none", false) } } },
@@ -91,7 +91,7 @@ Answers.STYLE = {
         { id = "ink", label = "Ink letters", desc = "Lettered like a comic", sets = { { "combattext.look", "ink" } } },
         { id = "tags", label = "Paper tags", desc = "On a slip of paper", sets = { { "combattext.look", "tags" } } },
         { id = "bursts", label = "Bursts", desc = "In a comic burst", sets = { { "combattext.look", "bursts" } } } } },
-    { id = "buttons", label = "Action buttons", module = "bars", options = {
+    { id = "buttons", label = "Action bars", module = "bars", options = {
         { id = "lean", label = "Leaning keys", desc = "Slanted, with a tag", sets = { { "actionbars.style", "lean" } } },
         { id = "page", label = "Comic page", desc = "Panels on a page", sets = { { "actionbars.style", "page" } } },
         { id = "cut", label = "Cut corners", desc = "Two corners cut off", sets = { { "actionbars.style", "cut" } } },

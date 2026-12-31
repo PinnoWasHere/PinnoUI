@@ -3263,6 +3263,8 @@ Style.PLATES = {
     body = 16, comic = Style.ComicSmall(16),
     -- The room over a plate when the game stacks them.
     stackGap = 2,
+    -- The glow of a threat, past the plate's outer line.
+    threatGlow = { alpha = 0.9, sigma = 4, spread = 1 },
     -- The lost health's dots reach as far over the bar as the target frame's do, in as many rows.
     fade = { width = 48, rows = 4 },
     target = { keylineAlpha = 1, ghostAlpha = 1, ghostColor = Style.Hex("ffd500"), questSource = "custom", questColor = Style.Hex("6fd2c8") },
