@@ -197,6 +197,14 @@ function Shells.State() return on and "on" or "off" end
 -- Whether shell s wears the look now. Read only.
 function Shells.On(s) return boxes[s] ~= nil and boxes[s].on == true end
 
+-- The box PinnoUI draws on frame f and its border's px, or nil: none, a button's, or one whose right corners are cut. Read only.
+function Shells.Corner(f)
+    local s = DS.Of(f)
+    local r = s and boxes[s]
+    if not (r and r.on) or answers[s] and answers[s].button or r.drawn.right or (r.drawn.corner or 0) > 0 then return end
+    return s, r.box.edge or 0
+end
+
 -- PinnoUI's box on shell s, or nil. Read only.
 function Shells.Box(s) return boxes[s] and boxes[s].box end
 
@@ -264,18 +272,17 @@ end
 -- How far under its bubble Daylight UI has the tail's tip, in its units (Chat Bubbles.lua 24-25), and the size a bubble pops up from.
 local TIP, POP = 10, 0.3
 
--- Draws speech bubble s (Bubble.lua) in place of the box, Daylight UI's accent line and its tail. A new one pops up from the speaker while
+-- Draws speech bubble s (Bubble.lua) in place of the box and Daylight UI's words, accent line and tail. A new one pops up from the speaker while
 -- Daylight UI fades it in.
 local function drawBubble(s, r)
     local b = r.bubble
     local new = b.new
     if new then b.who, b.new = ns.BubbleTalk.Of(b.text, unpack(b.color)), false end
-    b.ours = b.ours or ns.Bubble.New(s, b.words)
-    b.painting = true
+    b.ours = b.ours or ns.Bubble.New(s)
     local done = guard(ns.Bubble.Draw, b.ours, b.text, b.who, DS.BubbleWords(b), b.frame, -Geometry.Snap(TIP / Geometry.Px(b.frame, 1)))
-    b.painting = false
     if not done then
         ns.Bubble.Away(b.ours)
+        DS.BubbleOwn(b, true)
         return false
     end
     Render.BoxAway(r.box)
@@ -341,6 +348,7 @@ draw = function(s, r)
     Render.BoxFill(r.box, d, v.body.color, d.own or v.body.alpha, v.shadow, border)
     edge(s, r)
     title(s, r, true)
+    ns.ButtonMotion.Boxed(s:GetParent())
 
     -- An angled end is as steep as the box is high, which one with no place yet cannot say.
 
@@ -354,6 +362,7 @@ local function give(s, r)
     r.on = false
     Render.BoxAway(r.box)
     title(s, r, false)
+    ns.ButtonMotion.Boxed(s:GetParent())
     DS.GlowAway(s)
     DS.Show(s, r.hid)
     if not (r.bubble and r.bubble.on) then return end

@@ -185,20 +185,20 @@ timed("passage windows: a control lights by steps under the pointer", function()
     T.truthy(c.light > 0 and c.light < 1, "and back by steps")
 end)
 
-timed("passage windows: a dressed dropdown's rule lights by steps", function()
+timed("passage windows: a dressed dropdown's line lights by steps", function()
     local DUI, ns = C.load()
     local b = C.owned(DUI, C.room(ns))
     stub.RunTimers()
     local r = ns.WindowControls.Of(b)
     b:GetScript("OnEnter")(b)
-    T.falsy(C.lit(r.view), "not at once")
+    T.falsy(C.lit(r.view, "hotT"), "not at once")
     frame(0.03)
-    local part = C.drawn(r.view, "hot")[6]
+    local part = C.drawn(r.view, "hotT")[6]
     for _ = 1, 10 do frame(0.03) end
-    T.truthy(part > 0 and part < C.drawn(r.view, "hot")[6], "on its way, then whole")
+    T.truthy(part > 0 and part < C.drawn(r.view, "hotT")[6], "on its way, then whole")
     b:GetScript("OnLeave")(b)
     for _ = 1, 10 do frame(0.03) end
-    T.falsy(C.lit(r.view))
+    T.falsy(C.lit(r.view, "hotT"))
 end)
 
 timed("passage windows: a control in sight eases between live and gray, and one out of sight changes at once", function()

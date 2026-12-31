@@ -24,7 +24,7 @@ local attribute = GroupHeader.Attribute
 -- release(tile) (a stopped tile that may owe the client work), sample { show, hide,
 -- shown }, changed() (after each apply or stop), portraits (its tiles have clickable portraits), keepUnit (a repeated assignment is a no-op),
 -- movers (the group's mover keys when it has more than its own), placed(key) (a mover was
--- placed, nil for all; g.Apply when left out).
+-- placed, nil for all; g.Placed when left out), holder() (the frame the group hangs on).
 function GroupHeader.New(o)
     local R = o.reasons
     local g = { headers = {}, tiles = {}, buttons = {}, art = {}, casts = {}, running = false, driving = false,
@@ -185,6 +185,8 @@ function GroupHeader.New(o)
             paint = function(frame, a) tileOf[frame].FadePaint(frame, a) end }, "UnitFrames." .. o.key)
     end
 
+    local stood     -- where and how large the holder stood at the last layout (Layout.Stand)
+
     local function apply()
         if not ns.IsOn("enabled") then return stop(R.master or R.off, true) end
         if not ns.IsOn(o.switch) then return stop(R.off, true) end
@@ -198,7 +200,7 @@ function GroupHeader.New(o)
         end
         preferenceWatch = preferenceWatch or ns.me.On("SettingChanged", preferenceChanged)
         if not preferenceWatch then return stop(R.preferences) end
-        watch = watch or Layout.Watch(o.movers or o.key, o.placed or g.Apply)
+        watch = watch or Layout.Watch(o.movers or { o.key }, o.placed or g.Placed)
         local visibility, why = o.visibility()
         if g.driving ~= visibility then
             for _, h in ipairs(g.headers) do RegisterStateDriver(h, "visibility", visibility) end
@@ -209,6 +211,14 @@ function GroupHeader.New(o)
         for i, tile in ipairs(g.tiles) do tile.SetUnit(o.unit(attribute(g.buttons[i], "unit")), true) end
         partShown = partShown or Daylight.RegisterTestPart(o.key, o.label, g.Available)
         syncTest()
+        stood = Layout.Stand(o.holder())
+    end
+
+    -- The group's mover was placed (key), or every layout may have changed (nil). Daylight UI puts each mover on its spot
+    -- again at every General setting, so a group that stands as it was laid out is left as it is.
+    function g.Placed(key)
+        if key and g.running and stood and Layout.Stand(o.holder()) == stood then return end
+        g.Apply()
     end
 
     -- A fight queues a single new read of all preferences, including a late switch

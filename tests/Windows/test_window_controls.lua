@@ -160,39 +160,50 @@ T.test("controls: a switch whose row takes the mouse lights from the row", funct
     R.noErrors()
 end)
 
-T.test("controls: a dropdown is PinnoUI's Hinge, its chevron turns, and its open list has the seals and the picked row's bar", function()
+-- The comic look's lines, which the look this file loads has not.
+local function comicLines(ns)
+    R.set(ns, "buttonEdgeSize", 3)
+    R.set(ns, "keylineAlpha", 1)
+end
+
+T.test("controls: a dropdown is a dark field in an ink line, its chevron turns, and its open list is the settings window's", function()
     local DUI, ns = load()
+    comicLines(ns)
     local at = room(ns)
     local b = owned(DUI, at)
     stub.RunTimers()
     local r = ns.WindowControls.Of(b)
     T.falsy(b.bg:IsShown() or b.edge:IsShown() or b.arrow:IsShown(), "Daylight UI's box is hidden")
-    R.near(R.vc(piece(r.view, "line")), ns.Style.FUSE.edge, "its rule")
-    T.eq(drawn(r.view, "line")[2], 1, "1 px high")
-    T.near(drawn(r.view, "field")[6], 0.5, 0.005, "the field's opacity")
+    R.near(R.vc(piece(r.view, "edgeT")), ns.Style.COMIC.ink, "its line")
+    T.eq(drawn(r.view, "edgeT")[2], 3, "3 px")
+    R.near(R.vc(piece(r.view, "field")), ns.Style.SHELL.field, "the settings' own field color")
+    T.near(drawn(r.view, "field")[6], 1, 0.005, "solid")
     local tip = select(5, piece(r.view, "chL0"):GetPoint(1))
     b:GetScript("OnClick")(b)
     T.truthy(select(5, piece(r.view, "chL0"):GetPoint(1)) < tip, "the chevron turned up")
-    T.truthy(lit(r.view), "the rule is lit")
-    R.near(R.vc(piece(r.view, "hot")), R.classColor(ns), "in the class color")
+    T.truthy(lit(r.view, "hotT"), "the line is lit")
+    R.near(R.vc(piece(r.view, "hotT")), R.classColor(ns), "in the class color")
 
     local W = DUI.Widgets
     local first, picked = W.MenuRow(1), W.MenuRow(2)
     local menu, shell = ns.Daylight.Controls.List()
     T.falsy(picked.check:IsShown(), "Daylight UI's tick is hidden")
-    T.near(R.vc(ns.Shells.Box(shell).back)[1], ns.Style.Hex("10161c")[1], 1e-6, "the list's ground")
+    local list = ns.Shells.Box(shell)
+    R.near(R.vc(list.back), ns.Style.SHELL.field, "the list's ground")
+    R.near(R.vc(list.top), ns.Style.COMIC.ink, "in an ink line")
+    T.truthy(list.print and list.print.line.top:IsShown(), "with a line outside it")
+    R.near(R.vc(list.print.line.top), ns.Style.COMIC.white, "which is white")
     first:GetScript("OnEnter")(first)
     local made = ns.WindowControls.ListRow(first)
-    R.near(R.vc(piece(made.view, "ground")), ns.Style.Hex("262d35"), "the row under the pointer")
+    R.near(R.vc(piece(made.view, "ground")), ns.Style.COMIC.button.lit, "the row under the pointer")
     first:GetScript("OnLeave")(first)
     T.falsy(piece(made.view, "ground"), "and at rest")
-    local function px(n) return ns.Layout.Px(n, ns.ControlArt.Scale(first)) end
-    T.eq(drawn(made.view, "sealT")[1], px(14), "a seal")
-    T.falsy(piece(made.view, "bar"), "no bar")
+    T.falsy(piece(made.view, "bar") or piece(made.view, "sealT"), "no bar and no seal")
     local p = ns.WindowControls.ListRow(picked)
-    T.eq(drawn(p.view, "bar")[1], 2, "the picked row's bar")
-    T.eq(drawn(p.view, "core")[1], px(7), "and its seal's core")
-    T.near(select(4, picked.text:GetPoint(1)), 35 / 1.2, 1e-6, "the words follow the seal")
+    T.eq(drawn(p.view, "bar")[1], ns.Layout.Px(ns.Style.KIT.picked, ns.ControlArt.Scale(first)), "the picked row's bar")
+    R.near(R.vc(piece(p.view, "bar")), R.classColor(ns), "in the class color")
+    T.falsy(piece(p.view, "sealT"), "and no seal")
+    T.eq(select(4, picked.text:GetPoint(1)), 12, "the words are where Daylight UI has them")
     T.truthy(menu:IsShown(), "open")
     W.CloseMenu()
     T.near(select(5, piece(r.view, "chL0"):GetPoint(1)), tip, 1e-6, "closed, it turns down")
@@ -231,16 +242,130 @@ T.test("controls: a game's dropdown the Skins dress follows its pointer and its 
     local r, s = ns.WindowControls.Of(dd), Kit.ShellOf(dd)
     T.truthy(r and r.on, "it wears the look")
     T.falsy(s.bg:IsShown() or s.edges[1]:IsShown(), "the Kit's box is hidden")
-    R.near(R.vc(piece(r.view, "line")), ns.Style.FUSE.edge, "the rule at rest")
+    R.near(R.vc(piece(r.view, "edgeT")), ns.Style.COMIC.ink, "the line at rest")
     dd:GetScript("OnEnter")(dd)
-    T.truthy(lit(r.view), "lit under the pointer")
+    T.truthy(lit(r.view, "hotT"), "lit under the pointer")
     dd:GetScript("OnLeave")(dd)
-    T.falsy(lit(r.view), "and at rest")
+    T.falsy(lit(r.view, "hotT"), "and at rest")
     dd:OnMenuOpened()
-    T.truthy(lit(r.view), "lit while its menu is open")
+    T.truthy(lit(r.view, "hotT"), "lit while its menu is open")
     dd:OnMenuClosed()
     Kit.Restyle()
     T.falsy(s.bg:IsShown(), "a style change does not bring the Kit's box back")
+    R.noErrors()
+end)
+
+-- A menu of the game's (Blizzard_Menu MenuVariants.lua): a button a row, its marks and words attached to it.
+local function gameMenu()
+    local menu = CreateFrame("Frame", nil, UIParent)
+    menu:SetSize(160, 120)
+    menu:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    local function row(mark, tick, on)
+        local b = CreateFrame("Button", nil, menu)
+        b:SetSize(144, 20)
+        b:SetPoint("TOPLEFT", menu, "TOPLEFT", 8, -8)
+        b.highlight = b:CreateTexture()
+        b.highlight:SetBlendMode("ADD")
+        b.words = b:CreateFontString()
+        b.words:SetTextColor(1, 1, 1)
+        for key, atlas in pairs({ leftTexture1 = mark, leftTexture2 = tick }) do
+            local t = b:CreateTexture()
+            t:SetAtlas(atlas)
+            t.GetAtlas = function(self) return self.atlas end
+            t.atlas = atlas
+            hooksecurefunc(t, "SetTexture", function(self) self.atlas = nil end)
+            b[key] = t
+        end
+        if b.leftTexture2 then b.leftTexture2:SetShown(on) end
+        return b
+    end
+    local radio = { "common-dropdown-tickradial", "common-dropdown-icon-radialtick-yellow" }
+    local box = { "common-dropdown-ticksquare", "common-dropdown-icon-checkmark-yellow" }
+    return menu, { picked = row(radio[1], radio[2], true), other = row(radio[1], radio[2], false), on = row(box[1], box[2], true),
+        off = row(box[1], box[2], false), plain = row() }
+end
+
+T.test("controls: the game's right-click menus have the settings window's list, and nothing is made on them", function()
+    local open
+    local DUI, ns = load(true, function()
+        _G.EventRegistry = { RegisterCallback = function(_, event, f, owner)
+            if event == "MenuProxy.OnShow" then open = function(menu) f(owner, menu) end end
+        end }
+    end)
+    T.truthy(open, "fixture: the Skins listen for menus")
+    comicLines(ns)
+    local menu, rows = gameMenu()
+    local function count()
+        local n = menu:GetNumChildren()
+        for _, b in pairs(rows) do n = n + b:GetNumRegions() end
+        return n
+    end
+    local made = count()
+    local function show()
+        open(menu)
+        stub.RunTimers()
+        local holder
+        for _, f in ipairs({ UIParent:GetChildren() }) do if rawget(f, "menu") == menu then holder = f end end
+        T.truthy(holder, "the Skins' box")
+        stub.RunOnUpdate(holder, 0.01)
+        return holder
+    end
+    local holder = show()
+    local bars = function()
+        local out = {}
+        for _, t in ipairs({ holder:GetRegions() }) do
+            local _, at = t:GetPoint(1)
+            for name, b in pairs(rows) do if at == b and t:IsShown() then out[name] = t end end
+        end
+        return out
+    end
+    T.eq(count(), made, "nothing new on the menu")
+    local list = ns.Shells.Box(ns.Daylight.Shells.Of(holder))
+    R.near(R.vc(list.back), ns.Style.SHELL.field, "its ground")
+    T.truthy(list.print and list.print.line.top:IsShown(), "and the white line")
+    R.near(R.vc(rows.plain.highlight), ns.Style.COMIC.button.lit, "a row under the pointer")
+    T.eq(rows.plain.highlight:GetBlendMode(), "BLEND", "flat")
+    local at = bars()
+    T.truthy(at.picked, "a bar beside the picked row")
+    R.near(R.vc(at.picked), R.classColor(ns), "in the class color")
+    T.eq(rows.picked.leftTexture2:GetAlpha(), 0, "in place of its dot")
+    DUI.Widgets.OpenMenu(room(ns), { "a", "b" }, { a = "A", b = "B" }, "b", function() end)
+    R.near({ rows.picked.words:GetTextColor() }, { DUI.Widgets.MenuRow(2).text:GetTextColor() }, "its words are as bright as in Daylight UI's list")
+    R.near({ rows.other.words:GetTextColor() }, { DUI.Widgets.MenuRow(1).text:GetTextColor() }, "and the other choice's as dim")
+    T.truthy(rows.plain.words:GetTextColor() > rows.other.words:GetTextColor(), "a row that is no choice keeps its own")
+    DUI.Widgets.CloseMenu()
+    for _, name in ipairs({ "other", "on", "off", "plain" }) do T.falsy(at[name], "none beside " .. name) end
+    T.eq(rows.on.leftTexture1:GetAlpha(), 1, "a check box shows")
+    T.eq(rows.off.leftTexture1:GetAlpha(), 1, "one that is off too")
+    T.eq(rows.on.leftTexture2:GetAlpha(), 1, "and its tick")
+
+    rows.picked.leftTexture2:Hide()
+    rows.other.leftTexture2:Show()
+    local bright = { rows.picked.words:GetTextColor() }
+    rows.picked.words:SetTextColor(0.64, 0.21, 0.93)
+    show()
+    at = bars()
+    R.near({ rows.other.words:GetTextColor() }, bright, "the new pick's words brighten")
+    R.near({ rows.picked.words:GetTextColor() }, { 0.64, 0.21, 0.93 }, "words in a color of their own keep it")
+    T.truthy(at.other and not at.picked, "opened again, the bar is beside the new pick")
+    T.eq(rows.off.leftTexture1:GetAlpha(), 1, "and the check boxes still show")
+
+    R.set(ns, "otherOn", false)
+    T.falsy(next(bars()), "off, the bars go")
+    show()
+    T.falsy(next(bars()), "and none comes back")
+    _G.EventRegistry = nil
+    R.noErrors()
+end)
+
+T.test("controls: a menu row the client keeps from addons is passed over", function()
+    local _, ns = load()
+    local menu, rows = gameMenu()
+    rows.on.IsForbidden = function() return true end
+    rows.on.IsObjectType = function() error("asked a forbidden row") end
+    local seen = 0
+    ns.Daylight.Controls.MenuRows(menu, nil, function() seen = seen + 1 end)
+    T.eq(seen, 4, "the other rows")
     R.noErrors()
 end)
 

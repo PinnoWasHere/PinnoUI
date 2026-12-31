@@ -13,10 +13,11 @@ local Style, Media, Geometry, Render, Daylight = ns.Style, ns.Media, ns.Geometry
 local ActionKeys = {}
 ns.ActionKeys = ActionKeys
 
--- What each button wears: its pieces' table st -> { K, wide, icon, overlays, cds, tag, alpha, goal }.
+-- What each button wears: its pieces' table st -> { K, wide, icon, overlays, cds, tag, alpha, goal, made }.
 local worn = setmetatable({}, { __mode = "k" })
 local swipes = setmetatable({}, { __mode = "k" })   -- a cooldown -> the art its sweep has
 local flashes = setmetatable({}, { __mode = "k" })  -- a masked flash -> true
+local OVERLAYS = 6                                  -- the most washes Daylight UI lays over an icon, with holes among them
 
 local function shaped(st)
     local w = worn[st]
@@ -63,11 +64,11 @@ local function tagAlpha(w, a)
     for _, t in ipairs(w.tag.all) do t:SetAlpha(a) end
 end
 
--- Whether tag T is already drawn for now, a list of plain values.
-local function drawn(T, now)
-    if not T.drawn then return false end
-    for i, v in ipairs(now) do
-        if T.drawn[i] ~= v then return false end
+-- Whether list was is the same plain values as now.
+local function same(was, now)
+    if not was or #was ~= #now then return false end
+    for i = 1, #now do
+        if was[i] ~= now[i] then return false end
     end
     return true
 end
@@ -106,7 +107,7 @@ local function dressTag(btn, key, w, K, H)
     local unit = Geometry.Px(btn, 1)
     local now = { btn, key, w.art.file, K.shape, H, wide, z, unit, line, out, K.tag[1], K.tag[2], K.tag[3],
         K.inkColor[1], K.inkColor[2], K.inkColor[3] }
-    if drawn(w.tag, now) then return tagShown(w, key) end
+    if same(w.tag.drawn, now) then return tagShown(w, key) end
     w.tag.drawn = now
     w.tag.mask:SetTexture(artOf(w, K.line).file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     place(w.tag.mask, btn, wide, K.line)
@@ -184,14 +185,30 @@ end
 -- For the Cooldown Manager's icons (CooldownKeys.lua).
 ActionKeys.Art, ActionKeys.Place, ActionKeys.Face, ActionKeys.Shape, ActionKeys.Tag, ActionKeys.TagShown = artOf, place, face, dressShape, dressTag, tagShown
 
+-- All that gives button btn its shape in look K: a list of plain values. o as for Dress.
+local function madeOf(btn, o, K)
+    local W, H = btn:GetSize()
+    local now = { K, W, H, Geometry.Px(btn, 1), Geometry.Px(btn, K.line + K.ink), o.icon, o.shadow == true, #o.cds }
+    for _, cd in ipairs(o.cds) do now[#now + 1] = cd end
+    for i = 1, OVERLAYS do now[#now + 1] = o.overlays[i] or false end
+    return now
+end
+
+-- Whether button btn, o and K as for Dress, still has the shape of its last Dress, so nothing of it needs drawing again.
+function ActionKeys.Stands(btn, o, K)
+    local w = shaped(o.st)
+    return w ~= nil and w.made ~= nil and same(w.made, madeOf(btn, o, K))
+end
+
 -- Daylight UI just drew button btn in look K. o: st its pieces, icon, overlays the washes over it, cds its cooldowns, count, countAt
--- { point, x, y } its place on the button, which retail can hide from GetPoint, shade the shade at the icon's edges where it is to go, and
--- crop(aspect) the icon's crop.
-function ActionKeys.Dress(btn, o, K)
+-- { point, x, y } its place on the button, which retail can hide from GetPoint, shade the shade at the icon's edges where it is to go,
+-- shadow whether Daylight UI shows the shape's shadow, and crop(aspect) the icon's crop. stands: the shape was left as it is (Stands),
+-- so only what Daylight UI set again is drawn.
+function ActionKeys.Dress(btn, o, K, stands)
     local st = o.st
     local w = worn[st] or {}
     worn[st] = w
-    w.K = K
+    w.K, w.made = K, nil
     face(o.count, true)
     for _, cd in ipairs(o.cds) do face(cd.GetCountdownFontString and cd:GetCountdownFontString(), true) end
     if not K.shape then
@@ -201,7 +218,7 @@ function ActionKeys.Dress(btn, o, K)
 
     local W, H = btn:GetSize()
     local S, edge = Style.KEYS[K.shape], K.line + K.ink
-    dressShape(btn, st, w, K, W, H)
+    if not stands then dressShape(btn, st, w, K, W, H) end
     local wide, art = w.wide, w.art
     w.shade = o.shade
     if w.shade then w.shade:Hide() end
@@ -211,8 +228,10 @@ function ActionKeys.Dress(btn, o, K)
     local e = 2 * Geometry.Px(btn, edge)
     local c = o.crop((H - e) / math.max(1, W - e + 2 * wide))
     o.icon:SetTexCoord(c[1], c[2], c[3], c[4])
-    widen(o.icon, wide)
-    for _, t in pairs(o.overlays) do widen(t, wide) end
+    if not stands then
+        widen(o.icon, wide)
+        for _, t in pairs(o.overlays) do widen(t, wide) end
+    end
     w.icon, w.overlays, w.cds = o.icon, o.overlays, o.cds
     for _, cd in ipairs(o.cds) do
         place(cd, btn, wide, edge)
@@ -229,6 +248,7 @@ function ActionKeys.Dress(btn, o, K)
     end
     dressTag(btn, st.key, w, K, H)
     tagAlpha(w, w.alpha or 1)
+    w.made = madeOf(btn, o, K)
 end
 
 -- Daylight UI drew the button of pieces st in its own look again: PinnoUI's places on the icon and its washes go. The tag's

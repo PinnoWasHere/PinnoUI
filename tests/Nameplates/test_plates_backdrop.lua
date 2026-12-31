@@ -1,0 +1,104 @@
+local stub = require("stub")
+local W = require("plates_world")
+
+-- The empty part of a nameplate's health is the target frame's: its ground, and dots that fade out as far over the bar,
+-- in as many rows (owner, 2026-12-31).
+
+local BLUE, GREEN = { 0.1, 0.2, 0.8 }, { 0.1, 0.8, 0.2 }
+
+local function text(c) return ("%.3f %.3f %.3f"):format(c[1], c[2], c[3]) end
+local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
+
+local function load()
+    local _, ns = W.load({ module = true })
+    ns.mod.db.target.enabled = true
+    ns.Player.Target.Apply()
+    stub.units.target = W.mob()
+    stub.FireEvent("PLAYER_TARGET_CHANGED")
+    stub.UnitWatch()
+    return ns
+end
+
+local function skin(ns, u, unit) return ns.Plates.States()[W.show(unit or "nameplate1", u or W.mob())] end
+local function well(s) return text({ s.tex.well:GetVertexColor() }) end
+local function frame(ns) return text(ns.Player.Target.Settings()["missing.color"]) end
+
+T.test("nameplate backdrop: the target frame's color in every color preset, on both sets", function()
+    local ns = load()
+    local s = skin(ns)
+    local seen = {}
+    for _, p in ipairs(ns.Palette.Choices()) do
+        T.truthy(ns.Palette.Choose(p[1]), p[1])
+        ns.Plates.Repaint()
+        for _, unit in ipairs({ "none", "nameplate1" }) do
+            W.target(unit ~= "none" and unit or nil)
+            T.eq(well(s), frame(ns), p[1] .. ", target " .. unit)
+        end
+        seen[well(s)] = true
+    end
+    local n = 0
+    for _ in pairs(seen) do n = n + 1 end
+    T.truthy(n > 1, "fixture: the presets differ")
+    noErrors()
+end)
+
+T.test("nameplate backdrop: the player's own background color for health reaches the plates at once", function()
+    local ns = load()
+    local s = skin(ns)
+    T.truthy(ns.Links.SetGlobal("unit.healthWell", BLUE))
+    ns.Links.Changed("unit.healthWell")
+    T.eq(well(s), text(BLUE))
+    T.eq(frame(ns), text(BLUE), "as the target frame")
+    noErrors()
+end)
+
+T.test("nameplate backdrop: one the player picked for the plates stays, for its set or for both", function()
+    local ns = load()
+    local s = skin(ns)
+    ns.mod.db.plates.other = { wellColor = GREEN }
+    T.truthy(ns.Links.SetGlobal("unit.healthWell", BLUE))
+    ns.Plates.Repaint()
+    T.eq(well(s), text(GREEN), "the set's own")
+    W.target("nameplate1")
+    T.eq(well(s), text(BLUE), "the other set follows")
+    W.target(nil)
+    ns.mod.db.plates.other = nil
+    ns.mod.db.plates.wellColor = GREEN
+    ns.Plates.Repaint()
+    T.eq(well(s), text(GREEN), "one saved before the sets")
+    noErrors()
+end)
+
+T.test("nameplate backdrop: the same under a friendly, a quest and a tapped unit, whose dots have their own color", function()
+    local ns = load()
+    ns.mod.db.plates.other = { faceSource = "pair" }
+    local want = frame(ns)
+    for i, u in ipairs({ W.mob(), W.mob(nil, { reaction = 4 }), W.mob(nil, { tapped = true }), W.hostilePlayer() }) do
+        local s = skin(ns, u, "nameplate" .. i)
+        T.eq(well(s), want, "unit " .. i)
+        T.truthy(s.tex.print.fade:IsShown(), "its dots, unit " .. i)
+    end
+    noErrors()
+end)
+
+-- How many dots stand across a fade, by its file.
+local function across(ns, file)
+    for n, f in pairs(ns.Media.COMIC.fades) do if f.file == file then return n end end
+end
+
+T.test("nameplate dots: as many across as on the target frame, fewer on a small plate, never closer than 5 px", function()
+    local ns = load()
+    local F, C = ns.Style.PLATES.fade, ns.Style.COMIC
+    local frameDots = across(ns, (ns.Render.FadeDots(C.height, C.fade.width, C.tone.pitch)))
+    for _, k in ipairs({ 1.5, 1.86, 2.5 }) do
+        T.eq(across(ns, (ns.Render.FadeDots(16 * k, F.width * k, 4.5 * k, F.rows))), frameDots, "scale " .. k)
+    end
+    for _, k in ipairs({ 0.9, 1 }) do
+        local n = across(ns, (ns.Render.FadeDots(16 * k, F.width * k, 4.5 * k, F.rows)))
+        T.truthy(n < frameDots and F.width * k / n >= 5, "scale " .. k .. ": " .. n)
+    end
+    local s = skin(ns)
+    T.eq(s.comic.fade.width, F.width)
+    T.eq(s.tex.print.fade:GetTexture(), (ns.Render.FadeDots(s.paintSpec.h, F.width * s.k, 4.5 * s.k, F.rows)), "drawn so")
+    noErrors()
+end)

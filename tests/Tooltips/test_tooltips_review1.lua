@@ -361,7 +361,8 @@ end)
 -- The first card 24261 with the level tag that keeps its heavy letters (Render.lua) as well.
 -- The first card 24845 now that each line piece keeps the place it hangs from, so a frame that grows leaves it alone (Render.lua, inkQuad).
 -- The first card 25602 with the rank tag of a protected name (TipLook.lua), 2026-12-31.
-local FIRST_BUDGET, START_BUDGET = 26100, 40900
+-- Measured 2026-12-31: the start 40913 on retail, in version 13 with the plain tooltip's words and the corner X.
+local FIRST_BUDGET, START_BUDGET = 26100, 41700
 
 T.test("tooltips review 1: the first dressing of a Rich card and the pill costs PinnoUI at most " .. FIRST_BUDGET
     .. ", the start " .. START_BUDGET, function()

@@ -168,6 +168,12 @@ local function load(saved, raid)
     stub.FireEvent("UNIT_POWER_FREQUENT", "player", "COMBO_POINTS")
     for _ = 1, 3 do stub.RunTimers() end
 
+    -- The nameplates' debuffs are dressed forty a frame, in any order (PlateAuras.lua), and here a plate grows as the target meanwhile.
+    -- Dressed once more, all are drawn for the size their plate has now.
+
+    ns.PlateAuras.Apply()
+    for _ = 1, 25 do stub.RunTimers() end
+
     -- Daylight UI makes room for the points under a plate when it next lays its cast bar out, sooner or later.
     stub.nameplates.Cast.Layout(stub.nameplates.Manager.byUnit.nameplate1)
     return DUI, ns

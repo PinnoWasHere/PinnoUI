@@ -261,7 +261,7 @@ T.test("meter clock: at every width the title, the fight label and the close kee
     for w = 120, 600, 12 do
         ns.Meter.Set("main", "w", w)
         local b = p.fightButton
-        local free = Px(p.w) - Px(3 * p.o.pad + p.closeCtl.rect.w) - p.title:GetStringWidth()
+        local free = Px(p.w) - Px(p.closeCtl.rect.edge + p.closeCtl.rect.w + 2 * p.o.pad) - p.title:GetStringWidth()
         if b.clock:IsShown() then
             shown = true
             T.truthy(b:GetWidth() <= free, "clear of the title at " .. w)
@@ -269,8 +269,7 @@ T.test("meter clock: at every width the title, the fight label and the close kee
             hidden = true
             T.eq(b:GetWidth(), b.text:GetStringWidth(), "the label alone at " .. w)
         end
-        local _, rel = b:GetPoint(1)
-        T.eq(rel, p.close, "the button ends at the close")
+        T.near(-select(4, b:GetPoint(1)), Px(p.closeCtl.rect.edge + p.closeCtl.rect.w + p.o.pad), 1e-6, "the button ends before the close")
     end
     T.truthy(shown and hidden, "both happen")
     fx.done()

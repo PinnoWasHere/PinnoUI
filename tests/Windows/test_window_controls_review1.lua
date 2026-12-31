@@ -93,12 +93,12 @@ T.test("controls review 1: a slider drawn at another scale leaves no dash behind
     R.noErrors()
 end)
 
-T.test("controls review 1: a list keeps Daylight UI's width; its words give way to the seal, and a submenu's row has none unless picked", function()
+T.test("controls review 1: a list of switches keeps Daylight UI's width; its words give way to the seal, and a submenu's row has none", function()
     local DUI, ns = load(false)
     stub.measure = function(fs) return 8 * #(fs.__text or "") end
     local owner = room(ns)
     owner:SetSize(60, 20)
-    local opts = { more = { c = true } }
+    local opts = { more = { c = true }, checked = function(k) return k == "a" end }
     open(DUI, owner, "a", opts)
     local _, menu = box(ns)
     local width = menu:GetWidth()
@@ -118,9 +118,6 @@ T.test("controls review 1: a list keeps Daylight UI's width; its words give way 
         end
         T.eq(select(2, words(DUI.Widgets.MenuRow(3))), 30, "clear of the submenu's arrow")
         DUI.Widgets.CloseMenu()
-        open(DUI, owner, "c", opts)
-        T.near(words(DUI.Widgets.MenuRow(3)), (14 + size + 7) / 1.2, 1e-6, "the picked submenu's row has its seal")
-        DUI.Widgets.CloseMenu()
     end
     ns.WindowControls.Stop()
     local from, till = words(DUI.Widgets.MenuRow(1))
@@ -135,11 +132,9 @@ T.test("controls review 1: the picked and the hovered row lie inside the list's 
     first:GetScript("OnEnter")(first)
     for _, px in ipairs({ 1, 4 }) do
         R.set(ns, "buttonEdgeSize", px)
-        for _, row in ipairs({ first, picked }) do
-            local t, unit = piece(ns.WindowControls.ListRow(row).view, "ground"), ns.Geometry.Px(row, 1)
-            T.near(select(4, t:GetPoint(1)), px * unit, 1e-6, "its left at a border of " .. px)
-            T.near(select(4, t:GetPoint(2)), -px * unit, 1e-6, "its right")
-        end
+        local t, unit = piece(ns.WindowControls.ListRow(first).view, "ground"), ns.Geometry.Px(first, 1)
+        T.near(select(4, t:GetPoint(1)), px * unit, 1e-6, "its left at a border of " .. px)
+        T.near(select(4, t:GetPoint(2)), -px * unit, 1e-6, "its right")
         local bar = piece(ns.WindowControls.ListRow(picked).view, "bar")
         T.near(select(4, bar:GetPoint(1)), px * ns.Geometry.Px(picked, 1), 1e-6, "the bar")
     end
@@ -155,7 +150,7 @@ T.test("controls review 1: Daylight UI's own border and background opacity do no
     T.truthy(b.top:IsShown() and b.left:IsShown(), "the border shows")
     T.near(select(4, b.top:GetVertexColor()) or b.top:GetAlpha(), 1, 1e-6, "at PinnoUI's opacity")
     T.truthy(b.back:IsShown(), "and the background")
-    R.set(ns, "searchEdgeAlpha", 0.3)
+    R.set(ns, "fieldEdgeAlpha", 0.3)
     T.near(select(4, b.top:GetVertexColor()), 0.3, 0.005, "its own option sets it")
     R.noErrors()
 end)
@@ -169,9 +164,7 @@ T.test("controls review 1: mark size 0 draws no mark at all, and the words are w
     local head, picked = ns.WindowControls.Of(d), ns.WindowControls.ListRow(DUI.Widgets.MenuRow(2))
     for _, key in ipairs({ "chL0", "chR0" }) do T.falsy(piece(head.view, key), "no arrow") end
     for _, key in ipairs({ "bar", "sealT", "core" }) do T.falsy(piece(picked.view, key), "no " .. key) end
-    local ground = R.vc(piece(picked.view, "ground"))
-    picked.frame:GetScript("OnEnter")(picked.frame)
-    R.near(R.vc(piece(picked.view, "ground")), ground, "its ground says which is picked, under the pointer too")
+    R.near({ picked.frame.text:GetTextColor() }, ns.Style.SHELL.text, "its bright words say which is picked")
     T.eq(words(picked.frame), 12, "the words")
     R.noErrors()
 end)
@@ -207,10 +200,10 @@ T.test("controls review 1: Control text sets a number's and a list's words, type
     local was = { f.box:GetTextColor() }
     R.set(ns, "enabled", true)
     local quiet, picked = open(DUI, host, "b")
-    local P, F = ns.Style.PANEL, ns.Style.FUSE
+    local S = ns.Style.SHELL
     R.near({ f.box:GetTextColor() }, ns.Style.COMIC.text, "the number as the art has it")
-    R.near({ picked.text:GetTextColor() }, P.text, "the picked row")
-    R.near({ quiet.text:GetTextColor() }, P.dim, "a quiet one")
+    R.near({ picked.text:GetTextColor() }, S.text, "the picked row, as in the settings window")
+    R.near({ quiet.text:GetTextColor() }, S.muted, "a quiet one")
     R.set(ns, "controlTextColor", { 0.5, 0, 0 })
     R.set(ns, "controlTextAlpha", 0.6)
     f.box:SetFocus()
@@ -280,7 +273,7 @@ T.test("controls review 1: a step on the Windows page draws the kinds that show 
     stub.RunTimers()
     open(DUI, host, "b")
     stub.RunTimers()                                -- the list's own scrollbar has its first paint
-    for path, kinds in pairs({ switchAlpha = "switch", sliderGlowAlpha = "slider", dropdownAlpha = "dropdown", searchFocusAlpha = "chip entry field", searchWashAlpha = "chip", fieldEdgeAlpha = DUI.IS_RETAIL and "dropdown field" or "field", fieldOnAlpha = "field",
+    for path, kinds in pairs({ switchAlpha = "switch", sliderGlowAlpha = "slider", dropdownAlpha = "dropdown", searchFocusAlpha = "chip entry field", searchWashAlpha = "chip", fieldEdgeAlpha = "dropdown field row", fieldOnAlpha = "field",
         listHoverAlpha = "row", controlTextAlpha = "entry row", switchOffAlpha = "row switch", bodyAlpha = "" }) do
         local out = {}
         for kind in pairs(counted(ns.WindowControls, "Paint", function() R.set(ns, path, 0.4) end)) do out[#out + 1] = kind end
@@ -290,7 +283,7 @@ T.test("controls review 1: a step on the Windows page draws the kinds that show 
     R.noErrors()
 end)
 
-T.test("controls review 1: a menu of actions has no seals and keeps its words in place; a list with a value or ticks has them", function()
+T.test("controls review 1: only a list of switches has seals; any other keeps its words in place", function()
     local DUI, ns = load()
     local owner = room(ns)
     local function seals(current, opts)
@@ -305,11 +298,11 @@ T.test("controls review 1: a menu of actions has no seals and keeps its words in
         T.eq(has, want, what)
         T.near(from, want and 35 / 1.2 or 12, 1e-6, what .. ": its words")
     end
-    is("a current value", true, "b")
+    is("a current value", false, "b")
     is("a menu of actions, in the same rows", false, nil)
     is("a menu of ticks", true, nil, { checked = function() return false end })
     is("Click again", false, nil, { confirm = { a = true }, atCursor = true })
-    is("nothing picked yet", true, "")
+    is("nothing picked yet", false, "")
     is("a bag item's menu, which names a group it does not offer", false, "consumables", { atCursor = true })
     R.noErrors()
 end)

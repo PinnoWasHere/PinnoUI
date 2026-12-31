@@ -43,6 +43,7 @@ Chat\ChatPanel.lua
 Chat\ChatTabs.lua
 Chat\ChatIcons.lua
 Chat\ChatField.lua
+Chat\ChatName.lua
 Settings\Workspace.lua
 Settings\WorkspaceTheirs.lua
 Settings\WorkspaceMeter.lua
@@ -93,6 +94,7 @@ Look\Ending.lua
 Look\Burst.lua
 Windows\ButtonMotion.lua
 Nameplates\Plates.lua
+Nameplates\PlateAuras.lua
 Buffs\Buffs.lua
 Buffs\Totems.lua
 UnitFrames\Druid.lua
@@ -119,6 +121,7 @@ Windows\GameParts.lua [AllowLoadGameType standard]
 Windows\GameSteps.lua [AllowLoadGameType standard]
 Windows\WindowProfessions.lua
 Windows\BubbleShape.lua
+Windows\BubbleWords.lua
 Windows\BubbleTalk.lua
 Windows\WindowCollections.lua [AllowLoadGameType standard]
 Windows\WindowJournals.lua [AllowLoadGameType standard]
@@ -156,6 +159,7 @@ InfoBars\DataBar.lua
 InfoBars\DataBarLook.lua
 Popups\AfkLook.lua
 Popups\CombatText.lua
+Popups\ShortMessages.lua
 Compat.lua
 Look\ClassSpecs.lua
 Settings\HeldRows.lua

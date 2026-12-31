@@ -364,8 +364,8 @@ function Details.LayoutView(v, S, s)
     -- button.
     local nameH = px(S.nameSize) + 4
     local ny = math.floor((band.h - nameH - line) / 2 + 0.5)
-    local area = v.closeCtl:Layout(f, band.h, pad, s)
-    local room = math.max(1, layoutTabs(v, W - v.closeCtl.rect.right - area - pad, band.h) - 2 * pad - 2)
+    local taken = v.closeCtl:Layout(f, band.h, p.edge or 0, s)
+    local room = math.max(1, layoutTabs(v, W - taken - pad, band.h) - 2 * pad - 2)
     Render.Font(v.name, S.titleFont, px(S.nameSize), text)
     v.name:ClearAllPoints()
     Geometry.At(v.name, f, pad + 2, ny, room, nameH)

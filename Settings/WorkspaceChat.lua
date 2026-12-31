@@ -326,6 +326,7 @@ for _, entry in ipairs({
         Workspace.Consumed("Chat", "lineSpacing", { label = "Line spacing", kind = "slider" }) },
     { Workspace.Consumed("Chat", "align", { label = "Alignment", kind = "dropdown" }), Workspace.Consumed("Chat", "outline", { label = "Chat text outline", kind = "toggle" }),
         Workspace.Consumed("Chat", "tabSize", { label = "Chat tab text size", kind = "slider" }) },
+    { B.check("Name tag on your name", "name.tag") },
     -- PinnoUI's own: Daylight UI's tabs have no unread count text.
     {
         function(parent)

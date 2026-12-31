@@ -167,14 +167,14 @@ T.test("meter rail parity: the close control and fight label in the body's band;
     local p, st = inst.p, inst.store
     local s = ns.Layout.Scale(p.frame)
     local c = p.closeCtl
-    local ink = math.floor(ns.Controls.CLOSE.ink * ns.Layout.PxPerUnit() + 0.5)
-    T.eq(c.rect.glyph, ink, "the ink follows the UI scale")
     local g = ns.Meter.BodyFrame(st, s)
-    T.eq(c.rect.h, math.min(g.head, c.rect.h), "no taller than the band")
-    T.eq(c.rect.right, p.o.pad, "its right edge at the window's padding")
-    local point, rel, relPoint = p.fightButton:GetPoint(1)
-    T.eq(rel, p.close, "the fight label sits left of the close area")
-    T.eq(point .. ">" .. relPoint, "RIGHT>LEFT")
+    T.truthy(c.rect.h <= g.head - p.edge, "no taller than the band inside the border")
+    T.eq(c.rect.edge, p.edge, "in the window's corner")
+    local point, rel, relPoint, x, y = p.fightButton:GetPoint(1)
+    T.eq(rel, p.frame)
+    T.eq(point .. ">" .. relPoint, "RIGHT>TOPRIGHT")
+    T.near(-x, ns.Geometry.Px(p.frame, p.edge + c.rect.w + p.o.pad), 1e-6, "the fight label ends a padding before the tag")
+    T.near(-y, ns.Geometry.Px(p.frame, g.head / 2), 1e-6, "in the middle of the band")
 
     -- Large text: the band grows; nothing is compressed; the stored height stays.
     local h0 = st.h
@@ -184,7 +184,6 @@ T.test("meter rail parity: the close control and fight label in the body's band;
     T.eq(p.band.h, g.head)
     T.isnil(rawget(st, "header"), "nothing stored")
     T.eq(st.h, h0, "the stored height stays")
-    T.eq(c.rect.glyph, ink, "the ink ignores the window's text sizes")
     T.eq(ns.Panel.Top(p), g.contentTop + p.o.lead, "the rule and rows follow it")
     T.eq(anchorY(p.title), -ns.Geometry.Px(p.frame, p.band.top + p.band.h / 2), "the title centered in the band")
 

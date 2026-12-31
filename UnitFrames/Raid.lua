@@ -1084,7 +1084,7 @@ end
 -- A size's mover was placed or scaled (key), or every layout may have changed (nil).
 local function placed(key)
     local n = SIZE_OF[key]
-    if not n or n == using then return Raid.Apply() end
+    if not n or n == using then return group.Placed(key) end
     local was = fitted[n] and fitted[n].k
     fit(n)
     if fitted[n].k ~= was and samples and shown == n then group.Redraw() end
@@ -1129,6 +1129,7 @@ group = ns.GroupHeader.New({
         return Raid.Settings(using)
     end, visibility = visibility,
     preference = preference, changed = changed, movers = MOVERS, placed = placed,
+    holder = function() return holder end,
     release = function(tile) cues.SyncPrivate(cues.Set(tile)) end,
     -- Forever's state driver and every roster update assign all forty children again.
     keepUnit = true,

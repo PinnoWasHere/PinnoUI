@@ -101,13 +101,16 @@ function Plates.Default(key, set)
     return Plates.Defaults()[key]
 end
 
-local FOLLOW_KEY, STAGE = ns.Links.FOLLOW_KEY, {}
+local FOLLOW_KEY, STAGE, NONE = ns.Links.FOLLOW_KEY, {}, {}
+-- The settings that follow the global one on a set the player never linked, with the empty set they are read from.
+local ALWAYS = { wellColor = NONE }
 for _, set in ipairs(Plates.SETS) do
     STAGE[set] = ns.Links.Stage("plates." .. set)
+    ns.Links.Section("plates." .. set, "health", { "wellColor", "wellAlpha" })
     ns.Links.Section("plates." .. set, "text", { "nameColor", "nameAlpha", "nameSize", "levelColor", "levelAlpha", "levelSize" })
     ns.Links.REDRAW["plates." .. set] = function(k)
         local all = ns.mod and ns.mod.db.plates
-        local own = type(all) == "table" and rawget(all, set)
+        local own = type(all) == "table" and rawget(all, set) or NONE
         if not ns.Links.Follows("plates." .. set, own, k) then return false end
         Plates.Repaint()
         return true
@@ -116,7 +119,7 @@ end
 
 -- The global value key of set's own table t follows, or nil.
 function Plates.Linked(t, key, set)
-    if type(rawget(t, FOLLOW_KEY)) == "nil" then return nil end
+    if not ALWAYS[key] and type(rawget(t, FOLLOW_KEY)) == "nil" then return nil end
     return STAGE[set](t, key)
 end
 
@@ -124,6 +127,14 @@ end
 local function settings()
     local db = ns.mod and ns.mod.db or ns.DEFAULTS
     return type(db) == "table" and db or nil
+end
+
+-- Whether the player picked a well color for both sets, before there were sets.
+function Plates.OwnWell()
+    local db = settings()
+    local all = db and db.plates
+    local v, d = type(all) == "table" and rawget(all, "wellColor"), Plates.Defaults().wellColor
+    return type(v) == "table" and not ns.Layout.Alike(v, d)
 end
 
 -- A setting of set ("target" or "other"; "other" when left out), its seed or default while unset.
@@ -137,11 +148,11 @@ end
 
 opt = function(key, set)
     local v
-    local db = settings()
-    local all = db and db.plates
+    local db = ns.mod and ns.mod.db or ns.DEFAULTS      -- as settings() has it: a plate reads some hundred of these a draw
+    local all = type(db) == "table" and db.plates
     if type(all) == "table" then
         if key ~= "enabled" then
-            local own = rawget(all, set or "other")
+            local own = rawget(all, set or "other") or ALWAYS[key]
             if type(own) == "table" then
                 v = rawget(own, key)
                 if v == nil then v = Plates.Linked(own, key, set or "other") end
@@ -704,7 +715,7 @@ local function build(p, parts, unit, fix)
         keyline = { color = Style.COMIC.keyline.color, alpha = 0, size = 0 },
         levelSpec = { scale = 1, cut = 0, lean = "bottom", well = {}, border = {}, comic = {} },
         railSpec = { scale = 1, cut = 0, side = "right", lean = "bottom", well = {}, border = {}, comic = {} },
-        comic = { tone = {}, shine = {}, slant = {}, fade = {} },
+        comic = { tone = {}, shine = {}, slant = {}, fade = { rows = S.fade.rows } },
         bodyAt = {}, railBox = {}, crestLook = {}, crestInk = {},
         railGeo = { w = 0, h = 0, side = "right" },
         paintSpec = { top = 0, well = {}, face = {} },
@@ -2191,6 +2202,7 @@ local function hookAll()
     skinHooks = hooked.UpdateFriendly and hooked.Layout and hooked.UpdateTarget or false
     railHooks = hooked.UpdateDragon and hooked.PlaceSpots or false
     DP.LayFresh(function(p) return running() and Plates.Drawn(p) end)
+    ns.PlateAuras.Follow()
 end
 
 local function paint(frame, parts)

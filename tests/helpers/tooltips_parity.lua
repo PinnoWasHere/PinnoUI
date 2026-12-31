@@ -117,6 +117,10 @@ local function line(ring, shell)
 end
 
 function L:diff()
+
+    -- Daylight UI writes a new font on its texts a frame after the setting, before the player can point at anything.
+
+    stub.RunTimers()
     local T, d = self.Tip, self.ns.WorkspaceTooltipPreview.Last()
     local tip = GameTooltip
     local plain = T.Tooltip.Config().style ~= "rich"

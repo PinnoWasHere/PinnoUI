@@ -24,6 +24,7 @@ local chips = setmetatable({}, WEAK)                -- tag -> { cell, own: its w
 -- in turn, missing Render.CellPaint's cache on every draw instead of once.
 local factChips = setmetatable({}, WEAK)
 local health = setmetatable({}, WEAK)               -- a unit's health bar -> its color
+local dressed = setmetatable({}, WEAK)              -- card or pill -> how many of its words have no outline
 
 local function secret(v)
     local is = rawget(_G, "issecretvalue")
@@ -82,6 +83,13 @@ local function stand(p, fs, hides)
     return -y, h
 end
 
+-- The words on card or pill f with no outline: on its dark box one only crowds small letters and makes their edges rough.
+local function words(f)
+    local list = Daylight.Tooltips.Words(f)
+    for i = (dressed[f] or 0) + 1, #list do Daylight.Tooltips.NoOutline(list[i], true, f.sampleSpots ~= nil) end
+    dressed[f] = #list
+end
+
 -- == The level's color ==
 
 local readers = {}                                  -- unit -> a frame of that unit that is never built: it only answers
@@ -119,8 +127,17 @@ end
 
 local HIDDEN = "??"                                 -- Daylight UI's words, and the game's, for a level the game hides
 
--- The level on its cell at the end of a band B high from `from` down, edge in from the card's side. Returns the cell's width, or nil with none.
-local function level(p, own, right, from, B, edge)
+-- The room a clicked item's close tag takes in from the border of card p, in the card's units.
+local function closing(p)
+    local b = p.tip and p.tip.CloseButton
+    if type(b) ~= "table" or b:IsShown() ~= true then return 0 end
+    local at, to = b:GetEffectiveScale(), p:GetEffectiveScale()
+    return plain(at) and plain(to) and to > 0 and Style.CLOSE.high * Style.CLOSE.wide * at / to or 0
+end
+
+-- The level on its cell at the end of a band B high from `from` down, edge in from the card's side.
+-- tag: the room a close tag takes there. Returns the cell's width, or nil with none.
+local function level(p, own, right, from, B, edge, tag)
     local top, h, wide
     if right then
         top, h = stand(p, right)
@@ -150,11 +167,11 @@ local function level(p, own, right, from, B, edge)
     local lean, H = B * C.tag.lean, B + 2 * T.line * px
     local w = math.floor((right:GetStringWidth() + 2 * T.pad + lean) / px + 0.5) * px
     cell.box:ClearAllPoints()
-    cell.box:SetPoint("TOPRIGHT", p, "TOPRIGHT", T.line * px - edge, T.line * px - from)
+    cell.box:SetPoint("TOPRIGHT", p, "TOPRIGHT", T.line * px - edge - tag, T.line * px - from)
     cell.box:SetSize(w, H)
     Render.CellPaint(cell, w / px, H / px, lean / px, "end", { color = own.tag.fill, alpha = 1 }, { color = C.ink, alpha = 1, size = T.line })
     right:ClearAllPoints()
-    right:SetPoint("TOP", p, "TOPRIGHT", -(w - lean / 2) / 2 - edge / 2, -(from + (B - h) / 2))
+    right:SetPoint("TOP", p, "TOPRIGHT", -(w - lean / 2) / 2 - edge / 2 - tag, -(from + (B - h) / 2))
     return w
 end
 
@@ -216,11 +233,27 @@ local function band(p, own, item, first, size)
     if hides then point, to, at, x = Daylight.Tooltips.Placed(title) else point, to, at, x = title:GetPoint(1) end
     title:SetPoint(point, to, at, x, -(from + (B - h) / 2))
     if item.sub then item.sub:SetPoint(point, to, at, x, -(from + B + T.line * px + T.gap)) end
-    local cell = level(p, own, item.right, from, B, edge)
+    local tag = closing(p)
+    local cell = level(p, own, item.right, from, B, edge, tag)
 
     -- A protected name cannot be measured, so it has the band up to the level and is cut there.
 
-    if hides then title:SetWidth(p.wantW - x - (cell and cell + T.pad or x)) end
+    if hides then title:SetWidth(p.wantW - x - tag - (cell and cell + T.pad or x)) end
+    if tag <= 0 then return true end
+
+    -- Beside a close tag the big number moves over, and a name of one line gets smaller to end before both.
+
+    local taken = edge + tag + T.pad
+    local past = cell and cell + T.pad or 0
+    for _, fs in ipairs({ item.number or false, item.cap or false }) do
+        if fs then
+            local corner, card, on, _, y = fs:GetPoint(1)
+            local wide = fs:GetStringWidth()
+            if corner == "TOPRIGHT" and plain(y) then fs:SetPoint(corner, card, on, -taken, y) end
+            if plain(wide) then past = math.max(past, wide + T.pad) end
+        end
+    end
+    if not hides and plain(x) and title:GetNumLines() == 1 then Render.FitFont(title, p.wantW - x - taken - past, T.least) end
     return true
 end
 
@@ -438,9 +471,10 @@ local function swapRanks(R)
 
     function P.Fill(...)
         fill(...)
+        if not dressed[P.frame] then words(P.frame) end
         local level = P.frame.level
-        local words = level:GetText()
-        if secret(words) or words ~= HIDDEN then return end
+        local said = level:GetText()
+        if secret(said) or said ~= HIDDEN then return end
         local _, size = level:GetFont()
         if plain(size) then level:SetText(Media.SkullText(P.frame, size, size * T.row)) end
     end
@@ -494,6 +528,7 @@ function Look.Draw(p, size)
         cards[p] = own
     end
     own.drawn = true
+    words(p)
     local item, i = headerOf(p)
     if item then Daylight.Tooltips.NoIcon(p, item) end
     if band(p, own, item, i == 1, size) then
@@ -526,6 +561,10 @@ function Look.Away()
             own.line:Hide()
             Render.CellAway(own.level)
         end
+    end
+    for f in pairs(dressed) do
+        for _, fs in ipairs(Daylight.Tooltips.Words(f)) do Daylight.Tooltips.NoOutline(fs, false, f.sampleSpots ~= nil) end
+        dressed[f] = nil
     end
     for t in pairs(chips) do unchip(t) end
     for t in pairs(factChips) do unchip(t, true) end

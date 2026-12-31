@@ -86,13 +86,16 @@ ChatPanel.DEFAULTS["field.alpha"] = 1
 ChatPanel.DEFAULTS["field.edge"] = 1
 ChatPanel.DEFAULTS["field.tag"] = 1
 
+-- Whether the player's name in what others say stands on a tag (ChatName).
+ChatPanel.DEFAULTS["name.tag"] = true
+
 -- Keys stored only when the player sets them. Construction keys follow from schema step 7: a
 -- store still holding a value earlier builds filled in (the 009 chat's 15 and 10 legs, 0.192
 -- secondary run) follows the contract's default; a value the player set stays.
 local followed = { "overall", "background", "support", "architecture", "pad", "primaryV", "secondaryV", "reach",
     "secondaryReach", "unreadSize", "unread", "unreadSource",
     "unreadColor", "unreadAlpha", "tabRow", "padX", "tabPad", "cornerWeight",
-    "cornerWeight2", "borderOn", "borderOpacity", "look" }
+    "cornerWeight2", "borderOn", "borderOpacity", "look", "name.tag" }
 for _, list in ipairs({ ChatPanel.RAIL_KEYS, ChatPanel.ICON_KEYS, ChatPanel.FIELD_KEYS }) do
     for _, key in ipairs(list) do followed[#followed + 1] = key end
 end
@@ -779,6 +782,7 @@ local function hideOwn()
     ns.ChatField.Conceal()
     ns.ChatTabs.Conceal()
     if ns.ChatIcons then ns.ChatIcons.Conceal() end
+    ns.ChatName.Stop()
 end
 
 -- == Callbacks ==
@@ -1206,6 +1210,7 @@ local function take(w)
         ns.ChatIcons.Sync(ChatPanel.Look(inst.store) == "rail" and not bare and Daylight.Chat.CanDrawIcons())
         if moved() then return end
     end
+    ns.ChatName.Start()
     state, because = "taken", nil
     inst.win.frame:Show()
     ChatPanel.Follow()
@@ -1298,7 +1303,9 @@ end
 
 -- Draws the stored settings again. Every setting lays the window out.
 function ChatPanel.Redraw()
-    if inst then ChatPanel.Layout() end
+    if not inst then return end
+    ChatPanel.Layout()
+    ns.ChatName.Refresh()
 end
 
 -- A global value the window follows (Links.lua).

@@ -74,7 +74,7 @@ end
 local function build(btn, o, tagged)
     local under = levelOf(o.cd or btn)
     local at = under and under + 1
-    local m = { ink = Render.Solid(btn, "BACKGROUND", 2), rim = Render.Solid(btn, "BACKGROUND", 3), inner = Render.Solid(btn, "BACKGROUND", 4) }
+    local m = { ink = Render.Solid(btn, "BACKGROUND", 2), rim = Render.Solid(btn, "BACKGROUND", 3), inner = Render.Solid(btn, "BACKGROUND", 5) }
     if tagged then addTag(btn, m, o) end
 
     if o.cd then
@@ -165,14 +165,17 @@ local function ease(btn, m, h, ms)
     e.show:SetFromAlpha(from)
 end
 
--- Text fs in the look's face, px tall, its own kept for AuraPaper.Away.
-local function face(m, fs, P, px, outline)
+-- Btn's text fs in the look's face, px tall, its own kept for AuraPaper.Away. A nameplate's text answers no size of its own.
+-- Setting a font is slow, so a text that has it already is left alone.
+local function face(btn, m, fs, P, px, outline)
     m.was = m.was or {}
-    if not m.was[fs] then
-        local file, size, flags = fs:GetFont()
-        if type(file) == "string" and not (secret(file) or secret(size) or secret(flags)) then m.was[fs] = { file, size, flags or "" } end
+    local want, tall = Media.FontFile(P.font), Geometry.Px(btn, math.max(1, px))
+    local file, size, flags = fs:GetFont()
+    if not (secret(file) or secret(size) or secret(flags)) and type(file) == "string" then
+        m.was[fs] = m.was[fs] or { file, size, flags or "" }
+        if file == want and math.abs(size - tall) < 0.001 and (flags or "") == (outline or "") then return end
     end
-    Render.FontFace(fs, Media.FontFile(P.font), Geometry.Px(fs, math.max(1, px)), outline)
+    Render.FontFace(fs, want, tall, outline)
 end
 
 -- The ink runs out px past the icon. The rim lies inside it, with a second line of ink inside the rim.
@@ -385,7 +388,7 @@ function AuraPaper.Dress(btn, q, o, P)
         else
             o.time:SetPoint("CENTER", btn, "BOTTOM", -T * S.lean / 2 * px, (edge - T / 2) * px)
         end
-        face(m, o.time, P, T * S.textSize, P.last and "OUTLINE")
+        face(btn, m, o.time, P, T * S.textSize, P.last and "OUTLINE")
         Render.TextColor(o.time, P.last and P.color or P.text, (P.last or P.tagged) and 1 or 0)
     end
 
@@ -395,7 +398,7 @@ function AuraPaper.Dress(btn, q, o, P)
         o.count:ClearAllPoints()
         o.count:SetPoint("CENTER", m.plate, "CENTER", 0, 0)
         o.count:SetJustifyH("CENTER")
-        face(m, o.count, P, C * S.countText)
+        face(btn, m, o.count, P, C * S.countText)
         Render.TextColor(o.count, P.text, shown and 1 or 0)
     end
 

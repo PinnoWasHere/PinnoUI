@@ -714,130 +714,105 @@ end)
 
 -- == The shared close control (panel contract 4.1a) ==
 
--- A close control on a host at the screen and UI scale given, laid in a headerH px band with
--- its ink right px from the host's right.
-local function closeAt(physH, uiScale, headerH, right, motionOn)
+-- A close control on a host at the screen and UI scale given, laid in a headerH px header whose border is edge px.
+local function closeAt(physH, uiScale, headerH, edge, motionOn)
     local DUI, ns = stub.LoadPlugin({ module = true })
     stub.SetScreen(physH * 16 / 9, physH, uiScale)
     DUI.Pixel.Refresh()
     local host = CreateFrame("Frame", nil, UIParent)
     local c = ns.Controls.Close(host, { run = function() end, motionOn = motionOn or function() return false end })
-    c:Layout(host, headerH, right or 8, 1)
-    return ns, c
+    c.taken = c:Layout(host, headerH, edge or 4, 1)
+    return ns, c, host
 end
 
--- The drawn runs as a coverage grid [y][x], read from the view's textures.
-local function inkGrid(c)
-    local grid = {}
-    for key in pairs(c.view.jk) do T.truthy(key:match("^x%d+$"), "only ink is drawn, no wash: " .. key) end
-    for i, r in ipairs(c.ink) do
-        local t = c.view.jk["x" .. i]
-        T.truthy(t and t:IsShown(), "run " .. i .. " drawn")
-        T.near(t:GetAlpha(), r.a, 1e-9, "run " .. i .. " at its coverage")
-        for x = r.x, r.x + r.w - 1 do
-            grid[r.y] = grid[r.y] or {}
-            T.isnil(grid[r.y][x], "runs never overlap")
-            grid[r.y][x] = r.a
-        end
-    end
-    return grid
+T.test("close: the tag keeps its size in a high header, two thirds of a lower one, and never leaves it", function()
+    local ns, c = closeAt(1440, 0.64, 62)
+    T.eq(c.rect.h, 29, "24 units at 1440 and 0.64")
+    T.eq(c.rect.w, 44, "half again as wide")
+    T.eq(select(2, closeAt(2160, 0.64, 100)).rect.h, 43, "and on a 2160 screen")
+    T.eq(select(2, closeAt(1440, 0.64, 40)).rect.h, 24, "two thirds of a 36 px header")
+    T.eq(select(2, closeAt(1440, 0.64, 24)).rect.h, 18, "a low one keeps it 18 px")
+    T.eq(select(2, closeAt(1440, 0.64, 16)).rect.h, 12, "or its whole height")
+    T.eq(ns.Controls.CLOSE.glyph, c:GlyphPx(1), "the reference glyph the headers count")
+end)
+
+T.test("close: the tag fills the window's top right corner inside the border, and all of it takes the click", function()
+    local ns, c, host = closeAt(1440, 0.64, 62, 5)
+    local point, at, to, x, y = c.frame:GetPoint(1)
+    T.eq(point .. ">" .. to, "TOPRIGHT>TOPRIGHT", "in the corner")
+    T.eq(at, host)
+    local edge = ns.Geometry.Px(c.frame, 5)
+    T.near(x, -edge, 1e-6, "inside the border at the right")
+    T.near(y, -edge, 1e-6, "and at the top")
+    T.eq(c.taken, 5 + c.rect.w, "what it takes of the header")
+    local box = c.cross.cell.box
+    T.near(box:GetWidth(), c.frame:GetWidth(), 1e-6, "the button is as wide as its tag")
+    T.near(box:GetHeight(), c.frame:GetHeight(), 1e-6, "and as high")
+    local lines = 0
+    for _, q in ipairs(c.cross.cell.ink.quads) do if q:IsShown() then lines = lines + 1 end end
+    T.eq(lines, 2, "ink under it and along its end, none on the window's border")
+end)
+
+-- The tag's and the X's colors as drawn.
+local function closeColors(c)
+    local first, second = { c.cross.strokes[1]:GetVertexColor() }, { c.cross.strokes[2]:GetVertexColor() }
+    T.rgb(first, second, "both strokes alike")
+    return { c.cross.cell.fill:GetVertexColor() }, first
 end
 
-T.test("close: the ink is 10 physical px at the reference, 8 at 0.5333, with a 24 px area", function()
+T.test("close: a light X on the tag, ink on gold under the pointer, at once with motion off", function()
     local ns, c = closeAt(1440, 0.64, 24)
-    T.eq(c.rect.glyph, 10, "10 px ink at 1440 and 0.64")
-    T.eq(ns.Controls.CLOSE.glyph, 10, "the reference glyph the headers count")
-    T.eq(c.rect.w, 24, "24 px interaction area")
-    T.eq(c.rect.h, 24)
-    local minX, maxX, minY, maxY = math.huge, -1, math.huge, -1
-    for y, row in pairs(inkGrid(c)) do
-        for x in pairs(row) do
-            minX, maxX, minY, maxY = math.min(minX, x), math.max(maxX, x), math.min(minY, y), math.max(maxY, y)
-        end
-    end
-    T.eq(maxX - minX + 1, 10, "visible extent 10 px wide")
-    T.eq(maxY - minY + 1, 10, "and 10 px tall")
-
-    local _, small = closeAt(1440, 0.5333, 24)
-    T.eq(small.rect.glyph, 8, "8 px at 0.5333: the ink follows the UI scale")
-    T.eq(small.rect.w, 20, "20 px area")
-    local _, big = closeAt(2160, 0.64, 24)
-    T.eq(big.rect.glyph, 15, "15 px on a 2160 screen at 0.64")
-    T.eq(big.rect.w, 36, "the area is the full 20 units wide")
-    T.eq(big.rect.h, 24, "and never taller than the header")
-end)
-
-T.test("close: a 1.5 px stroke draws as a full core with 56% neighbors, never rounded", function()
-    local _, c = closeAt(1440, 0.64, 24)
-    local grid = inkGrid(c)
-    local side = 1 - (2 - 1.5 / math.sqrt(2)) ^ 2 / 2
-    T.near(side, 0.5589, 1e-4, "the neighbor's covered share")
-    T.eq(grid[0][0], 1, "corner pixel is core")
-    T.near(grid[0][1], side, 1e-9, "its neighbor partial")
-    T.isnil(grid[0][2], "nothing beyond")
-    T.near(grid[2][1], side, 1e-9)
-    T.eq(grid[2][2], 1)
-    T.near(grid[2][3], side, 1e-9)
-    T.eq(grid[2][7], 1, "the other stroke's core")
-
-    -- A row with two separate strokes holds two 1.5 px strokes' horizontal ink, 1.5 x sqrt 2 each.
-    local sum = 0
-    for _, a in pairs(grid[2]) do sum = sum + a end
-    T.near(sum, 2 * 1.5 * math.sqrt(2), 0.01, "ink per row is a 1.5 px stroke's")
-    for y = 0, 9 do
-        for x = 0, 9 do
-            T.eq(grid[y] and grid[y][x], grid[y] and grid[y][9 - x], "mirrored at " .. x .. "," .. y)
-        end
-    end
-end)
-
-T.test("close: the cell sits at the padding and the ink centers in it, 7 px inside the padding", function()
-    for _, h in ipairs({ 24, 25, 60, 18, 15 }) do
-        local _, c = closeAt(1440, 0.64, h, 6)
-        local r = c.rect
-        local top = r.top + r.inkY
-        local bottom = h - top - r.glyph
-        T.truthy(math.abs(top - bottom) <= 1, h .. " px header: ink centered (" .. top .. " over, " .. bottom .. " under)")
-        T.eq(r.right, 6, h .. " px header: the cell's right edge at the padding")
-        T.eq(r.w, 24, h .. " px header: the cell keeps its full width")
-        T.eq(r.inkX, 7, h .. " px header: the ink centered across the cell")
-        T.eq(c:InkRight(), 13, h .. " px header: the ink's right edge 6 + 7 px from the window's")
-        T.eq(r.h, math.min(24, h), h .. " px header: the cell no taller than the band")
-        T.eq(r.top, math.floor((h - r.h) / 2 + 0.5), h .. " px header: cell centered down")
-    end
-    local _, wide = closeAt(1440, 0.64, 50, 16)
-    T.eq(wide:InkRight(), 23, "the Settings window's 16 px padding: 16 + 7")
-    local _, flush = closeAt(1440, 0.64, 24, 0)
-    T.eq(flush.rect.right, 0, "never past the host's right edge")
-end)
-
-T.test("close: #BBBBBB at rest, the accent on hover, at once with motion off", function()
-    local ns, c = closeAt(1440, 0.64, 24)
-    T.rgb(c.color, { 0xBB / 255, 0xBB / 255, 0xBB / 255 }, "#BBBBBB at rest")
-    local r, g, b = c.view.jk.x1:GetVertexColor()
-    T.rgb({ r, g, b }, ns.Style.CLOSE.rest, "drawn in it")
+    local C = ns.Style.COMIC
+    local tag, x = closeColors(c)
+    T.rgb(tag, ns.Style.SHEET.plate, "the tag at rest")
+    T.rgb(x, C.text, "a light X on it")
     c.frame:GetScript("OnEnter")(c.frame)
-    T.rgb(c.color, ns.Style.Accent(), "the accent on hover")
-    r, g, b = c.view.jk.x1:GetVertexColor()
-    T.rgb({ r, g, b }, ns.Style.Accent(), "every run in it")
+    T.rgb((closeColors(c)), C.gold, "gold under the pointer")
     T.isnil(c.driver:GetScript("OnUpdate"), "no driver with motion off")
+    c.frame:GetScript("OnMouseDown")(c.frame)
+    T.rgb((closeColors(c)), C.button.mainLit, "pale gold while pressed")
     c.frame:GetScript("OnLeave")(c.frame)
-    T.rgb(c.color, ns.Style.CLOSE.rest, "back at rest")
+    T.rgb((closeColors(c)), ns.Style.SHEET.plate, "back at rest")
 end)
 
-T.test("close: with motion on the color moves over 180 ms from the color drawn", function()
-    local ns, c = closeAt(1440, 0.64, 24, 8, function() return true end)
+T.test("close: the X reads on its tag in every color preset, at rest, under the pointer and pressed", function()
+    local ns, c = closeAt(1440, 0.64, 24)
+    for _, p in ipairs(ns.Palette.Choices()) do
+        ns.Palette.Choose(p[1])
+        for _, does in ipairs({ "OnLeave", "OnEnter", "OnMouseDown" }) do
+            c.frame:GetScript(does)(c.frame)
+            local tag, x = closeColors(c)
+            T.truthy(ns.Style.Contrast(tag, x) >= ns.Style.TEXT_READS, p[2] .. ", " .. does)
+        end
+    end
+end)
+
+T.test("close: a press draws the X smaller until it is let go", function()
+    local _, c = closeAt(1440, 0.64, 24)
+    local at, right = c.cross.strokes[1], nil
+    hooksecurefunc(at, "SetVertexOffset", function(_, i, x) if i == 4 then right = x end end)
+    local function wide() return right end
+    c:Refresh()
+    local rest = wide()
+    c.frame:GetScript("OnMouseDown")(c.frame)
+    T.truthy(wide() < rest, "smaller while pressed")
+    c.frame:GetScript("OnMouseUp")(c.frame)
+    T.eq(wide(), rest, "back")
+end)
+
+T.test("close: with motion on the colors move over 180 ms from the ones drawn", function()
+    local _, c = closeAt(1440, 0.64, 24, 4, function() return true end)
     c.frame:GetScript("OnEnter")(c.frame)
     local tick = c.driver:GetScript("OnUpdate")
     T.truthy(tick, "moving")
-    T.rgb(c.color, ns.Style.CLOSE.rest, "starts from rest")
+    T.eq(c.heat, 0, "starts from rest")
     tick(c.driver, 0.09)
-    local mid = c.color
-    T.truthy((mid[3] - ns.Style.CLOSE.rest[3]) * (mid[3] - ns.Style.Accent()[3]) < 0, "halfway between")
+    local mid = c.heat
+    T.truthy(mid > 0 and mid < 1, "halfway between")
     c.frame:GetScript("OnLeave")(c.frame)
-    T.rgb(c.color, mid, "an interruption continues from the drawn color")
+    T.eq(c.heat, mid, "an interruption continues from the drawn color")
     c.driver:GetScript("OnUpdate")(c.driver, 0.2)
-    T.rgb(c.color, ns.Style.CLOSE.rest, "settles exactly")
+    T.eq(c.heat, 0, "settles exactly")
     T.isnil(c.driver:GetScript("OnUpdate"), "idle at rest")
 end)
 

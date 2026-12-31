@@ -805,7 +805,9 @@ function Meter.Shell(p, st, s, o)
     o.reserve = o.reserve or 0
     o.foot = o.foot + o.reserve
     local band = Panel.DrawBody(p, st, s, o, g)
-    Panel.TitleTag(p, p.title, s, st["title.color"], st["title.alpha"], Panel.TitleRoom(p, s, 2 * o.pad + (o.closeSize or 0)))
+    local edge = p.edge or 0
+    local taken = o.closeSize and edge + ns.Controls.CloseTag(math.max(1, band.h - edge), s) or o.pad
+    Panel.TitleTag(p, p.title, s, st["title.color"], st["title.alpha"], Panel.TitleRoom(p, s, o.pad + taken))
     Meter.LayoutReadout(p, st, s)
     Meter.LayoutTotals(p, st, s)
     return band
@@ -836,13 +838,13 @@ local function fightPx(p) return math.max(4, math.floor(p.o.titleSize * Meter.FI
 -- Lays them out in header band (Meter.Shell) for settings st at local scale s.
 function Meter.LayoutHeader(p, st, s, band)
     local f, b = p.frame, p.fightButton
-    p.closeCtl:Layout(f, band.h, p.o.pad, s)
+    p.closeRoom = p.closeCtl:Layout(f, band.h, p.edge or 0, s) + p.o.pad
     for part, fs in pairs({ fight = b.text, clock = b.clock }) do
         Render.Font(fs, p.o.font, fightPx(p))
         Render.TextColor(fs, st[part .. ".color"], st[part .. ".alpha"])
     end
     b:ClearAllPoints()
-    b:SetPoint("RIGHT", p.close, "LEFT", -Geometry.Px(f, p.o.pad), 0)
+    b:SetPoint("RIGHT", f, "TOPRIGHT", -Geometry.Px(f, p.closeRoom), -Geometry.Px(f, band.h / 2))
     b:SetHeight(Geometry.Px(f, band.h))
     b.shown = nil
 end
@@ -877,7 +879,7 @@ function Meter.FillHeader(p, st, label, seconds)
         b.clock:SetText((time:gsub("%d", "0")))
         clock = widthOf(b.clock)
         gap = Geometry.Px(f, math.max(Meter.HEADER_GAP, p.o.pad))
-        local ends = Geometry.Px(f, 3 * p.o.pad + p.closeCtl.rect.w)
+        local ends = Geometry.Px(f, p.closeRoom + p.o.pad)
         local room = Geometry.Px(f, p.w) - ends - widthOf(p.title) - 2 * gap - clock
         if room < math.min(fight, Meter.FIGHT_MIN * Geometry.Px(f, fightPx(p))) then
             time, clock, gap = "", 0, 0

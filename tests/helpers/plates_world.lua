@@ -258,6 +258,12 @@ W.TEX = { "well", "face", "tap", "veil", "hatch", "ghost" }
 
 function W.Mine(ns, p)
     local mine = {}
+
+    -- The debuffs' rows have tests of their own (test_plates_debuffs.lua). A friendly plate hides them.
+
+    for _, what in ipairs({ "debuffs", "cc" }) do
+        if p.auras and p.auras[what] then mine[p.auras[what]] = true end
+    end
     local s = ns.Plates.States()[p]
     if not s then return mine end
     for _, key in ipairs(W.TEX) do

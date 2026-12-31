@@ -69,10 +69,10 @@ local values                                        -- the shared look (Windows.
 local known = setmetatable({}, WEAK)                -- the frame a button's look is on -> its record (add)
 local ofShell = setmetatable({}, WEAK)              -- a Kit shell -> its record
 
--- A close button's X eases while the windows' look is on and nothing leaves its button out.
+-- A close button takes PinnoUI's X while the windows' look is on and nothing leaves its button out.
 DB.Crosses(function(b, x)
     local r = { d = { frame = b } }
-    Motion.Ease(x, function() return on and WindowButtons.LeftOut(r) == nil end)
+    Motion.Cross(b, x, function() return on and WindowButtons.LeftOut(r) == nil end)
 end)
 
 -- The row that leaves a button's record out now, or nil. A button moved to another parent is told anew.
@@ -329,6 +329,7 @@ end
 stop = function()
     on, queue = false, {}
     for _, r in pairs(known) do if r.on then guard(give, r) end end
+    Motion.Crosses()
 end
 
 local function wanted()
@@ -369,6 +370,7 @@ listen = function()
         if not on then return end
         if not wanted() then return stop() end
         for _, r in pairs(known) do if r.on and why(r) then guard(give, r) end end
+        Motion.Crosses()
     end)
 end
 
@@ -382,6 +384,7 @@ local function start()
     end
     listen()
     for _, r in pairs(known) do soon(r, bring) end
+    Motion.Crosses()
     if not searched then wake() end
 end
 
@@ -400,6 +403,7 @@ function WindowButtons.Apply(path)
     end
     if not on then return start() end
     values = ns.Windows.Values()
+    Motion.Crosses()
     local layers = type(path) == "string" and Style.WindowReach(path:match("^windows%.(.+)$") or "") or nil
     if layers and not reaches(layers) then return end
     for _, r in pairs(known) do

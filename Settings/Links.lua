@@ -561,8 +561,10 @@ local function unread()
 end
 
 -- A set of the nameplates' settings. A level has its difficulty's color, so only its size is linked.
+-- The ground under the health is the unit frames', unless both sets have one the player picked.
 local function plates()
     return {
+        wellColor = { global = "unit.healthWell", calibrated = function() return ns.Plates.OwnWell() end },
         nameColor = { global = "text.color", calibrated = true },
         nameSize = { global = "text.name", calibrated = true },
         levelSize = { global = "text.name", calibrated = true },

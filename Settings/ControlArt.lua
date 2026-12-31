@@ -79,12 +79,6 @@ function Art.Switch(list, b, edge, n, t, ink)
     list[#list + 1] = item("core", b.x + off, b.y + off, n, n, ink.core, ink.coreA * t, "ARTWORK", 2)
 end
 
--- The Hinge's field over rect r and its bottom rule, ink.px tall (nil: 1). ink: field, fieldA, edge, edgeA.
-function Art.Hinge(list, r, ink)
-    list[#list + 1] = item("field", r.x, r.y, r.w, r.h, ink.field, ink.fieldA, "BACKGROUND", 0)
-    Art.Rule(list, "line", r, ink.px or 1, ink.edge, ink.edgeA)
-end
-
 -- The chevron, a V of 1 px steps cv px wide (0: none), its right end gap px in from rect r's; turned up while open. line: how
 -- thick it is, in px (nil: 1).
 function Art.Chevron(list, r, cv, gap, open, tint, a, line)
@@ -98,13 +92,12 @@ function Art.Chevron(list, r, cv, gap, open, tint, a, line)
     end
 end
 
--- A list row's marks, the row h px high at y: its seal at x, and picked the bar at its left and the seal's core.
--- px: seal, core, bar, and edge, how far in the bar starts (nil: 0). ink: mark, markA (picked), rest, restA. slot ends each key.
-function Art.RowMarks(list, slot, x, y, h, px, picked, ink)
-    if picked then list[#list + 1] = item("bar" .. slot, px.edge or 0, y, px.bar, h, ink.mark, ink.markA, "ARTWORK", 2) end
-    local sy = y + floor((h - px.seal) / 2)
-    outline(list, "seal" .. slot, x, sy, px.seal, 1, picked and ink.mark or ink.rest, picked and ink.markA or ink.restA)
-    if not picked or px.core >= px.seal then return end
+-- The seal of a list row that is a switch, the row h px high: at x, and with its core while on.
+-- px: seal, core. ink: mark, markA (on), rest, restA.
+function Art.RowSeal(list, x, h, px, on, ink)
+    local y = floor((h - px.seal) / 2)
+    outline(list, "seal", x, y, px.seal, 1, on and ink.mark or ink.rest, on and ink.markA or ink.restA)
+    if not on or px.core >= px.seal then return end
     local off = floor((px.seal - px.core) / 2)
-    list[#list + 1] = item("core" .. slot, x + off, sy + off, px.core, px.core, ink.mark, ink.markA, "ARTWORK", 2)
+    list[#list + 1] = item("core", x + off, y + off, px.core, px.core, ink.mark, ink.markA, "ARTWORK", 2)
 end

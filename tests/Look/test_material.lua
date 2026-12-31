@@ -693,3 +693,14 @@ T.test("material: the strip's height and width at a scale that is not 1", functi
     r = S.MaterialFrom({}, "power.", "power.", nil, { over = S.PowerOver("E"), scale = k, h = 9 })
     T.eq(r.h, 9, "a caller's px height wins")
 end)
+
+-- The game takes three masks on a texture and raises on a fourth.
+T.test("material: a second angle made while the material is away puts each mask on once", function()
+    local m, bar, N = material()
+    N.Render.MaterialAway(m)
+    N.Render.MaterialWear(m, bar:CreateTexture(nil, "ARTWORK"))
+    for i, t in ipairs(chassis(m)) do T.eq(t:GetNumMaskTextures(), 0, "texture " .. i .. " wears none while away") end
+    N.Render.MaterialPaint(m, {})
+    T.eq(m.ghost:GetNumMaskTextures(), 2, "the ghost wears its angle and its tail")
+    T.truthy(m.ghost:GetMaskTexture(1) ~= m.ghost:GetMaskTexture(2), "two masks, not one twice")
+end)

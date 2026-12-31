@@ -95,6 +95,7 @@ WPv.NOTE = {
     rolls = "Sample rolls: one still open, one just won.",
     theirMeters = "The main meter's look. Daylight UI draws the summary and threat windows.",
     theirs = "Daylight UI's own sample, without PinnoUI's look.",
+    plateAuras = "Daylight UI's own plate. The debuffs and crowd control wear PinnoUI's look.",
     theirPets = "Daylight UI's own party member, for the bar of their pet.",
     window = "A sample window. Its colors and borders are set in Global appearance.",
     unseen = "A sample. These settings show only in the game.",

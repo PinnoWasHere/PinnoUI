@@ -2166,94 +2166,73 @@ end
 
 -- == Close: the shared close control ==
 
--- Every PinnoUI window's close control (owner, 2026-12-08): a × of two strokes drawn
--- through Render, independent of any font. ink and area are logical UI units, so they follow
--- the UI scale: 25/3 and 20 are the reference's 10 and 24 physical px at 1.2 px per unit
--- (5120x1440 at 0.64). stroke is physical px and stays 1.5 at every scale. glyph is the ink
--- in px at the reference. #BBBBBB at rest (Style.CLOSE.rest), the accent on hover, a 180 ms
--- color change (none with motion off). No wash, border or container.
-Controls.CLOSE = { ink = 25 / 3, area = 20, stroke = 1.5, glyph = 10, ms = 180 }
+-- Every PinnoUI window's close control: the close X on its tag (Style.CLOSE, Render.Cross), as on Daylight UI's windows and the game's. ink
+-- (logical UI units, 10 physical px at 1.2 px per unit) and glyph (that px) are the height a header keeps for it. The colors move over ms,
+-- at once with motion off.
+Controls.CLOSE = { ink = 25 / 3, glyph = 10, ms = 180 }
+
+-- The tag's width and height in whole px in a header headerH px tall inside the window's border, at local scale s.
+function Controls.CloseTag(headerH, s)
+    local S = Style.CLOSE
+    local h = math.min(S.high * Layout.PxPerUnit() * (s or 1), math.max(headerH * S.share, math.min(headerH, S.least)))
+    h = math.max(1, math.floor(h + 0.5))
+    return math.floor(h * S.wide + 0.5), h
+end
 
 -- o: run(), disabled(), motionOn(). c.frame is the button (its alpha and mouse are the
--- host's to set).
---
--- Placement: the interaction cell is the full area wide and sits flush with the window's
--- content padding, so its right edge lines up with the rows below. The ink centers in the
--- cell, which puts it 7 px inside the padding at the reference. The cell is as tall as the
--- area or the header, whichever is less; the ink's horizontal place never moves with the
--- header's height.
+-- host's to set). The whole tag takes the click.
 function Controls.Close(parent, o)
     local b = CreateFrame("Button", nil, parent)
-    local c = { frame = b, o = o, kind = "close" }
-    c.view = Render.NewView(b, { id = "c", level = b:GetFrameLevel() })
+    local c = { frame = b, o = o, kind = "close", heat = 0 }
+    c.cross = Render.Cross(b, "ARTWORK", 0)
+    c.cross.cell.box:SetPoint("TOPLEFT", b, "TOPLEFT")
     c.driver = CreateFrame("Frame", nil, b)
     b:SetScript("OnClick", function() if live(c) then o.run() end end)
     b:SetScript("OnEnter", function() Controls.ClearForeignTip(b); c.hover = true; c:Refresh() end)
-    b:SetScript("OnLeave", function() c.hover = false; c:Refresh() end)
+    b:SetScript("OnLeave", function() c.hover, c.down = false, false; c:Refresh() end)
+    b:SetScript("OnMouseDown", function() c.down = live(c); c:Refresh() end)
+    b:SetScript("OnMouseUp", function() c.down = false; c:Refresh() end)
 
-    -- Physical px for n logical units at local scale s.
-    local function units(n, s) return n * Layout.PxPerUnit() * (s or 1) end
+    -- The px a header counts for the X at local scale s.
+    function c:GlyphPx(s) return math.max(4, Geometry.Snap(Controls.CLOSE.ink * Layout.PxPerUnit() * (s or 1))) end
 
-    -- The ink's size in whole physical px at local scale s.
-    function c:GlyphPx(s) return math.max(4, Geometry.Snap(units(Controls.CLOSE.ink, s))) end
-
-    -- Places it in host's header band headerH px tall with the cell's right edge right px (the
-    -- window's padding) in from the host's right. The ink centers in the cell across and in the
-    -- band down, in whole px. Returns the cell's width.
-    function c:Layout(host, headerH, right, s)
+    -- Puts the tag in host's top right corner, edge px (the window's border) in from both sides, for a header band headerH px tall from the
+    -- host's top. Returns the px it takes from the host's right.
+    function c:Layout(host, headerH, edge, s)
         self.s = s
-        local g = self:GlyphPx(s)
-        local w = math.max(g, Geometry.Snap(units(Controls.CLOSE.area, s)))
-        local h = math.max(g, math.min(w, math.floor(headerH)))
-        local rx = math.max(0, right)
-        local top = math.floor((headerH - h) / 2 + 0.5)
-        local inkTop = math.floor((headerH - g) / 2 + 0.5)
+        edge = math.max(0, edge)
+        local w, h = Controls.CloseTag(math.max(1, headerH - edge), s)
         b:ClearAllPoints()
         b:SetSize(Geometry.Px(b, w), Geometry.Px(b, h))
-        b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -Geometry.Px(b, rx), -Geometry.Px(b, top))
-        self.rect = { w = w, h = h, glyph = g, right = rx, top = top,
-            inkX = math.floor((w - g) / 2), inkY = inkTop - top }
-        self.ink = Construct.CloseInk(g, Controls.CLOSE.stroke)
-        self:Paint(self.color or Style.CLOSE.rest)
+        b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -Geometry.Px(b, edge), -Geometry.Px(b, edge))
+        self.rect = { w = w, h = h, edge = edge, line = Layout.Px(Style.CLOSE.line, s) }
         self:Refresh()
-        return w
+        return edge + w
     end
 
-    -- The ink's right edge in px from the host's right, as laid out.
-    function c:InkRight()
+    function c:Paint(heat)
+        self.heat = heat
         local r = self.rect
-        return r and r.right + r.w - r.inkX - r.glyph
+        Render.CrossPaint(self.cross, r.w, r.h, r.line, heat, self.down and 1 or 0)
     end
 
-    -- Draws the ink in color: each run at its pixel coverage.
-    function c:Paint(color)
-        self.color = color
-        if not self.rect then return end
-        local x0, y0, list = self.rect.inkX, self.rect.inkY, {}
-        for i, r in ipairs(self.ink) do
-            list[i] = item("x" .. i, x0 + r.x, y0 + r.y, r.w, 1, "closeInk", r.a, "ARTWORK", 0)
-        end
-        draw(self, list, { closeInk = color })
-    end
-
-    -- Moves the ink's color to rest or hover over Controls.CLOSE.ms from the color drawn, or
-    -- at once with motion off. The driver runs only while the color moves.
+    -- Moves the colors to rest or hover over Controls.CLOSE.ms from the ones drawn, or
+    -- at once with motion off. The driver runs only while they move.
     function c:Refresh()
         if not self.rect then return end
-        local to = (self.hover and live(self)) and Style.Accent() or Style.CLOSE.rest
-        local from = self.color or to
+        local from, to = self.heat, self.hover and live(self) and 1 or 0
         local motionOn = o.motionOn or function() return ns.Daylight.MotionOn() end
-        if not motionOn() or (from[1] == to[1] and from[2] == to[2] and from[3] == to[3]) then
+        if not motionOn() or from == to then
             self.driver:SetScript("OnUpdate", nil)
-            self:Paint(to)
-            return
+            return self:Paint(to)
         end
+        self:Paint(from)
         local ms = 0
         self.driver:SetScript("OnUpdate", function(drv, elapsed)
             ms = ms + (elapsed or 0) * 1000
-            local t = Construct.EaseInOut(math.min(ms / Controls.CLOSE.ms, 1))
-            self:Paint(t >= 1 and to or Style.Mix(from, to, t))
-            if ms >= Controls.CLOSE.ms then drv:SetScript("OnUpdate", nil) end
+            local t = math.min(ms / Controls.CLOSE.ms, 1)
+            self:Paint(t >= 1 and to or from + (to - from) * Construct.EaseInOut(t))
+            if t >= 1 then drv:SetScript("OnUpdate", nil) end
         end)
     end
     return c

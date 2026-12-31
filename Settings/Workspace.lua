@@ -1029,9 +1029,6 @@ local function build()
     end
     win.closeCtl = ns.Controls.Close(p.frame, { run = function() Workspace.Close() end })
     win.x = win.closeCtl.frame
-    local ground = Render.Solid(win.x, "BACKGROUND", 0)
-    ground:SetAllPoints(win.x)
-    Render.Paint(ground, Style.COMIC.ink, 1)
 
     -- Over the header's drag region, which would take its clicks (as the meter's).
     win.x:SetFrameLevel(p.grip:GetFrameLevel() + 1)
@@ -1382,8 +1379,7 @@ end
 -- The head from its right end: the close button, the profile's tag and the search, as wide as the logo's corner leaves it.
 local function layoutHead(s)
     local Q, head = Style.SHELL.search, px(Style.SHEET.head)
-    local right = px(Q.right)
-    right = right + win.closeCtl:Layout(win.p.frame, head, right, s) + px(Q.apart)
+    local right = win.closeCtl:Layout(win.p.frame, head, px(Style.SHEET.edge), s) + px(Q.apart)
     right = right + layoutProfile(right) + px(Q.apart)
     win.search:Layout(head, right, s, F.font, win.p.w - right - Sheet.HeadFrom(s))
 end

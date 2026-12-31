@@ -922,22 +922,21 @@ T.test("meter: the shared close control and the responsive header", function()
     local inst = ns.Meter.Instance("main")
     local p = inst.p
     local c = p.closeCtl
-    local ink = math.floor(ns.Controls.CLOSE.ink * ns.Layout.PxPerUnit() + 0.5)
-    T.eq(c.rect.glyph, ink, "the ink follows the UI scale (test_controls holds 10 px at the reference)")
     T.eq(ns.Panel.Header(p), 24, "the header resolves to 24 at 0.64 (was a fixed 18)")
-    T.eq(c.rect.w, math.floor(ns.Controls.CLOSE.area * ns.Layout.PxPerUnit() + 0.5), "the cell is the full area wide")
-    T.eq(c.rect.h, 24, "and no taller than the 24 px header")
-    T.eq(c.rect.right, p.o.pad, "its right edge at the window's padding")
-    local point, rel, relPoint = p.fightButton:GetPoint(1)
-    T.eq(rel, p.close, "the fight label sits left of the close area")
-    T.eq(point .. ">" .. relPoint, "RIGHT>LEFT", "never overlapping it")
+    T.truthy(c.rect.h <= 24 - c.rect.edge, "the tag no taller than the 24 px header")
+    T.eq(c.rect.edge, p.edge or 0, "inside the window's border")
+    local point, rel, relPoint, x = p.fightButton:GetPoint(1)
+    T.eq(rel, p.frame)
+    T.eq(point .. ">" .. relPoint, "RIGHT>TOPRIGHT")
+    T.near(-x, ns.Geometry.Px(p.frame, c.rect.edge + c.rect.w + p.o.pad), 1e-6, "the fight label ends a padding before the tag")
+    local tag = c.rect.h
 
     -- Large text: the header grows; nothing is compressed; the stored height stays.
     ns.Meter.Set("main", "titleSize", 20)
     T.eq(ns.Panel.Header(p), math.ceil(20 + 2 * (20 * 3.5 / 11 + 3) - 1e-6), "grown to the title")
     T.isnil(rawget(inst.store, "header"), "nothing stored")
     T.eq(inst.store.header, ns.Panel.Header(p), "an untouched Header height reads the header shown")
-    T.eq(c.rect.glyph, ink, "the ink ignores the window's text sizes")
+    T.truthy(c.rect.h >= tag, "the tag has the room")
     T.eq(ns.Panel.Top(p), ns.Panel.Header(p) + 2 + 2 + p.o.pad + p.o.lead, "ledge, hairline, readout and rows follow it")
     local _, _, _, _, ty = p.title:GetPoint(1)
     T.eq(ty, -ns.Geometry.Px(p.frame, ns.Panel.Header(p) / 2), "the title centered")
@@ -952,12 +951,12 @@ T.test("meter: the shared close control and the responsive header", function()
     ns.Meter.HeaderHover(inst)
     T.eq(ns.Panel.Header(p), h)
 
-    -- The accent on hover, #BBBBBB at rest (test_controls holds the colors and the motion).
+    -- Lit on hover (test_controls holds the colors and the motion).
     ns.API.MotionOn = function() return false end
     c.frame:GetScript("OnEnter")(c.frame)
-    T.rgb(c.color, ns.Style.Accent(), "the accent on hover")
+    T.eq(c.heat, 1, "lit on hover")
     c.frame:GetScript("OnLeave")(c.frame)
-    T.rgb(c.color, ns.Style.CLOSE.rest, "#BBBBBB at rest")
+    T.eq(c.heat, 0, "and back")
     c.frame:GetScript("OnClick")(c.frame)
     T.falsy(p.frame:IsShown(), "close still hides the window")
 end)

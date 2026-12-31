@@ -264,14 +264,16 @@ function Title.Ghost(tip)
 end
 
 -- The Settings Preview's box f with its name on text fs, colored c { r, g, b }, in a tooltip of color own, or nil. many: lines follow it. The room
--- they stand lower by.
+-- they stand lower by. The name has the live one's room for its last leaning letter.
 function Title.Sample(f, fs, c, own, many)
     letters(fs)
+    fs:SetWidth(0)
     Render.TextColor(fs, nameColor(c[1], c[2], c[3]))
     local line = samples[f] or Render.Solid(f, "ARTWORK", 1)
     samples[f] = line
     line:SetShown(many)
     if not many then return 0 end
+    fs:SetWidth(fs:GetStringWidth() + T.lean)
     local h, thick = room(f)
     line:ClearAllPoints()
     line:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -T.under)

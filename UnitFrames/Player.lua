@@ -6371,6 +6371,20 @@ function Player.New(o)
         end
         I.Refresh()
         I.Rest()
+        if o.mover then f.stood = I.Stand() end
+    end
+
+    -- Where the frame and its power bar stand (Layout.Stand), nil before they have a spot.
+    function I.Stand()
+        local at, bar = Layout.Stand(f.frame), f.powerHolder and Layout.Stand(f.powerHolder) or ""
+        return at and at .. " " .. bar
+    end
+
+    -- A mover was placed (key), or every layout may have changed (nil). Daylight UI puts each mover on its spot again at
+    -- every General setting, so a frame that stands as it was laid out is left as it is.
+    function I.Placed(key)
+        if key and f and f.stood and I.Stand() == f.stood then return end
+        I.Layout()
     end
 
     -- == Building ==
@@ -7496,8 +7510,8 @@ function Player.New(o)
         registerEvents()
         if o.secure and not f.clickCast then f.clickCast = Daylight.ClickCast(f.frame) end
         if o.mover then
-            if not f.watch then f.watch = Layout.Watch(I.key, function() I.Layout() end) end
-            if not f.powerWatch then f.powerWatch = Layout.Watch(powerMover, function() I.Layout() end) end
+            if not f.watch then f.watch = Layout.Watch({ I.key }, I.Placed) end
+            if not f.powerWatch then f.powerWatch = Layout.Watch({ powerMover }, I.Placed) end
             Layout.Active(I.key, true)
             adoptScale()
         end

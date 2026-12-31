@@ -372,6 +372,72 @@ T.test("tooltip boss: the fight's one-line card has the skull", function()
     noErrors()
 end)
 
+-- == Words with no outline ==
+
+-- Every word on card p, as { size, outline }.
+local function fonts(p)
+    local out = {}
+    for i, fs in ipairs(p.pool.text) do
+        local _, size, flags = fs:GetFont()
+        out[i] = { size, flags or "" }
+    end
+    return out
+end
+
+T.test("tooltip words: a card's have no outline, at the size Daylight UI gives them, and get it back with the look off", function()
+    local DUI, ns, TT = load()
+    ns.mod.db.tooltips.enabled = false
+    ns.Tooltips.Apply()
+    local was = fonts((show(ns, TT, "mouseover", mob(33))))
+    T.truthy(#was > 1, "fixture: a card with words")
+    for _, f in ipairs(was) do T.eq(f[2], "OUTLINE", "fixture: Daylight UI outlines them") end
+
+    ns.mod.db.tooltips.enabled = true
+    ns.Tooltips.Apply()
+    for _, again in ipairs({ "first", "second" }) do
+        local now = fonts((show(ns, TT, "mouseover", mob(33))))
+        T.eq(#now, #was)
+        for i, f in ipairs(now) do
+            T.eq(f[2], "", again .. " card, word " .. i)
+            T.near(f[1], was[i][1], 1e-6, again .. " card, the size of word " .. i)
+        end
+    end
+
+    -- A bigger text size in Daylight UI's settings reaches them and brings no outline back.
+
+    local general = DUI.DB.General()
+    local scale = general.fontScale
+    general.fontScale = scale * 1.5
+    for i, f in ipairs(fonts((show(ns, TT, "mouseover", mob(33))))) do
+        T.eq(f[2], "", "bigger, word " .. i)
+        T.near(f[1], was[i][1] * 1.5, 1e-6, "bigger, the size of word " .. i)
+    end
+    general.fontScale = scale
+
+    ns.mod.db.tooltips.enabled = false
+    ns.Tooltips.Apply()
+    for i, f in ipairs(fonts((show(ns, TT, "mouseover", mob(33))))) do T.eq(f[2], "OUTLINE", "off, word " .. i) end
+    noErrors()
+end)
+
+T.test("tooltip words: the fight's one-line card has no outline either", function()
+    local _, ns, TT = load()
+    local function flags(want, when)
+        TT.RichPill.Fill("mouseover", GameTooltip)
+        for _, key in ipairs({ "level", "name", "room", "pct" }) do
+            local _, _, now = TT.RichPill.frame[key]:GetFont()
+            T.eq(now or "", want, when .. ": " .. key)
+        end
+    end
+    stub.units.mouseover = mob(33)
+    TT.RichPill.Fill("mouseover", GameTooltip)
+    flags("", "on")
+    ns.mod.db.tooltips.enabled = false
+    ns.Tooltips.Apply()
+    flags("OUTLINE", "off")
+    noErrors()
+end)
+
 -- == A spell's cast/cost/range/cooldown tiles ==
 
 T.test("tooltip tiles: a spell's cast/cost/range/cooldown become tags of their own, sized to their words", function()
@@ -622,5 +688,35 @@ T.test("tooltip tags: a spell's tag fills its box at a scale where a pixel is no
     end
     GetPhysicalScreenSize = screen
     DUI.Pixel.Refresh()
+    noErrors()
+end)
+
+T.test("tooltip close: a clicked card's level and number stand clear of its close tag", function()
+    local _, ns, TT = load()
+    local tip = GameTooltip
+    local function drawn(closes)
+        tip.CloseButton = closes
+        local p, own = show(ns, TT, "mouseover", mob(33))
+        return p, own, -select(4, own.level.box:GetPoint(1))
+    end
+    local _, _, without = drawn(nil)
+    local b = CreateFrame("Button", nil, tip)
+    local card, _, with = drawn(b)
+    local C = ns.Style.CLOSE
+    local tag = C.high * C.wide * b:GetEffectiveScale() / card:GetEffectiveScale()
+    T.near(with - without, tag, 1e-6, "the level moves over by the tag")
+    b:Hide()
+    T.near(select(3, drawn(b)), without, 1e-6, "and not for a hidden one")
+    b:Show()
+
+    local p = TT.RichPanel.Get(tip)
+    TT.RichPanel.Begin(p, "item", { { 1, 0, 0 }, { 1, 0.4, 0.3 } })
+    TT.RichPanel.Header(p, { title = "Sword of the Long Name", number = "245", cap = "Item level" })
+    TT.RichPanel.Finish(p)
+    local item = p.items[1]
+    local x = -select(4, item.number:GetPoint(1))
+    T.truthy(x >= tag, "the number starts past the tag: " .. x)
+    T.eq(-select(4, item.cap:GetPoint(1)), x, "its words with it")
+    tip.CloseButton = nil
     noErrors()
 end)

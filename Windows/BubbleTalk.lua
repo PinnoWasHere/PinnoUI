@@ -13,7 +13,7 @@ local KINDS = {
     CHAT_MSG_PARTY = "party", CHAT_MSG_PARTY_LEADER = "party", CHAT_MSG_RAID = "party", CHAT_MSG_RAID_LEADER = "party",
     CHAT_MSG_INSTANCE_CHAT = "party", CHAT_MSG_INSTANCE_CHAT_LEADER = "party",
     CHAT_MSG_MONSTER_SAY = "npc", CHAT_MSG_MONSTER_YELL = "yell", CHAT_MSG_MONSTER_EMOTE = "emote",
-    CHAT_MSG_MONSTER_PARTY = "npc", CHAT_MSG_MONSTER_WHISPER = "npc",
+    CHAT_MSG_MONSTER_PARTY = "npc", CHAT_MSG_MONSTER_WHISPER = "whisper",
 }
 
 -- The game's name of each kind of chat's color, in the order they are asked: two kinds may share one.

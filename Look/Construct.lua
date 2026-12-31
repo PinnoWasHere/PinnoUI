@@ -16,6 +16,72 @@ local floor, max, min = math.floor, math.max, math.min
 
 local function round(n) return floor(n + 0.5) end
 
+-- == A filled shape ==
+
+-- How far the way from a over b to c turns right (y down): above 0 at a corner that bulges out of a clockwise shape.
+local function turn(a, b, c) return (b[1] - a[1]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[1] - b[1]) end
+
+-- Whether the triangle at point i of pts lies in the shape: it bulges, and no other point is in it.
+local function clear(pts, i)
+    local n = #pts
+    local a, b, c = pts[(i - 2) % n + 1], pts[i], pts[i % n + 1]
+    if turn(a, b, c) <= 1e-9 then return false end
+    for _, p in ipairs(pts) do
+        if p ~= a and p ~= b and p ~= c and turn(a, b, p) >= 0 and turn(b, c, p) >= 0 and turn(c, a, p) >= 0 then return false end
+    end
+    return true
+end
+
+-- Point q moved on along its side from p, until the side from q to r has moved lap px out, or two of them where the two sides nearly meet.
+local function beyond(p, q, r, lap)
+    local dx, dy, ex, ey = q[1] - p[1], q[2] - p[2], r[1] - q[1], r[2] - q[2]
+    local long, side = math.sqrt(dx * dx + dy * dy), math.sqrt(ex * ex + ey * ey)
+    if long < 1e-6 or side < 1e-6 then return q end
+    local k = min(lap * side / max(math.abs(dx * ey - dy * ex), 1e-6), 2 * lap / long)
+    return { q[1] + dx * k, q[2] + dy * k }
+end
+
+-- Cuts polygon pts (clockwise, y down, no side across another) into parts of four corners, in Render.Quad's order, a triangle with its last
+-- corner twice. None leaves the shape, however deep its notches. lap: the px each reaches over the next one.
+function Construct.Cuts(pts, lap)
+    local run, out = {}, {}
+    for i, p in ipairs(pts) do run[i] = p end
+    local at = 1
+    while #run >= 3 do
+        local n, i = #run, nil
+        for k = 0, n - 1 do
+            local j = (at + k - 1) % n + 1
+            if clear(run, j) then i = j break end
+        end
+
+        -- What is left has no area.
+
+        if not i then break end
+        local a, b, c = run[(i - 2) % n + 1], run[i], run[i % n + 1]
+        local d
+        table.remove(run, i)
+        at = i > #run and 1 or i
+
+        -- The next corner goes with it where the two make a part that bulges all round.
+
+        if #run >= 3 and clear(run, at) then
+            local e = run[at % #run + 1]
+            if turn(b, c, e) > 0 and turn(c, e, a) > 0 and turn(e, a, b) > 0 then
+                d = e
+                table.remove(run, at)
+                if at > #run then at = 1 end
+            end
+        end
+        local last = d or c
+        if #run >= 3 and lap > 0 then
+            local from = d and c or b
+            a, last = beyond(b, a, last, lap), beyond(from, last, a, lap)
+        end
+        out[#out + 1] = d and { a, b, last, c } or { a, b, last, last }
+    end
+    return out
+end
+
 -- Concentration falloff: the far end of a run keeps 1 - FALL x concentration of the
 -- corner's brightness.
 Construct.FALL = 0.65
@@ -538,54 +604,13 @@ function Construct.MeterEdge(x, y, w, frac, emphasis)
     return out
 end
 
--- The shared close control's × (panel contract 4.1a): two strokes stroke px thick, corner to
--- corner across an n by n px box. Each pixel takes the share of its area the ideal strokes
--- cover, so a stroke that is not a whole pixel draws as a full core with partial neighbors
--- (1.5 px: core 1, each side 0.559) and is never rounded to 1 or 2. Returns 1 px tall runs
--- { x, y, w, a } (a = coverage) that never overlap, inside the box, kept per n and stroke.
-local SQRT2 = math.sqrt(2)
-
--- The share of a pixel's area within d of a 45-degree line that passes k pixels from it.
-local function diagonalCoverage(k, d)
-    local function F(z)
-        if z <= -1 then return 0 elseif z <= 0 then return (z + 1) ^ 2 / 2
-        elseif z < 1 then return 1 - (1 - z) ^ 2 / 2 end
-        return 1
-    end
-    return F(d - k) - F(-d - k)
-end
-
-local closeInks = {}
-
-function Construct.CloseInk(n, stroke)
-    local id = n .. ":" .. stroke
-    if closeInks[id] then return closeInks[id] end
-    local d, runs = stroke / SQRT2, {}
-    for y = 0, n - 1 do
-        local run
-        for x = 0, n - 1 do
-            local a = max(diagonalCoverage(x - y, d), diagonalCoverage(x + y + 1 - n, d))
-            if a < 0.01 then a = 0 end
-            if run and math.abs(run.a - a) < 1e-9 then
-                run.w = run.w + 1
-            else
-                if run and run.a > 0 then runs[#runs + 1] = run end
-                run = { x = x, y = y, w = 1, a = a }
-            end
-        end
-        if run and run.a > 0 then runs[#runs + 1] = run end
-    end
-    closeInks[id] = runs
-    return runs
-end
-
 -- The reset mark's arrow (settings contract 5.8, ledger 1.9ai): an open ring turning
 -- anticlockwise, its head at the upper right pointing into the gap, in an n by n px box.
 -- radius, head (half width), length and drop (the ring's center below the box's) are shares
 -- of n; the gap runs from gap[1] to gap[2] degrees, counted anticlockwise from the right.
 -- Each pixel takes the share of its area the ideal ring and head cover (ss x ss samples), so
 -- the stroke px wide ring draws as a core with partial neighbors. Returns 1 px tall runs
--- { x, y, w, a } as CloseInk does, kept per n and stroke.
+-- { x, y, w, a } (a = coverage) that never overlap, inside the box, kept per n and stroke.
 Construct.RESET_INK = { radius = 0.33, head = 0.19, length = 0.26, drop = 0.05, gap = { 55, 125 }, ss = 8 }
 
 local resetInks = {}
@@ -774,7 +799,7 @@ end
 
 local iconInks = {}
 
--- The 1 px tall runs { x, y, w, a } of glyph name in an n px frame, stroke px wide, as CloseInk
+-- The 1 px tall runs { x, y, w, a } of glyph name in an n px frame, stroke px wide, as ResetInk
 -- returns them; x and y count from the frame's top left and may be negative. Each pixel takes
 -- the share of its area the ideal strokes cover (ss x ss samples). Kept per name, n and stroke.
 function Construct.IconInk(name, n, stroke)
@@ -2600,17 +2625,73 @@ function Construct.Grow(pts, d)
     return out
 end
 
+-- The way out of polygon pts (clockwise, y down) at its point i, between its two sides there: x, y, 1 long.
+local function outward(pts, i)
+    local n = #pts
+    local a, p, b = pts[(i - 2) % n + 1], pts[i], pts[i % n + 1]
+    local la, lb = math.sqrt((p[1] - a[1]) ^ 2 + (p[2] - a[2]) ^ 2), math.sqrt((b[1] - p[1]) ^ 2 + (b[2] - p[2]) ^ 2)
+    local x = (p[2] - a[2]) / la + (b[2] - p[2]) / lb
+    local y = -(p[1] - a[1]) / la - (b[1] - p[1]) / lb
+    local long = max(math.sqrt(x * x + y * y), 1e-6)
+    return x / long, y / long
+end
+
 -- The quads of an outline on pts from inner to outer px outside it (below 0: inside), each
 -- { outer start, outer end, inner end, inner start, upright }, the way pts runs. upright: the
 -- edge is taller than wide. The edges from point pts.open on have no line, and the outline ends flush on them.
+-- pts.heavy, { x, y }: a brush's line. A side that faces that way is thicker by up to as many px.
 function Construct.InkRing(pts, inner, outer)
     local far, near, out, n = Construct.Grow(pts, outer), Construct.Grow(pts, inner), {}, #pts
+    local heavy = pts.heavy
+    if heavy then
+        for i, p in ipairs(far) do
+            local x, y = outward(pts, i)
+            local more = max(0, x * heavy[1] + y * heavy[2])
+            far[i] = { p[1] + x * more, p[2] + y * more }
+        end
+    end
     for i = 1, n do
         local j = i % #pts + 1
         local a, b = pts[i], pts[j]
         if i < (pts.open or n + 1) then
             out[#out + 1] = { far[i], far[j], near[j], near[i], math.abs(b[2] - a[2]) > math.abs(b[1] - a[1]) }
         end
+    end
+    return out
+end
+
+-- The quads of a shade inside polygon pts along its sides that face right and down, as InkRing's: what a copy of pts moved x and y px up and
+-- left leaves of it. over: the px it reaches past the edge, under the line there. Where the shape is thinner than that, its other side ends it.
+function Construct.ShadeRing(pts, x, y, over)
+    local far, n, near, out = Construct.Grow(pts, over), #pts, {}, {}
+    for i, p in ipairs(pts) do
+
+        -- The share of the way that stays in the shape: up to the first side it meets, 0 where it leaves the shape at once.
+
+        local a, b = pts[(i - 2) % n + 1], pts[i % n + 1]
+        local ax, ay, bx, by = p[1] - a[1], p[2] - a[2], b[1] - p[1], b[2] - p[2]
+        local past, ahead = ay * -x + ax * y, by * -x + bx * y          -- below 0: the way is on that side's inner side
+        local bulges = ax * by - ay * bx >= 0
+        local share = 1
+        if bulges and (past > 0 or ahead > 0) or not bulges and past > 0 and ahead > 0 then share = 0 end
+        for k = 1, share > 0 and n or 0 do
+            local q, r = pts[k], pts[k % n + 1]
+            if q ~= p and r ~= p then
+                local ex, ey = r[1] - q[1], r[2] - q[2]
+                local d = -x * ey + y * ex
+                if math.abs(d) > 1e-9 then
+                    local t = ((q[1] - p[1]) * ey - (q[2] - p[2]) * ex) / d
+                    local u = ((q[1] - p[1]) * -y + (q[2] - p[2]) * x) / d
+                    if t > 0 and t < share and u >= 0 and u <= 1 then share = t end
+                end
+            end
+        end
+        near[i] = { p[1] - x * share, p[2] - y * share }
+    end
+    for i, p in ipairs(pts) do
+        local j = i % n + 1
+        local dx, dy = pts[j][1] - p[1], pts[j][2] - p[2]
+        if dy * x - dx * y > 0 then out[#out + 1] = { far[i], far[j], near[j], near[i], math.abs(dy) > math.abs(dx) } end
     end
     return out
 end

@@ -350,6 +350,13 @@ function Layout.PxPerUnit()
     return 1 / Geometry.Px(UIParent, 1)
 end
 
+-- Frame's scale, spot and size on the screen, and the screen's px, as one text: two alike draw alike. Nil when it can't be read.
+function Layout.Stand(frame)
+    local left, bottom, w, h = frame:GetRect()
+    if not (Geometry.Readable(left) and Geometry.Readable(bottom) and Geometry.Readable(w) and Geometry.Readable(h)) then return nil end
+    return ("%.4f %.4f %.4f %.4f %.6f %.6f"):format(left, bottom, w, h, Layout.Scale(frame), Layout.PxPerUnit())
+end
+
 -- == Position and scale: Daylight UI's movers ==
 
 local movers = {}

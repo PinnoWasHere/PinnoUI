@@ -83,6 +83,12 @@ end
 -- The border as resolved at the last Apply, or nil while off. Read only.
 function Tooltips.Border() return on and border or nil end
 
+-- The box PinnoUI's border is on at frame f and the border's px, or nil. Read only.
+function Tooltips.Corner(f)
+    local s = on and Daylight.Shells.Of(f)
+    if s and border and Tooltips.On(s) then return s, ns.Render.EdgePx(border) end
+end
+
 local function playerClass()
     local ok, _, token = guard(UnitClass, "player")
     if ok and not secret(token) then return token end
@@ -119,6 +125,7 @@ local function recolor(s)
     guard(Tips.Thin, s, r.pieces, Render.Paint, border, r.tab)
     if r.kind ~= "box" or r.tab then return end
     local tip = s:GetParent()
+    ns.ButtonMotion.Boxed(tip)
     ns.TipTitle.Stale(tip)
     if tip:IsShown() then guard(ns.TipTitle.Sync, tip) end
 end
@@ -297,6 +304,7 @@ local CALLBACKS = {
         if not on or not Tips.IsTooltip(p.tip) then return end
         if not Tips.Checked() then return Tooltips.Apply() end
         guard(ns.TipLook.Draw, p, border.size)
+        ns.ButtonMotion.Boxed(p.tip)
     end,
     -- A card's header added, before the card is laid out.
     header = function(p)

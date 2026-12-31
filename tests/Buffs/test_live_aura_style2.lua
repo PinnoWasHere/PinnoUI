@@ -136,6 +136,7 @@ for _, kind in ipairs({ "party", "raid", "player", "target" }) do
             local n = dressings(ns, kind, function()
                 general(DUI, { motion = false })
                 general(DUI, { barTexture = "lsm:Other", numbers = "full", windowFont = "archivo", sounds = false, windowAlpha = 0.4, gridSnap = false })
+                general(DUI, { ["gradients.colors.MANA"] = { lo = { 0.1, 0.9, 0.1 }, hi = { 0.9, 0.1, 0.1 } } })
             end)
             ns.Daylight.GroupAuras.Reborder = reborder
             T.eq(n.most, 0, words .. ": unrelated settings")

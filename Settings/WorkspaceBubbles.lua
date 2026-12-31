@@ -53,9 +53,17 @@ local function look(parent)
     local set, reset = own("look")
     local disabled, reason = only(EVERY)
     return Controls.Dropdown(parent, { label = "Bubble look", choices = function() return S.looks end, disabled = disabled, reason = reason,
-        desc = "A shape for each kind has a balloon for say, a burst for yells, a blue line for party and raid, parchment for creatures and a caption "
-            .. "box for emotes. The name tag has the speaker's class color. In dungeons, raids and battlegrounds the game keeps its own bubbles.",
+        desc = "A shape for each kind has a balloon for say, a burst for yells, a blue edge for party and raid, torn parchment for creatures and a "
+            .. "caption box for emotes. The name tag has the speaker's class color. In dungeons, raids and battlegrounds the game keeps its own bubbles.",
         get = function() return get("look") end, set = set, reset = reset })
+end
+
+local function capitals(parent)
+    local set, reset = own("capitals")
+    local disabled, reason = only(EVERY)
+    return Controls.Check(parent, { label = "All capitals", disabled = disabled, reason = reason, reset = reset,
+        desc = "Everything people say is lettered in capitals. Off, only yells are.",
+        get = function() return get("capitals") end, set = set })
 end
 
 -- The color of one kind of words.
@@ -73,7 +81,7 @@ local function words(l)
     end
 end
 
-local list = { "Look", { look }, "Words" }
+local list = { "Look", { look, capitals }, "Words" }
 
 -- Two to a line.
 for i = 1, #S.text, 2 do list[#list + 1] = { words(S.text[i]), S.text[i + 1] and words(S.text[i + 1]) } end
@@ -86,7 +94,8 @@ WB.Rows = Workspace.Binder({ store = function() return {} end, missing = functio
 WB.SAMPLES = {
     { { text = "lol", kind = "say", name = "Secky", class = "MAGE" }, { text = "Ogre at the gate!", kind = "yell", name = "Walfrey", class = "WARRIOR" },
         { text = "Pull after this one", kind = "party", name = "Ladd", class = "PALADIN" } },
-    { { text = "Fresh bread! Still warm.", kind = "npc", name = "Innkeeper" }, { text = "Secky waves at everyone.", kind = "emote", name = "Secky", class = "MAGE" } },
+    { { text = "Fresh bread! Still warm.", kind = "npc", name = "Innkeeper" }, { text = "psst, over here", kind = "whisper", name = "Stranger" },
+        { text = "Secky waves at everyone.", kind = "emote", name = "Secky", class = "MAGE" } },
 }
 local GAP = 24                                      -- px between two bubbles
 
@@ -98,7 +107,7 @@ function WB.Views() return views end
 local function newView()
     local host = CreateFrame("Frame", nil, stage.frame)
     host:SetSize(1, 1)
-    return { host = host, ours = ns.Bubble.New(host, ns.Render.Text(host, "GameFontHighlight")) }
+    return { host = host, ours = ns.Bubble.New(host) }
 end
 
 local function lay()
@@ -111,7 +120,6 @@ local function lay()
         for j, who in ipairs(row) do
             local v = views[i][j] or newView()
             views[i][j] = v
-            v.ours.words:SetText(who.text)
             local l, r, u = ns.Bubble.Draw(v.ours, who.text, who, px, v.host, 0)
             at[j], x, up = x + l, x + l + r + GAP, math.max(up, u)
         end

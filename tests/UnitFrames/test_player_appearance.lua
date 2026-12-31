@@ -1126,7 +1126,7 @@ T.test("player textures: each picker lists every PinnoUI material and every Shar
         local _, ns = load({ before = function()
             _G.LibStub = function(name)
                 if name ~= "LibSharedMedia-3.0" then return nil end
-                local lib = {}
+                local lib = { LOCALE_BIT_western = 128, LOCALE_BIT_ruRU = 2 }
                 function lib:Fetch(kind, n) return kind == "statusbar" and "Interface\\" .. n or nil end
                 function lib:List(kind) return kind == "statusbar" and { "Smooth", "Wide" } or {} end
                 function lib:Register() return true end

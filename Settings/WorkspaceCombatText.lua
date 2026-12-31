@@ -112,10 +112,13 @@ end
 -- A layer's color. It rests in a look that has no such part.
 local function layer(l)
     local key = l[1] .. "Color"
-    local function idle() return not (" " .. l[4] .. " "):find(" " .. get("look") .. " ", 1, true) end
+    local function idle()
+        if l.source then return get(l.source) ~= "custom" and "Short messages are in your class color." or nil end
+        return not (" " .. l[4] .. " "):find(" " .. get("look") .. " ", 1, true) and "This look has no such part." or nil
+    end
     return function(parent)
         local set, reset, keep = own(key)
-        return Controls.Swatch(parent, { label = l[2] .. " color", disabled = idle, reason = function() return idle() and "This look has no such part." or nil end,
+        return Controls.Swatch(parent, { label = l[2] .. " color", disabled = function() return idle() ~= nil end, reason = idle,
             get = function() return { unpack(get(key)) } end, set = function(v) set({ v[1], v[2], v[3] }) end, keep = keep, reset = reset })
     end
 end
@@ -136,6 +139,10 @@ local text = {
     { check("hurt", "Show the damage you take", "Beside your frame. Move it with /pui unlock.", "hurt"),
         check("heal", "Show your healing", "The healing you get, beside your frame. Move it with /pui unlock.", "heal") },
     { check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies."), try },
+    "Short messages",
+    { check("notes", "Comic short messages", "Words such as a spell that is ready, an interrupt or low health, in comic letters that pop up. Daylight UI "
+            .. "still says them: pick which under Messages, and their size and time under Streams."),
+        pick("noteSource", "Short messages color", { { "class", "Class color" }, { "custom", "One color" } }, "Warnings have a color of their own.") },
 }
 
 local colors, row = { "Colors" }, nil

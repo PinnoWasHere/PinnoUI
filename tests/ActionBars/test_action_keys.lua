@@ -166,6 +166,84 @@ T.test("action keys: a redraw draws a tag again only when its look changed", fun
     T.truthy(found, "the tag has it")
 end)
 
+local PIECES = { "shapeMask", "shapeHole", "shapeShadow", "shapeOuter", "shapeBand", "shapeBg" }
+
+-- All that shows of button btn with pieces st, as text.
+local function seen(btn, st)
+    local out = {}
+    local function add(name, t)
+        local l = { name }
+        local function put(...) for i = 1, select("#", ...) do
+            local v = select(i, ...)
+            l[#l + 1] = type(v) == "number" and ("%.3f"):format(v) or type(v) == "table" and (v == btn and "btn" or v == btn.icon and "icon" or "other") or tostring(v)
+        end end
+        if t.GetTexture then put(t:GetTexture()) end
+        if t.GetVertexColor then put(t:GetVertexColor()) end
+        if t.GetTexCoord then put(t:GetTexCoord()) end
+        if t.GetBlendMode then put(t:GetBlendMode()) end
+        if t.GetFont then put(t:GetFont()) put(t:GetTextColor()) end
+        put(t:IsShown(), t:GetAlpha())
+        for i = 1, t:GetNumPoints() do put(t:GetPoint(i)) end
+        for i = 1, 4 do put(offset(t, i)) end
+        out[#out + 1] = table.concat(l, " ")
+    end
+    for _, k in ipairs(PIECES) do add(k, st[k]) end
+    add("icon", btn.icon) add("shade", st.shade) add("key", st.key) add("sweep", btn.cooldown) add("count", btn.Count)
+    return table.concat(out, "\n")
+end
+
+local STEPS = {
+    { "general", "sounds", false }, { "general", "font", "archivo" }, { "general", "fontScale", 1.2 }, { "general", "shadowAlpha", 0.2 },
+    { "general", "borderColor", "accent" }, { "general", "glow", "neon" }, { "general", "glow", "off" },
+    { "general", "scale", 1.3 }, { "ActionBars", "look.zoom", 0.2 }, { "ActionBars", "look.shadow", false }, { "ActionBars", "look.shadow", true },
+    { "ActionBars", "look.keybindSize", 14 }, { "ActionBars", "look.countX", 4 }, { "ActionBars", "bars.main.size", 52 }, { "ActionBars", "bars.main.height", 60 },
+}
+
+T.test("action keys: a button that keeps its shape looks as one shaped again, after each setting", function()
+    local function run(again)
+        local DUI, ns, AB = load()
+        if again then ns.ActionKeys.Stands = function() return false end end
+        local btn, st = first(AB)
+        local out = {}
+        for i, s in ipairs(STEPS) do
+            DUI:Set(s[1], s[2], s[3])
+            for _ = 1, 4 do stub.RunTimers() end
+            out[i] = seen(btn, st)
+        end
+        return out
+    end
+    local kept, again = run(false), run(true)
+    local moved = 0
+    for i, s in ipairs(STEPS) do
+        T.eq(kept[i], again[i], s[2] .. " " .. tostring(s[3]))
+        if i > 1 and kept[i] ~= kept[i - 1] then moved = moved + 1 end
+    end
+    T.truthy(moved >= 6, "fixture: the settings show on the button, " .. moved)
+end)
+
+T.test("action keys: a General setting leaves every button's shape alone, and a new size gives it another", function()
+    local DUI, _, AB = load()
+    local n = 0
+    for _, list in pairs(AB.Bars.buttons) do
+        for _, btn in ipairs(list) do
+            local st = AB.Skin.GetParts(btn)
+            for _, k in ipairs(st and st.shape and PIECES or {}) do
+                local set, clear = st[k].SetTexture, st[k].ClearAllPoints
+                st[k].SetTexture = function(...) n = n + 1 return set(...) end
+                st[k].ClearAllPoints = function(...) n = n + 1 return clear(...) end
+            end
+        end
+    end
+    for _, s in ipairs({ { "font", "archivo" }, { "shadowAlpha", 0.2 }, { "gradients.colors.MANA", { lo = { 0, 0, 1 }, hi = { 1, 0, 0 } } } }) do
+        DUI:Set("general", s[1], s[2])
+        for _ = 1, 4 do stub.RunTimers() end
+        T.eq(n, 0, s[1])
+    end
+    first(AB):SetSize(44, 44)
+    AB.Bars.SkinAll()
+    T.truthy(n > 0, "a new size")
+end)
+
 T.test("action keys: a count whose place the game hides still moves in from the leaning corner", function()
     local _, ns, AB = load("plain")
     local btn = first(AB)

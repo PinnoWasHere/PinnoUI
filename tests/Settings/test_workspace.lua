@@ -1199,7 +1199,7 @@ T.test("workspace close: a click on the X reaches it over the header's drag regi
     T.falsy(ns.Workspace.IsOpen(), "the click closed Settings")
 end)
 
-T.test("workspace close: the X's ink lands on whole physical px wherever the window sits", function()
+T.test("workspace close: the X's tag lands on whole physical px wherever the window sits", function()
     local ns, DUI, geo, win = onScreen()
     local f = win.p.frame
     local st = ns.mod.db.instances.workspace
@@ -1213,11 +1213,8 @@ T.test("workspace close: the X's ink lands on whole physical px wherever the win
         local fr = geo.rect(f)
         T.truthy(whole(fr.l) and whole(fr.t), what .. ": the window's top left on whole px (" .. fr.l .. ", " .. fr.t .. ")")
         T.truthy(whole(fr.r - fr.l) and whole(fr.t - fr.b), what .. ": its size in whole px")
-        for i in ipairs(win.closeCtl.ink) do
-            local q = geo.rect(win.closeCtl.view.jk["x" .. i])
-            T.truthy(whole(q.l) and whole(q.r) and whole(q.t) and whole(q.b),
-                what .. ": ink run " .. i .. " on whole px (" .. q.l .. ", " .. q.t .. ")")
-        end
+        local q = geo.rect(win.x)
+        T.truthy(whole(q.l) and whole(q.r) and whole(q.t) and whole(q.b), what .. ": its tag on whole px (" .. q.l .. ", " .. q.t .. ")")
     end
 
     -- Daylight UI's mover places it at a saved CENTER offset (whole px), as at login and on open.

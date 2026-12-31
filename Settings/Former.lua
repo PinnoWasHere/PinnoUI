@@ -52,6 +52,7 @@ local MODULE = {
         levelColor = { 1, 0.9568627, 0.8745098 }, levelWellColor = { 0.145098, 0.172549, 0.1882353 },
         nameColor = { 1, 0.9568627, 0.8745098 }, questAlpha = 0.9, railEdgeSize = 1.25,
         railWellColor = { 0.1019608, 0.1254902, 0.1333333 }, shadowAlpha = 0.74, threatAlpha = 0.9,
+        wellColor = { 0.1019608, 0.1254902, 0.1333333 },
     },
     portraits = {
         arenaSize = 32, collection = "CelInk", edgeSize = 1.5, edgeSource = "class", partySize = 24, player = true,

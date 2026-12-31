@@ -115,6 +115,31 @@ T.test("paper tags: the tag, the ink and the plate follow the icon's size", func
     T.near(m.plate:GetHeight(), plate * 2, plate * 0.1)
 end)
 
+T.test("paper tags: a font picked in General leaves the icons' own lettering alone, and a new size or a lost face sets it", function()
+    local DUI, ns = W.load()
+    local c = rows(ns).debuff
+    local parts = c.buttons[c.__groups.all.button]
+    local n = 0
+    for _, fs in ipairs({ parts.time, parts.count }) do
+        local set = fs.SetFont
+        fs.SetFont = function(...) n = n + 1 return set(...) end
+    end
+    local function pick(font)
+        n = 0
+        DUI:Set("general", "font", font)
+        for _ = 1, 4 do require("stub").RunTimers() end
+    end
+    local file, size = parts.time:GetFont()
+    pick("archivo")
+    T.eq(n, 0, "both texts have their face")
+    parts.time:SetFont("Fonts\\FRIZQT__.TTF", size, "")
+    pick("expressway")
+    T.eq(n, 1, "the lost one alone")
+    T.eq(parts.time:GetFont(), file)
+    ns.Player.Set("auras.debuffSize", ns.Player.Store()["auras.debuffSize"] * 2)
+    T.near(select(2, parts.time:GetFont()), size * 2, size * 0.2, "a new size")
+end)
+
 T.test("paper tags: rows leave room for the tag, and none when no time shows", function()
     local _, ns = W.load()
     local PA, st = ns.PlayerAuras, ns.Player.Store()

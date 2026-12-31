@@ -282,17 +282,12 @@ function Motion.Of(b) return byButton[b] end
 
 -- == A close button's X ==
 --
--- Daylight UI paints it in one step. Each color and opacity it gives is taken as where to go, and the X eases there.
+-- PinnoUI's close X (Render.Cross) stands in for the X Daylight UI puts on a button: on a tag in the corner of the window it closes, or, for
+-- the small one in a list or a field, bare in its place. The colors and opacity Daylight UI goes on giving its own say whether the pointer
+-- is on the button and whether it is pressed, so no script of PinnoUI's sits on one of the game's.
 
-local crosses = setmetatable({}, WEAK)              -- texture -> its record: { from, now, to } as { r, g, b, alpha }, asks
-local busy = false
-
-local function put(t, c)
-    busy = true
-    Render.Paint(t, c)
-    t:SetAlpha(c[4])
-    busy = false
-end
+local crosses = setmetatable({}, WEAK)              -- Daylight UI's X -> its record
+local within = setmetatable({}, WEAK)               -- a frame -> the records of the Xs in it
 
 local function plain(...)
     for i = 1, select("#", ...) do
@@ -302,38 +297,167 @@ local function plain(...)
     return true
 end
 
-local function stepCross(x, dt)
-    x.t = x.t + dt
-    local lasts = Daylight.Speed("FAST")
-    local p = lasts > 0 and x.cross:IsVisible() and out(x.t / lasts) or 1
-    for i = 1, 4 do x.now[i] = x.from[i] + (x.to[i] - x.from[i]) * p end
-    put(x.cross, x.now)
-    return p < 1
+-- Whether a color given to the X is the pointer's: any but rest, the one it was made in. A hidden class's accent cannot be read, and only
+-- the pointer gives it.
+local function litBy(rest, r, g, b)
+    if not plain(r, g, b) then return true end
+    return math.abs(r - rest[1]) + math.abs(g - rest[2]) + math.abs(b - rest[3]) > 0.004
 end
 
-local function glide(t, x, r, g, b, a)
-    x.from, x.to, x.t = { unpack(x.now) }, { r, g, b, a }, 0
-    if not (Motion.On() and x.asks() and ns.Passage.Moves() and t:IsVisible()) then
-        x.now = { r, g, b, a }
-        return put(t, x.now)
+-- The box PinnoUI draws on frame f and its border's px, or nil.
+local function boxOf(f)
+    local box, edge = ns.Windows.Kit.Corner(f)
+    if not box then box, edge = ns.Shells.Corner(f) end
+    if not box then box, edge = ns.Tooltips.Corner(f) end
+    return box, edge
+end
+
+-- The distances from the top right corner of region r to the middle of x, in x's units, or nil while a place is unknown or secret.
+local function cornerGap(x, r)
+    local cx, cy = x:GetCenter()
+    local right, top, k, kr = r:GetRight(), r:GetTop(), x:GetEffectiveScale(), r:GetEffectiveScale()
+    if not plain(cx, cy, right, top, k, kr) or k <= 0 then return nil end
+    return right * kr / k - cx, top * kr / k - cy
+end
+
+-- The window whose corner X m stands in: its box and border px, or nil. The button may hang on another frame than it sits in, as a clicked
+-- item's does on its card.
+local function cornerOf(m)
+    local size, S = m.x:GetWidth(), Style.CLOSE
+    if not plain(size) or size < S.plain.from then return nil end
+    local _, hung = m.b:GetPoint(1)
+    local list = { type(hung) == "table" and hung or nil }
+    for _, f in ipairs(Daylight.Shells.Chain(m.b:GetParent())) do list[#list + 1] = f end
+    for _, f in ipairs(list) do
+        if not Daylight.Controls.Forbidden(f) then
+            local box, edge = boxOf(f)
+            if box then
+                local dx, dy = cornerGap(m.x, box)
+                if not dx or dx <= S.near and dy <= S.near then return box, edge end
+            end
+        end
     end
-    put(t, x.now)
-    active[x] = true
-    driver:Show()
 end
 
--- Eases texture t from here on while asks() holds.
-function Motion.Ease(t, asks)
-    if crosses[t] then return end
-    local r, g, b = t:GetVertexColor()
-    local a = t:GetAlpha()
-    if not plain(r, g, b, a) then return end
-    local x = { cross = t, step = stepCross, now = { r, g, b, a }, to = { r, g, b, a }, asks = asks }
-    crosses[t] = x
-    hooksecurefunc(t, "SetVertexColor", function(_, r2, g2, b2)
-        if not busy and plain(r2, g2, b2) then glide(t, x, r2, g2, b2, x.to[4]) end
-    end)
-    hooksecurefunc(t, "SetAlpha", function(_, a2)
-        if not busy and plain(a2) then glide(t, x, x.to[1], x.to[2], x.to[3], a2) end
+-- Has the button take the pointer over its whole tag, W by H px, and no further.
+local function reach(m, W, H)
+    local b, unit = m.b, Geometry.Px(m.b, 1)
+    local dx, dy = cornerGap(b, m.box)
+    local w, h = b:GetSize()
+    if not dx or not plain(w, h) then return end
+    local far = m.edge * unit
+    Daylight.Buttons.Reach(b, w / 2 + dx - far - W * unit, w / 2 - dx, h / 2 - dy, h / 2 + dy - far - H * unit)
+end
+
+-- Draws X m and gives its size in px.
+local function drawCross(m)
+    local size, S = m.x:GetWidth(), Style.CLOSE
+    if not plain(size) then return end
+    m.o = m.o or Render.Cross(m.b, "OVERLAY", 1)
+    local unit = Geometry.Px(m.b, 1)
+    local function px(n) return math.max(1, math.floor(n / unit + 0.5)) end
+    local W, H, line = px(S.high * S.wide), px(S.high), px(S.line / ns.Layout.PxPerUnit())
+    if not m.box then W, H = px(size * S.plain.wide), px(size * S.plain.wide) end
+    Render.CrossPaint(m.o, W, H, line, m.heat.at, m.press.at, not m.box)
+    return W, H
+end
+
+-- Puts the X where it belongs now: its tag in its window's corner, or bare over Daylight UI's.
+local function placeCross(m)
+    m.box, m.edge = cornerOf(m)
+    local W, H = drawCross(m)
+    if not W then return end
+    local at, far = m.o.cell.box, m.box and m.edge * Geometry.Px(m.b, 1)
+    at:ClearAllPoints()
+    if not m.box then
+        at:SetPoint("CENTER", m.x, "CENTER")
+        return
+    end
+    at:SetPoint("TOPRIGHT", m.box, "TOPRIGHT", -far, -far)
+    reach(m, W, H)
+end
+
+local function stepCross(m, dt)
+    if not m.on then return false end
+    if not m.b:IsVisible() then m.heat.at, m.press.at = m.heat.to, m.press.to end
+    move(m.heat, dt)
+    move(m.press, dt)
+    drawCross(m)
+    return not still(m.heat) or not still(m.press)
+end
+
+-- Draws the close X of record m while its button takes the look, else gives Daylight UI's back.
+local function dressCross(m)
+    local on = m.asks() == true
+    if on then
+        placeCross(m)
+        on = m.o ~= nil
+    end
+    if m.on == on then return end
+    m.on = on
+    m.x:SetShown(not on)
+    if not on then
+        if m.o then Render.CrossAway(m.o) end
+        Daylight.Buttons.Reach(m.b)
+        m.box = nil
+    end
+end
+
+local due = {}                                      -- the Xs to put in place on the next frame
+
+local function settle()
+    local now = due
+    due = {}
+    for m in pairs(now) do guard(dressCross, m) end
+end
+
+-- PinnoUI drew or took off its box on frame f: the Xs in it follow.
+function Motion.Boxed(f)
+    if not within[f] then return end
+    for m in pairs(within[f]) do
+        if not next(due) then C_Timer.After(0, settle) end
+        due[m] = true
+    end
+end
+
+-- Notes the frames X m sits in.
+local function note(m)
+    for _, f in ipairs(Daylight.Shells.Chain(m.b:GetParent())) do
+        within[f] = within[f] or setmetatable({}, WEAK)
+        within[f][m] = true
+    end
+end
+
+local function aim(m, key, to)
+    if m.on and Motion.On() and ns.Passage.Moves() then
+        toward(m, key, to, Daylight.Speed("FAST"))
+        return wake(m)
+    end
+    m[key].at, m[key].to = to, to
+    if m.on then drawCross(m) end
+end
+
+-- Puts PinnoUI's close X over x, Daylight UI's on button b, from here on while asks() holds.
+function Motion.Cross(b, x, asks)
+    local rest = { x:GetVertexColor() }
+    if crosses[x] or not plain(unpack(rest, 1, 3)) then return end
+    local m = { b = b, x = x, step = stepCross, asks = asks, on = false, heat = { at = 0, to = 0 }, press = { at = 0, to = 0 } }
+    crosses[x] = m
+    hooksecurefunc(x, "SetVertexColor", function(_, r, g, bl) guard(aim, m, "heat", litBy(rest, r, g, bl) and 1 or 0) end)
+    hooksecurefunc(x, "SetAlpha", function(_, a) guard(aim, m, "press", plain(a) and a < 1 and 1 or 0) end)
+    guard(dressCross, m)
+
+    -- Its maker can put the button in a window after.
+    C_Timer.After(0, function()
+        guard(note, m)
+        guard(dressCross, m)
     end)
 end
+
+-- Asks every close button again whether it takes the look, and draws those that do.
+function Motion.Crosses()
+    for _, m in pairs(crosses) do guard(dressCross, m) end
+end
+
+-- Read only: PinnoUI's close X over Daylight UI's x { on, heat, press, o, box: the window whose corner its tag is in }, or nil.
+function Motion.CrossOf(x) return crosses[x] end

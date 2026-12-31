@@ -143,7 +143,7 @@ local THEIRS = { ["Scale %"] = true, ["Fade everything on a flight path"] = true
 -- One SharedMedia bar, so the texture pickers have a choice beside Flat.
 local function sharedMedia()
     local bars = { Smooth = "Interface\\Smooth" }
-    local lib = {}
+    local lib = { LOCALE_BIT_western = 128, LOCALE_BIT_ruRU = 2 }
     function lib:Fetch(kind, name) return kind == "statusbar" and bars[name] or nil end
     function lib:List(kind) return kind == "statusbar" and { "Smooth" } or {} end
     function lib:Register() return true end

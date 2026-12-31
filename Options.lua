@@ -98,7 +98,7 @@ local DEFAULTS = {
         toneSource = "auto", toneCustom = Style.COMIC.tone.dark, toneAlpha = Style.COMIC.tone.alpha, tonePitch = PL.comic["tone.pitch"],
         shineColor = Style.COMIC.shine.color, shineAlpha = Style.COMIC.shine.alpha, shineSize = PL.comic["shine.size"],
         shineY = PL.comic["shine.y"], slantColor = Style.COMIC.ink, slantAlpha = 1, slantSize = PL.comic["slant.size"],
-        fadeAlpha = Style.COMIC.fade.alpha, fadeWidth = PL.comic["fade.width"],
+        fadeAlpha = Style.COMIC.fade.alpha, fadeWidth = PL.fade.width,
         keylineColor = Style.COMIC.keyline.color, keylineAlpha = 0, keylineSize = PL.comic["keyline.size"],
         edgeSource = "custom", edgeCustom = PL.edge.color, edgeSize = PL.edge.size, edgeAlpha = PL.edge.alpha,
         bloomAlpha = PL.bloom.alpha, bloomSize = PL.bloom.size,
@@ -117,6 +117,9 @@ local DEFAULTS = {
         ghost = true, ghostColor = PL.ghost.color, ghostAlpha = PL.ghost.alpha, ghostDelay = PL.ghost.delay,
         questSource = "daylight", questColor = PL.quest, questAlpha = PL.face.alpha,
         ghostStyle = "drain", faceSource = "solid", faceLight = PL.face.light, faceDark = PL.face.dark,
+        auraLook = "paper", auraInk = copy(PAPER.ink), auraLine = PAPER.line, auraRim = PAPER.rim, auraNone = copy(PAPER.none),
+        auraAlpha = PAPER.alpha, auraTag = PAPER.tag, auraText = copy(PAPER.text), auraCountColor = copy(PAPER.countColor),
+        auraCount = PAPER.count, auraDrain = copy(PAPER.drain), auraDrainAlpha = PAPER.drainAlpha, auraEase = PAPER.ease,
     },
     -- The minimap (Study 035, Minimap.lua): on means PinnoUI holds Daylight UI's map size,
     -- square shape and built-in data strip off, and draws the map's border and its own strip.
@@ -362,6 +365,7 @@ local STEPS = {
     function()
         ns.ActionBars.Apply()
         ns.Plates.Apply()
+        ns.PlateAuras.Apply()
         ns.Minimap.Apply()
         ns.Buffs.Apply()
         ns.Totems.Apply()
@@ -442,7 +446,10 @@ DUI:RegisterModule("PinnoUI", {
             ns.Party.Apply()
         elseif path == "plates.enabled" then
             ns.Plates.Apply()
+            ns.PlateAuras.Apply()
             ns.Combo.PlateApply()
+        elseif path:find("^plates%.aura") then
+            ns.PlateAuras.Apply()
         elseif path:find("^plates%.") then
             ns.Plates.Repaint()
         elseif path == "raid.enabled" then

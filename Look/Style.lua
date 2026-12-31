@@ -2130,9 +2130,22 @@ function Style.Softened(c, softness, brightness)
     return { (c[1] + (gray - c[1]) * a) * k, (c[2] + (gray - c[2]) * a) * k, (c[3] + (gray - c[3]) * a) * k }
 end
 
--- The close control's ink at rest (owner, 2026-12-08). On hover it takes the accent
--- (Style.Accent); it has no wash or other decoration.
-Style.CLOSE = { rest = Style.Hex("bbbbbb") }
+-- The close X (Study 097, C): a light X on a tag in a window's top right corner, facing the gold title tag. Under the pointer the tag is gold
+-- and the X ink, and a press pales the gold and draws the X smaller. high: the tag's height in UI units, wide its width in heights. share
+-- and least: the most of a header it takes, and the px it takes of a low one all the same. line: its ink line's reference px. x, ink and
+-- stroke: how far the X stands right of the tag's middle, its width and its strokes', as shares of the tag's height. brush: a stroke's
+-- width at its top and foot, lean how far its ends lean, press what a press takes off the X. near: how far in from a window's corner, in
+-- UI units, an X counts as the window's. plain: the least width of a window's own X in UI units, and the width of an X with no tag as a
+-- share of Daylight UI's.
+Style.CLOSE = { high = 24, wide = 1.5, share = 0.67, least = 18, line = 3, x = 0.1, ink = 0.47, stroke = 0.125, brush = { 1.25, 0.7 }, lean = 0.16,
+    press = 0.16, near = 48, plain = { from = 11, wide = 0.85 } }
+
+-- The close X's tag and X, heat (0 to 1) of the way to the pointer's colors and press to its pressed ones, and the color of an X with no tag.
+function Style.CloseColors(heat, press)
+    local C = Style.COMIC
+    local lit = Style.InkOn({ C.gold }, { C.ink, 0 }, { C.white, 1 })
+    return Style.Mix(Style.Mix(Style.SHEET.plate, C.gold, heat), C.button.mainLit, heat * press), Style.Mix(C.text, lit, heat), Style.Mix(C.text, C.gold, heat)
+end
 
 -- The reset mark's arrow at rest (settings contract 5.8, ledger 1.9ai). On hover it takes the
 -- accent (Style.Accent), at once.
@@ -2161,6 +2174,10 @@ Style.CHAT = {
 -- off white because the field knows its own letters from the game's by their color, and the game's /say is white.
 Style.CHAT_TAG = { lean = 0.28, pad = 5, gap = 6, inset = 4, text = Style.COMIC.ink, light = Style.Hex("f7f7f7"),
     lines = setmetatable({ ink = 2, white = 0, x = 0, y = 0, shadowAlpha = 0 }, { __index = Style.PLACARD }) }
+
+-- The tag on the player's name in a chat line (ChatName.lua). lean, left, right: shares of its height, the last two the room beside the
+-- name. line: its ink line, px. slack: how far, in letter heights, the name may measure off the place the game gives for it.
+Style.CHAT_NAME = { lean = 0.12, left = 0.1, right = 0.15, line = 1, slack = 0.25 }
 
 -- The Settings Preview's sample chat line colors (guild, party, say).
 Style.CHAT_SAMPLE = { guild = { 0.25, 1, 0.25 }, party = { 0.67, 0.67, 1 }, say = { 1, 1, 1 } }
@@ -3246,8 +3263,10 @@ Style.PLATES = {
     body = 16, comic = Style.ComicSmall(16),
     -- The room over a plate when the game stacks them.
     stackGap = 2,
+    -- The lost health's dots reach as far over the bar as the target frame's do, in as many rows.
+    fade = { width = 48, rows = 4 },
     target = { keylineAlpha = 1, ghostAlpha = 1, ghostColor = Style.Hex("ffd500"), questSource = "custom", questColor = Style.Hex("6fd2c8") },
-    well = { color = Style.M028.well, alpha = 1 },
+    well = { color = Style.COMIC.well, alpha = 1 },
     face = { alpha = 1, track = 0.36, light = Style.COMIC.reactions.HOSTILE[1],
         dark = Style.COMIC.reactions.HOSTILE[2] },
     hatch = { color = Style.Hex("ffffff"), alpha = 0.12 },
@@ -3325,9 +3344,9 @@ Style.TRACKER = { headUnits = 12, badge = { size = 17, gap = 6 }, mark = 14, gap
 -- a unit's, the room beside its words, under the name and under the band in the card's units, the ink lines' sizes in px (the band's, a
 -- tag's, a rule's), and how light a band or a tag is at least. title: a plain tooltip's name (TipTitle.lua): the room over and under its line in
 -- the tooltip's units, the line's px, how far it ends from the tooltip's side, the room for the last leaning letter, and how far from gray a name's color colors it.
--- swap: a compare card's tag for a stat gained or lost.
+-- swap: a compare card's tag for a stat gained or lost. least: the smallest a name beside a close tag is set to fit.
 -- row: a line's height for its font's size, the room a skull in it has.
-Style.TIP = { banded = { unit = 2, mob = 2, item = 1, compare = 1 }, leveled = { unit = true, mob = true }, pad = 12, under = 3, gap = 10,
+Style.TIP = { banded = { unit = 2, mob = 2, item = 1, compare = 1 }, leveled = { unit = true, mob = true }, pad = 12, under = 3, gap = 10, least = 9,
     line = 3, chip = 2, rule = 2, dark = 0.3, row = 1.2, title = { under = 2, line = 2, gap = 4, edge = 10, lean = 4, tinted = 0.1 },
     swap = { gain = Style.Hex("6fc07a"), loss = Style.Hex("d65a4c") } }
 
@@ -3366,10 +3385,10 @@ Style.WINDOW = {
         { "sliderHot", "Slider handle while dragged", 1, nil, nil, "own", Style.FUSE.hot, group = "controls" },
         { "switch", "Switch while on", 1, 19, 30, "accent", group = "controls", sizeLabel = "Switch size" },
         { "switchOff", "Switch and list mark while off", 1, nil, nil, "own", Style.Hex("a89d8a"), group = "controls" },
-        { "dropdown", "Dropdown background", 0.5, nil, nil, "own", Style.Hex("10161c"), group = "controls" },
+        { "dropdown", "Dropdown background", 1, nil, nil, "own", Style.Hex("0b0c0e"), group = "controls" },
         { "mark", "Dropdown arrow and picked row", 1, 14, 24, "accent", group = "controls", sizeLabel = "Dropdown arrow and list mark size" },
-        { "list", "Open list background", 1, nil, nil, "own", Style.Hex("10161c"), group = "controls" },
-        { "listHover", "Open list row under the pointer", 1, nil, nil, "own", Style.Hex("262d35"), group = "controls" },
+        { "list", "Open list background", 1, nil, nil, "own", Style.Hex("0b0c0e"), group = "controls" },
+        { "listHover", "Open list row under the pointer", 1, nil, nil, "own", Style.Hex("363944"), group = "controls" },
         { "controlText", "Control text", 1, nil, nil, "own", C.text, group = "controls" },
         { "quietText", "Empty slots' and missing enchants' text", 1, nil, nil, "own", Style.Hex("6f6e69"), group = "controls" },
         { "scroll", "Scrollbar", 1, 8, 16, "accent", group = "controls" },
@@ -4097,7 +4116,12 @@ Style.COMBAT_TEXT = {
         { "MissText", "Words on the misses' tag", Style.Hex("d8d2c2"), "tags" },
         { "Heart", "Inside of bursts and bubbles", Style.Hex("fffdf4"), "bursts" },
         { "Ink", "Words on tags and bursts", C.ink, "tags bursts" },
+        { "Note", "Short messages", WHITE, "ink tags bursts", source = "noteSource" },
+        { "Warn", "Warnings", C.plate.color, "ink tags bursts" },
     },
+    -- A short message (ShortMessages.lua; Study 096): the seconds it comes and goes in, the shares of its size on the way, and the share of
+    -- each movement after which it turns back. stays: how long it holds its last size, for Daylight UI to take it away.
+    note = { come = 0.16, from = 0.35, over = 1.1, go = 0.18, swell = 1.1, to = 0.6, turn = 0.6, stays = 0.1 },
     face = "AsapCondensed700Italic", fits = 2.5,
     move = { fade = 0.22, come = 0.1, push = 0.12, rise = 9, risen = 0.3, climb = 4, late = 1.15, most = 6, rings = 6, normal = 0.2 },
     streams = { foe = { lean = 0.11, align = "CENTER" }, hurt = { lean = 0.3, align = "LEFT", home = { x = -442, y = -205 } },
@@ -4116,46 +4140,60 @@ Style.COMBAT_TEXT = {
 
 -- The combattext settings as defaults. size is a share of the drawn one, time how long a line stays in s, over the px of Style's over.
 function Style.CombatTextDefaults()
-    local out = { enabled = true, look = "ink", foes = "all", hurt = true, heal = true, misses = true, numbers = "full", size = 1, time = 1.35,
+    local out = { enabled = true, look = "ink", foes = "all", hurt = true, heal = true, misses = true, notes = true, noteSource = "class", numbers = "full", size = 1, time = 1.35,
         over = 30, alpha = 1 }
     for _, l in ipairs(Style.COMBAT_TEXT.layers) do out[l[1] .. "Color"] = { l[3][1], l[3][2], l[3][3] } end
     return out
 end
 end
 
--- == Speech bubbles (Windows/Bubble.lua) ==
+-- == Speech bubbles (Windows/Bubble.lua; Study 098, direction 1b) ==
 --
--- As drawn for words high px high; everything but the lines grows with them. wrap: where a line of words ends. loud: how much bigger a yell's
--- words are. shaped: the looks that give each kind of talk a shape and paper of its own (forms, grounds). ends: a leaning panel's colored end,
--- cap px wide. drop: its shadow's place. tag: the name's, at: from the body's top left corner.
+-- As drawn for words high px high; everything but the lines grows with them. shaped: the looks that give each kind of talk a shape and paper
+-- of its own (forms, grounds, shades). ends: a leaning panel's colored end, cap px wide. drop: its shadow's place.
 --
--- line, edge and party: the outline, a dark look's white line and party talk's own line, in px. layers: { key, color, opacity }.
--- text: the words' colors { key, name, color, the looks that have it }, each a setting <key>Color.
+-- faces: the letters of most talk, of a yell and of a creature's whisper: { font, their size as a share of high }. own: their sizes in the
+-- font the player picked for headings. ratio: how many times as wide as high the words run. wide: the longest word that is not cut, in px.
+-- tag: the name's, turn: how far it is turned, over: how far it stands over the body's top, and single: how much more over
+-- one line of words.
+--
+-- line: a line's thickness, and heavy how much thicker it is at the lower right, as a brush leaves it: { x, y }. edge: a dark look's white
+-- line. dash: a whisper's. shade: how far the darker paper reaches in from the lower right, { x, y }, party: party talk's, all in px.
+-- layers: { key, color, opacity }. text: the words' colors { key, name, color, the looks that have it }, each a setting <key>Color.
 
 do
 local C = Style.COMIC
-local PAPER, DARK, SHAPED = "balloon shapes names", "lean dark", "shapes names"
+local PAPER, DARK = "balloon shapes names", "lean dark"
 
 Style.BUBBLE = {
-    high = 22, wrap = 290, loud = 1.12, cap = 9, drop = { 5, 6 },
+    high = 22, cap = 9, drop = { 5, 6 }, ratio = 3.3, wide = 330,
     looks = { { "names", "Shapes with a name tag" }, { "shapes", "A shape for each kind" }, { "balloon", "Classic balloon" },
         { "lean", "Leaning panel" }, { "dark", "Dark balloon" } },
     shaped = { shapes = true, names = true },
-    forms = { yell = "burst", npc = "parchment", emote = "box" },
-    grounds = { yell = "Yell", npc = "Npc" },
-    ends = { yell = "YellEnd", party = "Party", npc = "NpcEnd" },
-    words = { say = "Say", yell = "Yell", party = "Party", npc = "Npc", emote = "Emote" },
-    tag = { words = 16, high = 23, pad = 13, line = 3,
-        at = { balloon = { -4, -15 }, burst = { -10, -26 }, parchment = { -4, -17 }, box = { -4, -15 } } },
-    line = 3.5, edge = 2.5, party = 5,
+    forms = { yell = "burst", npc = "parchment", emote = "box", whisper = "whisper" },
+    grounds = { yell = "Yell", npc = "Npc", whisper = "Whisper" },
+    shades = { say = "PaperShade", yell = "YellShade", party = "Party", npc = "NpcShade", emote = "PaperShade" },
+    ends = { yell = "YellEnd", party = "Party", npc = "NpcEnd", whisper = "NpcEnd" },
+    words = { say = "Say", yell = "Yell", party = "Party", npc = "Npc", emote = "Emote", whisper = "Whisper" },
+    faces = { words = { "BalsamiqSans700Italic", 0.95 }, yell = { "Bangers400", 1.4 }, whisper = { "BalsamiqSans700Italic", 0.77 } },
+    own = { words = 1, yell = 1.2, whisper = 0.82 },
+    tag = { words = 15, high = 21, pad = 9, line = 1.8, heavy = { 1.4, 1.8 }, turn = 0.055,
+        single = 5, over = { balloon = 4, whisper = 4, burst = 5, parchment = 4, box = 5 } },
+    line = 2.2, heavy = { 2, 2.5 }, edge = 2.5, dash = 1.3, shade = { 3, 4 }, party = { 4.5, 6 },
     layers = {
         { "Paper", C.paper, 1 },
-        { "Yell", Style.Hex("ffe25a"), 1 },
-        { "Npc", Style.Hex("f3dca4"), 1 },
+        { "PaperShade", Style.Hex("ecd9ae"), 1 },
+        { "Yell", Style.Hex("ffd83a"), 1 },
+        { "YellShade", Style.Hex("ffb01f"), 1 },
+        { "Npc", Style.Hex("efd9a0"), 1 },
+        { "NpcShade", Style.Hex("d3ae63"), 1 },
+        { "Whisper", Style.Hex("e9e4d8"), 1 },
+        { "WhisperLine", Style.Hex("33343c"), 1 },
         { "Dark", C.panel, 1 },
+        { "DarkShade", Style.Hex("0a0f26"), 1 },
         { "Line", C.ink, 1 },
         { "Edge", C.white, 1 },
-        { "Party", Style.Hex("4d8dff"), 1 },
+        { "Party", Style.Hex("6fa8ff"), 1 },
         { "YellEnd", Style.Hex("ff5a4c"), 1 },
         { "NpcEnd", C.gold, 1 },
         { "Shadow", C.drop.color, 0.8 },
@@ -4163,14 +4201,16 @@ Style.BUBBLE = {
     },
     text = {
         { "TextSay", "Say words", C.ink, PAPER },
-        { "TextYell", "Yell words", Style.Hex("c3201b"), PAPER },
+        { "TextYell", "Yell words", Style.Hex("c8170f"), PAPER },
         { "TextParty", "Party words", Style.Hex("1f56b8"), "balloon" },
-        { "TextNpc", "NPC words", Style.Hex("6b4a00"), PAPER },
+        { "TextNpc", "NPC words", C.ink, PAPER },
+        { "TextWhisper", "NPC whispers", Style.Hex("33343c"), PAPER },
         { "TextEmote", "Emote words", Style.Hex("a8480f"), PAPER },
         { "DarkSay", "Say words on dark", C.text, DARK },
         { "DarkYell", "Yell words on dark", Style.Hex("ff6a5c"), DARK },
         { "DarkParty", "Party words on dark", Style.Hex("8fb8ff"), DARK },
         { "DarkNpc", "NPC words on dark", Style.Hex("ffe27a"), DARK },
+        { "DarkWhisper", "NPC whispers on dark", Style.Hex("c9cee0"), DARK },
         { "DarkEmote", "Emote words on dark", Style.Hex("ff9d5c"), DARK },
     },
 }
@@ -4178,7 +4218,7 @@ end
 
 -- The bubbles settings as defaults (D42).
 function Style.BubbleDefaults()
-    local out = { look = "names" }
+    local out = { look = "names", capitals = false }
     for _, l in ipairs(Style.BUBBLE.text) do out[l[1] .. "Color"] = { l[3][1], l[3][2], l[3][3] } end
     return out
 end

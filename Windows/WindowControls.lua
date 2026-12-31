@@ -30,20 +30,19 @@ local WEAK = { __mode = "k" }
 -- == Drawing ==
 --
 -- A record draws from r.frame (whose textures its are), r.at (the region they are placed on, whose size it has) and its state: live, over
--- (the pointer is on it), value (a switch), held (a slider), typing (a number), open (a dropdown), picked, title, seals, more and warns (a list
+-- (the pointer is on it), value (a switch), held (a slider), typing (a number), open (a dropdown), picked, title, seal, more and warns (a list
 -- row). r.text: the words the art colors and places. The Settings Preview draws its samples from records of its own, at a scale of their own
 -- (r.scale).
 
 WC.OFF = 0.4                                        -- 059-J's disabled control
-WC.PICK = 0.09                                      -- the mark's share of a picked row's ground, over the list's
 
 -- The layers of the shared look each painter reads (Style.WINDOW.layers). row: an open list, its box included.
 WC.LAYERS = {
     slider = { "slider", "sliderGlow", "sliderCore", "sliderHot", "sliderHotGlow", "searchEdge" },
     entry = { "searchEdge", "searchFocus", "lit", "controlText" },
     switch = { "switch", "switchOff" },
-    dropdown = Daylight.Retail() and { "dropdown", "searchEdge", "lit", "mark", "search", "fieldEdge" } or { "dropdown", "searchEdge", "lit", "mark" },
-    row = { "list", "listHover", "mark", "switchOff", "searchEdge", "controlText" },
+    dropdown = { "dropdown", "fieldEdge", "lit", "mark" },
+    row = { "list", "listHover", "mark", "switchOff", "fieldEdge", "keyline", "controlText" },
     field = { "search", "fieldEdge", "fieldOver", "fieldOverLine", "fieldOn", "searchFocus", "keyline" },
     chip = { "chip", "searchEdge", "searchFocus", "searchWash" },
     tab = { "tab" },
@@ -51,19 +50,21 @@ WC.LAYERS = {
     scroll = { "scroll", "scrollTrack" },
 }
 
--- 059-J's words. Each keeps its distance from the first, which the control text's color takes the place of.
-local INK = { number = Style.COMIC.text, typed = Style.FUSE.typed, bright = Style.PANEL.text, dim = Style.PANEL.dim }
+-- The words' colors, a list's as in the settings window. Each keeps its distance from number, which the control text's color takes the
+-- place of. A preset puts another table in Style.SHELL, so it is read each time.
+local function inks()
+    return { number = Style.COMIC.text, typed = Style.FUSE.typed, bright = Style.SHELL.text, dim = Style.SHELL.muted }
+end
 
--- The look v as the painters take it: its values, its colors by tint name, and its words' (INK).
+-- The look v as the painters take it: its values, its colors by tint name, and its words' (inks).
 function WC.Look(v)
-    local colors, ink = {}, {}
+    local colors, ink, words = {}, {}, inks()
     for _, layers in pairs(WC.LAYERS) do
         for _, key in ipairs(layers) do colors[key] = v[key].color end
     end
-    colors.pick = Style.Mix(v.list.color, v.mark.color, WC.PICK * v.mark.alpha)
-    for name, as in pairs(INK) do
+    for name, as in pairs(words) do
         ink[name] = {}
-        for i, n in ipairs(v.controlText.color) do ink[name][i] = min(1, n * as[i] / INK.number[i]) end
+        for i, n in ipairs(v.controlText.color) do ink[name][i] = min(1, n * as[i] / words.number[i]) end
     end
     return { v = v, colors = colors, ink = ink }
 end
@@ -202,7 +203,7 @@ local function wordsAway(r)
     r.faces = nil
 end
 
-WC.ARROW = { wide = 10, line = 2 }                  -- a dropdown's arrow there, in reference px
+WC.ARROW = { wide = 10, line = 2 }                  -- a dropdown's arrow, in reference px
 WC.PAGE_WORD = 16                                   -- the words of a typing box and a dropdown there, in reference px
 
 function paint.field(r, look)
@@ -292,22 +293,18 @@ function paint.icon(r, look)
     Render.Execute(view(r), list)
 end
 
+-- Study 091's menu field: dark in an ink line, which turns to the hover color while it is lit.
 function paint.dropdown(r, look)
     local v, k, list = look.v, r.live and 1 or WC.OFF, spread(newList(look), r)
-    local rect, px = { x = 0, y = 0, w = WIDE, h = r.h }, v.searchEdge.size
-    local light = r.live and lightOf(r) or 0
-    if onPage(r) then
-        if r.frame.Text then pageWord(r, r.frame.Text, ns.Media.WindowFile("body"), WC.PAGE_WORD) end
-        list[1] = Art.Item("ground", 0, 0, WIDE, r.h, "search", v.search.alpha * k, "BACKGROUND")
-        Art.Outline(list, "edge", 0, 0, WIDE, v.fieldEdge.size, "fieldEdge", v.fieldEdge.alpha * k, r.h, "BORDER")
-        if light > 0 then Art.Outline(list, "hot", 0, 0, WIDE, v.fieldEdge.size, "lit", v.lit.alpha * light, r.h, "OVERLAY") end
-        Art.Chevron(list, rect, Layout.Px(WC.ARROW.wide, r.s * v.mark.size / KIT.seal), Layout.Px(KIT.gap, r.s), r.open, "mark", v.mark.alpha * k,
-            Layout.Px(WC.ARROW.line, r.s))
-        return Render.Execute(view(r), list)
+    local px, light = v.fieldEdge.size, r.live and lightOf(r) or 0
+    if onPage(r) and r.frame.Text then pageWord(r, r.frame.Text, ns.Media.WindowFile("body"), WC.PAGE_WORD) end
+    list[1] = Art.Item("field", 0, 0, WIDE, r.h, "dropdown", v.dropdown.alpha * k, "BACKGROUND")
+    if px > 0 then
+        Art.Outline(list, "edge", 0, 0, WIDE, px, "fieldEdge", v.fieldEdge.alpha * k, r.h, "BORDER")
+        if light > 0 then Art.Outline(list, "hot", 0, 0, WIDE, px, "lit", v.lit.alpha * light, r.h, "OVERLAY") end
     end
-    Art.Hinge(list, rect, { field = "dropdown", fieldA = v.dropdown.alpha * k, edge = "searchEdge", edgeA = v.searchEdge.alpha * k, px = px })
-    if light > 0 then Art.Rule(list, "hot", rect, px, "lit", v.lit.alpha * light, "OVERLAY") end
-    Art.Chevron(list, rect, Layout.Px(KIT.chevron, r.s * v.mark.size / KIT.seal), Layout.Px(KIT.gap, r.s), r.open, "mark", v.mark.alpha * k)
+    Art.Chevron(list, { x = 0, y = 0, w = WIDE, h = r.h }, Layout.Px(WC.ARROW.wide, r.s * v.mark.size / KIT.seal), Layout.Px(KIT.gap, r.s),
+        r.open, "mark", v.mark.alpha * k, Layout.Px(WC.ARROW.line, r.s))
     Render.Execute(view(r), list)
 end
 
@@ -316,7 +313,7 @@ end
 local function placeWords(r, v)
     local unit = r.scale and r.scale * Art.PX * r.unit or 1
     local from, till = r.from, r.till
-    if r.seals and not r.title and v.mark.size > 0 then
+    if r.seal and not r.title and v.mark.size > 0 then
         from = (KIT.gap + v.mark.size + KIT.sealGap) / Art.PX
         if not r.more then till = KIT.gap / Art.PX end
         if r.w > 0 then till = min(till, r.w * r.unit / unit - from - 1) end
@@ -325,24 +322,22 @@ local function placeWords(r, v)
     r.text:SetPoint("RIGHT", r.frame, "RIGHT", -till * unit, 0)
 end
 
--- The ground and the picked row's bar lie inside the list's border.
+-- The width in px of the bar at a picked row's left, at local scale s.
+local function barPx(v, s) return Layout.Px(KIT.picked, s * v.mark.size / KIT.seal) end
+
+-- Study 091's list row: lit under the pointer, a bar at the left of the picked one, and in a list of switches a seal in the bar's place. All
+-- of it lies inside the list's border.
 function paint.row(r, look)
     local v, list = look.v, spread(newList(look), r)
-    local by, edge = v.mark.size / KIT.seal, v.searchEdge.size
+    local by, edge = v.mark.size / KIT.seal, v.fieldEdge.size
     if not r.title then
         local light = lightOf(r)
-        if r.picked then
-            -- With no seal to tell, the picked row keeps its ground under the pointer.
-            local over = by > 0 and light or 0
-            list[1] = Art.Item("ground", edge, 0, WIDE - 2 * edge, r.h, Art.Toward("pick", "listHover", over),
-                between(v.list.alpha, v.listHover.alpha, over), "BACKGROUND")
-        elseif light > 0 then
-            list[1] = Art.Item("ground", edge, 0, WIDE - 2 * edge, r.h, "listHover", v.listHover.alpha * light, "BACKGROUND")
-        end
-        if r.seals then
-            Art.RowMarks(list, "", Layout.Px(KIT.gap, r.s), 0, r.h, { seal = Layout.Px(KIT.seal, r.s * by), core = Layout.Px(KIT.sealCore, r.s * by),
-                bar = by > 0 and max(1, round(2 * by)) or 0, edge = edge }, r.picked,
+        if light > 0 then list[1] = Art.Item("ground", edge, 0, WIDE - 2 * edge, r.h, "listHover", v.listHover.alpha * light, "BACKGROUND") end
+        if by > 0 and r.seal then
+            Art.RowSeal(list, Layout.Px(KIT.gap, r.s), r.h, { seal = Layout.Px(KIT.seal, r.s * by), core = Layout.Px(KIT.sealCore, r.s * by) }, r.picked,
                 { mark = "mark", markA = v.mark.alpha, rest = "switchOff", restA = v.switchOff.alpha })
+        elseif by > 0 and r.picked then
+            list[#list + 1] = Art.Item("bar", edge, 0, barPx(v, r.s), r.h, "mark", v.mark.alpha, "ARTWORK", 2)
         end
         if not r.warns then Render.TextColor(r.text, Style.Toward(look.ink.dim, look.ink.bright, r.picked and 1 or light), v.controlText.alpha) end
     end
@@ -401,10 +396,11 @@ end
 -- A new record on frame, placed on at.
 function WC.Record(frame, at) return { frame = frame, at = at or frame, drawn = {}, glides = {} } end
 
--- An open list's ground, for its box (Shells.Wear).
+-- An open list's box (Shells.Wear): its ground in an ink line, with the windows' white line outside it.
 function WC.ListLook(v)
-    local e = v.searchEdge
-    return { body = v.list, border = { color = e.color, pair = e.pair, alpha = e.alpha, size = e.size, inside = true }, shadow = { color = v.shadow.color, alpha = 0, size = v.shadow.size } }
+    local e = v.fieldEdge
+    return { body = v.list, border = { color = e.color, alpha = e.alpha, size = e.size, inside = true, keyline = v.keyline },
+        shadow = { color = v.shadow.color, alpha = 0, size = v.shadow.size } }
 end
 
 -- == One control ==
@@ -744,7 +740,7 @@ end
 
 local rows = setmetatable({}, WEAK)                 -- Daylight UI's row -> its record
 
--- open, for whom (owner), whether its rows have seals, its box (shell), and on while it wears the look. filling: Daylight UI is opening it.
+-- open, for whom (owner), whether its rows are switches, its box (shell), and on while it wears the look. filling: Daylight UI is opening it.
 local list = {}
 
 function WC.ListRow(row) return rows[row] end
@@ -768,7 +764,7 @@ local function noteRow(r)
 end
 
 local function giveRow(r)
-    r.on, r.seals = false, false
+    r.on, r.seal = false, false
     Render.HideView(r.view)
     r.frame.hl:SetAlpha(r.wash)
     r.frame.check:SetShown(r.picked == true)
@@ -782,9 +778,9 @@ local function dressRow(r)
         r.wash = r.frame.hl:GetAlpha()
     end
 
-    -- A row that opens a submenu is a way on. It has a seal only when it is the one picked.
+    -- A row that opens a submenu is a way on, and no switch.
 
-    r.on, r.seals = true, list.seals and (r.picked or not r.more)
+    r.on, r.seal = true, list.switches and not r.more
     r.frame.check:Hide()
     r.frame.hl:SetAlpha(0)
     WC.Paint("row", r, look)
@@ -837,6 +833,49 @@ local function bringList()
     if not list.shell then DC.WatchList(menu, function() list.filling = true end) end
     list.shell = shell
     if list.owner and WB.LeftOut({ d = { frame = list.owner } }, ASKED) then giveList(false) else guard(dressList, made) end
+end
+
+-- == The game's own menus ==
+--
+-- A right-click menu's and a game dropdown's list (Blizzard_Menu), after the Skins dress it. The client reuses its frames, and nothing may be
+-- made on an open one, so the bar beside a picked row is on the Skins' box behind it (holder), hung on the row. What a row has already takes
+-- the list's colors. No size or place of a menu is read, for one that holds a secret name has none to give.
+
+local menus = setmetatable({}, WEAK)                -- a menu's box -> its bars
+
+local function dressMenu(o, holder, menu)
+    local v, n = look.v, 0
+    Shells.Wear(Daylight.Shells.Of(holder), WC.ListLook(v))
+    local px = Geometry.Px(holder, 1)
+    local wide = barPx(v, Art.Scale(holder)) * px
+    DC.MenuRows(menu, holder, function(row, m)
+        if m.wash then Render.Paint(m.wash, v.listHover.color, v.listHover.alpha * (m.live and 1 or WC.OFF)) end
+        if m.arrow then Render.Paint(m.arrow, v.mark.color, v.mark.alpha) end
+        if m.box then Render.Paint(m.box, v.button.color, v.button.alpha) end
+        if m.box and m.tick then Render.Paint(m.tick, v.mark.color, v.mark.alpha) end
+        if m.choice and m.live then
+            for _, text in ipairs(m.words) do Render.TextColor(text, m.picked and look.ink.bright or look.ink.dim, v.controlText.alpha) end
+        end
+        if not m.picked or wide <= 0 then return end
+        n = n + 1
+        local bar = o[n] or Render.Solid(holder, "ARTWORK", 2)
+        o[n] = bar
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPRIGHT", row, "TOPLEFT", 0, 0)
+        bar:SetPoint("BOTTOMRIGHT", row, "BOTTOMLEFT", 0, 0)
+        bar:SetWidth(wide)
+        Render.Paint(bar, v.mark.color, v.mark.alpha)
+        bar:Show()
+    end)
+    for i = n + 1, #o do o[i]:Hide() end
+end
+
+-- Off, an open menu keeps the colors on the client's own pieces until it opens again, when the Skins paint each of them.
+local function giveMenus()
+    for holder, o in pairs(menus) do
+        for _, bar in ipairs(o) do bar:Hide() end
+        Shells.Wear(Daylight.Shells.Of(holder), nil)
+    end
 end
 
 -- == What Daylight UI tells ==
@@ -986,15 +1025,18 @@ hears = {
     end,
     open = function(d, is) turned(known[d.frame], is) end,
 
-    -- A list to pick from is a dropdown's, was opened with a current value that is one of its rows or "" (nothing picked yet, Craft Recipe.lua
-    -- 134), or marks its choices. Any other is a menu of actions, and its rows have no seals.
-    opened = function(owner, keys, _, current, _, _, opts)
+    opened = function(owner, _, _, _, _, _, opts)
         if opened then turned(opened, false) end
         opened = owner and known[owner]
         if opened then turned(opened, true) end
         list.open, list.owner, list.filling = true, owner, false
-        list.seals = (current ~= nil and (opened ~= nil or current == "" or tContains(keys, current))) or (opts ~= nil and opts.checked ~= nil)
+        list.switches = opts ~= nil and opts.checked ~= nil
         if heard() then bringList() end
+    end,
+    menu = function(holder, menu)
+        local o = menus[holder] or {}
+        menus[holder] = o
+        if heard() then guard(dressMenu, o, holder, menu) end
     end,
     closed = function()
         if opened then turned(opened, false) end
@@ -1030,6 +1072,7 @@ function WC.Stop()
     for _, r in pairs(known) do if r.on then reach(give, r) end end
     inkLinks()
     guard(giveList)
+    guard(giveMenus)
 end
 
 local function wanted()

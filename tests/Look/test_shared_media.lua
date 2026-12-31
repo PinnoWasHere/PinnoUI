@@ -90,7 +90,7 @@ end)
 
 T.test("shared media: every shared name starts with Comic and has at most 16 characters, and no file is listed twice", function()
     with({}, function(_, ns, lib)
-        for kind, want in pairs({ font = 7, statusbar = 5, background = 5 }) do
+        for kind, want in pairs({ font = 9, statusbar = 5, background = 5 }) do
             local files, ours = {}, 0
             for _, name in ipairs(lib:List(kind)) do
                 local file = lib:Fetch(kind, name)

@@ -81,7 +81,14 @@ local MORE = { skins = true, tooltip = true, qol = true, quests = true, auctionh
 
 -- Runs fn with the world of game: every module of Daylight UI, PinnoUI as it ships.
 local function as(game, fn, ...)
-    local load = stub.Load
+    local load, plugin = stub.Load, stub.LoadPlugin
+
+    -- PinnoUI's own list of files goes by the game too.
+
+    stub.LoadPlugin = function(opts)
+        opts.game = game
+        return plugin(opts)
+    end
     stub.Load = function(opts)
         opts.game = game
         if game == "retail" then
@@ -95,7 +102,7 @@ local function as(game, fn, ...)
     end
     W.more, W.asShipped = MORE, true
     local out = { pcall(fn, ...) }
-    W.more, W.asShipped, stub.Load = nil, nil, load
+    W.more, W.asShipped, stub.Load, stub.LoadPlugin = nil, nil, load, plugin
     if not out[1] then error(out[2], 0) end
     return unpack(out, 2)
 end

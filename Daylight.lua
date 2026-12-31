@@ -787,8 +787,18 @@ function Daylight.GroupAuras.StyleNow()
     if type(general) ~= "table" or type(S) ~= "table" then return nil end
     local token = ns.Player and ns.Player.OwnClass()
     local _, shell = call(fn(S, "PickedShellStyle"))
-    local out = {}
-    spell(out, general, Daylight.GroupAuras.STYLE_UNREAD)
+    local out, view = {}, {}
+    for k, v in pairs(general) do view[k] = v end
+
+    -- Of the gradients' colors an icon draws the class's own alone, which is read below.
+
+    if type(general.gradients) == "table" then
+        view.gradients = {}
+        for k, v in pairs(general.gradients) do
+            if k ~= "colors" then view.gradients[k] = v end
+        end
+    end
+    spell(out, view, Daylight.GroupAuras.STYLE_UNREAD)
     spell(out, { font = S.FONT or false, own = Daylight.Font.PlayerFont() or false, px = DUI.Pixel and DUI.Pixel.perfect or false,
         scale = UIParent:GetScale(), shell = tostring(shell), accent = { call(fn(S, "Accent")) }, pair = { call(fn(S, "AccentPair")) },
         class = token and { call(fn(S, "ClassColor"), token) } or false,
@@ -2486,7 +2496,8 @@ end
 -- CropOf, Bars.PaintBacks, Ping.Setup, Buttons.State; core Palette.Paint, Motion.Tween) ==
 --
 -- A look for the bars alone: the Cooldown Manager and the controller's buttons keep the shared one. Each bar's look reads as Daylight
--- UI's with a few values over it, and a button is dressed (ActionKeys.lua) right after Daylight UI shapes it.
+-- UI's with a few values over it, and a button is dressed (ActionKeys.lua) right after Daylight UI shapes it. Daylight UI shapes every
+-- button again at each General setting. One whose shape would come out the same keeps it and only gets its colors, texts and crop.
 --
 -- The totem bar (internal: ActionBars Skin.EMPTY_ALPHA, Totems.SkinArrows, chevrons[which].tab, TotemSets.Skin, a totem button's
 -- listHint; core Style.GetShell) wears the same look. The game's dark frame over its two end buttons goes, which Daylight UI leaves
@@ -2564,6 +2575,13 @@ local function totemButtons(each)
     end
 end
 
+-- What ActionKeys.Dress is told of button btn, whose pieces are st.
+local function toldKey(S, st, btn, icon, overlays, cds, L)
+    return { st = st, icon = icon, overlays = overlays, cds = cds, count = btn.Count, countAt = Daylight.ActionBars.CountAt(S, L),
+        shade = L.pinnoTotem and st.shade or nil, shadow = L.shadow ~= false,
+        crop = function(aspect) return S.CropOf(L, aspect) end }
+end
+
 local function hookKeys()
     if keys.hooked then return end
     local S, _, m = skinNs()
@@ -2580,16 +2598,34 @@ local function hookKeys()
         end
         return looks[L]
     end)
+    local stood
+    quietly(me.Wrap, S, "Shape", function(original, st, btn, s, icon, overlays, cds, L)
+        stood = nil
+        local K = L.pinnoKeys
+        if K and st.shape and L.glowPart == "off" and S.GetParts(btn) == st then
+            local o = toldKey(S, st, btn, icon, overlays, cds, L)
+            if Keys.Stands(btn, o, K) then
+                stood = o
+                S.PaintShape(st, nil, nil)
+                return true
+            end
+        end
+        return original(st, btn, s, icon, overlays, cds, L)
+    end)
     quietly(me.Hook, S, "Shape", function(st, btn, _, icon, overlays, cds, L)
         if S.GetParts(btn) ~= st then return end
+        local o = stood
+        stood = nil
+        if o then
+            dressTab(btn.listHint, L.pinnoKeys)
+            return Keys.Dress(btn, o, L.pinnoKeys, true)
+        end
         Keys.Undress(st)
         local K, rim = L.pinnoKeys, rimOf(btn)
         if rim then rim:SetAlpha(K and 0 or 1) end
         dressTab(btn.listHint, K)
         if not K then return end
-        Keys.Dress(btn, { st = st, icon = icon, overlays = overlays, cds = cds, count = btn.Count, countAt = Daylight.ActionBars.CountAt(S, L),
-            shade = L.pinnoTotem and st.shade or nil,
-            crop = function(aspect) return S.CropOf(L, aspect) end }, K)
+        Keys.Dress(btn, toldKey(S, st, btn, icon, overlays, cds, L), K)
         local flash = fn(m.Buttons, "State") and m.Buttons.State(btn).pingFlash
         if flash then Keys.Flash(st, flash) end
     end)
@@ -4473,6 +4509,28 @@ function CT.Hold(on)
     held = call(fn(ns.me, "Override"), "general", values)
 end
 
+-- Paints every line Daylight UI's combat text shows, and its low health and mana warnings, after its own paint (public me.Paint
+-- "combattext", no claim). Returns a handle for Off, or nil.
+function CT.Paint(paint) return quietly(fn(ns.me, "Paint"), "combattext", paint, { owns = {} }) end
+function CT.Off(handle) call(fn(API, "Off"), handle) end
+
+local function stream(id, key) return Daylight.Setting("general", "sct.streams." .. id .. "." .. key) end
+
+-- The size in units and the seconds of a line of stream id, by the player's settings (internal: Lines.lua's sizeOf and its longer
+-- critical), or nil.
+function CT.Line(id, crit)
+    local size, lasts = stream(id, crit and "critSize" or "size"), stream(id, "life")
+    if type(size) ~= "number" or type(lasts) ~= "number" then return nil end
+    return size * (tonumber(Daylight.Setting("general", "fontScale")) or 1), lasts * (crit and 1.15 or 1)
+end
+
+-- Gives text fs of such a line Daylight UI's own font back (internal: core GameFonts.CombatTextWanted, Style.FONT). It writes its color and
+-- shadow itself at each line.
+function CT.TheirLetters(fs, id, crit)
+    local size, file = CT.Line(id, crit), call(fn(DUI.GameFonts, "CombatTextWanted")) or DUI.Style.FONT
+    if size and type(file) == "string" then ns.Render.FontFace(fs, file, size, Daylight.Setting("general", "sct.outline")) end
+end
+
 -- The game's own numbers over what you and your pet hit, and what each switch said before PinnoUI set it. They are given back at
 -- logout, so nothing of PinnoUI's stays in the game's settings.
 local NUMBERS = { "floatingCombatTextCombatDamage_v2", "floatingCombatTextPetMeleeDamage_v2", "floatingCombatTextPetSpellDamage_v2" }
@@ -6153,6 +6211,31 @@ function Daylight.Chat.OnCard(cb) return after(chatTable("Convo"), "Open", cb) e
 -- painter has run (Chat.lua 80-82, 1527; Feel.lua 223; API.lua 500-530).
 function Daylight.Chat.OnPainted(cb) return after(chatTable("Chat"), "ApiPainted", cb) end
 
+-- Calls cb(frame) after Daylight UI lays its band behind the lines of a panel's lines frame that name the player (internal Box.Glows),
+-- which it does on each redraw and scroll of the lines (Box.lua 1377-1380). The handle for Daylight.Unhook, or nil.
+function Daylight.Chat.OnLines(cb)
+    local B, me = box(), ns.me
+    if not (fn(B, "Glows") and fn(me, "Hook")) then return nil end
+    return call(me.Hook, B, "Glows", cb)
+end
+
+-- The words Daylight UI marks in the chat, the player's name with them, in lower case, as keys (internal Extras.Words).
+function Daylight.Chat.AlertWords()
+    local out, list = {}, call(fn(chatTable("Extras"), "Words"))
+    for _, w in ipairs(type(list) == "table" and list or {}) do out[w:lower()] = true end
+    return out
+end
+
+-- The lines frames of the chat's panels (internal Box.main.frame and Box.side.frame).
+function Daylight.Chat.LineFrames()
+    local out = {}
+    for _, side in ipairs({ false, true }) do
+        local P = Daylight.Chat.Pane(side)
+        if P and type(P.frame) == "table" then out[#out + 1] = P.frame end
+    end
+    return out
+end
+
 -- The Reply boxes of Daylight UI's whispers window and of its conversation card (internal Hub.Thread, Convo.Thread), each once it is made.
 function Daylight.Chat.Replies()
     local out = {}
@@ -6475,6 +6558,7 @@ end
 -- list marks its faces). Without it only the game's Cyrillic font counts.
 function Daylight.HasCyrillic(file)
     if type(file) ~= "string" then return false end
+    if ns.Media.CYRILLIC[file] then return true end
     local S = type(DUI) == "table" and DUI.Style
     if fn(S, "HasCyrillic") and call(S.HasCyrillic, file) == true then return true end
     return file:lower():match("([^\\/]+)$") == ns.Media.CYRILLIC_FILE
@@ -7776,6 +7860,152 @@ function Daylight.Plates.LayFresh(wanted)
 end
 end
 
+-- == The debuffs over a plate (internal: Nameplates ns.Auras; core Style.PlaceAuraHalo) ==
+--
+-- Daylight UI's Auras.lua keeps an icon's pieces to itself and offers a plate's icons to no plugin, so they are found by the layer
+-- each is made on (initSquare, newSample) while the game has not locked the icon yet.
+do
+local KINDS = { debuffs = true, cc = true }
+local parts = setmetatable({}, { __mode = "k" })     -- icon -> its pieces, or false for an icon of anything else
+
+local function plateAuras()
+    local n = plateNs()
+    return type(n) == "table" and type(n.Auras) == "table" and n.Auras or nil
+end
+
+local function take(out, frame)
+    for _, r in ipairs({ frame:GetRegions() }) do
+        if r:GetObjectType() == "FontString" then
+            out[r:GetJustifyH() == "RIGHT" and "count" or "time"] = r
+        elseif r:GetObjectType() == "Texture" then
+            local layer, sub = r:GetDrawLayer()
+            if layer == "ARTWORK" then out[sub == 2 and "shade" or "icon"] = r end
+        end
+    end
+end
+
+-- Icon btn's pieces: icon, shade, time, count, cd (its Cooldown), top (the frame its texts are on, or nil for the icon).
+local function find(btn)
+    local out = {}
+    take(out, btn)
+    for _, f in ipairs({ btn:GetChildren() }) do
+        if f:GetObjectType() == "Cooldown" then
+            out.cd = f
+        elseif not out.time then
+            take(out, f)
+            out.top = out.time and f or nil
+        end
+    end
+    return out.icon and out.time and out.count and out or nil
+end
+
+-- What row of a plate icon btn is in: "debuffs" or "cc", the plate and the row, or nil.
+local function rowOf(btn)
+    local row = btn:GetParent()
+    local p = type(row) == "table" and row:GetParent()
+    if type(p) ~= "table" or type(p.auras) ~= "table" or not region(p.hp) then return nil end
+    return KINDS[row.kind] and type(row.buttons) == "table" and row.kind or nil, p, row
+end
+
+-- The height Daylight UI gives an icon w wide (Auras.lua heightOf).
+local function heightOf(w)
+    local A = plateAuras()
+    return math.floor(w * (A and tonumber(A.ASPECT) or 0.88) + 0.5)
+end
+
+-- The light round a debuff worth casting again: its edge lies over the icon's own (newLight).
+local function lightOf(btn, ink)
+    for _, r in ipairs({ btn:GetRegions() }) do
+        if r ~= ink and r:GetObjectType() == "Texture" then
+            local layer, sub = r:GetDrawLayer()
+            if layer == "BACKGROUND" and sub == 2 then return r end
+        end
+    end
+end
+
+-- cb(btn, parts, w, h) each time Daylight UI has fitted a live debuff's icon, as the game makes it too, the only time it is not
+-- locked in a fight or a raid. Fitting ends with the stacks' place (fitNow).
+function Daylight.Plates.OnAuraFit(cb)
+    if not fn(DUI.Style, "PlaceAuraHalo") then return end
+    quietly(ns.me.Hook, DUI.Style, "PlaceAuraHalo", function(_, btn, w)
+        local q = parts[btn]
+        if q == nil then
+            local kind, p, row = rowOf(btn)
+            q = kind and find(btn) or false
+            parts[btn] = q
+            if not q then return end
+            q.kind, q.plate, q.row = kind, p, row
+            hooksecurefunc(q.count, "SetPoint", function(_, point)
+                if point ~= "BOTTOMRIGHT" or q.busy then return end
+                q.busy = true
+                Daylight.Run(cb, btn, q, q.w, heightOf(q.w))
+                q.busy = nil
+            end)
+        end
+        if q then q.w = w end
+    end)
+end
+
+-- The refresh light's edge on icon btn, once Daylight UI has made it. ink: PinnoUI's piece on the same layer.
+function Daylight.Plates.AuraLight(btn, q, ink)
+    if not q.light then q.light = lightOf(btn, ink) end
+    return q.light
+end
+
+-- An icon's own places and clock back, as Daylight UI's fitNow has them.
+function Daylight.Plates.AuraBack(btn, q)
+    local T, icon, time, count = DUI.Pixel.Px(q.plate, plateAuras().BORDER_PX), q.icon, q.time, q.count
+    icon:ClearAllPoints()
+    icon:SetPoint("TOPLEFT", btn, "TOPLEFT", T, -T)
+    icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -T, T)
+    time:ClearAllPoints()
+    time:SetPoint("CENTER", btn, "TOP", 0, 0)
+    count:ClearAllPoints()
+    count:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 1, 0)
+    if q.cd then q.cd:SetDrawSwipe(q.kind == "debuffs" and Daylight.Plates.Setting("debuffSwipe") == true) end
+end
+
+-- placed(what) gives how far up a row goes, and shown(btn, parts, aura, w, h) runs for each icon of Daylight UI's sample plates
+-- ({ dispel, time, count }). True once Daylight UI's nameplates are there; asked again until then.
+local following = false
+function Daylight.Plates.FollowAuras(placed, shown)
+    if following then return true end
+    local A = plateAuras()
+    if not (fn(A, "Place") and fn(A, "ShowSample") and type(hooksecurefunc) == "function") then return false end
+    following = true
+    hooksecurefunc(A, "Place", function(f, what, at)
+        local up = KINDS[what] and placed(what, at.L.point) or 0
+        if up == 0 then return end
+        f:ClearAllPoints()
+        f:SetPoint(at.L.point, at.rel, at.L.relPoint, at.L.x, at.L.y + up)
+    end)
+    hooksecurefunc(A, "ShowSample", function(p, what, list)
+        local row = KINDS[what] and type(p.sampleAuras) == "table" and p.sampleAuras[what]
+        if not row then return end
+        local w = Daylight.Plates.AuraSize(what)
+        for i, aura in ipairs(list) do
+            local btn = row.icons[i]
+            local q = parts[btn] or find(btn)
+            parts[btn] = q or false
+            if q then
+                q.kind, q.plate = what, p
+                Daylight.Run(shown, btn, q, aura, w, heightOf(w))
+            end
+        end
+    end)
+    return true
+end
+
+-- How wide a row's icons are.
+function Daylight.Plates.AuraSize(what) return Daylight.Plates.Setting(what == "cc" and "ccSize" or "debuffSize") end
+
+-- Places row again on the plate it belongs to, where Daylight UI last put it.
+function Daylight.Plates.PlaceAuras(p, what, row)
+    local A, at = plateAuras(), type(p.spotAt) == "table" and p.spotAt[what]
+    if at and at.L and fn(A, "Place") then call(A.Place, row, what, at, p) end
+end
+end
+
 -- after(r, ...) right after each SetText or SetAlpha on one of the plate's pieces (the name's and
 -- level's text; the name's, level's, dragon's and target outline's alpha, the outline's written
 -- by Plate.UpdateHurtBar, Plate.lua:283-310). Hooked once per region; Daylight UI reuses its
@@ -8243,7 +8473,7 @@ Fit.PARTS = {
     { "tooltips", "the tooltips' border", at = "Tooltip",
         own = { { "Tooltip", fn = "Shell HeaderShell Skin PaintLight Settle ResetColors Line", string = "LOOK" }, { "Rich", fn = "On Bare" }, { "RichPanel", fn = "Get For Header Gap PaintWash PaintBar Tiles Tags" }, { "RichRead", fn = "Unit" },
             { "RichSpells", fn = "Read" }, { "RichWorld", fn = "Rank Tags DropShown MarkRank Words" }, { "RichItems", fn = "Tag" }, { "RichPill", fn = "Frame Fill" }, { "TipGhost", fn = "Of Take" } },
-        core = { { "Style", fn = "Shells GetShell PaintShellColors ShellLook CutShell BackColor BackAlpha GetCut JoinEdge", string = "CUT_MASK",
+        core = { { "Style", fn = "Shells GetShell PaintShellColors ShellLook CutShell BackColor BackAlpha GetCut JoinEdge DressText", string = "CUT_MASK",
             table = "BACKGROUND", number = "BACKGROUND_ALPHA" }, { "Style.SHELL_ART", string = "CORNER" } },
         ask = function(D) return shellAsked(D) and backAsked(D) end },
 
@@ -10211,6 +10441,60 @@ end
 
 end
 
+-- == General's settings that draw nothing (internal: core DUI.NoRepaint, wrapped through public me.Wrap; DUI.Modules, Fire,
+-- AfterCombat, Options.sliderHeld) ==
+--
+-- Daylight UI paints everything it and its plugins draw again at each General setting. The ones below are read only as
+-- something plays, opens, fades or is dragged, so they skip that. Any setting not named here is painted as ever. Other
+-- addons are still told: a plugin's OnStyleChanged and each StyleChanged run. Only PinnoUI's own answers are left out.
+
+do
+
+local QUIET = {}
+for _, path in ipairs({ "sounds", "soundKinds", "windowMotion", "portraitFlare", "padLootHigh", "hidePTRButton", "fadeIn",
+    "fadeOpenWorldOnly", "fadeOpenWorldParts", "fadeOnFlight", "fadeAllWas",
+    "damage.size", "damage.spread", "damage.height" }) do QUIET[path] = true end
+
+local handle, telling, due
+
+function Daylight.DrawsNothing(path)
+    return type(path) == "string" and (QUIET[path] or QUIET[path:match("^(%w+)%.")]) == true
+end
+
+local function tell()
+    if type(DUI.Options) == "table" and DUI.Options.sliderHeld then return C_Timer.After(0, tell) end
+    due = false
+    DUI.AfterCombat(function()
+        for _, mod in DUI.Modules() do
+            if mod.madeBy and mod.madeBy ~= addon and mod.enabled and fn(mod, "OnStyleChanged") then call(mod.OnStyleChanged, mod) end
+        end
+        telling = true
+        call(DUI.Fire, "StyleChanged")
+        telling = false
+    end, "pinnoui:quiet")
+end
+
+local on = fn(ns.me, "On")
+if on and fn(ns.me, "Wrap") and fn(DUI, "NoRepaint") and fn(DUI, "Modules") and fn(DUI, "Fire") and fn(DUI, "AfterCombat") then
+    handle = quietly(ns.me.Wrap, DUI, "NoRepaint", function(original, path)
+        return original(path) or ns.IsOn("enabled") and Daylight.DrawsNothing(path)
+    end)
+end
+
+if handle then
+    ns.me.On = function(event, f, ...)
+        if event ~= "StyleChanged" or type(f) ~= "function" then return on(event, f, ...) end
+        return on(event, function(...) if not telling then return f(...) end end, ...)
+    end
+    on("SettingChanged", function(scope, path)
+        if due or scope ~= "general" or not (ns.IsOn("enabled") and Daylight.DrawsNothing(path)) then return end
+        due = true
+        C_Timer.After(0, tell)
+    end)
+end
+
+end
+
 -- == Daylight UI's class icons while PinnoUI is on (internal: core DUI.ClassIcon and the places that ask it, wrapped through
 -- public me.Wrap; docs/tasks/lane-look-classicons.yaml) ==
 --
@@ -12113,6 +12397,19 @@ function Tips.PillShell()
     return frameOf(rawget(f, "shell")), f
 end
 
+-- The words of the rich card or the pill on frame f: a card's come from its pool (Rich/Panel.lua take), which only grows.
+function Tips.Words(f)
+    local pool = rawget(f, "pool")
+    if type(pool) == "table" then return pool.text end
+    return { f.level, f.name, f.room, f.pct }
+end
+
+-- Word fs of a tooltip with no outline, or (on false) with the one Daylight UI's settings give. Its size, font and shadow stay Daylight
+-- UI's, which keeps this through its own changes. A preview's word (sample) stays off the list Daylight UI paints again.
+function Tips.NoOutline(fs, on, sample)
+    call1(DUI.Style, "DressText", fs, sample and fs.size or nil, { outline = on and "" or nil, untracked = sample })
+end
+
 -- A tooltip's ghost: its box's shell and box, and its tab's shell, or nil.
 function Tips.GhostShells(tip)
     local t = tipNs()
@@ -13015,23 +13312,22 @@ function Shells.Bubble(s)
 end
 
 -- Calls cb() each time Daylight UI has painted bubble b (Shells.Bubble): the tail's slope is the last thing it colors (Bubbles.lua 180-181).
--- What it says is kept as b.text and b.color, the game's color for it, and b.new is set with each new line. While b.painting its color is
--- PinnoUI's.
+-- What it says is kept as b.text and b.color, the game's color for it, and b.new is set with each new line.
 function Shells.OnBubble(b, cb)
     b.text, b.color, b.new = b.words:GetText(), { b.words:GetTextColor() }, true
     hooksecurefunc(b.words, "SetText", function(_, text) b.text, b.new = text, true end)
-    hooksecurefunc(b.words, "SetTextColor", function(_, r, g, bl) if not b.painting then b.color = { r, g, bl } end end)
+    hooksecurefunc(b.words, "SetTextColor", function(_, r, g, bl) b.color = { r, g, bl } end)
     hooksecurefunc(b.slope, "SetColorTexture", cb)
 end
 
 -- How high Daylight UI has bubble b's words, in physical px.
 function Shells.BubbleWords(b) return (Daylight.Chat.Setting("bubbleSize") or 12) / ns.Geometry.Px(b.frame, 1) end
 
--- Daylight UI's own accent line and tail of bubble b, away or back.
+-- Daylight UI's own words, accent line and tail of bubble b, away or back.
 function Shells.BubbleOwn(b, on)
+    b.words:SetAlpha(on and 1 or 0)
     b.tail:SetShown(on)
     b.band:SetShown(on and Daylight.Chat.Setting("bubbleBand") ~= 0)
-    if on then ns.Render.TextColor(b.words, b.color) end
 end
 
 -- Daylight UI lays out and paints the bubbles on the screen again (internal Bubbles.Refresh).
@@ -13408,6 +13704,23 @@ function Buttons.Wash(d, on, hot)
     if not d.shell or not (d.wash or on and hot) then return end
     d.wash = d.wash or washOf(d.button)
     if d.wash then d.wash:SetAlpha(on and 0 or 1) end
+end
+
+-- Has close button b take the pointer from this far in from its own sides, in its units (out below 0), or, with none given, as Daylight UI has
+-- it (Widgets.lua W.CloseReach). A protected one waits for the fight's end.
+local reaches = setmetatable({}, { __mode = "k" })
+function Buttons.Reach(b, left, right, top, bottom)
+    local key = left and table.concat({ left, right, top, bottom }, ":") or nil
+    if reaches[b] == key then return end
+    reaches[b] = key
+    local function set()
+        if reaches[b] ~= key then return end
+        if key then return b:SetHitRectInsets(left, right, top, bottom) end
+        local w = widgets()
+        if fn(w, "CloseReach") then w.CloseReach(b) end
+    end
+    if InCombatLockdown() and b:IsProtected() then return Daylight.AfterCombat(set) end
+    set()
 end
 
 -- Calls each(button, x) for the X of every close button made from here on.
@@ -14386,7 +14699,30 @@ local function followCore(W, on)
     after(W, "CloseMenu", on.closed)
 end
 
+-- The box the Skins put behind a menu of the game's (Packs/System.lua dressMenu). They give it a new OnUpdate each time, just before they dress
+-- the menu's rows, so on.menu(holder, menu) runs at its first one, in the same frame.
+local function followMenu(holder, on)
+    local due = false
+    local function first()
+        if not due then return end
+        due = false
+        on.menu(holder, holder.menu)
+    end
+    hooksecurefunc(holder, "SetScript", function(_, name, f)
+        if name ~= "OnUpdate" or not f or type(holder.menu) ~= "table" then return end
+        due = true
+        holder:HookScript("OnUpdate", first)
+    end)
+end
+
+local menuBoxes = setmetatable({}, WEAK)
+
 local function followSkins(K, skins, on)
+    after(K, "Shell", function(host, look)
+        if look ~= "window" or menuBoxes[host] or host.ignoreInLayout ~= true or host.includeInLayout ~= false then return end
+        menuBoxes[host] = true
+        followMenu(host, on)
+    end)
     after(K, "Dropdown", function(dd)
         local s = K.ShellOf(dd)
         if not (type(s) == "table" and s.lite and s.opts.bgAlpha == K.LOOK.input.bgAlpha) then return end
@@ -14436,6 +14772,53 @@ function Controls.Follow(on)
     if W and K and not skinned then
         skinned = true
         followSkins(K, skins, on)
+    end
+end
+
+-- Calls f(row, m) for each row of the game's menu, but the Skins' box behind it. m: wash, its light under the pointer, arrow, a submenu's,
+-- choice, one of a group, and picked, the one that is, whose own dot goes for the bar, box and tick, a check box's, each a plain white texture
+-- or the Skins' tick, words, those in a plain light color (another says something, such as an item's quality), and live, whether it can be
+-- clicked. The client gives every piece back as new when it reuses the row.
+local checkBoxes = setmetatable({}, WEAK)
+
+local function menuKind(t)
+    local atlas = t:GetAtlas()
+    if type(atlas) ~= "string" then return checkBoxes[t] and "box" or nil end
+    checkBoxes[t] = nil
+    atlas = atlas:lower()
+    if atlas:find("ticksquare", 1, true) then
+        checkBoxes[t] = true
+        return "box"
+    end
+    return atlas:find("tickradial", 1, true) and "radio" or nil
+end
+
+local function plainWords(fs)
+    local r, g, b = fs:GetTextColor()
+    if secret(r) or secret(g) or secret(b) then return false end
+    local least = math.min(r, g, b)
+    return least >= 0.6 and math.max(r, g, b) - least <= 0.25
+end
+
+function Controls.MenuRows(menu, holder, f)
+    if Controls.Forbidden(menu) then return end
+    for _, row in ipairs({ menu:GetChildren() }) do
+        if row ~= holder and not Controls.Forbidden(row) and row:IsObjectType("Button") then
+            local mark, tick = row.leftTexture1, row.leftTexture2
+            local kind, shown = mark and menuKind(mark), tick ~= nil and tick:IsShown()
+            local m = { wash = row.highlight, arrow = row.arrow, choice = kind == "radio", picked = kind == "radio" and shown, live = row:IsEnabled(), words = {} }
+            if m.wash then m.wash:SetBlendMode("BLEND") end
+            if m.picked then tick:SetAlpha(0) end
+            if kind == "box" then
+                mark:SetTexture(ns.Media.WHITE)
+                mark:SetAlpha(1)
+                m.box, m.tick = mark, shown and tick or nil
+            end
+            for _, r in ipairs({ row:GetRegions() }) do
+                if r:GetObjectType() == "FontString" and plainWords(r) then m.words[#m.words + 1] = r end
+            end
+            f(row, m)
+        end
     end
 end
 

@@ -235,26 +235,147 @@ T.test("button motion: the lights round a game button's frame are the slash too"
     R.noErrors()
 end)
 
-T.test("button motion: a close button's X eases to its color and back", function()
-    local DUI = load()
-    local host = CreateFrame("Frame", nil, UIParent)
-    host:SetSize(200, 100)
-    host:SetPoint("CENTER")
-    local b = DUI.Widgets.Close(host, function() end)
-    b:SetPoint("CENTER")
-    local rest = { b.icon:GetVertexColor() }
+-- PinnoUI's X over x, Daylight UI's: its record, its tag's color and the contrast of the X on it.
+local function cross(ns, x)
+    local m = ns.ButtonMotion.CrossOf(x)
+    local tag, ink = { m.o.cell.fill:GetVertexColor() }, { m.o.strokes[1]:GetVertexColor() }
+    return m, tag, ns.Style.Contrast(tag, ink)
+end
+
+local function onTag(m) return m.on and m.box ~= nil and m.o.cell.fill:IsShown() and m.o.strokes[1]:IsShown() end
+
+-- A window of Daylight UI's 300 by 200, its close button and the X's record.
+local function closing(DUI, ns)
+    local f = DUI.Win.New({ name = "ReportWindow", title = "Report", w = 300, h = 200, compact = true })
+    f:Show()
+    stub.RunTimers()
+    stub.RunTimers()
+    return f, f.close, ns.ButtonMotion.CrossOf(f.close.icon)
+end
+
+T.test("button motion: a window's close button is a tag in its corner, gold under the pointer, its X smaller pressed", function()
+    local DUI, ns = load()
+    local f, b, m = closing(DUI, ns)
+    T.truthy(onTag(m), "on a tag")
+    T.falsy(b.icon:IsShown(), "Daylight UI's own is out of sight")
+    local point, at, to, x, y = m.o.cell.box:GetPoint(1)
+    T.eq(point .. ">" .. to, "TOPRIGHT>TOPRIGHT")
+    T.eq(at, m.box)
+    T.truthy(m.edge > 0, "inside the border")
+    T.near(x, -ns.Geometry.Px(b, m.edge), 1e-6)
+    T.near(y, x, 1e-6)
+    T.eq(m.box:GetParent(), f, "the window's")
+    local _, tag, reads = cross(ns, b.icon)
+    T.rgb(tag, ns.Style.SHEET.plate, "at rest")
+    T.truthy(reads >= ns.Style.TEXT_READS, "its X reads")
     b:GetScript("OnEnter")(b)
-    T.near(b.icon:GetVertexColor(), rest[1], 1e-6, "not in one step")
-    local mid
+    T.eq(m.heat.at, 0, "not in one step")
     run(1)
-    mid = { b.icon:GetVertexColor() }
+    T.truthy(m.heat.at > 0 and m.heat.at < 1, "on its way first")
     run(30)
-    local hot, accent = { b.icon:GetVertexColor() }, { DUI.Style.Accent() }
-    for i = 1, 3 do T.near(hot[i], accent[i], 1e-6, "the accent") end
-    T.truthy(math.abs(mid[1] - hot[1]) + math.abs(mid[2] - hot[2]) + math.abs(mid[3] - hot[3]) > 0.01, "on its way first")
+    _, tag, reads = cross(ns, b.icon)
+    T.rgb(tag, ns.Style.COMIC.gold, "gold")
+    T.truthy(reads >= ns.Style.TEXT_READS, "its X reads")
+    b:GetScript("OnMouseDown")(b)
+    run(30)
+    T.eq(m.press.at, 1, "pressed")
+    b:GetScript("OnMouseUp")(b)
     b:GetScript("OnLeave")(b)
     run(30)
-    for i = 1, 3 do T.near((select(i, b.icon:GetVertexColor())), rest[i], 1e-6, "back") end
+    T.eq(m.press.at + m.heat.at, 0, "back")
+    R.noErrors()
+end)
+
+-- Stands button b and the X x on it with their middle right and down units in from the top right corner of box, which is at 1000, 800.
+local function standing(box, b, x, right, down)
+    box.GetRight, box.GetTop = function() return 1000 end, function() return 800 end
+    for _, r in ipairs({ b, x }) do r.GetCenter = function() return 1000 - right, 800 - down end end
+end
+
+T.test("button motion: the whole tag takes the pointer, and nothing past it", function()
+    local DUI, ns = load()
+    local _, b, m = closing(DUI, ns)
+    standing(m.box, b, b.icon, 21, 27)
+    ns.ButtonMotion.Crosses()
+    local left, right, top, bottom = unpack(b.__hitRect)
+    local tag, edge, half = m.o.cell.box, ns.Geometry.Px(b, m.edge), b:GetWidth() / 2
+    T.near(979 - half + left, 1000 - edge - tag:GetWidth(), 0.01, "from its left end")
+    T.near(979 + half - right, 1000, 0.01, "to the window's side")
+    T.near(773 + half - top, 800, 0.01, "from the window's top")
+    T.near(773 - half + bottom, 800 - edge - tag:GetHeight(), 0.01, "to its foot")
+end)
+
+T.test("button motion: an X far from its window's corner stands bare in its place", function()
+    local DUI, ns = load()
+    local _, b, m = closing(DUI, ns)
+    standing(m.box, b, b.icon, 140, 90)
+    ns.ButtonMotion.Crosses()
+    T.falsy(m.box or m.o.cell.fill:IsShown(), "no tag")
+    T.truthy(m.o.strokes[1]:IsShown(), "the X alone")
+end)
+
+T.test("button motion: a protected close button takes its new reach after the fight", function()
+    local DUI, ns = load()
+    local b = CreateFrame("Button", nil, UIParent)
+    b.IsProtected = function() return true end
+    b:SetHitRectInsets(0, 0, 0, 0)
+    stub.combat = true
+    ns.Daylight.Buttons.Reach(b, 1, 2, 3, 4)
+    T.eq(b.__hitRect[1], 0, "not in the fight")
+    stub.combat = false
+    stub.FireEvent("PLAYER_REGEN_ENABLED")
+    T.eq(b.__hitRect[1], 1, "then it does")
+end)
+
+T.test("button motion: the small X of a field stands bare in its place", function()
+    local DUI, ns = load()
+    local host = CreateFrame("Frame", nil, UIParent)
+    host:SetSize(300, 24)
+    host:SetPoint("CENTER")
+    local b = DUI.Widgets.Close(host, function() end, 18, 10)
+    b:SetPoint("RIGHT", host, "RIGHT", -4, 0)
+    stub.RunTimers()
+    local m = ns.ButtonMotion.CrossOf(b.icon)
+    T.truthy(m.on and m.o.strokes[1]:IsShown(), "PinnoUI's X")
+    T.falsy(m.box or m.o.cell.fill:IsShown(), "no tag")
+    T.eq(select(2, m.o.cell.box:GetPoint(1)), b.icon, "where it was")
+    T.rgb({ m.o.strokes[1]:GetVertexColor() }, ns.Style.COMIC.text)
+    b:GetScript("OnEnter")(b)
+    run(30)
+    T.rgb({ m.o.strokes[1]:GetVertexColor() }, ns.Style.COMIC.gold, "gold under the pointer")
+    R.noErrors()
+end)
+
+T.test("button motion: a close button of the game's wears the same tag, and Daylight UI's comes back with the look off", function()
+    local DUI, ns, Kit = load()
+    local f = CreateFrame("Frame", "SomeGameFrame", UIParent)
+    f:SetSize(300, 200)
+    f:SetPoint("CENTER")
+    local b = CreateFrame("Button", nil, f)
+    b:SetSize(32, 32)
+    b:SetPoint("TOPRIGHT")
+    b:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+    Kit.Close(b)
+    stub.RunTimers()
+    local x = DUI.Widgets.DressClose(b)
+    local m = cross(ns, x)
+    T.falsy(m.box, "no box of PinnoUI's yet: no tag")
+    DUI.Style.Shell(f, { window = true })
+    stub.RunTimers()
+    stub.RunTimers()
+    T.truthy(onTag(m) and not x:IsShown(), "on a tag once the window has its box")
+    b:GetScript("OnEnter")(b)
+    run(30)
+    T.eq(m.heat.at, 1, "lit")
+    R.set(ns, "otherOn", false)
+    stub.RunTimers()
+    T.truthy(x:IsShown(), "Daylight UI's again")
+    T.falsy(m.o.cell.fill:IsShown() or m.o.strokes[1]:IsShown(), "PinnoUI's is gone")
+    T.eq(b.__hitRect[1], -DUI.Widgets.CLOSE_REACH_LEFT, "and its reach is back")
+    R.set(ns, "otherOn", true)
+    stub.RunTimers()
+    stub.RunTimers()
+    T.truthy(onTag(m) and not x:IsShown(), "and back")
     R.noErrors()
 end)
 

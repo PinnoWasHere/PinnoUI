@@ -341,11 +341,20 @@ Media.Fonts.AsapCondensed700 = ROOT .. "Media\\Fonts\\AsapCondensed-700.ttf"
 -- The settings window's headings (059-J: bold italic); same family and license.
 Media.Fonts.AsapCondensed700Italic = ROOT .. "Media\\Fonts\\AsapCondensed-700-Italic.ttf"
 
+-- The speech bubbles' letters, both SIL OFL 1.1, as they come: Balsamiq Sans (Media/Fonts/OFL-BalsamiqSans.txt), Russian letters too, and
+-- Bangers (OFL-Bangers.txt), capitals alone.
+Media.Fonts.BalsamiqSans700Italic = ROOT .. "Media\\Fonts\\BalsamiqSans-700-Italic.ttf"
+Media.Fonts.Bangers400 = ROOT .. "Media\\Fonts\\Bangers-400.ttf"
+
+-- Our files with the Russian alphabet.
+Media.CYRILLIC = { [Media.Fonts.BalsamiqSans700Italic] = true }
+
 -- Names the fonts carry in every menu, by Fonts key.
 Media.FONT_NAMES = { AsapCondensed500 = "Comic Standard", AsapCondensed600 = "Comic Text", AsapCondensed700 = "Comic Title",
-    AsapCondensed700Italic = "Comic Slant", Pinline450 = "Comic Page", Pinline600 = "Comic Page Bold", Pinline450Tabular = "Comic Page Num" }
+    AsapCondensed700Italic = "Comic Slant", Pinline450 = "Comic Page", Pinline600 = "Comic Page Bold", Pinline450Tabular = "Comic Page Num",
+    BalsamiqSans700Italic = "Comic Bubble", Bangers400 = "Comic Shout" }
 Media.FONT_ORDER = { "AsapCondensed500", "AsapCondensed600", "AsapCondensed700", "AsapCondensed700Italic",
-    "Pinline450", "Pinline600", "Pinline450Tabular" }
+    "Pinline450", "Pinline600", "Pinline450Tabular", "BalsamiqSans700Italic", "Bangers400" }
 
 -- SharedMedia names a saved pick can still hold ("lsm:Asap Condensed 600"), and the file each means. No menu lists them.
 Media.OLD_NAMES = {
@@ -849,9 +858,10 @@ function Media.SettingsFiles()
     return out
 end
 
--- Registers a font, a bar or a background of ours. The fonts hold Latin letters only: no Cyrillic, Korean or Chinese.
+-- Registers a font, a bar or a background of ours. The fonts hold Latin letters, those of Media.CYRILLIC Russian ones too: no Korean or
+-- Chinese.
 local function register(kind, name, file)
-    LSM:Register(kind, name, file, kind == "font" and LSM.LOCALE_BIT_western or nil)
+    LSM:Register(kind, name, file, kind == "font" and LSM.LOCALE_BIT_western + (Media.CYRILLIC[file] and LSM.LOCALE_BIT_ruRU or 0) or nil)
 end
 
 -- Registers the old names Daylight UI's own saved picks hold, so those keep their file. An old name nobody holds stays

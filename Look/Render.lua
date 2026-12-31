@@ -695,12 +695,15 @@ local function anchorAngle(mk, host, mirror, inset)
     mk:SetPoint(bottom, host, bottom, x, 0)
 end
 
--- A mask on owner over host's angled end, worn by each of textures (kept as mk.worn).
-local function angleMask(owner, host, textures, mirror, inset)
+-- A mask on owner over host's angled end, worn by each of textures (kept as mk.worn). angled false: the shell's masks are off, and
+-- wearAngles puts this one on with them.
+local function angleMask(owner, host, textures, mirror, inset, angled)
     local mk = owner:CreateMaskTexture()
     anchorAngle(mk, host, mirror, inset)
     mk:SetTexture(WHITE, "CLAMP", "CLAMP")
-    for _, t in ipairs(textures) do t:AddMaskTexture(mk) end
+    if angled ~= false then
+        for _, t in ipairs(textures) do t:AddMaskTexture(mk) end
+    end
     mk.worn = textures
     return mk
 end
@@ -1209,16 +1212,16 @@ local ACCENT_KEYS = { "edge", "hatch", "fault", "flagLo", "flagHi" }
 local function materialTails(m)
     local right = not m.mirror
     m.tails = {
-        angleMask(m.bar, m.bar, { m.well, m.fill, m.lo, m.hi }, right),
-        angleMask(m.past, m.bar, { m.ghost }, right),
-        angleMask(m.over, m.bar, { m.grain }, right),
+        angleMask(m.bar, m.bar, { m.well, m.fill, m.lo, m.hi }, right, nil, m.angled),
+        angleMask(m.past, m.bar, { m.ghost }, right, nil, m.angled),
+        angleMask(m.over, m.bar, { m.grain }, right, nil, m.angled),
     }
     for _, set in pairs(m.classes or {}) do
         for _, t in pairs(set.layers) do wearOne(m, m.tails[1], t) end
     end
     local clip = m.tails[2]
     clip.worn = { m.ghost, m.glow[1], m.glow[2], m.glow[3] }
-    if m.glowMasked then for _, t in ipairs(m.glow) do t:AddMaskTexture(clip) end end
+    if m.glowMasked and m.angled ~= false then for _, t in ipairs(m.glow) do t:AddMaskTexture(clip) end end
     local mk = m.under:CreateMaskTexture()
     mk:SetTexture(WHITE, "CLAMPTOWHITE", "CLAMPTOWHITE")
     anchorAngle(mk, m.bar, right)
@@ -1229,7 +1232,7 @@ local function materialTails(m)
         local function add(t) if t and not seen[t] then made[#made + 1], seen[t] = t, true end end
         for _, key in ipairs(ACCENT_KEYS) do add(a[key]) end
         for _, t in ipairs(a.lead) do add(t) end
-        a.tail = angleMask(a.frame, m.bar, made, right)
+        a.tail = angleMask(a.frame, m.bar, made, right, nil, m.angled)
         m.tails[#m.tails + 1] = a.tail
     end
 end
@@ -1243,11 +1246,11 @@ end
 -- Add a frame's textures to the material. A channel's ticks can arrive
 -- after the first paint and share a growing list across both ends.
 function Render.MaterialClip(m, frame, textures, both)
-    local mask = angleMask(frame, m.bar, textures, m.mirror)
+    local mask = angleMask(frame, m.bar, textures, m.mirror, nil, m.angled)
     m.masks[#m.masks + 1] = mask
     if both then
         if not m.tails then materialTails(m) end
-        local tail = angleMask(frame, m.bar, textures, not m.mirror)
+        local tail = angleMask(frame, m.bar, textures, not m.mirror, nil, m.angled)
         m.tails[#m.tails + 1] = tail
         local shape = m.flashShape
         if shape then layAngle(m, shape[3], shape[2]) elseif m.laidCut then layAngle(m, m.laidCut, m.laidH) end
@@ -1547,6 +1550,44 @@ function Render.Stroke(t, at, a, b, w0, w1, unit)
     softEnds(t, wide)
 end
 
+-- The close X on frame host, in layer from sublevel sub: a tag (o.cell), whose box the caller places, and the X's two strokes on it.
+function Render.Cross(host, layer, sub)
+    local o = { host = host, cell = Render.Cell(host, layer, sub), strokes = {} }
+    for i = 1, 2 do o.strokes[i] = Render.Unsnapped(Render.Solid(host, layer, sub + 2)) end
+    return o
+end
+
+-- Draws close X o on a tag W by H px, its ink line line px. heat: the share of the way to the pointer's colors, press: to its pressed look.
+-- bare: the X alone, W px wide in the middle of its box.
+function Render.CrossPaint(o, W, H, line, heat, press, bare)
+    local S, C, unit = Style.CLOSE, Style.COMIC, Geometry.Px(o.host, 1)
+    local tag, ink, alone = Style.CloseColors(heat, press)
+    o.cell.box:SetSize(W * unit, H * unit)
+    o.cell.box:Show()
+    if bare then
+        Render.CellAway(o.cell)
+    else
+        Render.CellPaint(o.cell, W, H, H * C.button.lean, "close", { color = tag, alpha = 1 }, { color = C.ink, alpha = 1, size = line })
+    end
+    local size = bare and W / S.ink or H
+    local half = size * S.ink * (1 - S.press * press) / 2
+    local x, y, thick = W / 2 + (bare and 0 or H * S.x), H / 2, size * S.stroke
+    local near, far = half * (1 - S.lean), half * (1 + S.lean)
+    local from, to = thick * S.brush[1], thick * S.brush[2]
+
+    -- One stroke falls to the right and one to the left, both leaning as the letters do.
+
+    Render.Stroke(o.strokes[1], o.cell.box, { x - near, y - half }, { x + near, y + half }, from, to, unit)
+    Render.Stroke(o.strokes[2], o.cell.box, { x + far, y - half }, { x - far, y + half }, from, to, unit)
+    for _, t in ipairs(o.strokes) do Render.Paint(t, bare and alone or ink) end
+end
+
+function Render.CrossAway(o)
+    Render.CellAway(o.cell)
+    o.cell.box:Hide()
+    for _, t in ipairs(o.strokes) do t:Hide() end
+end
+
 -- Colors line t with its class's cell of Media.CLASS_LINES, picked by secret class id. False when the client refuses.
 local function classCell(t, id, a)
     local P = Media.CLASS_LINES
@@ -1562,7 +1603,7 @@ local ring = {}
 -- in the game's class color. Marked as the start of the class's pair (Style.ClassStart), it draws that
 -- color over it (o.core), from art with no soft edge: the line under it smooths the slanted sides. The two
 -- would add up below full strength, where the class's own draws alone. pts.from and pts.to: only the sides between those points are shown,
--- their corners still mitered with the next ones.
+-- their corners still mitered with the next ones. pts.heavy: a brush's line (Construct.InkRing). pts.dashed: every second side is shown.
 function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     local alone = false
     if c.start and type(c.id) ~= "nil" and not o.flat then
@@ -1582,6 +1623,11 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     local key = { W, H, inner, outer, unit }
     for _, p in ipairs(pts) do key[#key + 1], key[#key + 2] = p[1], p[2] end
     key[#key + 1] = pts.open
+    local heavy = pts.heavy
+    if heavy then
+        key[#key + 1], key[#key + 2] = heavy[1], heavy[2]
+        thick = thick + math.sqrt(heavy[1] ^ 2 + heavy[2] ^ 2) / 2
+    end
     key = table.concat(key, ":")
     if o.key ~= key or o.at ~= at then
         o.key, o.at = key, at
@@ -1613,7 +1659,37 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
     local from, to = pts.from or 1, pts.to or pts.open or #pts + 1
     for i, t in ipairs(o.quads) do
         if o.flat then o.celled = classCell(t, c.id, a) else t:SetVertexColor(r, g, b, a) end
-        t:SetShown(i >= from and i < to and not alone and (not o.flat or o.celled))
+        t:SetShown(i >= from and i < to and not alone and (not o.flat or o.celled) and not (pts.dashed and i % 2 == 0))
+    end
+end
+
+-- A flat shade in color c at alpha a inside polygon pts, along its sides that face right and down (Construct.ShadeRing): x and y, how far it
+-- reaches in. o is a line of its own (Render.Ink), and Render.InkAway takes it off. Its inner edge is smooth, a line covers the outer one.
+function Render.ShadePaint(o, at, W, H, pts, x, y, c, a)
+    local unit = o.unit or Geometry.Px(o.host, 1)
+    local key = { "shade", W, H, x, y, unit }
+    for _, p in ipairs(pts) do key[#key + 1], key[#key + 2] = p[1], p[2] end
+    key = table.concat(key, ":")
+    if o.key ~= key or o.at ~= at then
+        o.key, o.at = key, at
+        local quads = Construct.ShadeRing(pts, x, y, 1)
+        local file, n = Media.Nearest(Media.SHAPES.line, math.sqrt(x * x + y * y))
+        o.n = #quads
+        for i, q in ipairs(quads) do
+            local t = o.quads[i]
+            if not t then
+                t = Render.Unsnapped(o.host:CreateTexture(nil, o.layer, nil, o.sub))
+                o.quads[i] = t
+            end
+            Render.LineArt(t, file, n)
+            inkQuad(t, at, W, H, q, unit, true)
+        end
+    end
+    o.on = true
+    local r, g, b = channels(c)
+    for i, t in ipairs(o.quads) do
+        t:SetVertexColor(r, g, b, a)
+        t:SetShown(i <= o.n)
     end
 end
 
@@ -1636,36 +1712,26 @@ end
 -- A flat fill on frame host, in layer at sublevel sub, for the shapes Render.Ink draws a line round.
 function Render.Fan(host, layer, sub) return { host = host, layer = layer or "BACKGROUND", sub = sub or 0, parts = {} } end
 
--- Whether the way from a over b to c turns right (y down), as at every corner of a clockwise shape that bulges.
-local function turns(a, b, c) return (b[1] - a[1]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[1] - b[1]) > 0 end
-
--- Fills polygon pts (px from region at's top left, clockwise, y down) with color c at alpha a. mid: a point inside that sees every corner. The
--- parts meet along lines from mid, two sides to a part where the shape bulges. In a solid fill they lap by half a px, so no rounding opens a
--- gap between them. The edge is not smooth: a line covers it (Render.InkPaint).
-function Render.FanPaint(o, at, pts, mid, c, a)
+-- Fills polygon pts (px from region at's top left, clockwise, y down, no side across another) with color c at alpha a. It is cut into parts
+-- that never leave it (Construct.Cuts). In a solid fill they lap by half a px, so no rounding opens a gap between them. The edge is not
+-- smooth: a line covers it (Render.InkPaint).
+function Render.FanPaint(o, at, pts, c, a)
     if a <= 0 then return Render.FanAway(o) end
     local unit, lap = Geometry.Px(o.host, 1), a >= 1 and 0.5 or 0
-    local key = { unit, lap, mid[1], mid[2] }
+    local key = { unit, lap }
     for _, p in ipairs(pts) do key[#key + 1], key[#key + 2] = p[1], p[2] end
     key = table.concat(key, ":")
     if o.key ~= key or o.at ~= at then
-        o.key, o.at, o.n = key, at, 0
-        local i, count = 1, #pts
-        while i <= count do
-            local p, q, r = pts[i], pts[i % count + 1], pts[(i + 1) % count + 1]
-            local pair = i < count and turns(mid, p, q) and turns(p, q, r) and turns(q, r, mid) and turns(r, mid, p)
-            local from, last = pair and q or p, pair and r or q
-            local dx, dy = last[1] - from[1], last[2] - from[2]
-            local past = lap / math.max(math.sqrt(dx * dx + dy * dy), 0.01)
-            last = { last[1] + dx * past, last[2] + dy * past }
-            o.n = o.n + 1
-            local t = o.parts[o.n]
+        o.key, o.at = key, at
+        local cuts = Construct.Cuts(pts, lap)
+        o.n = #cuts
+        for i, q in ipairs(cuts) do
+            local t = o.parts[i]
             if not t then
                 t = Render.Unsnapped(Render.Solid(o.host, o.layer, o.sub))
-                o.parts[o.n] = t
+                o.parts[i] = t
             end
-            Render.Quad(t, at, { p, mid, pair and q or last, last }, unit)
-            i = i + (pair and 2 or 1)
+            Render.Quad(t, at, q, unit)
         end
     end
     for i, t in ipairs(o.parts) do
@@ -1864,11 +1930,11 @@ function Render.BarEndFade(b, a)
     if b.leanEnd then b.leanEnd.clip:SetAlpha(a) end
 end
 
-local OPEN = { corner = 3, tab = 4 }                -- a cell's first side with no line
+local OPEN = { corner = 3, tab = 4, close = 3 }                -- a cell's first side with no line
 
 -- Paints cell o over its box, W by H px: its right end leans lean px in to the bottom. shape "corner" stands in a box's top left corner
 -- with a line under it and along its end, its foot rising to that end, "tab" leans at both ends and has none on top, "plate" has all four, "end"
--- too, its right end upright, "last" stands upright at the end of a box whose border goes round it, with one line at its left. look { color, alpha },
+-- too, its right end upright, "close" is "corner" in a box's top right corner, leaning at its left end, "last" stands upright at the end of a box whose border goes round it, with one line at its left. look { color, alpha },
 -- ink { color, alpha, size } in px, the line inside the cell. The fill ends under the middle of its line: the line's edge is soft, and a
 -- fill that reached it would show through as a stepped rim.
 function Render.CellPaint(o, W, H, lean, shape, look, ink)
@@ -1876,11 +1942,13 @@ function Render.CellPaint(o, W, H, lean, shape, look, ink)
     local last = shape == "last"
     local lead, low = (last or shape == "corner") and 0 or lean, shape == "corner" and H * (1 - Style.COMIC.tag.lift) or H
     local pts = { { W, 0 }, { shape == "end" and W or W - lean, low }, { 0, H }, { lead, 0 }, open = OPEN[shape] }
+    local close = shape == "close"
+    if close then pts = { { W, H }, { 0, H * (1 - Style.COMIC.tag.lift) }, { lean, 0 }, { W, 0 }, open = OPEN.close } end
     local key = table.concat({ W, H, lean, shape, px, ink.size }, ":")
     if o.key ~= key then
         o.key = key
         local q = last and { pts[1], pts[2], { ink.size / 2, H }, { ink.size / 2, 0 } } or Construct.Grow(pts, -ink.size / 2)
-        inkQuad(o.fill, o.box, W, H, { q[4], q[1], q[2], q[3] }, px)
+        inkQuad(o.fill, o.box, W, H, close and { q[3], q[4], q[1], q[2] } or { q[4], q[1], q[2], q[3] }, px)
     end
     Render.Paint(o.fill, look.color, look.alpha)
     o.fill:SetShown(look.alpha > 0)
@@ -2291,15 +2359,17 @@ end
 
 -- The dots past an H px tall fill, width px long: the fade whose dots stand nearest to FADE_PITCH of the tone's pitch apart, at
 -- least three rows of them, and its first and last v. The height sets how many rows show, never a dot's shape or size.
-local FADE_PITCH, FADE_ACROSS = 1.5, { 4, 6, 8, 12, 16, 24 }
-local function fadeDots(H, width, pitch)
-    local want, best = math.min(pitch * FADE_PITCH, H / 3), nil
+-- rows (optional): how many rows it takes instead, fewer where they would stand under FADE_LEAST px apart.
+local FADE_PITCH, FADE_LEAST, FADE_ACROSS = 1.5, 5, { 4, 6, 8, 12, 16, 24 }
+local function fadeDots(H, width, pitch, rows)
+    local want, best = math.min(rows and FADE_LEAST or pitch * FADE_PITCH, H / 3), nil
+    if rows then want = math.max(want, H / rows) end
     for _, n in ipairs(FADE_ACROSS) do
         if not best or math.abs(width / n - want) < math.abs(width / best - want) then best = n end
     end
-    local image, rows = Media.COMIC.fades[best], H * best / width
-    local whole = math.max(1, math.floor(rows + 0.5))
-    return image.file, (whole - rows) / 2 / image.rows, (whole + rows) / 2 / image.rows
+    local image, tall = Media.COMIC.fades[best], H * best / width
+    local whole = math.max(1, math.floor(tall + 0.5))
+    return image.file, (whole - tall) / 2 / image.rows, (whole + tall) / 2 / image.rows
 end
 Render.FadeDots = fadeDots
 
@@ -2700,7 +2770,7 @@ function Ink.Print(m, W, H, k, right, c, fr, fg, fb, a)
     p.on.fade = inkAlpha(fade) > 0 and (fade.width or 0) > 0
     if p.on.fade then
         local t = p.fade
-        local file, v0, v1 = fadeDots(H, fade.width * k, (tone and tone.pitch or 5) * k)
+        local file, v0, v1 = fadeDots(H, fade.width * k, (tone and tone.pitch or 5) * k, fade.rows)
         t:SetTexture(file, "CLAMP", "REPEAT")
         t:SetTexCoord(right and 1 or 0, right and 0 or 1, v0, v1)
         t:ClearAllPoints()
@@ -4804,8 +4874,8 @@ local faces = setmetatable({}, { __mode = "k" })
 local bareOf = setmetatable({}, { __mode = "k" })
 local function bare(obj) return bareOf[obj] or obj end
 
--- Dark letters in the title face are drawn twice: the client draws them again beside themselves, as a shadow in their own color
--- (Style.TAG_LETTERS). Drawn once, its soft edges leave them thinner than the drawings.
+-- Dark letters in the title face and the speech bubbles' are drawn twice: the client draws them again beside themselves, as a shadow in
+-- their own color (Style.TAG_LETTERS). Drawn once, its soft edges leave them thinner than the drawings.
 local weigh
 do
 local heavy = setmetatable({}, { __mode = "k" })     -- text -> { own: the shadow it had, second: the one it is drawn again with, face and scale: its own then }
@@ -4823,7 +4893,7 @@ local function dark(fs, r, g, b)
     local own = shadows[fs]
     if own == true or type(own) == "table" and own.alpha > 0 then return false end     -- the shadow somebody chose
     local file = fs:GetFont()
-    return not secret(file) and file == Media.FontFile(Style.TYPE.title.font)
+    return not secret(file) and (file == Media.FontFile(Style.TYPE.title.font) or file == Media.Fonts.BalsamiqSans700Italic)
 end
 
 -- fs's shadow { x, y, r, g, b, a }, or nil where the client keeps it to itself.
@@ -5667,6 +5737,13 @@ local CLIENT_ALPHABET = { koKR = "korean", zhCN = "simplifiedchinese", zhTW = "t
 local function samePath(a, b)
     return type(a) == "string" and type(b) == "string"
         and a:lower():gsub("/", "\\") == b:lower():gsub("/", "\\")
+end
+
+-- Whether the font setting key's own file draws the client's language. A text that cannot take a family (one given a plain SetFont) has no
+-- other font to fall back on.
+function Render.Speaks(key)
+    local alphabet = CLIENT_ALPHABET[type(GetLocale) == "function" and GetLocale() or ""]
+    return alphabet == nil or (alphabet == "russian" and ns.Daylight.HasCyrillic(Media.FontFile(key)) == true)
 end
 
 -- Puts spec { file, height, flags } on font object obj when obj reports anything else.

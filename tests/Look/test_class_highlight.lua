@@ -181,7 +181,7 @@ T.test("class highlight: the header band look's tabs take it and follow it; its 
     T.rgb(vertex(ns.ChatTabs.Strip(false).tabs.top.jk.line), WARRIOR, "live")
 end)
 
-T.test("class highlight: the close control and an icon light in the class color, not the fixed accent", function()
+T.test("class highlight: an icon lights in the class color, not the fixed accent", function()
     local _, ns = stub.LoadPlugin({ module = true })
     local gold = { 0.9, 0.7, 0.1 }
     local real = ns.Style.Accent
@@ -189,13 +189,9 @@ T.test("class highlight: the close control and an icon light in the class color,
     local host = CreateFrame("Frame", nil, UIParent)
     host:SetSize(300, 200)
     local off = function() return false end
-    local close = ns.Controls.Close(host, { run = function() end, motionOn = off })
-    close:Layout(host, 30, 4, 1)
     local icon = ns.Controls.Icon(host, { glyph = "menu", run = function() end, motionOn = off })
     if icon.Layout then icon:Layout(1) end
-    for _, c in ipairs({ close, icon }) do
-        c.frame:GetScript("OnEnter")(c.frame)
-        T.rgb(c.color, gold)
-    end
+    icon.frame:GetScript("OnEnter")(icon.frame)
+    T.rgb(icon.color, gold)
     ns.Style.Accent = real
 end)

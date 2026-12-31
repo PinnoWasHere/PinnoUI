@@ -29,6 +29,12 @@ return {
             "another page was opened",
         -- Where an addon's own window was put or let go (Render.WatchScreen), so its border is right on the screen's edge. Never a window
         -- the game named. An anchor in place of the hooks made a dragged window vanish (window-small-fixes).
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|q.count|SetPoint"] =
+            "the stacks' place is the last thing Daylight UI sets on a nameplate's debuff, and it tells no plugin of one; its own text, which no layout reads",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|A|Place"] =
+            "Daylight UI put a row of a nameplate's debuffs in its place: its own function, not the game's",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|A|ShowSample"] =
+            "Daylight UI drew its sample plate's debuffs: its own function, not the game's",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|btn|Show"] =
             "Daylight UI's own plain button for a weapon enchant, shown as the last step of each layout; it tells no plugin in a raid",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|btn|SetPoint"] =
@@ -170,6 +176,8 @@ return {
             "Daylight UI's Widgets table, not a game object; the last frame drawn on is the chip Widgets.Chip made, for a hook gets no return value (global-controls-step3)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|t.box|Refresh"] =
             "Daylight UI's own table for unlock mode's and test mode's box; the rows that changed are drawn again (global-controls-step3)",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|holder|SetScript"] =
+            "Daylight UI's own box behind a menu of the game's, never the menu: it takes a new OnUpdate as the menu is dressed, and the comic colors follow",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|row|Show"] =
             "a row of Daylight UI's own open list, filled again; PinnoUI's marks are drawn on it (global-controls-step2)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|row.hl|Show"] =
@@ -193,7 +201,7 @@ return {
         [require("stub").PLUGIN_DIR .. "Daylight.lua|b.words|SetText"] =
             "Daylight UI's own words on its stand-in for a speech bubble, on UIParent; what it says is kept, so a new line is told from one drawn again",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|b.words|SetTextColor"] =
-            "the same words; the game's color for the line is kept: it tells the kind of talk, and is given back when the look is off",
+            "the same words; the game's color for the line is kept: it tells the kind of talk",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|tr|To"] =
             "a Skins button hovered or left; the housing's hover follows (global-controls)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|tr|Snap"] =
@@ -399,17 +407,17 @@ return {
         [require("stub").PLUGIN_DIR .. "Daylight.lua|w|Close"] =
             "Daylight UI's own Widgets table: each close button it makes gets an X that eases (button-motion)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|w|DressClose"] =
-            "Daylight UI's own Widgets table: each close button it dresses gets an X that eases (button-motion)",
+            "Daylight UI's own Widgets table: each close button it dresses gets PinnoUI's close X (button-motion)",
         [require("stub").PLUGIN_DIR .. "InfoBars/RepBar.lua|r|SetAlpha"] =
             "a piece of Daylight UI's reputation bar: it stays out of sight while PinnoUI's stands in its place (comic-windows)",
         -- A weapon imbue on Daylight UI's own buff bar: a plain, unprotected button with no aura, which writes its time and stacks
         -- itself. The post-hooks put the tag's text color back and show the stack plate, and do nothing once the look is off.
         [require("stub").PLUGIN_DIR .. "Buffs/Buffs.lua|btn|SetTimeLeft"] = "Daylight UI's weapon button colors its time at each write",
         [require("stub").PLUGIN_DIR .. "Buffs/Buffs.lua|btn|SetCount"] = "Daylight UI's weapon button says its stacks only there",
-        [require("stub").PLUGIN_DIR .. "Windows/ButtonMotion.lua|t|SetVertexColor"] =
-            "the X of a Daylight UI close button: the color it is given is where PinnoUI eases it (button-motion)",
-        [require("stub").PLUGIN_DIR .. "Windows/ButtonMotion.lua|t|SetAlpha"] =
-            "the X of a Daylight UI close button: the opacity it is given is where PinnoUI eases it (button-motion)",
+        [require("stub").PLUGIN_DIR .. "Windows/ButtonMotion.lua|x|SetVertexColor"] =
+            "the X of a Daylight UI close button, hidden under PinnoUI's: the color it is given says whether the pointer is on it (button-motion)",
+        [require("stub").PLUGIN_DIR .. "Windows/ButtonMotion.lua|x|SetAlpha"] =
+            "the X of a Daylight UI close button, hidden under PinnoUI's: the opacity it is given says whether it is pressed (button-motion)",
     },
     setscript = setscript,
     -- Size reads the client may refuse on purpose (a frame sized from a restricted

@@ -824,6 +824,13 @@ local function paintBody(f, b)
     LX.PaintShell(b, v, hole ~= nil)
     if b.holeOf then MX.Back(b, hole, v.body) end
     paintBand(f, b)
+    ns.ButtonMotion.Boxed(f)
+end
+
+-- The body PinnoUI draws on window f and its border's px, or nil. Read only.
+LX.Corner = function(f)
+    local b = on and bodies[f]
+    if b and b:IsShown() then return b, Render.EdgePx(valuesFor(f).border) end
 end
 
 -- The header rule's Show, Hide and SetShown are watched once a rule, so the tint follows it.

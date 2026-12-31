@@ -337,14 +337,54 @@ local rail = B.rows({
     { swatch("Crest box color", "crestWellColor"), pct("Crest box opacity (%)", "crestWellAlpha") },
 })
 
+-- The debuffs' look, one for both sets, so its settings stand beside them (plates.aura<Name>).
+local flat = Workspace.Binder({ store = function() return ns.mod and ns.mod.db.plates or Plates.Defaults() end, missing = missing,
+    changed = changed, defaults = Plates.Defaults(), set = function(key, v) Daylight.SetOwn("plates." .. key, v) end,
+    redraw = function() ns.PlateAuras.Apply() end })
+
+local AURA_LOOKS = { { "paper", "Paper tags" }, { "daylight", "Daylight UI" } }
+
+local function notPaper() return missing() or ns.Get("plates.auraLook") ~= "paper" end
+
+local function auraColor(label, key)
+    local get, set = flat.bind(key)
+    return function(parent)
+        return Controls.Swatch(parent, { label = label, get = get, set = function(v) set({ v[1], v[2], v[3] }) end,
+            keep = flat.keep(key), hold = flat.hold(key), disabled = notPaper, reset = flat.reset(key) })
+    end
+end
+
+local function auraAmount(label, key, lo, hi, step, unit)
+    local k = unit == "ms" and 1 or 100
+    local get, set = flat.bind(key, k)
+    return function(parent)
+        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step, unit = unit or "%", get = get, set = set,
+            keep = flat.keep(key), disabled = notPaper, reset = flat.reset(key) })
+    end
+end
+
+local debuffs = flat.rows({
+    "Debuffs and crowd control (on every enemy plate)",
+    { flat.dropdown("Debuff look", "auraLook", function() return AURA_LOOKS end),
+      auraAmount("Drop in time (ms)", "auraEase", 0, 600, 10, "ms") },
+    { auraAmount("Tag height (% of the icon)", "auraTag", 20, 100, 1), auraAmount("Tag opacity (%)", "auraAlpha", 0, 100, 5),
+      auraColor("Tag text color", "auraText") },
+    { auraColor("Icon ink color", "auraInk"), auraAmount("Icon ink (% of the icon)", "auraLine", 0, 15, 0.5),
+      auraAmount("Debuff rim (% of the icon)", "auraRim", 0, 20, 0.5) },
+    { auraColor("Color without a type", "auraNone"), auraColor("Stack plate color", "auraCountColor"),
+      auraAmount("Stack plate (% of the icon)", "auraCount", 0, 100, 1) },
+    { auraColor("Closing ink color", "auraDrain"), auraAmount("Closing ink opacity (%)", "auraDrainAlpha", 0, 100, 5) },
+})
+
 local draw = ns.WorkspacePlatePreview.Draw
 
--- Daylight UI's settings of the plates' other parts, under its own sample of the page the section's first card is on.
+-- Daylight UI's settings of the plates' other parts, under its own sample of the page the section's first card is on. own: PinnoUI's rows
+-- before them. note: what the preview leaves out (WorkspacePreview NOTE).
 local Theirs = ns.WorkspaceTheirs
 local function section(id, label, ...)
     local cards = { ... }
     local specimen, height = Theirs.Sample(cards[1][1], 240, 420)
-    return { id = id, label = label, rows = Theirs.Rows(nil, cards), specimen = specimen, specimenHeight = height, preview = { note = "theirs" } }
+    return { id = id, label = label, rows = Theirs.Rows(cards[1].own, cards), specimen = specimen, specimenHeight = height, preview = { note = cards[1].note or "theirs" } }
 end
 
 Workspace.AddModule({
@@ -365,7 +405,7 @@ Workspace.AddModule({
             labels = { questColor = "Daylight UI's quest color" } }),
         section("threat", "Threat", { "Nameplates.threat", Theirs.REST }),
         section("cast", "Cast bar", { "Nameplates.cast", Theirs.REST }),
-        section("auras", "Auras", { "Nameplates.auras", Theirs.REST }),
+        section("auras", "Auras", { "Nameplates.auras", Theirs.REST, own = debuffs, note = "plateAuras" }),
         section("friendly", "Friendly plates", { "Nameplates.friendly", Theirs.REST }),
     },
 })

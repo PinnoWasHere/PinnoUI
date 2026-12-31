@@ -39,4 +39,5 @@ reuse PinnoUI's code or art anywhere else, by hand or with an AI tool, without p
 The fonts have their own license, the SIL Open Font License 1.1. Pinno is a modified version of
 [Epilogue](https://github.com/Etcetera-Type-Co/Epilogue) by The Epilogue Project Authors
 (`Media/Fonts/OFL.txt`). Asap Condensed is by The Asap Project Authors
-(`Media/Fonts/OFL-AsapCondensed.txt`).
+(`Media/Fonts/OFL-AsapCondensed.txt`). The speech bubbles' letters are Balsamiq Sans by The Balsamiq Sans Project Authors
+(`Media/Fonts/OFL-BalsamiqSans.txt`) and Bangers by The Bangers Project Authors (`Media/Fonts/OFL-Bangers.txt`).

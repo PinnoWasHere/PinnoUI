@@ -566,7 +566,7 @@ group = ns.GroupHeader.New({
         start = "The party could not start.",
     },
     unit = memberUnit, settings = Party.Settings, prepare = prepare, visibility = visibility,
-    preference = preference,
+    preference = preference, holder = function() return holder end,
     changed = function()
         ns.GroupPets.Party(group, layout and layout.n, room)
         placePortraits()

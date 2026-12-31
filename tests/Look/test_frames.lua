@@ -301,11 +301,16 @@ T.test("media: the 005-E bars and the shipped fonts are on disk, Pieces empty, B
         if f then f:close() end
         T.truthy(ns.Media.FONT_NAMES[key], key .. " has a menu name")
     end
-    T.eq(fonts, 7, "Comic Standard, Text, Title and Slant, and the three Comic Page fonts")
+    T.eq(fonts, 9, "Comic Standard, Text, Title and Slant, the three Comic Page fonts, Comic Bubble and Comic Shout")
     T.truthy(io.open(stub.PLUGIN_DIR .. "Media/Fonts/OFL.txt", "rb"), "the licence ships with the fonts")
     local asap = io.open(stub.PLUGIN_DIR .. "Media/Fonts/OFL-AsapCondensed.txt", "rb")
     T.truthy(asap and asap:read("*a"):find("The Asap Project Authors", 1, true), "Asap's licence ships beside it")
     if asap then asap:close() end
+    for file, by in pairs({ BalsamiqSans = "The Balsamiq Sans Project Authors", Bangers = "The Bangers Project Authors" }) do
+        local f = io.open(stub.PLUGIN_DIR .. "Media/Fonts/OFL-" .. file .. ".txt", "rb")
+        T.truthy(f and f:read("*a"):find(by, 1, true), file .. "'s licence ships beside it")
+        if f then f:close() end
+    end
     local n = 0
     for key, file in pairs(ns.Media.Bars) do
         n = n + 1
@@ -413,6 +418,8 @@ T.test("fonts: a face with Cyrillic draws Russian itself", function()
     _G.CreateFontFamily = function(_, m) members = m return {} end
     ns.Render.Family("Fonts/FRIZQT___CYR.TTF", 12, "")
     T.eq(members[2].file, "Fonts/FRIZQT___CYR.TTF")
+    ns.Render.Family(ns.Media.Fonts.BalsamiqSans700Italic, 12, "")
+    T.eq(members[2].file, ns.Media.Fonts.BalsamiqSans700Italic, "the speech bubbles' letters have it")
     _G.CreateFontFamily = nil
 end)
 
