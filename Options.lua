@@ -95,7 +95,7 @@ local DEFAULTS = {
         wellColor = PL.well.color, wellAlpha = PL.well.alpha, faceAlpha = PL.face.alpha, faceTexture = "Flat",
         threatAlpha = PL.face.alpha, track = PL.face.track,
         hatch = false, hatchColor = PL.hatch.color, hatchAlpha = PL.hatch.alpha,
-        toneSource = "auto", toneCustom = Style.COMIC.tone.dark, toneAlpha = Style.COMIC.tone.alpha, tonePitch = PL.comic["tone.pitch"],
+        toneSource = "auto", toneCustom = Style.COMIC.tone.dark, toneAlpha = 0, tonePitch = PL.comic["tone.pitch"],
         shineColor = Style.COMIC.shine.color, shineAlpha = Style.COMIC.shine.alpha, shineSize = PL.comic["shine.size"],
         shineY = PL.comic["shine.y"], slantColor = Style.COMIC.ink, slantAlpha = 1, slantSize = PL.comic["slant.size"],
         fadeAlpha = Style.COMIC.fade.alpha, fadeWidth = PL.fade.width,

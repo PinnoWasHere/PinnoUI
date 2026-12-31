@@ -690,6 +690,22 @@ local function fitAuraParents()
     end
 end
 
+-- What the client keeps from addon code about a piece of an aura button, from the button's first moment: its draw layer. Seen in
+-- game (2026-12-31, taint.log): "An attempt to compare a secret value was blocked", on GetDrawLayer, in the button's own
+-- initializeFrame. A text's side is taken to be the same. Tests still read both.
+local function fitAuraSecrets()
+    for _, name in ipairs({ "GetDrawLayer", "GetJustifyH" }) do
+        local get = stub.Widget[name]
+        stub.Widget[name] = function(self)
+            local a, b = get(self)
+            local info = rawget(self, "__inAura") ~= nil and debug.getinfo(2, "S")
+            local src = info and info.source or ""
+            if src:sub(1, 1) ~= "@" or src:find("tests[/\\]") then return a, b end
+            return stub.Secret(a), b ~= nil and stub.Secret(b) or nil
+        end
+    end
+end
+
 -- CooldownFrameTemplate is hidden="true" (Blizzard_FrameXMLUtil/Mainline/Cooldown.xml), and a time to run shows it. So what hangs on
 -- the cooldown of a frame of the addon's own is not seen until it is given one. The cooldown of an icon the client owns stays
 -- shown here: the client gives it its aura's time.
@@ -992,6 +1008,7 @@ function H.loadStub()
     fitAnimations()
     fitWrappedWidth()
     fitAuraParents()
+    fitAuraSecrets()
     fitCooldowns()
     fitSecretArgs()
     fitAnchorCount()

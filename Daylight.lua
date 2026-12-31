@@ -7917,36 +7917,36 @@ end
 -- == The debuffs over a plate (internal: Nameplates ns.Auras; core Style.PlaceAuraHalo) ==
 --
 -- Daylight UI's Auras.lua keeps an icon's pieces to itself and offers a plate's icons to no plugin, so they are found by the layer
--- each is made on (initSquare, newSample) while the game has not locked the icon yet.
+-- order it makes them in (initSquare, newSample) while the game has not locked the icon yet. The game keeps a live icon's layers secret.
 do
 local KINDS = { debuffs = true, cc = true }
 local parts = setmetatable({}, { __mode = "k" })     -- icon -> its pieces, or false for an icon of anything else
+local glows = setmetatable({}, { __mode = "k" })     -- icon -> its refresh light's glow, made just before the light's edge
 
 local function plateAuras()
     local n = plateNs()
     return type(n) == "table" and type(n.Auras) == "table" and n.Auras or nil
 end
 
-local function take(out, frame)
+-- Frame's regions of one kind, the oldest first.
+local function regionsOf(frame, kind)
+    local out = {}
     for _, r in ipairs({ frame:GetRegions() }) do
-        if r:GetObjectType() == "FontString" then
-            out[r:GetJustifyH() == "RIGHT" and "count" or "time"] = r
-        elseif r:GetObjectType() == "Texture" then
-            local layer, sub = r:GetDrawLayer()
-            if layer == "ARTWORK" then out[sub == 2 and "shade" or "icon"] = r end
-        end
+        if r:GetObjectType() == kind then out[#out + 1] = r end
     end
+    return out
 end
 
 -- Icon btn's pieces: icon, shade, time, count, cd (its Cooldown), top (the frame its texts are on, or nil for the icon).
 local function find(btn)
-    local out = {}
-    take(out, btn)
+    local out, _ = {}, nil
+    _, out.icon, out.shade = unpack(regionsOf(btn, "Texture"))
+    out.time, out.count = unpack(regionsOf(btn, "FontString"))
     for _, f in ipairs({ btn:GetChildren() }) do
         if f:GetObjectType() == "Cooldown" then
             out.cd = f
         elseif not out.time then
-            take(out, f)
+            out.time, out.count = unpack(regionsOf(f, "FontString"))
             out.top = out.time and f or nil
         end
     end
@@ -7967,21 +7967,12 @@ local function heightOf(w)
     return math.floor(w * (A and tonumber(A.ASPECT) or 0.88) + 0.5)
 end
 
--- The light round a debuff worth casting again: its edge lies over the icon's own (newLight).
-local function lightOf(btn, ink)
-    for _, r in ipairs({ btn:GetRegions() }) do
-        if r ~= ink and r:GetObjectType() == "Texture" then
-            local layer, sub = r:GetDrawLayer()
-            if layer == "BACKGROUND" and sub == 2 then return r end
-        end
-    end
-end
-
 -- cb(btn, parts, w, h) each time Daylight UI has fitted a live debuff's icon, as the game makes it too, the only time it is not
 -- locked in a fight or a raid. Fitting ends with the stacks' place (fitNow).
 function Daylight.Plates.OnAuraFit(cb)
     if not fn(DUI.Style, "PlaceAuraHalo") then return end
-    quietly(ns.me.Hook, DUI.Style, "PlaceAuraHalo", function(_, btn, w)
+    quietly(ns.me.Hook, DUI.Style, "PlaceAuraHalo", function(glow, btn, w)
+        if glow then glows[btn] = glow end
         local q = parts[btn]
         if q == nil then
             local kind, p, row = rowOf(btn)
@@ -8000,9 +7991,14 @@ function Daylight.Plates.OnAuraFit(cb)
     end)
 end
 
--- The refresh light's edge on icon btn, once Daylight UI has made it. ink: PinnoUI's piece on the same layer.
-function Daylight.Plates.AuraLight(btn, q, ink)
-    if not q.light then q.light = lightOf(btn, ink) end
+-- The refresh light's edge on icon btn, over the icon's own, once Daylight UI has made it (newLight).
+function Daylight.Plates.AuraLight(btn, q)
+    if not q.light and glows[btn] then
+        local list = regionsOf(btn, "Texture")
+        for i, r in ipairs(list) do
+            if r == glows[btn] then q.light = list[i + 1] end
+        end
+    end
     return q.light
 end
 

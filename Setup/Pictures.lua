@@ -332,6 +332,7 @@ end
 -- == Your own frame, live ==
 --
 -- A player frame on a store of its own. The store holds what the option sets on the Player, and the portraits what it sets there.
+-- A portrait beside the bar is drawn at a party portrait's size with no status icons on it, so the face reads in a small picture.
 
 local faces = 0
 local function face(p, host, w, h, option)
@@ -344,6 +345,10 @@ local function face(p, host, w, h, option)
     faces = faces + 1
     local fixture = WPv.Bind(WPv.Copy(ns.WorkspacePlayer.FIXTURE), { class = true, fixed = true, hp = 76 })
     fixture.combat, fixture.IsResting = true, false
+    if portraits.player then
+        portraits.playerSize = Style.PORTRAIT.party.size
+        store.showThreat, store.showLeader, store.showPvP = false, false, false
+    end
     local I = Player.New({ key = Player.KEY .. ".setup" .. faces, unit = "player", store = function() return store end, fixture = fixture,
         sample = true, events = false, portraits = function() return portraits end })
     local stage = CreateFrame("Frame", nil, p.frame)

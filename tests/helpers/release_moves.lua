@@ -6,4 +6,5 @@
 -- failing test gives. The release script empties it when it
 -- writes the release's snapshot.
 return {
+    { why = "a nameplate's health has no dots on it, like the target frame's (owner, 2026-12-31: \"i think we do this\")", to = "0", names = { "^plates/toneAlpha$" } },
 }

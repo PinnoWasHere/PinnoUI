@@ -102,3 +102,19 @@ T.test("nameplate dots: as many across as on the target frame, fewer on a small 
     T.eq(s.tex.print.fade:GetTexture(), (ns.Render.FadeDots(s.paintSpec.h, F.width * s.k, 4.5 * s.k, F.rows)), "drawn so")
     noErrors()
 end)
+
+T.test("nameplate dots: none over the health a unit has, as on the target frame, until the player asks for them", function()
+    local ns = load()
+    local s = skin(ns)
+    T.eq(ns.Player.Target.Settings()["tone.alpha"], 0, "the target frame")
+    for _, unit in ipairs({ "none", "nameplate1" }) do
+        W.target(unit ~= "none" and unit or nil)
+        T.falsy(s.tex.print.tone:IsShown(), "target " .. unit)
+        T.truthy(s.tex.print.fade:IsShown(), "the lost health keeps its own, target " .. unit)
+    end
+    W.target(nil)
+    ns.mod.db.plates.other = { toneAlpha = 0.5 }
+    ns.Plates.Repaint()
+    T.truthy(s.tex.print.tone:IsShown(), "the player's own")
+    noErrors()
+end)

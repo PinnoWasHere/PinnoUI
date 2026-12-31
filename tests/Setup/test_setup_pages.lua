@@ -35,3 +35,28 @@ T.test("setup pages: every page is drawn after the guide's one button", function
     local _, ns = F.login(F.playNow((F.login())))
     walk(ns)
 end)
+
+T.test("setup pages: the Round portrait's picture is large with no status icons on it, and the player's own size stays", function()
+    local _, ns = F.login(F.daylightOnly())
+    stub.units.player = { name = "Pinno", class = "WARLOCK", isPlayer = true }
+    local own, made = ns.Portrait.Get("playerSize"), {}
+    local new = ns.Player.New
+    ns.Player.New = function(o)
+        if tostring(o.key):find("%.setup%d+$") then made[#made + 1] = { o, new(o) } return made[#made][2] end
+        return new(o)
+    end
+    ns.Setup.Go("style")
+    ns.Player.New = new
+    local round = 0
+    for _, m in ipairs(made) do
+        local o, I = m[1], m[2]
+        if o.portraits().player then
+            round = round + 1
+            T.truthy(o.portraits().playerSize > own, "larger than the frame's own")
+            for name, shown in pairs(I.Frame().status.shown) do T.truthy(not shown, name .. " is off") end
+            T.truthy(I.InFight(), "the bar is in a fight, as in the other pictures")
+        end
+    end
+    T.eq(round, 1, "one picture has the round portrait")
+    T.eq(ns.Portrait.Get("playerSize"), own)
+end)

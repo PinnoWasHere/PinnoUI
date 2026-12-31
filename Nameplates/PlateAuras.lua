@@ -66,7 +66,7 @@ end
 
 -- The refresh light's edge shows in the rim's place, over the ink.
 local function light(btn, rec, on)
-    local edge = DP.AuraLight(btn, rec.parts, rec.paper and rec.paper.ink)
+    local edge = DP.AuraLight(btn, rec.parts)
     if edge then edge:SetDrawLayer("BACKGROUND", on and 4 or 2) end
 end
 
