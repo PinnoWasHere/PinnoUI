@@ -3,8 +3,9 @@ local W = require("import_world")
 local F = require("first_login")
 local NAME, login, playNow, daylightOnly = F.NAME, F.login, F.playNow, F.daylightOnly
 
--- A player's first login with PinnoUI (Preset.lua, Daylight.OfferProfile, LeadGuide and OfferPage; Former.Keep): the setup
--- guide's button brings the whole look (test_first_login_shapes.lua), and a profile the player has is never touched.
+-- A player's first login with PinnoUI (Preset.lua, Daylight.OfferProfile and LeadGuide; Setup/; Former.Keep): the setup guide's
+-- button brings the whole look (test_first_login_shapes.lua) and goes on into PinnoUI's own setup, and a profile the player has is
+-- never touched.
 
 T.test("first login: the ready-made profile shows class and spec icons over friendly names and on the meter", function()
     local DUI, ns = login(playNow((login())))
@@ -17,20 +18,33 @@ T.test("first login: the ready-made profile shows class and spec icons over frie
     T.eq(table.concat({ DUI.Style.ClassIcon("MAGE", 64) }, " "), table.concat({ ns.Media.ClassSymbol("MAGE", px, 64) }, " "), "the guild's list")
 end)
 
-T.test("PinnoUI on a character already set up: one page offers the look, as a new profile, once", function()
-    local file = daylightOnly()
-    local DUI, ns = login(file)
-    T.truthy(DUI.InstallerPlugins.Running(), "the page shows")
-    ns.me.UsePack(NAME)
-    T.eq(DUI.Profiles.Chosen("character"), NAME)
-    T.eq(DUI.DB.ActiveName(), "DPS/Tank", "nothing changes before the reload")
-    DUI.InstallerUI.QuietHide()
-    DUI.InstallerPlugins.OnClosed()
+T.test("PinnoUI on a character already set up: its setup opens by itself, and closing it changes nothing and ends the asking", function()
+    local DUI, ns = login(daylightOnly())
+    T.falsy(DUI.InstallerUI.IsShown(), "Daylight UI's own guide stays closed")
+    T.truthy(ns.Setup.IsOpen())
+    T.eq(ns.Setup.Window().page, "cover")
+    ns.Setup.Close()
     local after = W.logout()
     T.eq(after.profileData["DPS/Tank"].modules.ActionBars.look.border, 4, "the player's own profile is as it was")
-    DUI = login(after)
+    DUI, ns = login(after)
+    T.eq(DUI.DB.ActiveName(), "DPS/Tank")
+    T.falsy(ns.IsOn("enabled"), "PinnoUI draws nothing")
+    T.falsy(ns.Setup.IsOpen())
+    SlashCmdList.PINNOUI("setup")
+    T.truthy(ns.Setup.IsOpen(), "/pui setup brings it back")
+end)
+
+T.test("after the guide's one button PinnoUI's setup goes on at its first question, once", function()
+    local DUI, ns = login(playNow((login())))
     T.eq(DUI.DB.ActiveName(), NAME)
-    T.falsy(DUI.InstallerUI.IsShown(), "and it is not offered again")
+    T.truthy(ns.IsOn("enabled"), "it is on already")
+    T.truthy(ns.Setup.IsOpen())
+    T.eq(ns.Setup.Window().page, "colors")
+    T.eq(#ns.Setup.Window().steps, 3, "its places are PinnoUI's already")
+    ns.Setup.Close()
+    DUI, ns = login(W.logout())
+    T.truthy(ns.IsOn("enabled"))
+    T.falsy(ns.Setup.IsOpen())
 end)
 
 -- The switches of the windows that are off, by id.
@@ -80,11 +94,12 @@ T.test("a tester whose windows a test version turned off gets them back once; an
     T.eq(dark(ns), ALL, "a player from before the new defaults")
 end)
 
-T.test("a player from before the new defaults keeps every part as it was, and is offered nothing", function()
+T.test("a player from before the new defaults keeps every part as it was, and is asked nothing", function()
     local file = daylightOnly()
     file.profileData["DPS/Tank"].modules.PinnoUI = { player = { enabled = true }, comic = 1 }
     local DUI, ns = login(file)
     T.falsy(DUI.InstallerUI.IsShown())
+    T.falsy(ns.Setup.IsOpen())
     T.truthy(ns.IsOn("player.enabled"))
     for _, k in ipairs({ "target", "party", "raid", "plates", "actionbars", "minimap", "buffs", "windows", "tooltips" }) do
         T.falsy(ns.IsOn(k .. ".enabled"), k .. " stays off")

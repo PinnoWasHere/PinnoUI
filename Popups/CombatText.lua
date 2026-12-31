@@ -297,7 +297,7 @@ Text.Share = share
 function View:Say(s, kind, crit, word, form, ...)
     local line = table.remove(self.free) or newLine(self)
     local f = line.frame
-    line.kind, line.crit, line.look, line.t, line.y = kind, crit == true, get("look"), 0, 0
+    line.kind, line.crit, line.look, line.t, line.y = kind, crit == true, self.look or get("look"), 0, 0
     line.k = share() * (s.scale and s.scale() or 1)
     line.unit = Geometry.Px(f, 1)
     f:SetSize(line.unit, line.unit)

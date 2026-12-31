@@ -308,8 +308,9 @@ local function holdClassIcons()
     ns.Daylight.HoldClassIcons(Frames.On() and ns.Portrait.Get("collection") or nil)
 end
 
--- Brings the saved settings up to date and the colors to them.
+-- Brings the saved settings up to date and the colors to them. A player new to PinnoUI is greeted first: Bring marks the settings as seen.
 local function settle()
+    if ns.mod then ns.Answers.Greet(ns.mod.db) end
     ns.Former.Bring(ns.mod and ns.mod.db)
     if ns.Palette.Sync() then ns.Links.Recolored() end
 end
@@ -419,15 +420,13 @@ DUI:RegisterModule("PinnoUI", {
     options = { pages = pages },
     OnEnable = function(mod)
         ns.mod = mod
+        ns.Answers.Greet(mod.db)
         ns.Former.Bring(mod.db)
-        if not ns.Former.earlier then
-            ns.Daylight.OfferPage("PinnoUI", "The PinnoUI look", "PinnoUI's own setup dresses all of Daylight UI and places every "
-                .. "frame to match. It's added as a new profile, so yours stays exactly as it is.", "Use the PinnoUI look")
-        end
         ns.Daylight.WatchImports()
         if ns.Portrait then ns.Portrait.Take() end
         ns.Shortcuts.Start()
         if passed then ns.ApplyAll() else due = true end
+        ns.Setup.Start()
     end,
     -- Turning PinnoUI on or off needs a full refresh. A component switch affects only
     -- that component.

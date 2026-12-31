@@ -46,8 +46,19 @@ local function login(file)
     return longest * EVERY / 1e6, all * EVERY / 1e6, layouts, ns
 end
 
+-- A new player who has been through PinnoUI's own setup.
+local function setUp()
+    local file = W.without(function(D)
+        D.Installer.Install("DPS/Tank")
+        D.Installer.MarkSeen()
+    end, {})
+    file.profileData["DPS/Tank"].modules.PinnoUI = { start = 1, setup = "done" }
+    return file
+end
+
 local PLAYERS = {
-    { "a new player", function() return nil end },
+    { "a new player", function() return nil end, asked = true },
+    { "a player just set up", setUp },
     { "a player with every part on and settings of their own", W.file },
 }
 for _, who in ipairs(PLAYERS) do
@@ -57,7 +68,7 @@ for _, who in ipairs(PLAYERS) do
         for _, part in ipairs({ "player", "target", "party", "raid", "actionbars", "windows" }) do
             T.truthy(ns.IsOn(part .. ".enabled"), part .. " is on")
         end
-        T.truthy(ns.Daylight.Holds("raid") and ns.Daylight.Holds("player"), "PinnoUI's frames stand in")
+        T.eq(ns.Daylight.Holds("raid") and ns.Daylight.Holds("player") or false, not who.asked, "PinnoUI's frames stand in, once the setup is answered")
         T.truthy(layouts <= 4, layouts .. " layouts of every unit frame: its own, and one for each step that takes frames")
         T.truthy(longest < 80, "the longest handler: " .. longest)
         T.truthy(all < 230, "all of them: " .. all)
@@ -65,7 +76,7 @@ for _, who in ipairs(PLAYERS) do
 end
 
 T.test("login: PinnoUI's parts come up at once when its module starts after the login", function()
-    local held
+    local file, held = setUp(), nil
     local fire = stub.FireEvent
     stub.FireEvent = function(event, ...)
         if event ~= "PLAYER_LOGIN" then return fire(event, ...) end
@@ -76,7 +87,7 @@ T.test("login: PinnoUI's parts come up at once when its module starts after the 
         held.OnEnable = start
     end
     W.asShipped = true
-    local _, ns = W.load()
+    local _, ns = W.load(file)
     W.asShipped, stub.FireEvent = nil, fire
     T.falsy(ns.Daylight.Holds("raid"), "not up yet")
     held:OnEnable()

@@ -170,3 +170,4 @@
 - Opening the settings and switching combat text do less work.
 - In raids, an enemy's eyes on the target frame match what it is again. The game hides the enemy's type there, and every one had the human eyes. Raid bosses have the boss's eyes there. Giants, mechanical enemies, aberrations, critters, totems and enemies without a type have eyes of their own now.
 - Short messages such as "Maelstrom Ready!", an interrupt or low health are in comic letters in your class color, and pop up. Their switch and color are in Combat > Combat text.
+- A new player gets a first-time setup of PinnoUI's own: pick your colors, the modules PinnoUI draws, a style for them, and whether your frames stay where they are. "See it on my screen" shows the picks before anything is saved, and "Set it up for me" does it all in one click. Nothing changes until you finish, and `/pui setup` brings it back.

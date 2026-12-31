@@ -217,17 +217,19 @@ function Sheet.SplashColors(scene)
     return Style.Mix(deep, to, k[1]), Style.Mix(deep, to, k[2]), deep
 end
 
--- The corners of a splash w by h px at x, y whose foot rises rise px to its right.
-function Sheet.SplashShape(x, y, w, h, rise) return { { x, y }, { x + w, y }, { x + w, y + h - rise }, { x, y + h } } end
+-- The corners of a splash w by h px at x, y whose foot rises rise px to its right, its right end leaning lean px in to the foot (nil: 0).
+function Sheet.SplashShape(x, y, w, h, rise, lean)
+    return { { x, y }, { x + w, y }, { x + w - (lean or 0), y + h - rise }, { x, y + h } }
+end
 
 -- Paints splash o on region at, W by H px, at box { x, y, w, h } px in it. look: scene (nil: "mid"), rise (nil: Style.SHEET.splash's at scale
--- s), x and y, the rays' middle as shares of the box (nil: Style.SHEET.splash's). live (a grip drag step): its colors stay as painted.
+-- s), lean (nil: 0), x and y, the rays' middle as shares of the box (nil: Style.SHEET.splash's). live (a grip drag step): its colors stay as painted.
 function Sheet.SplashPaint(o, at, W, H, box, look, s, live)
     local P, x, y, w, h = Style.SHEET.splash, box[1], box[2], box[3], box[4]
     local rise = look.rise or px(P.rise, s)
     local cx, cy = x + px(w, look.x or P.x), y + px(h, look.y or P.y)
     local size = line(Style.SHEET.line, s)
-    local edge = Sheet.SplashShape(x, y, w, h, rise)
+    local edge = Sheet.SplashShape(x, y, w, h, rise, look.lean)
 
     -- The art runs on under the middle of the line, whose edges are soft.
 

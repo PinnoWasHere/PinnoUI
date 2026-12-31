@@ -12,6 +12,7 @@ local function settle() for _ = 1, 4 do stub.RunTimers() end end
 -- Counts who hears of a General setting: Daylight UI's own painting, its modules, another addon three ways, and PinnoUI.
 local function world()
     local DUI, ns = F.login()
+    ns.mod.db.enabled = true        -- a new player has PinnoUI off until its setup is answered
     local n = { core = 0, module = 0, on = 0, api = 0, theirs = 0, ours = 0 }
     local function count(key) return function() n[key] = n[key] + 1 end end
     DUI.On("RepaintCore", count("core"))

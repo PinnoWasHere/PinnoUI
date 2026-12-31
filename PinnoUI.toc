@@ -216,4 +216,8 @@ Settings\WorkspaceCombatTextPreview.lua
 Settings\WorkspaceCombatText.lua
 Settings\WorkspaceProfiles.lua
 Settings\Shortcuts.lua
+Setup\Answers.lua
+Setup\Pictures.lua
+Setup\Board.lua
+Setup\Setup.lua
 Warm.lua

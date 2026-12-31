@@ -667,6 +667,7 @@ SLASH_PINNOUI2 = "/pinline"
 SlashCmdList.PINNOUI = function(text)
     local words = (text or ""):lower():match("^%s*(.-)%s*$"):gsub("%s+", " ")
     if words == "" then return ns.Workspace.Toggle() end
+    if words == "setup" then return ns.Setup.Open() end
     if words ~= "back" then return ns.Unlock.Command(words) end
     local says = not Daylight.Import.module and Profiles.BackSays()
     local ok, why = Profiles.GoBack()

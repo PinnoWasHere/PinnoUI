@@ -4147,6 +4147,20 @@ function Style.CombatTextDefaults()
 end
 end
 
+-- == The first-time setup (Setup/; Study 093) ==
+--
+-- tile: the one flat color behind every picture. picture: what the sample things in them are drawn in: grass, road, lake and tree the map's,
+-- enemy a hostile bar, well the empty part of a bar, line a sample's ink line and white the white one outside it, px as
+-- drawn. corner: the side of the area a shape's points are measured from.
+do
+local H, C = Style.Hex, Style.COMIC
+Style.SETUP = {
+    tile = H("29396f"),
+    picture = { grass = H("55693a"), road = H("b99a62"), lake = H("3c608a"), tree = H("405030"), enemy = H("e0331c"), well = C.well, dim = H("aeb6d8"),
+        line = 2.5, white = 1, drop = 4, corner = 8 },
+}
+end
+
 -- == Speech bubbles (Windows/Bubble.lua; Study 098, direction 1b) ==
 --
 -- As drawn for words high px high; everything but the lines grows with them. shaped: the looks that give each kind of talk a shape and paper

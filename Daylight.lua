@@ -2193,6 +2193,8 @@ function Daylight.OfferProfile(name, data, shapes)
         if d < off then best, off = s, d end
     end
     data.screen, data.positions = best.screen, best.positions
+    data.modules.PinnoUI.setup = "pack"                 -- its first login goes on into PinnoUI's own setup (Setup/Answers.lua)
+    Daylight.pack, Daylight.packPlaces = name, best
     for k, v in pairs(best.chat or {}) do data.modules.Chat[k] = v end
     return call(fn(API, "RegisterPack"), addon, { label = name, author = "PinnoWasHere",
         desc = "The comic look, with Daylight UI set up and every frame placed to match.",
@@ -2226,16 +2228,68 @@ function Daylight.LeadGuide()
     end)
 end
 
--- One page with one button that adds PinnoUI's ready-made profile and moves this character onto it (public me.AddInstaller
--- and me.UsePack). Daylight UI shows it once an account, after its own guide, and asks before the reload.
-function Daylight.OfferPage(name, title, text, button)
-    local pack = call(fn(DUI.Profiles, "PackOf"), name)
-    local DB = DUI.DB
-    local active = call(fn(DB, "Active"))
-    if not pack or type(active) ~= "table" or type(active.fromPack) == "table" and active.fromPack.id == addon then return end
-    call(fn(ns.me, "AddInstaller"), { account = true, pages = { { title = title, text = text,
-        buttons = { { text = button, main = true, onClick = function() ns.me.UsePack(name) end } } } } })
+-- The ready-made profile's name, or nil in a build without it.
+function Daylight.PackName() return Daylight.pack end
+
+-- Where the ready-made profile puts a mover, x and y from the screen's middle (nil: nowhere), and its screen's width and height.
+function Daylight.PackSpot(key)
+    local at = Daylight.packPlaces
+    local p = at and at.positions[key] or {}
+    return p[1], p[2], at and at.screen[1], at and at.screen[2]
 end
+
+-- Whether there is a ready-made profile this character is not on yet (internal Profiles.PackOf, DB.Active().fromPack).
+function Daylight.PackWaits()
+    local active = call(fn(DUI.DB, "Active"))
+    if not Daylight.pack or call(fn(DUI.Profiles, "PackOf"), Daylight.pack) == nil or type(active) ~= "table" then return false end
+    return not (type(active.fromPack) == "table" and active.fromPack.id == addon)
+end
+
+-- Moves this character onto profile name. Daylight UI asks before the reload (internal Profiles.CurrentSlot, Choose). True when it took.
+function Daylight.UseProfile(name)
+    local P, root = DUI.Profiles, call(fn(DUI.DB, "Root"))
+    if not (root and type(root.profileData[name]) == "table" and fn(P, "Choose") and fn(P, "CurrentSlot")) then return false end
+    return Daylight.Run(function() P.Choose(P.CurrentSlot(), name) end) == true
+end
+
+-- Adds PinnoUI's ready-made profile as a new one, never over one the player has, runs fill(PinnoUI's settings in it, the name of the
+-- profile in use) and moves this character onto it (internal Profiles.AddPreset). True when it took; the one in use stays as it is.
+function Daylight.UsePack(fill)
+    local P, DB = DUI.Profiles, DUI.DB
+    local root, from = call(fn(DB, "Root")), call(fn(DB, "ActiveName"))
+    if not (root and from and Daylight.PackWaits() and fn(P, "AddPreset")) then return false end
+    local name, n = Daylight.pack, 2
+    while root.profileData[name] do name, n = Daylight.pack .. " " .. n, n + 1 end
+    local made = call(P.AddPreset, Daylight.pack, name)
+    local p = made and root.profileData[made]
+    if type(p) ~= "table" then return false end
+    if type(p.modules.PinnoUI) ~= "table" then p.modules.PinnoUI = {} end
+    fill(p.modules.PinnoUI, from)
+    return Daylight.UseProfile(made)
+end
+
+-- The addons that draw what PinnoUI's setup modules would, by the module: { frames = "ElvUI", ... } (internal InstallerPages.Clashes, whose
+-- entries name one of Daylight UI's modules and, for a part of one, the settings that turn that part on).
+function Daylight.Clashes()
+    local WHOLE = { ActionBars = "bars", Nameplates = "plates", Buffs = "buffs", Chat = "chat", Skins = "windows", UnitFrames = "frames" }
+    local PART = { ["party and raid frames"] = "group", minimap = "map" }
+    local out = {}
+    for _, c in ipairs(call(fn(DUI.InstallerPages, "Clashes")) or {}) do
+        local id = c.settings and PART[c.what] or not c.settings and WHOLE[c.module]
+        if c.core then
+            for _, e in ipairs({ "frames", "group", "plates", "bars", "buffs", "chat", "map", "windows" }) do out[e] = out[e] or c.label end
+        elseif id then
+            out[id] = out[id] or c.label
+            if id == "frames" then out.group = out.group or c.label end
+        end
+    end
+    local text = Daylight.CombatText
+    out.text = text.Essentials() and "Glowey's Essentials" or text.Others()[1]
+    return out
+end
+
+-- Whether Daylight UI's setup guide, or a plugin's, is open (internal InstallerUI.IsShown).
+function Daylight.GuideOpen() return call(fn(DUI.InstallerUI, "IsShown")) == true end
 
 -- Test mode's samples, and the checkboxes of its box, only for the parts shows(id) is true of (internal DUI.TestPartShown and TestBox.Layout,
 -- which reads TestBox.parts, both wrapped with public me.Wrap). False when Daylight UI has not what it takes.
