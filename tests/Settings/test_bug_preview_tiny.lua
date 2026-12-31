@@ -355,6 +355,38 @@ T.test("preview tiny: art past the mask that cuts it is not measured", function(
     end)
 end)
 
+-- /pld settings changes a setting on each frame, as a slider dragged back and forth does: the preview grows back as the
+-- value falls, and the next large value comes before that size was measured.
+T.test("preview tiny: a large value set while the preview grows back does not keep it small", function()
+    local ns = load()
+    measured(function()
+        local WS = ns.Workspace
+        WS.Open("general")
+        for i, label in ipairs(WS.TabLabels("general")) do if label == "Cast bars" then WS.SelectTab(i) end end
+        for _ = 1, 8 do stub.RunTimers() end
+        local world, size = WS.Window().world, nil
+        for _, row in ipairs(WS.Window().page.rows) do
+            for _, c in ipairs(row.controls or {}) do
+                if c and c.o.label == "Spell name size" then size = c.o end
+            end
+        end
+        local was, whole = size.get(), world.f
+        size.set(size.max)
+        for _ = 1, 8 do stub.RunTimers() end
+        T.truthy(world.f < whole - 0.02, "the largest value makes it smaller: " .. world.f)
+        for _ = 1, 3 do
+            size.set(was)
+            stub.RunTimersOnce()
+            size.set(size.max)
+            for _ = 1, 8 do stub.RunTimers() end
+        end
+        size.set(was)
+        for _ = 1, 8 do stub.RunTimers() end
+        T.near(world.f, whole, 0.01, "back at its size")
+        WS.Close()
+    end)
+end)
+
 -- == A rect read before the client draws (docs/tasks/bug-preview-tiny-fix.yaml) ==
 --
 -- In game (preview-fit probe, 2026-12-20) the fit kept a right overhang of 734.49 px at scale 1

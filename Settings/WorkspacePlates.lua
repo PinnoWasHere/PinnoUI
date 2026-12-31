@@ -387,13 +387,20 @@ local debuffs = flat.rows({
 
 local draw = ns.WorkspacePlatePreview.Draw
 
--- Daylight UI's settings of the plates' other parts, under its own sample of the page the section's first card is on. own: PinnoUI's rows
--- before them. note: what the preview leaves out (WorkspacePreview NOTE).
+-- Daylight UI's settings of the plates' other parts, under PinnoUI's sample (WorkspacePlatePreview TABS), or for friendly plates, which
+-- have no look of PinnoUI's, Daylight UI's own. own: PinnoUI's rows before them.
+-- note: the preview's (WorkspacePreview NOTE).
 local Theirs = ns.WorkspaceTheirs
 local function section(id, label, ...)
     local cards = { ... }
-    local specimen, height = Theirs.Sample(cards[1][1], 240, 420)
-    return { id = id, label = label, rows = Theirs.Rows(cards[1].own, cards), specimen = specimen, specimenHeight = height, preview = { note = cards[1].note or "theirs" } }
+    local tab = { id = id, label = label, rows = Theirs.Rows(cards[1].own, cards), specimen = draw[id] }
+    if tab.specimen then
+        tab.preview = { note = cards[1].note or "plateWhole", parts = ns.WorkspacePlatePreview.PARTS }
+    else
+        tab.specimen, tab.specimenHeight = Theirs.Sample(cards[1][1], 240, 420)
+        tab.preview = { note = "theirs" }
+    end
+    return tab
 end
 
 Workspace.AddModule({
@@ -411,10 +418,10 @@ Workspace.AddModule({
         section("texts", "Texts and marks", { "Nameplates.bars", "Name", "Health text", "Level", "Guild names", "NPC jobs", "Enemy's target", "Quest mark", "DoT skull", "Raid marker",
             labels = { levelColor = "Daylight UI's level color", levelCustom = "Daylight UI's custom level color" } }),
         section("mobs", "Special mobs", { "Nameplates.bars", "Special mobs", "Execute range", "Execute icon", "Health bar", "Power bar", "Bar animation", Theirs.REST,
-            labels = { questColor = "Daylight UI's quest color" } }),
-        section("threat", "Threat", { "Nameplates.threat", Theirs.REST }),
+            labels = { questColor = "Daylight UI's quest color" }, note = "plateKinds" }),
+        section("threat", "Threat", { "Nameplates.threat", Theirs.REST, note = "plateKinds" }),
         section("cast", "Cast bar", { "Nameplates.cast", Theirs.REST }),
-        section("auras", "Auras", { "Nameplates.auras", Theirs.REST, own = debuffs, note = "plateAuras" }),
+        section("auras", "Auras", { "Nameplates.auras", Theirs.REST, own = debuffs }),
         section("friendly", "Friendly plates", { "Nameplates.friendly", Theirs.REST }),
     },
 })

@@ -102,7 +102,7 @@ end
 local function headings(ns, tab)
     local out = {}
     for _, row in ipairs(openTab(ns, tab).page.rows) do
-        if row.section then out[#out + 1] = row.section.heading:GetText() end
+        if row.section then out[#out + 1] = row.section.heading:GetText() .. ": " .. (row.section.noted or "") end
     end
     return out
 end
@@ -171,7 +171,7 @@ T.test("gradient page: Threat look says what threat does in a group, with the fi
         for _, h in ipairs(headings(ns, 2)) do if h:find(text, 1, true) then return true end end
         return false
     end
-    T.truthy(says("In a group: the plates look as they do solo"), "Off says the plates look as solo")
+    T.truthy(says("In a group: The plates look as they do solo"), "Off says the plates look as solo")
     c["Threat look"].o.set("fill")
     stub.RunTimers()
     T.eq(ns.Get("plates.other.threatLook"), "fill", "saved into the set the page edits")

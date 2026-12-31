@@ -342,7 +342,7 @@ T.test("search fix: a press opens the row it was on when the list moves before t
     T.eq(ns.Workspace.Tab(), row.place.tab)
 end)
 
-T.test("search fix: a result says its card's title of now", function()
+T.test("search fix: a result says its card's title, without the note under it", function()
     local ns, win, S = open()
     search(S, "threat look nameplates")
     local look
@@ -350,13 +350,13 @@ T.test("search fix: a result says its card's title of now", function()
     T.truthy(look, "fixture")
     local b = slotOf(S, look)
     local before = b.where:GetText()
-    T.truthy(before:find("solo", 1, true), before)
+    T.truthy(before:find("In a group", 1, true) and not before:find("solo", 1, true), before)
     put(ns, win, look, "all")
     search(S, "threat look nameplates")
     b = slotOf(S, look)
     T.truthy(b, "in view")
     T.eq(b.where:GetText(), ns.WorkspaceSearch.Where(look))
-    T.truthy(b.where:GetText():find("fills the face", 1, true), b.where:GetText())
+    T.eq(b.where:GetText(), before, "the note changed, the title did not")
 end)
 
 -- == 8: card notes ==

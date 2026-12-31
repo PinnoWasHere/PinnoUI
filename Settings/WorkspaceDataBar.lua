@@ -239,9 +239,9 @@ local line = {
 local slots = {
     "Middle",
     { theirs("center", "Data bar middle slot", "dropdown") },
-    "Left side, from the bar's end to the middle",
+    "Left side (from the bar's end to the middle)",
     { slot("left", 1), slot("left", 2) }, { slot("left", 3), slot("left", 4) },
-    "Right side, from the middle to the bar's end",
+    "Right side (from the middle to the bar's end)",
     { slot("right", 1), slot("right", 2) }, { slot("right", 3), slot("right", 4) },
 }
 

@@ -89,13 +89,13 @@ function C.switch(DUI, parent)
     return b
 end
 
--- n frames of 50 ms for every frame that hangs from none: Daylight UI's motion and PinnoUI's glides.
+-- n frames of 50 ms for every shown frame that hangs from none: Daylight UI's motion and PinnoUI's glides.
 function C.frames(n, driver)
     for _ = 1, n do
         if driver then stub.RunOnUpdate(driver, 0.05) end
         local f = EnumerateFrames()
         while f do
-            if f:GetParent() == nil then stub.RunOnUpdate(f, 0.05) end
+            if f:GetParent() == nil and f:IsShown() then stub.RunOnUpdate(f, 0.05) end
             f = EnumerateFrames(f)
         end
     end

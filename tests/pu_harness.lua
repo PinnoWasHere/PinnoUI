@@ -410,6 +410,8 @@ local function loadPlugin(opts)
             local seconds = ns.Passage.Seconds
             ns.Passage.Seconds = function() return stub.timeAnimations and seconds() or 0 end
         end
+        -- A General setting's redraw is done in one frame unless the test sets a slice.
+        if ns.Daylight and ns.Daylight.REDRAW_SLICE then ns.Daylight.REDRAW_SLICE = math.huge end
         if stub.pluginLoaded then stub.pluginLoaded(ns) end
         stub.FireEvent("ADDON_LOADED", addon)
     end

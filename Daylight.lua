@@ -4568,6 +4568,70 @@ end
 function CT.Paint(paint) return quietly(fn(ns.me, "Paint"), "combattext", paint, { owns = {} }) end
 function CT.Off(handle) call(fn(API, "Off"), handle) end
 
+-- Whether Daylight UI still says anything in its stream id while PinnoUI shows those kinds (internal: CombatText.KIND_ORDER).
+function CT.Says(id)
+    local own = {}
+    for _, kind in ipairs(held and KINDS or {}) do own[kind] = true end
+    for _, kind in ipairs(type(DUI.CombatText) == "table" and DUI.CombatText.KIND_ORDER or {}) do
+        local at = "sct.kinds." .. kind
+        if not own[kind] and Daylight.Setting("general", at .. ".on") == true and Daylight.Setting("general", at .. ".stream") == id then return true end
+    end
+    return false
+end
+
+-- A sample of what Daylight UI's combat text still says: each kind the player has on, over and over, drawn by its own code under parent
+-- (internal: CombatText.NewStage, Show, MESSAGES, its stage's streams and Clear). Its frame, and lay(w, h), which places it in a box
+-- that large. Nil without those.
+local SAYS = { { "SPELL_ACTIVE", "Overpower" }, { "ABSORB_ADDED", "", 860 }, { "SPELL_CAST", "Maelstrom Ready!" }, { "DAMAGE", 412 },
+    { "HEAL", "", 918 }, { "INTERRUPT" }, { "DAMAGE_CRIT", 1386 }, { "ENERGIZE", 25 }, { "SPELL_DAMAGE", 684 }, { "DODGE" },
+    { "PERIODIC_HEAL", "", 240 }, { "SPELL_AURA_START", "Battle Shout" }, { "HEAL_CRIT", "", 2140 }, { "SPELL_AURA_START_HARMFUL", "Rend" },
+    { "BLOCK" }, { "PERIODIC_ENERGIZE", 15 }, { "ENTERING_COMBAT" }, { "HONOR_GAINED", 12 } }
+local EVERY = 0.45
+
+function CT.NewSample(parent)
+    local T = DUI.CombatText
+    if not (type(T) == "table" and fn(T, "NewStage") and fn(T, "Show") and type(T.MESSAGES) == "table") then return nil end
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetClipsChildren(true)
+    local stage = call(T.NewStage, frame, {})
+    if type(stage) ~= "table" or type(stage.streams) ~= "table" or not fn(stage, "Clear") then return nil end
+
+    -- Goes to the next one that shows anything, so there is no gap for a kind that is off.
+
+    local n, t = 0, 0
+    local function say()
+        for _ = 1, #SAYS do
+            n = n % #SAYS + 1
+            local m = SAYS[n]
+            if Daylight.Setting("general", "sct.kinds." .. (T.MESSAGES[m[1]] or "other") .. ".on") == true and call(T.Show, stage, m[1], m[2], m[3]) then return end
+        end
+    end
+    local clock = CreateFrame("Frame", nil, frame)
+    clock:SetScript("OnUpdate", function(_, dt)
+        t = t + dt
+        if t < EVERY then return end
+        t = 0
+        say()
+    end)
+    clock:SetScript("OnHide", function() call(stage.Clear, stage) end)
+    return frame, function(w, h)
+        frame:SetSize(w, h)
+        for id, at in pairs({ hits = { 0.3, 0.12 }, heals = { 0.7, 0.12 }, notes = { 0.5, 0.45 } }) do
+            local anchor = stage.streams[id] and stage.streams[id].anchor
+            if anchor then
+                anchor:ClearAllPoints()
+                anchor:SetPoint("CENTER", frame, "BOTTOMLEFT", w * at[1], h * at[2])
+            end
+        end
+
+        -- What is up was drawn as it was set before.
+
+        call(stage.Clear, stage)
+        say()
+        return w, h
+    end
+end
+
 local function stream(id, key) return Daylight.Setting("general", "sct.streams." .. id .. "." .. key) end
 
 -- The size in units and the seconds of a line of stream id, by the player's settings (internal: Lines.lua's sizeOf and its longer
@@ -8170,9 +8234,17 @@ end
 
 function Daylight.Plates.PlayerInside() return told("IsInInstance") == true end
 
+-- Gives sample unit u what Daylight UI's own sample enemy has of a cast, auras, marks and predicted health.
+function Daylight.Plates.FillSample(u)
+    local S = plateSampleParts()
+    for _, key in ipairs({ "cast", "debuffs", "cc", "defensives", "buffs", "marker", "dots", "heals", "absorbs", "quest" }) do
+        if S then u[key] = S.ENEMY[key] end
+    end
+end
+
 -- Draws sample d (NewSample) from o: unit (Daylight UI's sample fields), target (the player's target, or one of the
 -- others while he has a target elsewhere), threat (its state's name, or nil), quest (a mob the player's quests need), combo (the row of points
--- shows), levelColor (answers for the mob as DaylightUI.LevelColor does for a unit), always (it does so though the player has it off), tank (the player is one), inside (he is in a dungeon), class (his token). Its frame takes the bar's size at the plate's own scale. True once drawn.
+-- shows), page (the settings page of Daylight UI's it stands over, or nil), full (it casts and has auras and marks: FillSample), levelColor (answers for the mob as DaylightUI.LevelColor does for a unit), always (it does so though the player has it off), tank (the player is one), inside (he is in a dungeon), class (his token). Its frame takes the bar's size at the plate's own scale. True once drawn.
 function Daylight.Plates.DrawSample(d, o)
     local S, P, C, n = plateSampleParts()
     if not S then return false end
@@ -8200,11 +8272,17 @@ function Daylight.Plates.DrawSample(d, o)
         end },
     }
     local rest = { { DUI.Motion, "On", function() return false end } }
-    local sample = { { S, "ENEMY", o.unit }, { S, "threatView", o.threat }, { S, "inExecute", false }, { P, "Plain", none },
-        { P, "ShowFaction", none }, { P, "PaintMobTarget", none }, { DUI, "UnitName", none } }
+    local sample = { { S, "ENEMY", o.unit }, { S, "threatView", o.threat }, { S, "inExecute", false }, { S, "enemyLine", nil },
+        { S, "enemyKind", nil }, { P, "Plain", none } }
+    if o.full then
+        sample[#sample + 1] = { DUI, "UnitName", function() return o.unit.victim end }
+    else
+        for _, name in ipairs({ "ShowFaction", "PaintMobTarget" }) do sample[#sample + 1] = { P, name, none } end
+        sample[#sample + 1] = { DUI, "UnitName", none }
+    end
     if type(n.Cast) == "table" then sample[#sample + 1] = { n.Cast, "sample", nil } end
     if o.levelColor and fn(DUI, "LevelColor") then sample[#sample + 1] = { DUI, "LevelColor", o.levelColor } end
-    s.id = o.threat and "threat" or "plates"
+    s.id = o.threat and "threat" or o.page or "plates"
 
     -- Its name in the player's name style, and its title where one shows (Plate.UpdateName, RoleOf). The target of a mob
     -- without power has an empty power bar when Daylight UI shows the target's alone (Power.Wanted).
@@ -8219,7 +8297,8 @@ function Daylight.Plates.DrawSample(d, o)
 
     -- The mob's kind, of those that color its bar (Plate.MobKind).
 
-    o.unit.kind = o.quest and cfg.questBar == true and "quest" or o.unit.powerToken == "MANA" and cfg.casterBar == true and "caster" or nil
+    local kind = u.special
+    o.unit.kind = o.quest and cfg.questBar == true and "quest" or kind and cfg[kind .. "Bar"] == true and kind or o.unit.powerToken == "MANA" and cfg.casterBar == true and "caster" or nil
     p.laid = nil
     return Daylight.Privately(d.frame, o.class, function()
         Daylight.Plates.SampleMotion(d)
@@ -8230,13 +8309,15 @@ function Daylight.Plates.DrawSample(d, o)
             -- Daylight UI's preview is always the target with a raid marker, a quest mark and a share of the
             -- threat. The rest as its live plate has them.
 
-            p.marker:Hide()
-            p.dotVeil:Hide()
-            p.dotSkull:Hide()
-            p.mobTarget:Hide()
-            P.ShowFaction(p, nil)
-            if not o.threat then p.threatPct:Hide() end
-            if not o.quest then
+            if not o.full then
+                p.marker:Hide()
+                p.dotVeil:Hide()
+                p.dotSkull:Hide()
+                p.mobTarget:Hide()
+                P.ShowFaction(p, nil)
+            end
+            if not (o.threat or o.full) then p.threatPct:Hide() end
+            if not (o.quest or o.full) then
                 p.quest:Hide()
                 p.questArt:Hide()
                 p.questCount:Hide()
@@ -10662,14 +10743,248 @@ local function over() redrawing = false end
 local known = placeSlant and placeRing and fn(P, "Px")
 for _, name in ipairs({ "GetSlant", "GetShell", "BorderPx", "ResyncMasks" }) do known = known and fn(S, name) end
 
--- Palette.Apply is a redraw's first step, and all of the redraw is in one frame.
-if known and fn(DUI.Palette, "Apply") and fn(ns.me, "Hook") and quietly(ns.me.Hook, DUI.Palette, "Apply", function()
+-- A redraw goes on in this frame.
+local function began()
     if redrawing or not ns.IsOn("enabled") then return end
     redrawing = true
     C_Timer.After(0, over)
-end) then
+end
+
+-- Palette.Apply is a redraw's first step.
+if known and fn(DUI.Palette, "Apply") and fn(ns.me, "Hook") and quietly(ns.me.Hook, DUI.Palette, "Apply", began) then
     S.LayoutSlant, S.PlaceSoftRing = laySlant, layRing
 end
+
+-- == A redraw over several frames (internal: core DUI.RepaintStyle, NotifyStyleChanged, FlushHeldStyle, Fire, SafeCall,
+-- SafeCallAs, AfterCombat, NoRepaint, DB.General, DB.Root, Media.SLOTS, Style.RetextureBars, SharedBar, SharedBack, BarFile,
+-- BackFile, BarFx.Refresh, Movers.ApplyAll, APIReport.Styled, and the modules' OnStyleChanged, Refresh and what PARTS names) ==
+--
+-- Daylight UI's redraw is a list of calls: its own painting, each module, then whoever listens. For a color, border, gradient
+-- or texture the same calls run in the same order, but only its own painting (every border and window) runs at once. The rest
+-- follow, REDRAW_SLICE a frame, with the unit frames and the action bars a part at a time. A later redraw starts over and does
+-- what was left too. In a fight they wait for its end, as Daylight UI's do. Anything else that asks for a redraw gets Daylight
+-- UI's whole one.
+--
+-- During a redraw the profile is looked up once a frame, and bars are given their textures again only when one is another file.
+-- In a function of its own, for the file's own locals are near Lua's limit.
+
+function Daylight.SpreadRedraws()
+    Daylight.SpreadRedraws = nil
+    Daylight.REDRAW_SLICE = 8                           -- ms a frame
+    local SPREAD = {}
+    for _, key in ipairs({ "borderColor", "borderCustom", "borderAlpha", "borderPx", "heavyBorder", "gradientBorder", "cornerPx",
+        "shadowColor", "shadowCustom", "shadowAlpha", "shadowPx", "glow", "glowColor", "glowCustom", "glowCustom2", "glowPx", "glowAlpha",
+        "glowBlend", "glowLit", "glowShadow", "glowCore", "glowTight", "windowAlpha", "windowTint", "windowTintColor", "accent",
+        "accentColor", "accentGradient", "softness", "accentSoftness", "brightness", "gradients", "barTexture", "barBack",
+        "windowBar", "windowBack" }) do SPREAD[key] = true end
+
+    local DB, Media, me = DUI.DB, DUI.Media, ns.me
+    local asked, told = 0, 0                            -- redraws asked for since the last, and those a setting above asked for
+    local steps, at                                     -- the calls left, and the next one
+    local spreading = false                             -- a call of them runs
+    local files                                         -- each bar slot's files as the bars were last given them
+    local driver = CreateFrame("Frame")
+    driver:Hide()
+
+    -- Whether calls of a redraw are still to come.
+    function Daylight.RedrawLeft() return steps ~= nil end
+
+    function Daylight.Spreads(path) return type(path) == "string" and SPREAD[path:match("^[^%.]+")] == true end
+
+    -- f() with the profile looked up once.
+    local function quick(f)
+        local general, root = DB.General, DB.Root
+        local g, sv = general(), root()
+        DB.General, DB.Root = function() return g end, function() return sv end
+        local ok, err = xpcall(f, keep)
+        DB.General, DB.Root = general, root
+        if not ok then error(err, 0) end
+    end
+
+    -- What the unit frames' and the action bars' redraw calls for each part. "" is the module's own table.
+    local PARTS = {
+        UnitFrames = { [""] = { "PlaceOwnFades", "SetEnabled", "PlacePlayerAuras", "PlaceFocusAuras", "PlacePetAuras" },
+            UF = { "Layout", "UpdateAll" }, CastBar = { "Layout", "PipsUp" }, Personal = { "Layout", "Dock", "PlaceAuras" },
+            Auras = { "Apply", "SlideRoom", "Place", "RepaintBorders" }, Raid = { "LayoutNow" }, Resources = { "Layout" },
+            PowerBar = { "RegenApply" }, DruidBars = { "Layout" }, Swing = { "Layout" }, HealerMana = { "Layout" }, Combo = { "Layout" },
+            Happiness = { "Layout" }, Blizzard = { "Apply" }, Layers = { "Apply" }, Test = { "Reapply" } },
+        ActionBars = { Skin = { "Apply" }, PadSkin = { "Apply" }, Totems = { "Apply" }, Buttons = { "PaintAll" }, Keys = { "UpdateText" },
+            Cooldowns = { "Refresh" } },
+    }
+    local watched = {}
+
+    -- Another refresh of the module came between: the parts left were asked for with settings that may be old, so its whole
+    -- call takes their place.
+    local function again(name)
+        if spreading or not steps then return end
+        local whole
+        for i = #steps, at, -1 do
+            if steps[i].name == name then whole = table.remove(steps, i).whole end
+        end
+        if whole then table.insert(steps, at, whole) end
+    end
+
+    -- The module whose whole redraw this call is, with its table.
+    local function moduleOf(s)
+        for name in pairs(PARTS) do
+            local mod = DUI:GetModule(name)
+            if mod and s.f == mod.OnStyleChanged and type(mod.ns) == "table" then return name, mod.ns end
+        end
+    end
+
+    local function make(s)
+        if s.label then return DUI.SafeCallAs(s.label, s.f, unpack(s, 1, s.n)) end
+        return DUI.SafeCall(s.f, unpack(s, 1, s.n))
+    end
+
+    -- Whether the part a call is for is hidden now, or nil for a call that is for no one part.
+    local function hidden(s)
+        for i = 1, s.n do
+            if type(s[i]) == "table" and fn(s[i], "IsVisible") then
+                local ok, v = pcall(s[i].IsVisible, s[i])
+                return ok and not issecretvalue(v) and not v
+            end
+        end
+        return nil
+    end
+
+    -- Makes a module's call with those of its parts put in the list in their order, parts on screen before hidden ones. A call
+    -- for no one part stays behind all that came before it.
+    local function expand(s, name, m)
+        local held, out = {}, {}
+        local function hold(t, key, with)
+            local f = type(t) == "table" and fn(t, key)
+            if not f then return end
+            held[#held + 1] = { t, key, rawget(t, key) }
+            t[key] = with or function(...)
+                out[#out + 1] = { label = s.label, f = f, name = name, whole = s, n = select("#", ...), ... }
+            end
+        end
+        for part, keys in pairs(PARTS[name]) do
+            for _, key in ipairs(keys) do hold(part == "" and m or m[part], key) end
+        end
+        for _, stack in ipairs(m.Stacks and m.Stacks.list or {}) do hold(stack, "Layout") end
+        hold(m.Party and m.Party.group, "Layout")
+        hold(DUI.APIReport, "Styled")
+        hold(DUI.Movers, "ApplyAll")
+        -- The bars' animations are put in step by a call of their own further on.
+        for i = at, #steps do
+            if DUI.BarFx and steps[i].f == DUI.BarFx.Refresh then hold(DUI.BarFx, "Refresh", function() end) break end
+        end
+        make(s)
+        for i = #held, 1, -1 do held[i][1][held[i][2]] = held[i][3] end
+
+        local list, later = {}, {}
+        local function flush() for i, p in ipairs(later) do list[#list + 1], later[i] = p, nil end end
+        for _, p in ipairs(out) do
+            local h = hidden(p)
+            if h == nil then flush() end
+            local to = h and later or list
+            to[#to + 1] = p
+        end
+        flush()
+        for i = #list, 1, -1 do table.insert(steps, at, list[i]) end
+
+        local owner = name == "ActionBars" and m.Bars or m
+        if not watched[name] and fn(owner, "Refresh") then
+            watched[name] = true
+            quietly(me.Hook, owner, "Refresh", function() again(name) end)
+        end
+    end
+
+    -- Runs the calls up to first whatever they take, then more until REDRAW_SLICE is used.
+    local function run(first)
+        local list, from = steps, debugprofilestop()
+        spreading = true
+        began()
+        quick(function()
+            repeat
+                local s = list[at]
+                at = at + 1
+                local name, m = moduleOf(s)
+                if name then expand(s, name, m) else make(s) end
+            until at > #list or at > first and debugprofilestop() - from >= Daylight.REDRAW_SLICE
+        end)
+        spreading = false
+        if at > #list then steps = nil end
+        driver:SetShown(steps ~= nil)
+    end
+
+    driver:SetScript("OnUpdate", function()
+        if not InCombatLockdown() then return run(at) end
+        driver:Hide()
+        DUI.AfterCombat(function() driver:SetShown(steps ~= nil) end, "pinnoui:redraw")
+    end)
+
+    -- The calls of a redraw, not made yet, and how many of them are Daylight UI's own painting. The palette's are made.
+    local function collect(original)
+        local fire, safe, safeAs = DUI.Fire, DUI.SafeCall, DUI.SafeCallAs
+        local list, core = {}, 0
+        DUI.Fire = function(name, ...)
+            if name ~= "RepaintCore" then return fire(name, ...) end
+            DUI.SafeCall = function(f, ...) list[#list + 1] = { f = f, n = select("#", ...), ... } return true end
+            DUI.SafeCallAs = function(label, f, ...) list[#list + 1] = { label = label, f = f, n = select("#", ...), ... } return true end
+            fire(name, ...)
+            core = #list
+        end
+        local ok, err = xpcall(original, keep)
+        DUI.Fire, DUI.SafeCall, DUI.SafeCallAs = fire, safe, safeAs
+        if not ok then error(err, 0) end
+        return list, core
+    end
+
+    local function redraw(original)
+        local spread = asked > 0 and asked == told
+        asked, told, steps = 0, 0, nil
+        driver:Hide()
+        if not ns.IsOn("enabled") or InCombatLockdown() then return original() end
+        if not spread then return quick(original) end
+        local list, core = collect(original)
+        if #list == 0 then return end
+        steps, at = list, 1
+        run(core)
+    end
+
+    -- Every bar slot's files now.
+    local function answers()
+        local out = { S.BarFile("fill") or false, S.BarFile("seamless") or false, S.BackFile() or false }
+        for id in pairs(Media.SLOTS) do out[id .. ":bar"], out[id .. ":back"] = S.SharedBar(id) or false, S.SharedBack(id) or false end
+        return out
+    end
+
+    local function sameFiles(a, b)
+        for k, v in pairs(a) do if b[k] ~= v then return false end end
+        for k in pairs(b) do if a[k] == nil then return false end end
+        return true
+    end
+
+    local known = type(Media) == "table" and type(Media.SLOTS) == "table"
+    for _, name in ipairs({ "RepaintStyle", "NotifyStyleChanged", "FlushHeldStyle", "Fire", "SafeCall", "SafeCallAs", "AfterCombat", "NoRepaint" }) do
+        known = known and fn(DUI, name)
+    end
+    for _, name in ipairs({ "RetextureBars", "SharedBar", "SharedBack", "BarFile", "BackFile" }) do known = known and fn(S, name) end
+
+    if known and fn(DB, "General") and fn(DB, "Root") and fn(me, "Wrap") and fn(me, "Hook") and fn(me, "On")
+        and quietly(me.Wrap, DUI, "RepaintStyle", redraw) then
+        quietly(me.Hook, DUI, "NotifyStyleChanged", function() asked = asked + 1 end)
+        quietly(me.Wrap, DUI, "FlushHeldStyle", function(original)
+            local was = asked
+            original()
+            asked = was
+        end)
+        me.On("SettingChanged", function(scope, path)
+            if scope == "general" and Daylight.Spreads(path) and not DUI.NoRepaint(path) then told = told + 1 end
+        end)
+        local retexture = S.RetextureBars
+        S.RetextureBars = function()
+            local now = ns.IsOn("enabled") and answers() or nil
+            if spreading and files and sameFiles(files, now) then return end
+            retexture()
+            files = now
+        end
+    end
+end
+Daylight.SpreadRedraws()
 
 end
 

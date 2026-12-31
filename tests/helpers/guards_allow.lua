@@ -426,7 +426,8 @@ return {
     -- restricted container refuses the read) and returns nil on a refusal.
     -- Daylight.UnitIcons.Marked hands a secret raid marker index to SetSpriteSheetCell: the client raises when the unit
     -- has no marker, and that refusal is the answer. Its redraw notes read a frame's size as Daylight UI's slantMeasure does.
-    pcalls = { [require("stub").PLUGIN_DIR .. "Look/Geometry.lua"] = 2, [require("stub").PLUGIN_DIR .. "Daylight.lua"] = 2 },
+    -- Its spread redraw asks which parts are hidden, to draw those on screen first.
+    pcalls = { [require("stub").PLUGIN_DIR .. "Look/Geometry.lua"] = 2, [require("stub").PLUGIN_DIR .. "Daylight.lua"] = 3 },
     itemTips = {},
     rules = {},
     media = {},

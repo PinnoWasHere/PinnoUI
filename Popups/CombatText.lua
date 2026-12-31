@@ -1,4 +1,5 @@
--- The combat text: your hits over an enemy's nameplate, and what you take and are healed beside your frame, in one of three looks (Study 090).
+-- The combat text: your hits over your target's nameplate, and what you take and are healed scrolling around your character, in one of three
+-- looks (Study 090).
 --
 -- The game reports each hit on a unit it shows (UNIT_COMBAT). It says what happened and whether it was critical. The amount is hidden from
 -- addons, so it goes whole to the game's own number formatting and to the text, and nothing here measures a line that holds one. Tags and
@@ -14,8 +15,8 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Daylight, Style, Render, Geometry, Media, Layout, Passage = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Media, ns.Layout, ns.Passage
-local DC, S, ART = Daylight.CombatText, Style.COMBAT_TEXT, Media.COMIC.ending
-local M, RING = S.move, S.ring
+local DC, S, ART = Daylight.CombatText, Style.COMBAT_TEXT, Media.COMIC.slam
+local M, SLAM, ARC = S.move, S.slam, S.arc
 
 local Text = {}
 ns.CombatText = Text
@@ -40,7 +41,7 @@ local function color(key) return get(key .. "Color") end
 
 local function face(line, kind, px, c)
     local look = S.drawn[line.look]
-    Render.Font(line.text, S.face, px, { outline = kind == "plain" and "" or look.outline })
+    Render.Font(line.text, S.face, px, { outline = (kind == "plain" or line.crit and look.heavy) and "" or look.outline })
     Render.TextColor(line.text, c)
 end
 
@@ -71,13 +72,11 @@ local INKS = { hit = "Hit", heal = "Heal", hurt = "Hurt", miss = "Miss" }
 local function letters(line)
     local c = color(line.crit and line.kind == "hit" and "Crit" or INKS[line.kind])
     face(line, "outlined", line.z, c)
-    line.color = c
-    return 0
 end
 
 LOOKS.ink = letters
 
--- A leaning paper tag behind the letters. Returns how far it reaches past them.
+-- A leaning paper tag behind the letters.
 function LOOKS.tags(line)
     local kind, d, k = line.kind, S.drawn.tags, line.k
     local add = line.crit and d.critTag or d.tag
@@ -96,7 +95,6 @@ function LOOKS.tags(line)
     -- Its corners hang on the box's near sides, so any width far over the lean lays them right.
 
     Render.PlacardPaint(card, 8 * high, high, lean, lean, { color = color(paper), alpha = 1 }, S.lines)
-    return past
 end
 
 -- A critical hit bursts, a miss stands in a bubble and the rest are letters.
@@ -110,58 +108,81 @@ function LOOKS.bursts(line)
         hang(line, fill, b[1] * k, 2 * b[2] * k)
         Render.Paint(ink, color("Ink"))
         Render.Paint(fill, color("Heart"))
-        return b[1] * k
+        return
     end
     if not line.crit then return letters(line) end
     face(line, "plain", line.z, color("Ink"))
     local star = Media.COMIC.star
-    local fill, edge, heart = picture(line, "burst", 0, star.fill), picture(line, "burstLine", 2, star.line), picture(line, "heart", 1, star.fill)
-    hang(line, fill, d.burst[1] * line.z, 2 * d.burst[2] * line.z)
-    hang(line, edge, d.burst[1] * line.z, 2 * d.burst[2] * line.z)
+    local edge, fill, heart = picture(line, "starInk", 0, star.fill), picture(line, "star", 1, star.fill), picture(line, "heart", 2, star.fill)
+    hang(line, edge, (d.star[1] + d.star.ink * star.wide) * line.z, 2 * (d.star[2] + d.star.ink * star.high) * line.z)
+    hang(line, fill, d.star[1] * line.z, 2 * d.star[2] * line.z)
     hang(line, heart, d.heart[1] * line.z, 2 * d.heart[2] * line.z)
+    Render.Paint(edge, color("Ink"))
     Render.Paint(fill, color(line.kind == "heal" and "Heal" or line.kind == "hurt" and "HurtTag" or "Crit"))
     Render.Paint(heart, color("Heart"))
-    return d.burst[1] * line.z / 2
 end
 
--- == The outline that opens behind a critical hit of ink letters ==
+-- == The burst a critical hit knocks out as it lands ==
 
-local function bit(line, n, cell, x, y, wide, high, alpha)
-    local t = line.bits[n]
-    if not t then
-        t = Render.Unsnapped(Render.Solid(line.frame, "BACKGROUND", n == 1 and 0 or 1))
-        t:SetTexture(ART.file)
-        line.bits[n] = t
-    end
-    if t.cell ~= cell then
-        t.cell = cell
-        local col, row = (cell - 1) % ART.cols, math.floor((cell - 1) / ART.cols)
-        t:SetTexCoord(col / ART.cols, (col + 1) / ART.cols, row / ART.rows, (row + 1) / ART.rows)
-    end
-    local u = line.unit
-    t:ClearAllPoints()
-    t:SetPoint("CENTER", line.frame, "CENTER", (line.middle + x) * u, -y * u)
-    t:SetSize(2 * wide * ART.box * u, 2 * high * ART.box * u)
-    Render.Paint(t, line.color, alpha)
-    t:Show()
-end
+-- Its three drawings, back to front: { cell, the color of a hit's, a heal's and a hit on you }. Ink is the tags' own line color.
+local BURST = { { ART.ink }, { ART.fill, "CritBurst", "Heal", "HurtTag" }, { ART.heart, "CritHeart", "Heart", "Heart" } }
 
-local function unring(line)
-    if not line.ringed then return end
-    line.ringed = false
-    line.view.rings = line.view.rings - 1
+local function unburst(line)
+    if not line.bursting then return end
+    line.bursting = false
+    line.view.bursts = line.view.bursts - 1
     for _, t in ipairs(line.bits) do t:Hide() end
 end
 
-local function ring(line, t)
-    local g, away = out(span(t, RING.opens[1], RING.opens[2])), span(t, RING.goes[1], RING.goes[2])
-    if away >= 1 then return unring(line) end
-    local r, alpha = line.wide * RING.share, 1 - away * away
-    local function reach(p) return r * (p[1] + p[2] * g) end
-    bit(line, 1, ART.rings[math.min(#ART.rings, 1 + math.floor(away * #ART.rings))], 0, 0, reach(RING.wide), reach(RING.high), alpha)
-    for n = 1, 8 do
-        local a, dot = math.pi * (n - 1) / 4 + 0.3, RING.dot[n % 2 + 1] * line.k * (1 - 0.6 * away)
-        bit(line, 1 + n, ART.dot, math.cos(a) * reach(RING.dots[1]), math.sin(a) * reach(RING.dots[2]), dot, dot, alpha)
+-- Draws it t s after the line came, t by the drawing's pace.
+local function burst(line, t)
+    t = t - SLAM.lands
+    if t < 0 then return end
+    local g, away = out(span(t, 0, SLAM.opens)), span(t, SLAM.goes[1], SLAM.goes[2])
+    if away >= 1 then return unburst(line) end
+    local d = S.drawn[line.look].burst
+    local r = 2 * (line.wide * d[1] + line.z * d[2]) * (SLAM.from + (1 - SLAM.from) * g + SLAM.swell * away) * line.unit
+    for i, b in ipairs(BURST) do
+        local tx = line.bits[i]
+        if not tx then
+            tx = Render.Unsnapped(Render.Solid(line.frame, "BACKGROUND", i))
+            tx:SetTexture(ART.file)
+            local col, row = (b[1] - 1) % ART.cols, math.floor((b[1] - 1) / ART.cols)
+            tx:SetTexCoord(col / ART.cols, (col + 1) / ART.cols, row / ART.rows, (row + 1) / ART.rows)
+            tx:SetPoint("CENTER", line.frame)
+            line.bits[i] = tx
+        end
+        local key = b[line.kind == "heal" and 3 or line.kind == "hurt" and 4 or 2]
+        tx:SetSize(2 * r * ART.wide, 2 * r * ART.high)
+        Render.Paint(tx, key and color(key) or S.lines.inkColor, 1 - away)
+        tx:Show()
+    end
+end
+
+-- == The heavy line round a critical hit's letters ==
+--
+-- The client's own outlines are 1 or 2 px at any size. So copies of the text stand in a ring under it. They take its words as it does, hidden
+-- ones too, so Burst.Letters, which reads them, is no use here.
+
+local COPIES = 8
+
+local function heavy(line, form, ...)
+    local share = line.crit and S.drawn[line.look].heavy
+    if not share then return end
+    local far = share * line.z * line.unit
+    for i = 1, COPIES do
+        local t = line.copies[i]
+        if not t then
+            t = Render.Text(line.frame, nil, nil, "ARTWORK")
+            t:SetWordWrap(false)
+            line.copies[i] = t
+        end
+        Render.Font(t, S.face, line.z, { outline = "" })
+        Render.TextColor(t, S.lines.inkColor)
+        t:SetFormattedText(form, ...)
+        local a = i * 2 * math.pi / COPIES
+        t:ClearAllPoints()
+        t:SetPoint("CENTER", line.text, "CENTER", math.cos(a) * far, math.sin(a) * far)
     end
 end
 
@@ -170,33 +191,38 @@ end
 local View = {}
 View.__index = View
 
-local LEVELS = 40                   -- the frame levels lines take in turn, so a newer one stands over the older
+local LEVELS = 40                   -- the frame levels lines take in turn, so a newer one stands over the older, and a critical one over both
 
--- Lands line: it comes in larger or smaller, swings over and settles. The client's own animation does it.
+-- Slams line down: it drops in huge, hits, goes flat, springs back and settles. The client's own animation does it.
 local function land(line)
-    local pop = S.drawn[line.look].pop
     local g = line.pop
     if not g then
         g = line.frame:CreateAnimationGroup()
-        g.come, g.settle = g:CreateAnimation("Scale"), g:CreateAnimation("Scale")
-        g.come:SetOrder(1)
-        g.settle:SetOrder(2)
-        g.settle:SetScaleTo(1, 1)
-        g.come:SetSmoothing("OUT")
+        for i, st in ipairs(SLAM.steps) do
+            local a = g:CreateAnimation("Scale")
+            a:SetOrder(i)
+            a:SetScaleFrom(st[1], st[1])
+            a:SetScaleTo(st[2], st[2])
+            a:SetSmoothing(st[4])
+            g[i] = a
+        end
         line.pop = g
     end
-    local over, seconds = pop[2], pop[3] / pace()
-    for _, a in ipairs({ g.come, g.settle }) do a:SetOrigin("CENTER", line.middle * line.unit, 0) end
-    g.come:SetScaleFrom(pop[1], pop[1])
-    g.come:SetScaleTo(over, over)
-    g.come:SetDuration(over == 1 and seconds or seconds * 0.65)
-    g.settle:SetScaleFrom(over, over)
-    g.settle:SetDuration(over == 1 and 0 or seconds * 0.35)
+    for i, st in ipairs(SLAM.steps) do g[i]:SetDuration(st[3] / pace()) end
     g:Play()
 end
 
+-- How far line shakes right and up t s after it came.
+local function shaken(line, t)
+    local x, y, lasts, speed = unpack(SLAM.shake)
+    t = t - SLAM.lands
+    if t <= 0 or t >= lasts then return 0, 0 end
+    local a = math.sin(t * speed) * (1 - t / lasts) * line.k
+    return x * a, y * a
+end
+
 local function rest(view, line)
-    unring(line)
+    unburst(line)
     if line.pop then line.pop:Stop() end
     line.frame:Hide()
     line.text:SetText("")
@@ -207,22 +233,31 @@ local function rest(view, line)
     line.text:ClearAllPoints()
     Render.PlacardAway(line.card)
     for _, t in pairs(line.art) do t:Hide() end
+    for _, t in ipairs(line.copies) do t:SetText("") end
     view.free[#view.free + 1] = line
 end
 
 local function newLine(view)
-    local line = { view = view, frame = CreateFrame("Frame", nil, view.host), art = {}, bits = {} }
+    local line = { view = view, frame = CreateFrame("Frame", nil, view.host), art = {}, bits = {}, copies = {} }
     line.frame:EnableMouse(false)
     line.text = Render.Text(line.frame)
     line.text:SetWordWrap(false)
     return line
 end
 
+-- How far right of its stream's middle, and how far over it, a line stands that has come y px up, k times as large as drawn. A stream on
+-- one side of the character bows out around it, half its way under its middle and half over.
+local function path(s, y, k)
+    local side = s.side
+    if not side then return y * s.lean, y end
+    return side * ARC.bow * k * math.sin(math.pi * math.min(1, y / (ARC.high * k))), y - ARC.high * k / 2
+end
+
 -- Places and fades every line of stream s, newest at its foot. Drops those whose time is over.
 local function lay(view, s)
     local moves, u = Passage.Moves(), nil
     local speed = moves and pace() or 1
-    local up, list = 0, s.lines
+    local foot, list = 0, s.lines           -- the least height the next older line has under it
     for i = #list, 1, -1 do
         local line = list[i]
         u = u or Geometry.Px(line.frame, 1)
@@ -231,8 +266,9 @@ local function lay(view, s)
         if moves then
             local later = list[i + M.most]
             come = out(span(t * speed, 0, M.push))
-            rise = (M.rise * out(span(t, 0, M.risen)) + M.climb * t) * line.k
-            a = math.min(1, span(t * speed, 0, M.come), (line.lasts - t) * speed / M.fade)
+            local on = math.max(0, t - line.holds)
+            rise = (s.side and ARC.high * on / (line.lasts - line.holds) or M.rise * out(span(on, 0, M.risen)) + M.climb * on) * line.k
+            a = math.min(1, span(t * speed, 0, line.crit and SLAM.come or M.come), (line.lasts - t) * speed / M.fade)
             if later then a = math.min(a, 1 - later.t * speed / M.fade) end
         elseif list[i + M.most] then
             a = 0
@@ -241,13 +277,17 @@ local function lay(view, s)
             table.remove(list, i)
             rest(view, line)
         else
-            local y = math.max(line.y, line.room / 2 + up + rise)      -- one under it that goes first leaves it where it is
-            line.y = y
-            line.frame:SetPoint("CENTER", s.frame, "BOTTOMLEFT", y * s.lean * u, y * u)
+            local y = math.max(line.y, line.room / 2 + math.max(foot, rise))      -- one under it that goes first leaves it where it is
+            local x, over = path(s, y, line.k)
+            line.y, foot = y, y + line.room * (come - 0.5)
+            if moves and line.crit then
+                local dx, dy = shaken(line, t * speed)
+                x, over = x + dx, over + dy
+            end
+            line.frame:SetPoint("CENTER", s.frame, "CENTER", x * u, over * u)
             line.frame:SetAlpha(math.max(0, a) * view.alpha)
-            if line.ringed then ring(line, t * speed) end
+            if line.bursting then burst(line, t * speed) end
         end
-        up = up + line.room * come
     end
 end
 
@@ -267,9 +307,9 @@ local function step(view, dt)
     return any
 end
 
--- A view on frame host. rings: the critical hits whose outline opens now.
+-- A view on frame host. bursts: the critical hits whose burst is up now.
 function Text.New(host)
-    local view = setmetatable({ host = host, streams = {}, free = {}, rings = 0, said = 0, alpha = 1 }, View)
+    local view = setmetatable({ host = host, streams = {}, free = {}, bursts = 0, said = 0, alpha = 1 }, View)
     view.clock = CreateFrame("Frame", nil, host)
     view.clock:Hide()
     view.clock:SetScript("OnUpdate", function(clock, dt)
@@ -279,11 +319,11 @@ function Text.New(host)
     return view
 end
 
--- A stream of lines that rise from the bottom left of frame, as Style.COMBAT_TEXT.streams.<id> says. scale: what its frame is scaled by.
+-- A stream of lines that rise at the middle of frame, as Style.COMBAT_TEXT.streams.<id> says. scale: what its frame is scaled by.
 -- once(s) runs as its last line goes, and the view forgets it then.
 function View:Stream(id, frame, scale, once)
     local d = S.streams[id]
-    local s = { id = id, frame = frame, lines = {}, lean = d.lean, align = d.align, scale = scale, once = once }
+    local s = { id = id, frame = frame, lines = {}, lean = d.lean, side = d.side, scale = scale, once = once }
     self.streams[#self.streams + 1] = s
     return s
 end
@@ -302,34 +342,30 @@ function View:Say(s, kind, crit, word, form, ...)
     line.unit = Geometry.Px(f, 1)
     f:SetSize(line.unit, line.unit)
     self.said = (self.said + 1) % LEVELS
-    f:SetFrameLevel(self.host:GetFrameLevel() + 1 + self.said)
+    f:SetFrameLevel(self.host:GetFrameLevel() + 1 + self.said + (line.crit and LEVELS or 0))
     local d = S.drawn[line.look]
     local at = line.crit and d.crit or kind == "miss" and d.miss or d.hit
     line.z, line.room = Geometry.Even(at[1] * line.k), at[2] * line.k
-    line.lasts = get("time") * (line.crit and M.late or 1)
+    line.holds = line.crit and Passage.Moves() and SLAM.holds or 0
+    line.lasts = get("time") * (line.crit and M.late or 1) + line.holds
     self.alpha = get("alpha")
-    local past = LOOKS[line.look](line)
+    LOOKS[line.look](line)
     line.text:SetFormattedText(form, ...)
+    heavy(line, form, ...)
     line.wide = S.fits * line.z
     if word then
         local w = line.text:GetStringWidth()
         if not secret(w) then line.wide = w / line.unit end
     end
     line.text:ClearAllPoints()
-    if s.align == "LEFT" then
-        line.middle = past + line.wide / 2
-        line.text:SetPoint("LEFT", f, "CENTER", past * line.unit, 0)
-    else
-        line.middle = 0
-        line.text:SetPoint("CENTER", f, "CENTER", 0, 0)
-    end
+    line.text:SetPoint("CENTER", f, "CENTER", 0, 0)
     s.lines[#s.lines + 1] = line
     f:ClearAllPoints()
     f:Show()
     if Passage.Moves() and line.crit then
         land(line)
-        if line.look == "ink" and self.rings < M.rings then
-            line.ringed, self.rings = true, self.rings + 1
+        if self.bursts < M.bursts then
+            line.bursting, self.bursts = true, self.bursts + 1
         end
     end
     lay(self, s)
@@ -401,7 +437,7 @@ end
 -- == The live text ==
 
 local view, watcher
-local yours = {}                    -- "hurt" and "heal" -> their stream
+local yours = {}                    -- "hit", "hurt" and "heal" -> their stream around the character
 local plates, spare = {}, {}        -- nameplate -> its stream; the frames of streams that ended
 local waits = {}                    -- what another addon shows in its place: foe, hurt and heal
 local handed = false                -- whether the game's own numbers stand on enemies now
@@ -456,13 +492,22 @@ local function heard(unit, action, flag, amount)
         if get(id) and not waits[id] then report(view, yours[id], "hurt", action, flag, amount) end
         return
     end
-    if handed or waits.foe or get("foes") == "off" or unit:sub(1, 9) ~= "nameplate" then return end
+    local where = get("foes")
+    if handed or waits.foe or where == "off" then return end
     if secret(action) or action == "HEAL" then return end
+
+    -- A hit on the target comes for its nameplate, and once more as the target. The second one counts only while it has no nameplate, and
+    -- then stands over the character.
+
+    local plate = plateOf(unit)
+    if unit == "target" then
+        if plate then return end
+    elseif unit:sub(1, 9) ~= "nameplate" or not plate or where ~= "all" and plateOf("target") ~= plate then
+        return
+    end
     local can = UnitCanAttack("player", unit)
     if not secret(can) and not can then return end
-    local plate = plateOf(unit)
-    if not plate or get("foes") == "target" and plateOf("target") ~= plate then return end
-    report(view, over(plate), "hit", action, flag, amount)
+    report(view, plate and where ~= "around" and over(plate) or yours.hit, "hit", action, flag, amount)
 end
 
 -- The game's numbers show on enemies in a group or an instance, and stay out of sight while these do. Its switches change out of a fight only,
@@ -506,7 +551,7 @@ local function build()
     host:SetAllPoints(UIParent)
     host:EnableMouse(false)
     view = Text.New(host)
-    for id, label in pairs({ hurt = "PinnoUI damage you take", heal = "PinnoUI healing on you" }) do
+    for id, label in pairs({ hit = "PinnoUI your hits", hurt = "PinnoUI damage you take", heal = "PinnoUI healing on you" }) do
         local key, f = "combattext." .. id, CreateFrame("Frame", nil, host)
         local px, k = Geometry.Px(f, 1), Geometry.ScreenPx(1000) / 1000
         f:SetSize(S.box[1] * k * px, S.box[2] * k * px)
@@ -528,7 +573,8 @@ function Text.Apply()
     for _, e in ipairs(EVENTS) do
         if on then watcher:RegisterEvent(e) else watcher:UnregisterEvent(e) end
     end
-    for id in pairs(yours) do Layout.Active("combattext." .. id, on and get(id)) end
+    for _, id in ipairs({ "hurt", "heal" }) do Layout.Active("combattext." .. id, on and get(id)) end
+    Layout.Active("combattext.hit", on and get("foes") == "around")
     DC.Hold(on)
     hand()
     if not on then
@@ -538,13 +584,25 @@ end
 
 -- == Trying it out ==
 
--- What each stream shows, with the seconds it comes after: { at, stream, kind, words, critical }.
-local SHOW = { { 0, "foe", "hit", "412" }, { 0.1, "hurt", "hurt", "-298" }, { 0.5, "foe", "hit", "1,386", true }, { 0.7, "heal", "heal", "+240" },
-    { 1, "hurt", "miss", "Dodge" }, { 1.1, "foe", "miss", "Parry" }, { 1.5, "hurt", "hurt", "-1,120", true }, { 1.7, "heal", "heal", "+1,918", true },
-    { 1.9, "foe", "hit", "388" } }
-Text.SHOW = SHOW
+-- Made-up reports, every kind of line, in the order they come over EVERY s: { at, stream, action, amount, critical }.
+local SHOW = { { 0, "foe", "WOUND", 412 }, { 0.15, "hurt", "WOUND", 298 }, { 0.5, "heal", "HEAL", 240 }, { 0.7, "foe", "WOUND", 13860, true },
+    { 1, "hurt", "DODGE" }, { 1.2, "foe", "PARRY" }, { 1.4, "heal", "HEAL", 19180, true }, { 1.6, "hurt", "WOUND", 11200, true },
+    { 1.8, "foe", "WOUND", 388 } }
+Text.SHOW, Text.EVERY = SHOW, 2.2
 
--- Plays them where the live text stands, with the text off too. Those of enemies need a target with a nameplate.
+-- The stream the player's settings send e to, one of those: "foe" over a nameplate, "hit", "hurt" or "heal" around the character. Nil when
+-- they leave it out.
+function Text.Where(e)
+    local id = e[2]
+    if id ~= "foe" then return get(id) == true and id or nil end
+    local where = get("foes")
+    return where == "around" and "hit" or where ~= "off" and "foe" or nil
+end
+
+-- Writes e into stream s as its report would be. Nothing for a miss while those are off.
+function View:Play(s, e) report(self, s, e[2] == "foe" and "hit" or "hurt", e[3], e[5] and "CRITICAL" or "", e[4] or 0) end
+
+-- Plays them where the live text stands, with the text off too.
 function Text.Try()
     if not view then
         build()
@@ -552,9 +610,10 @@ function Text.Try()
     end
     for _, e in ipairs(SHOW) do
         C_Timer.After(e[1], function()
-            local plate = e[2] == "foe" and plateOf("target")
-            local s = yours[e[2]] or plate and over(plate)
-            if s then view:Say(s, e[3], e[5], true, "%s", e[4]) end
+            local id = Text.Where(e)
+            if not id then return end
+            local plate = id == "foe" and plateOf("target")
+            view:Play(yours[id] or plate and over(plate) or yours.hit, e)
         end)
     end
 end

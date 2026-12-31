@@ -680,15 +680,19 @@ function Controls.TipText(o)
     return type(text) == "string" and text ~= "" and text or nil
 end
 
+-- Writes text in tooltip tip under control c's name. Daylight UI cuts a tooltip's first line after three rows, and no line under it.
+local function writeTip(tip, c, text)
+    tip:SetOwner(c.hit or c.frame, "ANCHOR_TOP")
+    tip:SetText((Controls.SplitUnit(labelOf(c.o))))
+    tip:AddLine(text, 1, 1, 1, true)
+end
+
 -- A control's line in the game tooltip while the pointer is over its hit area. It adds no hover
 -- look.
 local function reasonShow(c)
-    local tip = rawget(_G, "GameTooltip")
-    if not tip then return end
-    local text = Controls.TipText(c.o)
-    if not text then return end
-    tip:SetOwner(c.hit or c.frame, "ANCHOR_TOP")
-    tip:SetText(text, nil, nil, nil, nil, true)
+    local tip, text = rawget(_G, "GameTooltip"), Controls.TipText(c.o)
+    if not (tip and text) then return end
+    writeTip(tip, c, text)
     tip:Show()
 end
 
@@ -785,11 +789,12 @@ function Controls.Note(parent, o)
 end
 
 -- A card's title and the note in it: "Tile size (changes wait for combat to end)" is too long for a
--- header plate, so the part in brackets goes on its own line under it.
+-- header plate, so the part in brackets, or after a colon, goes on its own line under it.
 Controls.TITLE_MOST = 40
 function Controls.SplitTitle(title)
     if #title <= Controls.TITLE_MOST then return title, nil end
     local text, note = title:match("^(.-)%s*%((.+)%)$")
+    if not text or text:find(": ", 1, true) then text, note = title:match("^(.-): (.+)$") end
     if not text then return title, nil end
     return text, note:sub(1, 1):upper() .. note:sub(2)
 end
@@ -812,6 +817,7 @@ function Controls.Section(parent, o)
     c.mark = Render.Solid(parent, "BACKGROUND", -3)
     c.mark:SetAlpha(0)
     c.heading = Render.Text(f, "GameFontHighlight", Style.SHELL.text)
+    c.heading:SetJustifyH("LEFT")
     local function title()
         local text = o.title
         if type(text) == "function" then text = text() end
@@ -819,11 +825,12 @@ function Controls.Section(parent, o)
         return head, note or o.note
     end
 
-    -- Shows the title as it is now; true when its note came or went.
+    -- Shows the title as it is now; true when it changed.
     local function retitle()
         local text, note = title()
-        if c.heading:GetText() ~= text then c.heading:SetText(text) end
-        if note == c.noted then return false end
+        local moved = c.heading:GetText() ~= text
+        if moved then c.heading:SetText(text) end
+        if note == c.noted then return moved end
         c.noted = note
         if note and c.note then c.note:SetText(note) end
         if note and not c.note then c.note = Controls.Note(f, { text = note }) end
@@ -835,7 +842,6 @@ function Controls.Section(parent, o)
     function c:Layout(x, y, w, s)
         retitle()
         self.s = s
-        self.head = o.title and Layout.Px(Style.SHELL.card.head, s) or 0
         self.w = w
         local unit = Geometry.Px(f, 1)
         local at = table.concat({ x, y, w, unit }, ":")
@@ -846,18 +852,28 @@ function Controls.Section(parent, o)
             f:SetWidth(w * unit)
         end
         local face = Media.FontFile(self.font == Style.TYPE.body.font and Media.HeadingKey() or self.font)
-        local key = table.concat({ tostring(face), s, unit }, ":")
+        local key = table.concat({ tostring(face), s, unit, self.heading:GetText() or "" }, ":")
+        local left, right = Controls.CardInset(s)
+        local room = max(1, w - left - right)
         if self.headKey ~= key then
-            self.headKey = key
+            self.headKey, self.headLines = key, nil
             Render.Font(self.heading, self.font == Style.TYPE.body.font and Media.HeadingKey() or self.font, k(self, "heading"))
+            self.heading:SetWidth(0)
+            self.headingW = textPx(self.heading, f)
+        end
+
+        -- A name too long for the card takes as many lines as it needs.
+        local lines = self.headingW <= room and 1 or math.ceil(self.headingW / (room * Style.SHELL.note.fill))
+        if self.headLines ~= lines or lines > 1 and self.headRoom ~= room then
+            self.headLines, self.headRoom = lines, room
+            self.head = o.title and Layout.Px(Style.SHELL.card.head, s) + (lines - 1) * Layout.Px(Style.SHELL.card.line, s) or 0
+            self.heading:SetWidth(lines > 1 and room * unit or 0)
             self.heading:ClearAllPoints()
-            self.heading:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, Layout.Px(Style.SHELL.card.pad, s)),
-                -Geometry.Px(f, (self.head - Layout.Px(Style.SHELL.card.rule, s)) / 2))
+            self.heading:SetPoint("LEFT", f, "TOPLEFT", left * unit, -(self.head - Layout.Px(Style.SHELL.card.rule, s)) / 2 * unit)
         end
         if not self.noted then return self.head end
         self.note.font = self.font
-        local left, right = Controls.CardInset(s)
-        return self.head + self.note:Layout(left, self.head, max(1, w - left - right), s)
+        return self.head + self.note:Layout(left, self.head, room, s)
     end
 
     -- Draws the card h px tall. live (a grip step): its panel hangs from its sides, so a card drawn with this head is only sized.
@@ -1714,7 +1730,8 @@ local function openPopup(c, lit)
     if lit and not popup.lit and #choices > 0 then popup.lit = 1 end
     popup:ClearAllPoints()
     popup:SetPoint("TOPLEFT", f, "TOPLEFT", Geometry.Px(f, c.fieldRect.x), -Geometry.Px(f, c.fieldRect.y + cp - k(c, "edge")))
-    popup:SetFrameStrata(c.kind == "menu" and "DIALOG" or "FULLSCREEN_DIALOG")
+    -- Over the window it belongs to. A menu of the chat's or a meter's stays level with the windows.
+    popup:SetFrameStrata(c.kind == "menu" and f:GetFrameStrata() ~= "DIALOG" and "DIALOG" or "FULLSCREEN_DIALOG")
     popup.full = cp * n + 2 * e
     popup:SetSize(Geometry.Px(popup, w + 2 * e), Geometry.Px(popup, popup.full))
     for slot = 1, n do
@@ -1874,8 +1891,7 @@ function Controls.Dropdown(parent, o)
         if tip:IsShown() and tip:GetOwner() == c.hit then
             tip:AddLine(c.cut, 1, 1, 1, true)
         else
-            tip:SetOwner(c.hit, "ANCHOR_TOP")
-            tip:SetText(c.cut, nil, nil, nil, nil, true)
+            writeTip(tip, c, c.cut)
         end
         tip:Show()
     end)

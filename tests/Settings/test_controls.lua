@@ -1038,7 +1038,8 @@ T.test("consumed reason: shown in the game tooltip only while the control is dis
         tip:Hide()
         enter(c)
         T.truthy(tip.shown and tip.owner == c.hit, kind[1] .. ": disabled, the reason shows")
-        T.eq(table.concat(tip.lines, "|"), text, kind[1] .. ": the reason's own text")
+        T.eq(tip.lines[1], w.ns.Controls.SplitUnit(T.label(c)), kind[1] .. ": its name first")
+        T.eq(tip.lines[2], text, kind[1] .. ": the reason's own text")
         leave(c)
         T.falsy(tip.shown, kind[1] .. ": hidden on leave")
         say = false

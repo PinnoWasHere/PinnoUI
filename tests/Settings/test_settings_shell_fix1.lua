@@ -184,7 +184,7 @@ T.test("shell fix1: a card that gains and loses its note keeps one", function()
     end
     T.eq(select("#", c.frame:GetChildren()), n, "the same note frame")
     T.truthy(c.note.frame:IsShown())
-    T.eq(c.note.text:GetText(), "Threat look is Fill only")
+    T.eq(c.note.text:GetText(), "The plates look as they do in play (Threat look is Fill only)")
     show(1)
     T.falsy(c.note.frame:IsShown())
 end)

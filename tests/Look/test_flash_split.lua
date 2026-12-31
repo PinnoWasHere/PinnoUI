@@ -24,6 +24,7 @@ local function load(o)
         if o.saved then _G.DaylightUIDB = o.saved end
         stub.SetUnits({ player = player(), target = mob() })
         stub.SetScreen(5120, 1440, 0.64)
+        _G.C_NamePlate = { GetNamePlateForUnit = function() end }
     end })
     for _, id in ipairs({ "player", "target", "general" }) do
         if o[id] then

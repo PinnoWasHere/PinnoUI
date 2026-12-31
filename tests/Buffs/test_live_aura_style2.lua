@@ -178,10 +178,15 @@ T.test("live aura style: no icon reads a General setting the style leaves out", 
         local GA, G = ns.Daylight.GroupAuras, DUI.DB.General
         local seen, reads = {}, 0
         local inner = 0
+
+        -- A redraw looks the profile up once and keeps it, so the table tells who reads it.
+
         DUI.DB.General = function()
             local g = G()
-            if inner == 0 then return g end
-            return setmetatable({}, { __index = function(_, k) seen[k], reads = true, reads + 1 return g[k] end })
+            return setmetatable({}, { __newindex = g, __index = function(_, k)
+                if inner > 0 then seen[k], reads = true, reads + 1 end
+                return g[k]
+            end })
         end
         local R, name = ns.Render, kind == "party" and "GroupAuraLook" or "AuraInk"
         local was, border, start = R[name], R.AuraBorder, GA.Reborder

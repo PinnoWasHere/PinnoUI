@@ -105,27 +105,28 @@ Workspace.AddModule({
 
 local WP = ns.WindowPreview
 
--- The same under the Windows page's sample window, or its quest tracker.
-local function windowed(id, label, cards, tracker)
-    return section(id, label, cards, tracker and WP.Tracker or WP.Window, tracker and WP.TrackerPx or WP.WindowPx, "unseen")
+-- The same under a sample of the window it sets (WP.Of), or of the quest tracker.
+local function windowed(id, label, cards, window)
+    return section(id, label, cards, WP.Of[window], WP.WindowPx, "unseen")
 end
+local function tracked(id, label, cards) return section(id, label, cards, WP.Tracker, WP.TrackerPx, "unseen") end
 
 local TRACKER = "Quests.tracker"
 Workspace.AddModule({
     id = "questtracker", label = "Quest tracker", subtitle = "What the quest tracker shows, how it is laid out and what a click does",
     tabs = {
-        windowed("layout", "Layout", { { TRACKER, "Layout", "Text", "Borders and background" } }, true),
-        windowed("behavior", "Behavior", { { TRACKER, "Behavior", "Quest progress pop-up", REST },
+        tracked("layout", "Layout", { { TRACKER, "Layout", "Text", "Borders and background" } }),
+        tracked("behavior", "Behavior", { { TRACKER, "Behavior", "Quest progress pop-up", REST },
             -- The game's own tracker, a page Daylight UI has while its tracker is off.
-            { "InfoPanel.tracker", REST, quiet = true } }, true),
-        windowed("colors", "Colors", { { "Quests.colors", REST } }, true),
-        windowed("fade", "Fading", { { TRACKER, "Opacity & fade" } }, true),
+            { "InfoPanel.tracker", REST, quiet = true } }),
+        tracked("colors", "Colors", { { "Quests.colors", REST } }),
+        tracked("fade", "Fading", { { TRACKER, "Opacity & fade" } }),
     },
 })
 Workspace.AddModule({
     id = "questjournal", label = "Quest log and map", subtitle = "The quest log beside the map, and the way to your quests in the world",
     tabs = {
-        windowed("map", "Map", { { "Quests.map", REST } }),
+        windowed("map", "Map", { { "Quests.map", REST } }, "journal"),
         section("marker", "Marker and arrow", { { "Quests.navigation", REST } }, frame, nil, "unseen"),
     },
 })
@@ -134,7 +135,7 @@ Workspace.AddModule({
 
 Workspace.AddModule({
     id = "character", label = "Character", subtitle = "The character window",
-    tabs = { windowed("window", "Window", { { "Character.window", REST } }) },
+    tabs = { windowed("window", "Window", { { "Character.window", REST } }, "character") },
 })
 -- The bank and the bank and alts window, where they do not have the bags' look, take the bags' switches for an item's icon.
 local function shareIcons()
@@ -149,22 +150,22 @@ end
 Workspace.AddModule({
     id = "bags", label = "Bags and bank", subtitle = "Your bags, the bank and your other characters' things",
     tabs = {
-        windowed("bags", "Bags", { { "Bags.bags", REST, done = shareIcons } }),
-        windowed("bank", "Bank", { { "Bags.bags_bank", REST, done = shareIcons } }),
-        windowed("alts", "Alts", { { "Bags.bags_viewer", REST, done = shareIcons } }),
-        windowed("groups", "Groups", { { "Bags.bags_categories", REST } }),
+        section("bags", "Bags", { { "Bags.bags", REST, done = shareIcons } }, WP.Window, WP.WindowPx, "unseen"),
+        windowed("bank", "Bank", { { "Bags.bags_bank", REST, done = shareIcons } }, "bank"),
+        windowed("alts", "Alts", { { "Bags.bags_viewer", REST, done = shareIcons } }, "alts"),
+        windowed("groups", "Groups", { { "Bags.bags_categories", REST } }, "groups"),
     },
 })
 Workspace.AddModule({
     id = "npc", label = "Vendors and dialogue", subtitle = "The window for quests, talk, vendors and trainers",
-    tabs = { windowed("window", "Window", { { "NPC.window", REST } }) },
+    tabs = { windowed("window", "Window", { { "NPC.window", REST } }, "npc") },
 })
 Workspace.AddModule({
     id = "auction", label = "Auction house", subtitle = "The auction window, how you buy and sell, and the prices it remembers",
     tabs = {
-        windowed("window", "Window", { { "AuctionHouse.window", REST } }),
-        windowed("trade", "Buying and selling", { { "AuctionHouse.trade", REST } }),
-        windowed("prices", "Prices", { { "AuctionHouse.prices", REST } }),
+        windowed("window", "Window", { { "AuctionHouse.window", REST } }, "auction"),
+        windowed("trade", "Buying and selling", { { "AuctionHouse.trade", REST } }, "trade"),
+        windowed("prices", "Prices", { { "AuctionHouse.prices", REST } }, "prices"),
     },
 })
 

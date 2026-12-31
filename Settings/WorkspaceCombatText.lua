@@ -1,5 +1,6 @@
--- The combat text page: PinnoUI's own text (CombatText.lua), its look, what it shows, its size and time and each layer's color, made from
--- Style.COMBAT_TEXT. Then Daylight UI's settings for its combat text and for the game's numbers. Another addon that shows the same numbers is
+-- The combat text page: PinnoUI's own text (CombatText.lua), its look, what it shows and where, its size and time and each layer's color, made
+-- from Style.COMBAT_TEXT. Then what is left to Daylight UI: its other messages, and the game's own numbers. A setting of theirs that does
+-- nothing while PinnoUI shows the same has no row meanwhile. Another addon that shows the same numbers is
 -- named, and its settings are never changed. Opening the page writes nothing.
 
 local _, ns = ...
@@ -69,7 +70,7 @@ local function taken(id) return Text.Waits()[id] and ESSENTIALS .. " shows these
 local function switch(parent)
     local set, reset = own("enabled")
     return Controls.Check(parent, { label = "PinnoUI combat text",
-        desc = "Your hits over enemies' nameplates, and the damage and healing you take beside your frame, in a comic look. Daylight UI's combat text "
+        desc = "Your hits over your target's nameplate, and the damage and healing you take scrolling around your character, in a comic look. Daylight UI's combat text "
             .. "leaves those out meanwhile and keeps its other messages. Off gives them back at once.",
         get = function() return get("enabled") end, set = function(v) set(v == true) end, reset = reset })
 end
@@ -102,11 +103,11 @@ local function amount(key, label, range, k, step, unit, desc, why)
     end
 end
 
-local function noFoes() return taken("foe") or get("foes") == "off" and "Numbers on enemies are off." or nil end
+local function noFoes() return taken("foe") or get("foes") == "off" and "Your hits are off." or get("foes") == "around" and "Your hits come up around your character." or nil end
 
 local function try(parent)
     return Controls.Action(parent, { label = "Show some numbers", run = Text.Try,
-        desc = "Plays made-up numbers where the real ones come. Target an enemy with a nameplate to see those over it too." })
+        desc = "Plays made-up numbers where the real ones come. Target an enemy with a nameplate to see your hits over it." })
 end
 
 -- A layer's color. It rests in a look that has no such part.
@@ -132,16 +133,16 @@ local text = {
     { amount("size", "Combat text size", S.size, 100, 5, "%"), amount("alpha", "Combat text opacity", { 0, 1 }, 100, 1, "%"),
         amount("time", "Combat text time on screen", S.time, 1, 0.05, "s", "How long a number stays. A critical one stays a little longer.") },
     "On enemies",
-    { pick("foes", "Numbers on enemies", S.foes, "Over their nameplates. The game does not tell addons who dealt a hit. So in a group or an instance its own "
+    { pick("foes", "Your hits", S.foes, "Where they come up. Move those around your character with /pui unlock. The game does not tell addons who dealt a hit. So in a group or an instance its own "
             .. "numbers show instead, which are only yours. The change waits for the end of a fight.", "foe"),
         amount("over", "Height over the nameplate", S.over, 1, 1, "px", nil, noFoes) },
     "On you",
-    { check("hurt", "Show the damage you take", "Beside your frame. Move it with /pui unlock.", "hurt"),
-        check("heal", "Show your healing", "The healing you get, beside your frame. Move it with /pui unlock.", "heal") },
+    { check("hurt", "Show the damage you take", "On the left of your character. Move it with /pui unlock.", "hurt"),
+        check("heal", "Show your healing", "The healing you get, on the right of your character. Move it with /pui unlock.", "heal") },
     { check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies."), try },
     "Short messages",
     { check("notes", "Comic short messages", "Words such as a spell that is ready, an interrupt or low health, in comic letters that pop up. Daylight UI "
-            .. "still says them: pick which under Messages, and their size and time under Streams."),
+            .. "still says them: pick which under Messages, and their size and time under Message look."),
         pick("noteSource", "Short messages color", { { "class", "Class color" }, { "custom", "One color" } }, "Warnings have a color of their own.") },
 }
 
@@ -161,11 +162,37 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
 local Theirs, draw = ns.WorkspaceTheirs, ns.WorkspaceCombatTextPreview.Draw
 local REST = Theirs.REST
 
--- A section of Daylight UI's cards under its own sample of page.
-local function theirs(id, label, page, ...)
-    local specimen, height = Theirs.Sample(page, 220, 420)
-    return { id = id, label = label, rows = Theirs.Rows(nil, { { page, ... } }), specimen = specimen, specimenHeight = height, preview = { note = "theirs" } }
+-- Whether PinnoUI's text is on, so Daylight UI leaves out your hits, the damage you take and your healing.
+local function ours() return ns.ModuleOn("combattext") end
+
+-- The rows of Daylight UI's look that do something meanwhile, by key or by label where they have none.
+local IDLE = { ["Combat text preset"] = true, ["sct.schoolColors"] = true }
+local CRITS = { ["sct.crit"] = true, ["sct.glow"] = true, ["sct.underline"] = true, ["sct.critMark"] = true }
+local function works(row)
+    local key = row.item.key or row.item.label
+    if not ours() then return true end
+    if CRITS[key] then return not get("notes") end
+    local id = type(key) == "string" and key:match("^sct%.streams%.(%a+)%.")
+    if id then return DC.Says(id) end
+    return not IDLE[key]
 end
+
+-- The game's switches for what you hit are PinnoUI's while it shows that, or has the game show it in a group.
+local GAMES = { ["Damage you deal"] = true, ["Your pet's damage"] = true }
+local function free(row) return not (GAMES[row.item.label] and ours() and get("foes") ~= "off" and not taken("foe")) end
+
+-- A section of Daylight UI's cards.
+local function theirs(id, label, specimen, height, entry)
+    return { id = id, label = label, rows = Theirs.Rows(nil, { entry }), specimen = specimen, specimenHeight = height, preview = { note = "theirs" } }
+end
+
+local said, saidHeight = Theirs.Preview({}, function() return 1 end, 220, function(root)
+    local frame, lay = DC.NewSample(root)
+    if not frame then return nil end
+    frame:SetPoint("TOPLEFT", root, "TOPLEFT")
+    return function() return lay(560, 220) end
+end)
+local games, gamesHeight = Theirs.Sample("damage", 220, 420)
 
 Workspace.AddModule({
     id = "combattext", label = "Combat text", subtitle = "Your hits, and the damage and healing you take, as numbers that come up and fade",
@@ -173,10 +200,12 @@ Workspace.AddModule({
     tabs = {
         { id = "text", label = "PinnoUI's text", rows = rows(text), specimen = draw },
         { id = "colors", label = "Colors", rows = rows(colors), specimen = draw },
-        theirs("look", "Look", "combattext", "Look", "Crits", "Numbers", REST),
-        theirs("streams", "Streams", "combattext", "Left stream", "Right stream", "Top stream"),
-        theirs("messages", "Messages", "combattext", "Hits on you", "Healing and power", "Notices"),
-        theirs("damage", "Damage numbers", "damage", REST),
+        theirs("messages", "Messages", said, saidHeight, { "combattext", "Notices", "Healing and power", "Hits on you",
+            notes = { Notices = "Daylight UI's other messages. Your hits, damage and healing are under PinnoUI's text." } }),
+        theirs("look", "Message look", said, saidHeight, { "combattext", "Look", "Top stream", "Right stream", "Left stream", "Crits", "Numbers", REST,
+            shown = works, notes = { Look = "How Daylight UI's other messages look, the ones under Messages." } }),
+        theirs("damage", "Game's numbers", games, gamesHeight, { "damage", REST, shown = free,
+            notes = { Style = "The game's own numbers over what you hit. While PinnoUI's text is on, you see them in a group or an instance only." } }),
     },
     preview = { note = "combattext" },
 })

@@ -19,6 +19,7 @@ local NONE = {}
 -- In the fields Daylight UI's sample reads (health a percent, healthValue the amount), and most the
 -- maximum; power, powerToken and powerValue likewise, on a mob that has any). called and title: its name and what
 -- it does, which Daylight UI may shorten or leave out. was: the health before the last hit, whose ghost holds. threat: the threat state it is in.
+-- special: a boss or a rare one. full: it casts, has auras and marks, and has victim as its target. other: never the player's target.
 -- quest: the quest's count, on a mob the player's quests need. hard: how hard it is for the player, as the server says
 -- (Enum.RelativeContentDifficulty, 0 to 4).
 
@@ -36,14 +37,30 @@ PP.MOBS = {
         power = 70, powerToken = "MANA", powerValue = 2100 }),
     threat = mob({ called = "Firegut Brute", level = 57, hard = 2, classification = "normal", health = 74, most = 3000, threat = "aggro" }),
     quest = mob({ called = "Quarry Slave", level = 55, hard = 1, classification = "normal", health = 100, most = 2600, questMob = true, quest = "4/10" }),
+    full = mob({ called = "Dark Iron Sapper", level = 58, hard = 2, classification = "elite", title = "Quartermaster", health = 62, most = 5000,
+        power = 70, powerToken = "MANA", powerValue = 2100, full = true, victim = "Kaladin" }),
+    other = mob({ called = "Firegut Brute", level = 57, hard = 2, classification = "normal", health = 74, most = 3000, other = true }),
+    boss = mob({ called = "Emperor Thaurissan", level = -1, hard = 4, classification = "worldboss", health = 88, most = 90000, special = "boss" }),
+    rare = mob({ called = "Panzor", level = 57, hard = 2, classification = "rare", health = 70, most = 6000, special = "rare" }),
+    low = mob({ called = "Twilight Emissary", level = 58, hard = 2, classification = "normal", health = 12, most = 3200,
+        power = 40, powerToken = "MANA", powerValue = 900 }),
+    warn = mob({ called = "Anvilrage Guard", level = 57, hard = 2, classification = "normal", health = 90, most = 3000, threat = "warn" }),
+    lost = mob({ called = "Anvilrage Medic", level = 56, hard = 2, classification = "normal", health = 82, most = 2700, threat = "lost" }),
 }
 
--- What each tab draws, top to bottom. target: always the player's target, whichever set is edited.
+-- What each tab draws, top to bottom. target: always the player's target, whichever set is edited. page: the settings of Daylight UI's
+-- the tab holds.
 PP.TABS = {
     general = { "elite" },
     body = { "elite", "threat", "quest" },
     rail = { "elite" },
     combo = { "elite", target = true, points = true },
+    place = { "full", "other", target = true, page = "plates" },
+    texts = { "full", target = true, page = "bars" },
+    mobs = { "boss", "rare", "quest", "low", page = "bars" },
+    threat = { "threat", "warn", "lost", page = "threat" },
+    cast = { "full", target = true, page = "cast" },
+    auras = { "full", target = true, page = "auras" },
 }
 PP.POINTS = 3
 
@@ -87,6 +104,7 @@ end
 -- == Drawing ==
 
 local function plateOf(host, u)
+    if u.full then Daylight.Plates.FillSample(u) end
     local d = Daylight.Plates.NewSample(host, ns.WorkspacePreview.OwnClass())
     if not d then return nil end
     d.unit, d.pips = u, {}
@@ -138,7 +156,7 @@ end
 
 local function drawPlate(d, tab)
     local u = d.unit
-    local target = tab.target or Plates.Editing() == "target"
+    local target = not u.other and (tab.target or Plates.Editing() == "target")
     u.combo = PP.POINTS
     d.frame:Show()
 
@@ -150,7 +168,7 @@ local function drawPlate(d, tab)
         return true
     end
     d.drawn = target
-    local o = { unit = u, target = target, levelColor = function() return gameColor(u) end, threat = u.threat, quest = u.questMob,
+    local o = { unit = u, target = target, page = tab.page, full = u.full, levelColor = function() return gameColor(u) end, threat = u.threat, quest = u.questMob,
         combo = target and pointed(tab), always = tab.points, tank = facts.tank, inside = facts.inside, class = ns.WorkspacePreview.OwnClass() }
     if not Daylight.Plates.DrawSample(d, o) then return false end
     if d.skin then Daylight.Run(Plates.DrawSample, d.skin, u.was) end

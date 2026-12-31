@@ -491,8 +491,8 @@ do
         -- The foot: the room at its ends, the gap between two buttons, and the mark before the status line.
         footer = { pad = 18, gap = 10, dot = 9, dotGap = 9 },
 
-        -- A card of rows: the room beside and under its rows, its head's height with the ink line under it, and that line.
-        card = { pad = 13, bottom = 6, head = 35, rule = 3 },
+        -- A card of rows: the room beside and under its rows, its head's height with the ink line under it, what each further line of its name adds, and that ink line.
+        card = { pad = 13, bottom = 6, head = 35, line = 22, rule = 3 },
 
         -- .desc: its padding, its line and the share of a wrapped line its text fills.
         note = { top = 8, line = 17, bottom = 6, fill = 0.92 },
@@ -4102,13 +4102,16 @@ local WHITE, GOLD, GREEN = Style.Hex("ffffff"), C.gold, Style.Hex("6fe07a")
 
 Style.COMBAT_TEXT = {
     looks = { { "ink", "Ink letters" }, { "tags", "Paper tags" }, { "bursts", "Bursts" } },
-    foes = { { "all", "Every enemy" }, { "target", "Only your target" }, { "off", "Off" } },
+    foes = { { "target", "Over your target's nameplate" }, { "all", "Over every enemy's nameplate" }, { "around", "Around your character" },
+        { "off", "Off" } },
     numbers = { { "full", "Full (1,230)" }, { "short", "Short (1.2K)" } },
     size = { 0.5, 2 }, time = { 0.6, 4 }, over = { -60, 200 },
     layers = {
         { "Hit", "Your hits", WHITE, "ink bursts" },
         { "HitTag", "Your hits' tag", C.paper, "tags" },
         { "Crit", "Critical hits", GOLD, "ink tags bursts" },
+        { "CritBurst", "Critical hits' burst", Style.Hex("ff7a1a"), "ink tags bursts" },
+        { "CritHeart", "Inside of critical hits' burst", Style.Hex("fff3a8"), "ink tags bursts" },
         { "Heal", "Healing", GREEN, "ink tags bursts" },
         { "Hurt", "Damage you take", Style.Hex("ff6a5c"), "ink bursts" },
         { "HurtTag", "Damage you take, tag and burst", C.plate.color, "tags bursts" },
@@ -4125,24 +4128,25 @@ Style.COMBAT_TEXT = {
     -- each movement after which it turns back. stays: how long it holds its last size, for Daylight UI to take it away.
     note = { come = 0.16, from = 0.35, over = 1.1, go = 0.18, swell = 1.1, to = 0.6, turn = 0.6, stays = 0.1 },
     face = "AsapCondensed700Italic", fits = 2.5,
-    move = { fade = 0.22, come = 0.1, push = 0.12, rise = 9, risen = 0.3, climb = 4, late = 1.15, most = 6, rings = 6, normal = 0.2 },
-    streams = { foe = { lean = 0.11, align = "CENTER" }, hurt = { lean = 0.3, align = "LEFT", home = { x = -442, y = -205 } },
-        heal = { lean = 0.3, align = "LEFT", home = { x = -553, y = -205 } } },
+    move = { fade = 0.22, come = 0.1, push = 0.12, rise = 9, risen = 0.3, climb = 4, late = 1.15, most = 6, bursts = 6, normal = 0.2 },
+    streams = { foe = { lean = 0.11 }, hit = { lean = 0, home = { x = 0, y = 86 } }, hurt = { side = -1, home = { x = -150, y = 98.5 } },
+        heal = { side = 1, home = { x = 150, y = 98.5 } } },
+    arc = { high = 180, bow = 44 },
     box = { 130, 30 },
     drawn = {
-        ink = { hit = { 26, 29 }, crit = { 42, 50 }, miss = { 21, 25 }, pop = { 1.6, 1, 0.14 }, outline = "THICKOUTLINE" },
-        tags = { hit = { 20, 33 }, crit = { 31, 46 }, miss = { 17, 29 }, pop = { 0.4, 1.12, 0.16 }, outline = "", tag = { 10, 7 }, critTag = { 15, 10 } },
-        bursts = { hit = { 26, 29 }, crit = { 36, 90 }, miss = { 18, 28 }, pop = { 0.3, 1.12, 0.18 }, outline = "THICKOUTLINE",
-            burst = { 1.95, 1.5 }, heart = { 1.2, 1.06 }, bubble = { 13, 14, ink = 2 } },
+        ink = { hit = { 26, 29 }, crit = { 58, 70 }, miss = { 21, 25 }, outline = "THICKOUTLINE", heavy = 0.095, burst = { 0.5, 0 } },
+        tags = { hit = { 20, 33 }, crit = { 42, 62 }, miss = { 17, 29 }, outline = "", tag = { 10, 7 }, critTag = { 19, 13 }, burst = { 0.45, 0.5 } },
+        bursts = { hit = { 26, 29 }, crit = { 48, 112 }, miss = { 18, 28 }, outline = "THICKOUTLINE", burst = { 0.25, 1.15 },
+            star = { 1.95, 1.5, ink = 0.07 }, heart = { 1.2, 1.06 }, bubble = { 13, 14, ink = 2 } },
     },
     lines = { ink = 2.5, white = 0, x = 3, y = 4, lean = 0.32, inkColor = C.ink, whiteColor = C.white, shadow = C.drop.color, shadowAlpha = C.drop.alpha },
-    ring = { opens = { 0.02, 0.2 }, goes = { 0.12, 0.3 }, share = 0.55, wide = { 1.25, 0.45 }, high = { 0.72, 0.3 }, dots = { { 1.3, 0.6 }, { 0.8, 0.36 } },
-        dot = { 4.5, 5.5 } },
+    slam = { steps = { { 3.1, 1, 0.1, "IN" }, { 1, 0.86, 0.05, "OUT" }, { 0.86, 1.06, 0.08, "IN_OUT" }, { 1.06, 1, 0.07, "IN_OUT" } }, come = 0.05, lands = 0.1,
+        holds = 0.3, shake = { 7, 4, 0.24, 95 }, opens = 0.09, from = 0.6, goes = { 0.2, 0.42 }, swell = 0.12 },
 }
 
 -- The combattext settings as defaults. size is a share of the drawn one, time how long a line stays in s, over the px of Style's over.
 function Style.CombatTextDefaults()
-    local out = { enabled = true, look = "ink", foes = "all", hurt = true, heal = true, misses = true, notes = true, noteSource = "class", numbers = "full", size = 1, time = 1.35,
+    local out = { enabled = true, look = "ink", foes = "target", hurt = true, heal = true, misses = true, notes = true, noteSource = "class", numbers = "full", size = 1, time = 1.35,
         over = 30, alpha = 1 }
     for _, l in ipairs(Style.COMBAT_TEXT.layers) do out[l[1] .. "Color"] = { l[3][1], l[3][2], l[3][3] } end
     return out

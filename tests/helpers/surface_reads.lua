@@ -43,6 +43,8 @@ local COMMON = {
     ["PinnoUI:instances"] = { "a setting", "the table of PinnoUI's frames, each of whose settings is read by its own name" },
     ["PinnoUI:instances.general"] = { "a setting", "the table of the general look, each of whose settings is read by its own name" },
     ["PinnoUI:instances.general.text.name"] = { "a setting", "Global appearance's; the state with names that follow tries it" },
+    ["PinnoUI:instances.general.font"] = { "a setting", "Global appearance's, whose own page sets it" },
+    ["PinnoUI:instances.general.unit.healthWell"] = { "a setting", "Global appearance's, whose own page sets it" },
     ["PinnoUI:instances.general.text.color"] = { "a setting", "Global appearance's; the state with names that follow tries it" },
     ["PinnoUI:instances.general.schema"] = { "a setting", "the version its store was saved with, which nobody picks" },
 }
@@ -368,6 +370,10 @@ local function follow(w, marks, size, color)
     ns.Workspace.Refresh()
 end
 
+-- The settings of the paper round a debuff (WorkspacePlates.lua, the Auras tab).
+local AURAS = { "auraAlpha", "auraColor", "auraCount", "auraCountColor", "auraDrain", "auraDrainAlpha", "auraEase", "auraInk", "auraLine",
+    "auraLook", "auraNone", "auraRim", "auraTag", "auraText" }
+
 local plates = {
     id = "plates", files = { "DaylightUI_Nameplates", "PinnoUI[/\\]Nameplates[/\\]Plates%.lua", "PinnoUI[/\\]UnitFrames[/\\]Combo%.lua" },
     tabs = { "General", "Body", "Rail", "Combo points" },
@@ -394,6 +400,7 @@ local plates = {
     sometimes = { ["UnitFrames:combo.pair"] = true, ["Nameplates:frameStyle.accentPair"] = true },    -- Daylight UI 3.1 asks these in some states alone
     excused = excused({
         ["PinnoUI:plates.enabled"] = { "PinnoUI's look", "the page's own switch: off, the preview is dimmed and draws what on would" },
+        ["PinnoUI:combo.enabled"] = { "the points on the target's frame", "their own page's switch" },
         ["PinnoUI:plates.target"] = { "a setting", "the table of the target's set, each of whose settings is swept" },
         ["PinnoUI:plates.other"] = { "a setting", "the table of the others' set, each of whose settings is swept" },
         ["Nameplates:frameStyle.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
@@ -448,6 +455,11 @@ local function platePage(o)
     local p = setmetatable(o, { __index = plates })
     local why = {}
     for path, e in pairs(plates.excused) do why[path] = e end
+    for _, key in ipairs(AURAS) do
+        local paper = { "a debuff's paper", "an aura; the mobs carry none" }
+        why["PinnoUI:plates." .. key] = paper
+        if o.set then why["PinnoUI:plates." .. o.set .. "." .. key] = paper end
+    end
     why["PinnoUI:plates." .. (o.set or "target") .. ".globalFollow"] = { "a setting", "the marks of Use global; the state with names that follow is them" }
     p.excused = excused(why)
     p.load = function() return require("plates_parity").load({ class = "ROGUE", module = true, points = true }) end

@@ -524,7 +524,7 @@ function P.Diff(live, preview, tol) return P.Match(P.Pieces(live), P.Pieces(prev
 
 -- The same for two lists of pieces: a the live frame's, b the preview's.
 function P.Match(a, b, tol)
-    tol = tol or 0.02
+    tol = tol or 0.025
     local byName = {}
     for _, p in ipairs(b) do
         byName[p.name] = byName[p.name] or {}

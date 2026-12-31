@@ -6,4 +6,10 @@
 -- failing test gives. The release script empties it when it
 -- writes the release's snapshot.
 return {
+    { why = "your hits stand over your target's nameplate (owner, 2026-12-31: \"combat text needs to either be over the targeted nameplate or scrolling combat text around my character\")",
+        to = "target", names = { "^combattext/foes$" } },
+    { why = "healing on you scrolls around your character (the same)", to = "CENTER UIParent CENTER 150.0 98.5 108.3 x 25.0 scale 1",
+        names = { "^plugin%.PinnoUI%.combattext%.heal$" } },
+    { why = "damage you take scrolls around your character (the same)", to = "CENTER UIParent CENTER -150.0 98.5 108.3 x 25.0 scale 1",
+        names = { "^plugin%.PinnoUI%.combattext%.hurt$" } },
 }

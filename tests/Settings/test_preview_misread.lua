@@ -95,6 +95,21 @@ T.test("cold preview: it shows while a bar's fill reads far off, and stands righ
     end)
 end)
 
+T.test("cold preview: a fill misread in frames that take seconds each never makes the preview tiny", function()
+    local ns = load()
+    misread(function(settle)
+        pick(ns)
+        for i = 1, 6 do
+            stub.Advance(4)
+            stub.RunTimersOnce()
+            T.truthy(ns.Workspace.Window().world.f > 0.3, "slow frame " .. i .. ": scale " .. ns.Workspace.Window().world.f)
+        end
+        settle()
+        frames(5)
+        seen(ns, "read right")
+    end)
+end)
+
 T.test("cold preview: a fill that never reads right does not keep the measuring going", function()
     local ns = load()
     misread(function()

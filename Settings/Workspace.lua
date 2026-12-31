@@ -445,10 +445,14 @@ local function ready(w)
     end
 end
 
--- World w's measures for one ask are done.
+-- World w's measures for one ask are done. A growth that overflowed holds only when the preview rests near the size it was tried
+-- at. Smaller, the overflow came from a setting changed meanwhile, and holding it would keep the preview small once that is back.
+Workspace.NEAR = 0.97
 local function rest(w)
     w.grew = nil
-    if w.full and not w.stood then w.stood = w.f end
+    if w.full and not w.stood then
+        if w.f >= math.min(1, w.full) * Workspace.NEAR then w.stood = w.f else w.full = nil end
+    end
     ready(w)
 end
 
@@ -458,15 +462,16 @@ end
 -- A measure that moves the scale draws again and measures once more on the next frame, at most
 -- four times for one ask. A scale that overflowed is not tried again in the same ask.
 -- While a bar's fill has no place yet a measure (WPv.FitMeasure) changes nothing and is made again each frame. The
--- preview shows after PATIENCE of them, and after TRUST s what is read is taken as it is.
-Workspace.PATIENCE, Workspace.TRUST = 5, 3
+-- preview shows after PATIENCE of them, and after TRUST s and FRAMES of them what is read is taken as it is: a slow frame alone may
+-- take longer than TRUST.
+Workspace.PATIENCE, Workspace.TRUST, Workspace.FRAMES = 5, 3, 60
 local measureNext
 local function measureWorld(w, tab)
     if w ~= win.ahead and not (w == win.world and win.pageTab and win.pageTab.specimen == tab.specimen) then return end
     if w.left <= 0 then return rest(w) end
     local WPv = ns.WorkspacePreview
     WPv.FitOn(w.box.w, w.box.h, w.f, w.over, w.at, w.drawn)
-    if not WPv.FitMeasure(GetTime() - w.asked >= Workspace.TRUST) then
+    if not WPv.FitMeasure(w.waited >= Workspace.FRAMES and GetTime() - w.asked >= Workspace.TRUST) then
         w.misread = (w.misread or 0) + 1
         w.waited = w.waited + 1
         if w.waited >= Workspace.PATIENCE then ready(w) end

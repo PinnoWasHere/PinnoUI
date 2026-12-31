@@ -698,6 +698,7 @@ T.test("swing joined: a hand on its own's controls are live where they act, or o
     function tip:SetOwner(owner) self.owner, self.lines, self.shown = owner, {}, false end
     function tip:GetOwner() return self.owner end
     function tip:SetText(t) self.lines[#self.lines + 1] = t end
+    tip.AddLine = tip.SetText
     function tip:Show() self.shown = true end
     function tip:Hide() self.shown, self.owner = false, nil end
     local was = rawget(_G, "GameTooltip")
@@ -705,7 +706,7 @@ T.test("swing joined: a hand on its own's controls are live where they act, or o
     local h = c["Height"]
     T.truthy(h.hit:IsMouseEnabled(), "the disabled slider takes the pointer for its reason")
     h.hit:GetScript("OnEnter")(h.hit)
-    T.truthy(tip.shown and tip.lines[1]:find("thickness"), "the slider's reason shows")
+    T.truthy(tip.shown and tip.lines[2]:find("thickness"), "the slider's reason shows")
     h.hit:GetScript("OnLeave")(h.hit)
     T.falsy(tip.shown)
     rawset(_G, "GameTooltip", was)

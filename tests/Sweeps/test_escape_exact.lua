@@ -210,9 +210,10 @@ end)
 
 T.test("escape exact: a global value abandoned on a fresh profile leaves no instances table", function()
     local _, ns = stub.LoadPlugin({ module = true })
+    ns.mod.db.instances = nil           -- the frames that are on from the start have made it
     open(ns, "general", 2)
     local c = find(ns, "Bloom opacity")
-    T.isnil(rawget(ns.mod.db, "instances"), "a fresh profile")
+    T.isnil(rawget(ns.mod.db, "instances"), "nothing makes it as the page opens")
     typeThenEscape(c, "50")
     T.isnil(rawget(ns.mod.db, "instances"))
 end)

@@ -1,5 +1,5 @@
--- The Windows page's two previews (exact by D17): a bag, for the look every window shares, and the quest tracker
--- with its card. Each part is made and painted by the
+-- The previews of the Windows pages (exact by D17): a bag, for the look every window shares, a window for each page of one window's
+-- settings, and the quest tracker with its card. Each part is made and painted by the
 -- builder that dresses the live one (Windows.Kit), on frames of the preview's own, in the look the saved
 -- settings give now. Words, icons and places are the sample's: Daylight UI's windows keep their own. Nothing
 -- here reads a live window, hears an event or takes a click.
@@ -200,6 +200,18 @@ function P.row(f, state)
     end
 end
 
+-- A tab or a button: a leaning plate. state: lit, the picked tab or the main button.
+function P.plate(f, state)
+    local cell = Render.Cell(f, "BACKGROUND", 1)
+    return function(v)
+        local W, H = Geometry.SizePx(f)
+        local C, look = Style.COMIC, state.lit and v.tab or v.button
+        cell.box:SetAllPoints(f)
+        Render.CellPaint(cell, W, H, H * C.button.lean, "plate", look, { color = C.ink, alpha = 1, size = C.button.line })
+        Render.TextColor(state.fs, Style.Letters(look.color))
+    end
+end
+
 -- A tracker objective's progress bar, in the bar texture and background the player picked for it. state: share. Plain
 -- textures: the client misplaces a status bar's fill until it has drawn it, and the fit would measure that.
 function P.objective(f, state)
@@ -347,7 +359,7 @@ local function newSample(world)
     return S
 end
 
--- == The sample window ==
+-- == The sample windows ==
 
 -- What lies in the bag, slot by slot: { icon, quality }.
 local BAG = {}
@@ -355,13 +367,130 @@ for i = 1, 11 do BAG[i] = { Media.BAR_SAMPLE[i], i % 4 == 2 and 3 or i % 5 == 4 
 
 local SLOT = { across = 6, down = 3, size = 50, pitch = 56, x = 20, y = 54, inset = 2 }
 
-local function makeWindow(world)
+-- A window named title: its sample and its body.
+local function framed(world, title)
     local S = newSample(world)
     local W, H = WP.WINDOW.w, WP.WINDOW.h
-    local bag = S.Part("shell", 0, 0, W, H, { down = 40 })       -- a preset's title bar, that high
-    local title = S.Part("titleTag", 18, 8, W - 36, 20, { body = bag.frame, plain = function() return TEXT end }, bag)
-    local name = S.Word(title, "Backpack", 0, 2, Style.TYPE.title.size)
-    name.face, title.state.fs = Style.TYPE.title.font, name.fs
+    local body = S.Part("shell", 0, 0, W, H, { down = 40 })       -- a preset's title bar, that high
+    local tag = S.Part("titleTag", 18, 8, W - 36, 20, { body = body.frame, plain = function() return TEXT end }, body)
+    local name = S.Word(tag, title, 0, 2, Style.TYPE.title.size)
+    name.face, tag.state.fs = Style.TYPE.title.font, name.fs
+    return S, body
+end
+
+-- Slots of pics in body from x, y, across to a row, size px each and pitch apart, count in all.
+local function slots(S, body, pics, x, y, across, size, pitch, count)
+    for i = 1, count or #pics do
+        local pic = pics[i]
+        S.Part("slot", x + (i - 1) % across * pitch, y + math.floor((i - 1) / across) * pitch, size, size,
+            { pic = pic, quality = pic and (i % 3 == 2 and 3 or i % 4 == 3 and 2 or 1), inset = pic and SLOT.inset }, body)
+    end
+end
+
+-- Plates with words side by side from x, y, each { word, width }; the one at lit is lit.
+local function plates(S, body, x, y, list, lit)
+    for i, t in ipairs(list) do
+        local p = S.Part("plate", x, y, t[2], 24, { lit = i == lit }, body)
+        p.state.fs = S.Word(p, t[1], 0, 0, 13, TEXT, "CENTER").fs
+        x = x + t[2] + 6
+    end
+end
+
+-- Rows of a list in body from x, y, w px wide and h high, each { left word, right word, icon }; the one at picked is picked.
+local function list(S, body, x, y, w, h, rows, picked)
+    for i, t in ipairs(rows) do
+        local r = S.Part("row", x, y + (i - 1) * (h + 2), w, h, { picked = i == picked }, body)
+        if t[3] then S.Part("slot", 4, 2, h - 4, h - 4, { pic = t[3], quality = 1, inset = 1 }, r) end
+        S.Word(r, t[1], t[3] and h + 8 or 10, 0, 13, TEXT, "LEFT")
+        if t[2] then S.Word(r, t[2], -8, 0, 13, DIM, "RIGHT") end
+    end
+end
+
+local GEAR, GOODS = Media.GEAR_SAMPLE, Media.GOODS_SAMPLE
+
+-- By the page or section they stand for (WorkspaceTheirsPages.lua).
+local WINDOWS = {
+    character = function(world)
+        local S, body = framed(world, "Character")
+        slots(S, body, { unpack(GEAR, 1, 4) }, 20, 48, 1, 36, 41)
+        slots(S, body, { unpack(GEAR, 5, 8) }, 314, 48, 1, 36, 41)
+        list(S, body, 72, 48, 226, 25, { { "Item level", "61" }, { "Strength", "142" }, { "Agility", "87" }, { "Stamina", "165" },
+            { "Armor", "3,204" }, { "Critical strike", "12.4%" } }, 1)
+        plates(S, body, 20, 217, { { "Character", 92 }, { "Reputation", 98 }, { "Skills", 70 } }, 1)
+        return S
+    end,
+    bank = function(world)
+        local S, body = framed(world, "Bank")
+        plates(S, body, 20, 46, { { "Bank", 64 }, { "Bag 1", 64 }, { "Bag 2", 64 } }, 1)
+        slots(S, body, { GOODS[1], GOODS[1], GOODS[2], GOODS[2], GOODS[3], GOODS[5], GEAR[3], GEAR[6], GOODS[7], GEAR[1], GOODS[4] }, 20, 80, 8, 38, 42, 24)
+        S.Word(body, "13 free", 20, 218, 14, DIM)
+        return S
+    end,
+    alts = function(world)
+        local S, body = framed(world, "Your characters")
+        list(S, body, 14, 50, 126, 28, { { "Kaladin" }, { "Navani" }, { "Rock" }, { "Teft" } }, 2)
+        slots(S, body, { GEAR[2], GOODS[3], GOODS[3], GEAR[5], GOODS[1], GOODS[6], GOODS[2] }, 156, 50, 5, 36, 40, 20)
+        S.Word(body, "Navani's bags", 156, 218, 14, DIM)
+        return S
+    end,
+    groups = function(world)
+        local S, body = framed(world, "Backpack")
+        for i, g in ipairs({ { "Gear", { GEAR[1], GEAR[3], GEAR[8], GOODS[7] } }, { "Trade goods", { GOODS[1], GOODS[2], GOODS[3] } },
+            { "Food and potions", { GOODS[6], GOODS[4] } } }) do
+            local y = 44 + (i - 1) * 66
+            S.Word(body, g[1], 20, y, 13, DIM)
+            slots(S, body, g[2], 20, y + 18, 8, 38, 42)
+        end
+        return S
+    end,
+    npc = function(world)
+        local S, body = framed(world, "Gryan Stoutmantle")
+        S.Word(body, "Westfall needs every pair of hands it can get.", 20, 50, 13, TEXT)
+        S.Word(body, "Will you help the People's Militia?", 20, 68, 13, TEXT)
+        list(S, body, 14, 98, 342, 28, { { "The Defias Brotherhood", "Ready" }, { "The People's Militia", "New" }, { "Let me browse your goods." } }, 1)
+        plates(S, body, 266, 212, { { "Goodbye", 84 } })
+        return S
+    end,
+    auction = function(world)
+        local S, body = framed(world, "Auction house")
+        plates(S, body, 20, 46, { { "Buy", 60 }, { "Sell", 60 }, { "Auctions", 86 } }, 1)
+        list(S, body, 14, 78, 342, 28, { { "Linen Cloth (20)", "4s 50c", GOODS[1] }, { "Copper Ore (10)", "12s", GOODS[2] },
+            { "Healing Potion (5)", "9s 75c", GOODS[4] }, { "Silver Ring", "1g 20s", GOODS[7] } }, 2)
+        plates(S, body, 286, 212, { { "Buy", 64 } }, 1)
+        return S
+    end,
+    trade = function(world)
+        local S, body = framed(world, "Auction house")
+        plates(S, body, 20, 46, { { "Buy", 60 }, { "Sell", 60 }, { "Auctions", 86 } }, 2)
+        slots(S, body, { GOODS[2] }, 20, 82, 1, 50, 56)
+        S.Word(body, "Copper Ore", 82, 88, 16, TEXT)
+        S.Word(body, "You have 40", 82, 110, 13, DIM)
+        list(S, body, 14, 142, 342, 28, { { "Stacks of 10", "4" }, { "Price of a stack", "11s 95c" } })
+        plates(S, body, 230, 212, { { "Create auction", 120 } }, 1)
+        return S
+    end,
+    prices = function(world)
+        local S, body = framed(world, "Prices")
+        list(S, body, 14, 50, 342, 30, { { "Linen Cloth", "22c, today", GOODS[1] }, { "Copper Ore", "1s 20c, today", GOODS[2] },
+            { "Earthroot", "85c, 2 days ago", GOODS[3] }, { "Healing Potion", "1s 95c, 3 days ago", GOODS[4] }, { "Silver Ring", "1g 20s, 5 days ago", GOODS[7] } })
+        return S
+    end,
+    journal = function(world)
+        local S, body = framed(world, "Quest log")
+        S.Word(body, "Westfall", 20, 50, 13, DIM)
+        list(S, body, 14, 70, 164, 28, { { "Defias Brotherhood", "Elite" }, { "Westfall Stew", "2/3" }, { "Red Leather", "0/15" }, { "The Killing Fields" } }, 2)
+        S.Word(body, "Westfall Stew", 196, 50, 16, TEXT)
+        S.Word(body, "Bring Salma her meat.", 196, 76, 13, TEXT)
+        S.Part("bottom", 196, 96, 156, 6, { key = "section" }, body)
+        S.Word(body, "Stringy Vulture Meat 2/3", 196, 110, 13, DIM)
+        S.Word(body, "Murloc Eye 3/3", 196, 128, 13, DIM)
+        plates(S, body, 196, 212, { { "Track", 70 }, { "Share", 70 } }, 1)
+        return S
+    end,
+}
+
+local function makeWindow(world)
+    local S, bag = framed(world, "Backpack")
     for i = 1, SLOT.across * SLOT.down do
         local it, col, row = BAG[i] or {}, (i - 1) % SLOT.across, math.floor((i - 1) / SLOT.across)
         S.Part("slot", SLOT.x + col * SLOT.pitch, SLOT.y + row * SLOT.pitch, SLOT.size, SLOT.size,
@@ -624,7 +753,12 @@ local function specimen(id, make, size)
     return draw, height
 end
 
-WP.Window, WP.WindowPx = specimen("window", makeWindow, function() return WP.WINDOW.w, WP.WINDOW.h end)
+local function windowSize() return WP.WINDOW.w, WP.WINDOW.h end
+WP.Window, WP.WindowPx = specimen("window", makeWindow, windowSize)
+
+-- The draw of the sample window of each page of one window's settings, as tall as WP.WindowPx.
+WP.Of = {}
+for id, make in pairs(WINDOWS) do WP.Of[id] = specimen(id, make, windowSize) end
 function WP.TrackerSize()
     local look = trackerText()
     return WP.TRACKER.w, trackerPlaces(look).h, look
@@ -644,5 +778,5 @@ end, function()
     watch = nil
 end)
 
--- The sample drawn as id ("window", "tracker"), or nil. Read only.
+-- The sample drawn as id ("window", "tracker", one of WP.Of), or nil. Read only.
 function WP.Sample(id) return samples[id] end

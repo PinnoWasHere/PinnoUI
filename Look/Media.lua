@@ -72,6 +72,16 @@ Media.BAR_SAMPLE = {
     "Interface\\Icons\\Spell_Holy_Renew", "Interface\\Icons\\INV_Potion_54", "Interface\\Icons\\INV_Misc_Food_15",
 }
 
+-- What the settings' sample windows hold: worn gear from the head down, and things from a bag.
+Media.GEAR_SAMPLE = {
+    "Interface\\Icons\\INV_Helmet_03", "Interface\\Icons\\INV_Shoulder_02", "Interface\\Icons\\INV_Chest_Cloth_04", "Interface\\Icons\\INV_Belt_03",
+    "Interface\\Icons\\INV_Gauntlets_05", "Interface\\Icons\\INV_Pants_02", "Interface\\Icons\\INV_Boots_05", "Interface\\Icons\\INV_Sword_04",
+}
+Media.GOODS_SAMPLE = {
+    "Interface\\Icons\\INV_Fabric_Linen_01", "Interface\\Icons\\INV_Ore_Copper_01", "Interface\\Icons\\INV_Misc_Herb_07", "Interface\\Icons\\INV_Potion_54",
+    "Interface\\Icons\\INV_Scroll_03", "Interface\\Icons\\INV_Misc_Food_15", "Interface\\Icons\\INV_Jewelry_Ring_03",
+}
+
 -- Study 005-E material candidates, grayscale, tinted by vertex color. Experimental: the
 -- owner approved Soft Relief as the direction, not these files. Flat is WHITE. Rebuilt by
 -- tools/materials.py from the continuity package's curves.
@@ -190,6 +200,8 @@ for _, px in ipairs(Media.SHAPES.soft.sizes) do Media.SHAPES.soft[px] = ROOT .. 
 -- px long on a button 32 px tall and drawn for its slant, a band with soft sides and a tick. ending is the sheet of what a thing that ends
 -- leaves, by its cells from the top left: a burst and its heart, an outline at three widths, a dot, a shard and a stroke that point right.
 -- box: from a cell's middle to its side, in radii of its drawing.
+-- slam is the sheet of a critical hit's burst, by its cells: its ink with the spikes, its color and its heart. wide and high: half a cell, in
+-- lengths of its longest spike.
 Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8] = 4, [10] = 4 }, fade = ROOT .. "Media\\Comic\\Fade.tga",
     evenDots = { file = ROOT .. "Media\\Comic\\EvenDots.tga", cols = 64, rows = 8 },
     inkDots = { file = ROOT .. "Media\\Comic\\InkDots.tga", rows = 4, across = 8 },
@@ -200,6 +212,7 @@ Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8]
     button = { file = ROOT .. "Media\\Comic\\Button.tga", hover = { 0, 1, 0, 0.5, wide = 128 }, trail = { 0, 0.375, 0.5, 1, wide = 48 },
         band = { 0.40625, 0.46875, 0.5, 1 } },
     ending = { file = ROOT .. "Media\\Comic\\Ending.tga", cols = 4, rows = 2, box = 1.3, burst = 1, heart = 2, rings = { 3, 4, 5 }, dot = 6, shard = 7, stroke = 8 },
+    slam = { file = ROOT .. "Media\\Comic\\Slam.tga", cols = 2, rows = 2, ink = 1, fill = 2, heart = 3, wide = 1.06, high = 0.68 },
     star = { fill = ROOT .. "Media\\Comic\\StarFill.tga", wide = 1.62, high = 1.25 },
     panel = { left = ROOT .. "Media\\Comic\\Panel-L.tga", right = ROOT .. "Media\\Comic\\Panel-R.tga" },
     corner = ROOT .. "Media\\Comic\\Corner.tga",
@@ -844,7 +857,7 @@ function Media.SettingsFiles()
     end
     add({ Media.SHAPES, Media.SHELL, Media.LOGO, Media.SURFACE, Media.Bars, Media.Backs, Media.Shades,
         Media.COMIC, Media.DISC, Media.WORDS, Media.SHIELD, Media.SHIELD_GLOW, Media.GRIP, Media.AURA_SAMPLE, Media.WEAPON_SAMPLE, Media.CREATURE_FACE,
-        Media.BUFF_SAMPLE, Media.TOTEM_SAMPLE, Media.BAR_SAMPLE, Media.TIP_SAMPLE, Media.MAP_ARROW })
+        Media.BUFF_SAMPLE, Media.TOTEM_SAMPLE, Media.BAR_SAMPLE, Media.GEAR_SAMPLE, Media.GOODS_SAMPLE, Media.TIP_SAMPLE, Media.MAP_ARROW })
     for key in pairs(Media.ICONS) do
         for n in pairs(Media.ICON_SIZES) do
             for _, bare in ipairs({ false, true }) do
