@@ -16,12 +16,12 @@ for keys in ([[
     game.TicketStatusFrame game.ChatAlertFrame plugin.FieldKit.reminders
 ]]):gmatch("%S+") do LEFT[keys] = true end
 
--- Daylight UI's arena and boss frames stay on retail (Carriers.STAYS).
+-- Daylight UI's arena frames stay on retail (Carriers.STAYS).
 
 -- Healer Mana starts on there, and PinnoUI's stands in for Daylight UI's.
 
 if os.getenv("PINNOUI_GAME") == "retail" then
-    LEFT["unitframes.arena"], LEFT["unitframes.boss"], LEFT["unitframes.healermana"] = true, true, nil
+    LEFT["unitframes.arena"], LEFT["unitframes.healermana"] = true, nil
 end
 
 local function pui(words) SlashCmdList.PINNOUI(words) end

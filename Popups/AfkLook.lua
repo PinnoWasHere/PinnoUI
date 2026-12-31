@@ -217,7 +217,7 @@ function View:page()
     self:card("Name", "Name", X(285), Y(1050) - nh, N(920), nh, N(30), S.lines)
     self:text("name", F.Name, "NameText", said.name, 124 * k, "CENTER", X(745), Y(1050) - nh / 2 + 124 * k * 0.35,
         { font = Media.DISPLAY, room = N(790) })
-    local sub = self:text("sub", F.Level, "LevelText", said.sub, 32 * k, "CENTER", X(700), Y(1093) + 11 * k, { font = Media.DISPLAY })
+    local sub = self:text("sub", F.Level, "LevelText", Style.ReadableCodes(said.sub, { (self:color("Level")) }), 32 * k, "CENTER", X(700), Y(1093) + 11 * k, { font = Media.DISPLAY })
     local lw = math.max(N(572), Geometry.Even(wide(sub, F.Level) + 90 * k))
     self:card("Level", "Level", X(700) - round(lw / 2), Y(1062), lw, N(62), N(12), S.lines)
     sub:SetPoint("CENTER", F.Level, "TOPLEFT", Geometry.Px(F.Level, X(700)), -Geometry.Px(F.Level, Y(1062) + N(62) / 2))

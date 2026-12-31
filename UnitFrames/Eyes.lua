@@ -6,8 +6,8 @@
 -- A player shows their class's eyes, another unit the eyes of its creature type, a world boss its
 -- own (Eyes.Key). "eyes.art" can put a class's own figure there instead: Breakout leaps up behind the body in a
 -- fight, with the eyes at rest, and Splash page stands at the body's end all the time. A unit with no figure (a
--- creature, a hidden class) keeps its eyes. The client may hide which one it is; a hidden unit shows the general face, and
--- nothing reads the hidden answer. The settings are the unit's own ("eyes." and "rest.look",
+-- creature, a hidden class) keeps its eyes. The client may hide which one it is. A hidden player shows the general face.
+-- A hidden creature type's cell of HIDDEN.blp is picked by the client itself. The settings are the unit's own ("eyes." and "rest.look",
 -- Player.EYES). The panel takes no mouse input and never moves a protected frame, so it opens in a fight. The aura rows
 -- above the frame stand on its top (I.Lift), and in a fight where it opens to (I.Brace).
 
@@ -22,21 +22,22 @@ ns.Eyes = Eyes
 
 local function secret(v) return issecretvalue and issecretvalue(v) == true end
 
--- The game's creature type ids and the face each shows.
-local TYPES = { "BEAST", "DRAGON", "DEMON", "ELEMENTAL", "HUMANOID", "UNDEAD", "HUMANOID", "BEAST",
-    [11] = "ELEMENTAL", [12] = "BEAST", [13] = "ELEMENTAL", [14] = "BEAST", [15] = "DEMON" }
+-- The face of each creature type, by the game's id: beast, dragonkin, demon, elemental, giant, undead, humanoid, critter,
+-- mechanical, not specified, totem, small pet, gas cloud, wild pet, aberration. tools/enemy_eyes.py builds the HIDDEN
+-- sheet from it.
+Eyes.TYPES = { "BEAST", "DRAGON", "DEMON", "ELEMENTAL", "GIANT", "UNDEAD", "HUMANOID", "CRITTER",
+    "MECHANICAL", "UNKNOWN", "TOTEM", "CRITTER", "ELEMENTAL", "CRITTER", "ABERRATION" }
 
--- The face of instance I: a key of Style.EYES.art.
+-- The face of instance I: a key of Style.EYES.art. A creature type the client hides comes second, for HIDDEN's cell.
 function Eyes.Key(I)
     if I.IsPlayer() then
         local token = I.ClassToken()
         return type(token) == "string" and not secret(token) and ES.art[token] and token or "HUMANOID"
     end
-    local rank = I.Game("UnitClassification", I.unit)
-    if not secret(rank) and rank == "worldboss" then return "BOSS" end
+    if Style.RankOf(I.unit, I.Game) == "boss" then return "BOSS" end
     local _, id = I.Game("UnitCreatureType", I.unit)
-    if type(id) ~= "number" or secret(id) then return "HUMANOID" end
-    return TYPES[id] or "HUMANOID"
+    if secret(id) then return "HIDDEN", id end
+    return type(id) == "number" and Eyes.TYPES[id] or "UNKNOWN"
 end
 
 function Eyes.New(I, o)
@@ -114,7 +115,7 @@ function Eyes.New(I, o)
         local g = f.px
         local k = g.k / REF
         local get = function(key) return st["eyes." .. key] end
-        local key = Eyes.Key(I)
+        local key, cell = Eyes.Key(I)
         local how = figured(key)
         I.Lift(top(how, k, open))
         if how then paintFigure(key, how, k) else Render.FigureAway(figure) end
@@ -130,7 +131,7 @@ function Eyes.New(I, o)
         local _, lifeless = I.State()
         Render.EyePanelPaint(panel, { w = g.W, k = k, mirror = I.Mirrored(),
             cut = st["health.cut"] * k, lean = st["health.cut"] * k / g.H, h = h * k,
-            file = Media.EYES .. key .. ".tga", art = art, tint = tint, color = color,
+            file = Media.EyeFile(key), art = art, cell = cell, tint = tint, color = color,
             alpha = get("alpha") * (lifeless and ES.lifeless or 1),
             dots = tint == 1 and open == 1 and get("dots") or 0, deep = own and own[2] or color, light = Style.COMIC.tone.lightClasses[key] == true,
             border = { color = get("border.color"), alpha = get("border.alpha"), size = get("border.size") },

@@ -8,6 +8,7 @@ if not ns.ready then return end
 
 local Style, Media, DW, Windows = ns.Style, ns.Media, ns.Daylight.Windows, ns.Windows
 local K = Windows.Kit
+local Forbidden = ns.Daylight.Controls.Forbidden
 
 local Text = {}
 ns.WindowText = Text
@@ -42,15 +43,21 @@ local function climb(fs)
     if not anyMade() then return false end
     local p = fs:GetParent()
     for _ = 1, DEPTH do
-        if type(p) ~= "table" then break end
+        if type(p) ~= "table" or Forbidden(p) then break end
         if made[p] or within[p] then return made[p] or within[p] end
         p = p:GetParent()
     end
     return false
 end
 
+-- A nameplate's text can be written in a fight and be forbidden after it: the client forbids all that is on a plate it gives a unit it keeps
+-- from addons. Such a text is in no window.
 local function homeOf(fs)
     if home[fs] == nil then
+        if Forbidden(fs) then
+            home[fs] = false
+            return false
+        end
         if InCombatLockdown() then
             late[fs] = true
             K.Owe()
@@ -106,6 +113,10 @@ function Text.Roles(list)
     return fresh
 end
 
+local function owed(fs)
+    if homeOf(fs) then DW.OwnFace(fs) end
+end
+
 local was = {}                                      -- window id -> the font file its words had at the last Sync, or false
 
 -- Every text of a window that went on or off, or whose font changed, written again.
@@ -114,9 +125,7 @@ function Text.Sync()
     if next(late) and not InCombatLockdown() then
         local list = late
         late = setmetatable({}, WEAK)
-        for fs in pairs(list) do
-            if homeOf(fs) then DW.OwnFace(fs) end
-        end
+        for fs in pairs(list) do DW.Guard(owed, fs) end
     end
     local moved
     local file = K.On() and K.Checked() and Media.WindowFile("body") or false

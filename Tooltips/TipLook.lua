@@ -69,10 +69,15 @@ local function headerOf(p)
     end
 end
 
--- How far text fs stands under its card's top, and its height, in the card's units; nil when the client keeps them.
-local function stand(fs)
+-- How far card p's text fs stands under its top, and its height, in the card's units; nil when neither the client nor the card's layout tells.
+-- hides: it shows a protected name, which is always one line.
+local function stand(p, fs, hides)
     local _, _, _, _, y = fs:GetPoint(1)
     local h = fs:GetStringHeight()
+    if hides then
+        _, _, _, _, y = Daylight.Tooltips.Placed(fs)
+        h = Daylight.Tooltips.LineHeight(p, fs)
+    end
     if not (plain(y) and plain(h)) or h <= 0 then return nil end
     return -y, h
 end
@@ -112,18 +117,32 @@ local function wear(own, fill, digits, up)
     own.tag = { fill = fill, digits = digits, to = { fill, digits } }
 end
 
--- The level on its cell at the end of a band B high from `from` down, edge in from the card's side.
+local HIDDEN = "??"                                 -- Daylight UI's words, and the game's, for a level the game hides
+
+-- The level on its cell at the end of a band B high from `from` down, edge in from the card's side. Returns the cell's width, or nil with none.
 local function level(p, own, right, from, B, edge)
     local top, h, wide
     if right then
-        top, h = stand(right)
+        top, h = stand(p, right)
         wide = right:GetStringWidth()
     end
-    if not (top and plain(wide) and wide > 0) then return Render.CellAway(own.level) end
+    if not (top and plain(wide) and wide > 0) then
+        Render.CellAway(own.level)
+        return nil
+    end
     face(right, true, true)
     local unit = T.leveled[p.kind] and Daylight.Tooltips.UnitOf(p)
     local fill, digits = C.gold, C.ink
     if unit then fill, digits = levelTag(unit) end
+    local words = right:GetText()
+    if not secret(words) and words == HIDDEN then
+        local _, size = right:GetFont()
+
+        -- A light color of the digits is the skull's too. Dark ink would hide its eyes.
+
+        local c = whole(digits) and Style.Light(digits) > T.dark and digits or nil
+        if plain(size) then right:SetText(Media.SkullText(p, size, B, c)) end
+    end
     own.right, own.unit = right, unit
     wear(own, fill, digits, own.level.fill:IsVisible())
     tint(right, own.tag.digits)
@@ -136,6 +155,7 @@ local function level(p, own, right, from, B, edge)
     Render.CellPaint(cell, w / px, H / px, lean / px, "end", { color = own.tag.fill, alpha = 1 }, { color = C.ink, alpha = 1, size = T.line })
     right:ClearAllPoints()
     right:SetPoint("TOP", p, "TOPRIGHT", -(w - lean / 2) / 2 - edge / 2, -(from + (B - h) / 2))
+    return w
 end
 
 -- A unit's level, or the player's, changed while its card is up.
@@ -151,11 +171,13 @@ watch:SetScript("OnEvent", function()
     end
 end)
 
--- The room under the band of the header just added to card p, so what follows stands T.gap clear of its line. In the card's units, since
--- Daylight UI may scale the card after this.
+-- The header just added to card p, before its layout. A protected name's place is noted from here on. The room under the band is kept, so what
+-- follows stands T.gap clear of its line, in the card's units, since Daylight UI may scale the card after this.
 function Look.Room(p)
     local item = headerOf(p)
-    if not item or item ~= p.items[p.count] or item.spec.roomy or not bandColor(p) then return end
+    if not item or item ~= p.items[p.count] then return end
+    if secret(item.spec.title) then Daylight.Tooltips.Track(item.title) end
+    if item.spec.roomy or not bandColor(p) then return end
     item.spec.roomy = true
     Daylight.Tooltips.Room(p, item, T.under + T.line + T.gap)
 end
@@ -164,7 +186,9 @@ end
 local function band(p, own, item, first, size)
     local title = item and item.title
     if not title then return false end
-    local color, top, h = bandColor(p), stand(title)
+    local words = item.spec.title
+    local hides = secret(words)
+    local color, top, h = bandColor(p), stand(p, title, hides)
     face(title, true, color ~= nil and top ~= nil)
     if not (color and top and plain(p.wantW)) then return false end
     local px = Geometry.Px(p, 1)
@@ -184,19 +208,24 @@ local function band(p, own, item, first, size)
 
     -- The name in one ink: the color code of a title inside it would not read on the band.
 
-    local words = item.spec.title
-    if not secret(words) and type(words) == "string" then
+    if not hides and type(words) == "string" then
         title:SetText((words:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:]*:", ""):gsub("|r", "")))
     end
     tint(title, Style.Letters(color))
-    local point, to, at, x = title:GetPoint(1)
+    local point, to, at, x
+    if hides then point, to, at, x = Daylight.Tooltips.Placed(title) else point, to, at, x = title:GetPoint(1) end
     title:SetPoint(point, to, at, x, -(from + (B - h) / 2))
     if item.sub then item.sub:SetPoint(point, to, at, x, -(from + B + T.line * px + T.gap)) end
-    level(p, own, item.right, from, B, edge)
+    local cell = level(p, own, item.right, from, B, edge)
+
+    -- A protected name cannot be measured, so it has the band up to the level and is cut there.
+
+    if hides then title:SetWidth(p.wantW - x - (cell and cell + T.pad or x)) end
     return true
 end
 
--- Tag t solid: in its own color when it leads, else raised off the body with its word light.
+-- Tag t solid: in its own color when it leads, green or red for a stat gained or lost by a swap (swaps: it is on a compare card), else raised
+-- off the body with its word light.
 -- ownText keeps the word in the color it was given (a spell's cost, in its power's color)
 -- instead of the fill's ink.
 -- Daylight UI's "tag" pool can hand the same frame to a header's tag on one draw and a spell's
@@ -211,7 +240,7 @@ local function vacateOther(t, ownText)
     end
 end
 
-local function chip(t, leads, ownText)
+local function chip(t, leads, ownText, swaps)
     local s = Daylight.Tooltips.TagShell(t)
     local w, h = t:GetWidth(), t:GetHeight()
     local r, g, b = t.text:GetTextColor()
@@ -225,8 +254,9 @@ local function chip(t, leads, ownText)
         store[t] = o
     end
     if not (o.ink and math.abs(o.ink[1] - r) + math.abs(o.ink[2] - g) + math.abs(o.ink[3] - b) < 0.01) then o.own = { r, g, b } end
-    local fill, px = leads and lifted(o.own) or C.button.fill, Geometry.Px(t, 1)
-    o.ink = leads and Style.Letters(fill) or C.text
+    local change = swaps and Daylight.Tooltips.ChangeOf(o.own)
+    local fill, px = leads and lifted(o.own) or change and T.swap[change] or C.button.fill, Geometry.Px(t, 1)
+    o.ink = (leads or change) and Style.Letters(fill) or C.text
     s:SetAlpha(0)
     Render.CellPaint(o.cell, w / px, h / px, h * C.button.lean / px, "plate", { color = fill, alpha = 1 }, { color = C.ink, alpha = 1, size = T.chip })
     face(t.text, true, true)
@@ -329,6 +359,93 @@ local function tilesAsTags(p, tiles)
     p.items[p.count].pinnoFacts = true
 end
 
+-- == A boss, and a level the game hides ==
+--
+-- A creature's rank is Style.RankOf's, as on its nameplate and its frame: the game calls a raid boss elite. A hidden level is the skull there
+-- too. Daylight UI asks its own World.Rank, World.Tags and World.MarkRank, so those answer for the look while it is on.
+
+local swapped                                       -- { { table, name, Daylight UI's function }, ... } while the look is on
+
+local function boss(unit)
+    local player = UnitIsPlayer(unit)
+    return (secret(player) or not player) and Style.RankOf(unit) == "boss"
+end
+
+-- text with its first `was` as `now`.
+local function swapWord(text, was, now)
+    local from, to = text:find(was, 1, true)
+    return text:sub(1, from - 1) .. now .. text:sub(to + 1)
+end
+
+-- Tooltip tip's lines past its name, those that can be read: f(line, text) for each until it answers true. Whether one did.
+local function eachLine(R, tip, f)
+    local n = tip:NumLines()
+    for i = 2, plain(n) and n or 0 do
+        local line = R.line(tip, i)
+        local text = line and line:GetText()
+        if not secret(text) and type(text) == "string" and f(line, text) then return true end
+    end
+    return false
+end
+
+local function swapRanks(R)
+    local W, P = R.world, R.pill
+    local rank, tags, mark, fill = W.Rank, W.Tags, W.MarkRank, P.Fill
+    swapped = { { W, "Rank", rank }, { W, "Tags", tags }, { W, "MarkRank", mark }, { P, "Fill", fill } }
+
+    function W.Rank(unit)
+        if boss(unit) then return "boss", R.bad end
+        return rank(unit)
+    end
+
+    function W.Tags(unit, r)
+        local list, words = tags(unit, r), W.Words()
+        if not boss(unit) then return list end
+
+        -- The card leaves out the game's own line that says what a tag says, so that is done before the tag goes.
+
+        W.DropShown(r, list)
+        for i = #list, 1, -1 do
+            local word = list[i][1]
+            if not secret(word) and words.ranks[word] then table.remove(list, i) end
+        end
+        table.insert(list, 1, R.tag(words.boss, R.bad))
+        return list
+    end
+
+    -- The plain tooltips show the game's own lines ("Level ?? (Elite)").
+    function W.MarkRank(tip, unit)
+        local words = W.Words()
+        if boss(unit) then
+            eachLine(R, tip, function(line, text)
+                local bare = R.bare(text)
+                local a, b = bare:match(words.kindLine)
+                local said = words.ranks[bare] and bare or words.ranks[a] and a or words.ranks[b] and b
+                if said and words.ranks[said] ~= "boss" then line:SetText(swapWord(text, said, words.boss)) end
+                return said
+            end)
+        end
+        local changed = mark(tip, unit)
+        local skull = eachLine(R, tip, function(line, text)
+            local level = text:match(words.levelLine)
+            if not (level and level:find(HIDDEN, 1, true)) then return false end
+            local _, size = line:GetFont()
+            if plain(size) then line:SetText(swapWord(text, HIDDEN, Media.SkullText(tip, size, size * T.row))) end
+            return true
+        end)
+        return changed or skull
+    end
+
+    function P.Fill(...)
+        fill(...)
+        local level = P.frame.level
+        local words = level:GetText()
+        if secret(words) or words ~= HIDDEN then return end
+        local _, size = level:GetFont()
+        if plain(size) then level:SetText(Media.SkullText(P.frame, size, size * T.row)) end
+    end
+end
+
 -- Turned on and off with the look itself (Tooltips.lua start/stop), so Daylight UI's own tile
 -- boxes come back the moment this look is off.
 function Look.Hook()
@@ -342,6 +459,8 @@ function Look.Hook()
         hookedSpells, originalRead = S, S.Read
         S.Read = readWithCombo
     end
+    local R = Daylight.Tooltips.Ranked()
+    if R then swapRanks(R) end
 end
 
 function Look.Unhook()
@@ -352,6 +471,8 @@ function Look.Unhook()
         hookedSpells.Read = originalRead
         hookedSpells, originalRead = nil, nil
     end
+    for _, s in ipairs(swapped or {}) do s[1][s[2]] = s[3] end
+    swapped = nil
 end
 
 -- A unit's health bar in the unit's color, after each of Daylight UI's paints of it.
@@ -384,7 +505,8 @@ function Look.Draw(p, size)
     end
     for n = 1, p.count do
         local it = p.items[n]
-        for at, t in ipairs(tagsOf(it)) do chip(t, at == 1 and it == item, it.pinnoFacts) end
+        local swaps = p.kind == "compare" and it.kind == "tags"
+        for at, t in ipairs(tagsOf(it)) do chip(t, at == 1 and it == item, it.pinnoFacts, swaps) end
         if it.kind == "rule" then
             Render.Paint(it.tex, C.ink, 1)
             it.tex:SetHeight(T.rule * Geometry.Px(p, 1))

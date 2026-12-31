@@ -6,13 +6,11 @@
 -- failing test gives. The release script empties it when it
 -- writes the release's snapshot.
 return {
-    { why = "one size for the text banners, and no opacities (owner, 2026-12-30: yes to item 12)", to = "gone",
-      names = { "^banners/%a+Alpha$", "^banners/%a+Size$", "^banners/%a+Glow%a+$" } },
-    { why = "windows follow Global appearance, and small ones share one switch (owner, 2026-12-30: the rest can be cut)", to = "gone",
-      names = { "^windows/%a+Alpha$", "^windows/%a+Color$", "^windows/%a+Size$", "^windows/%a+Source$", "^windows/%a+On$" } },
-    { why = "a tooltip's border is Global appearance's (owner, 2026-12-30: item 14), and the settings' mark for it", to = "3", names = { "^tooltips/schema$" } },
-    { why = "the windows settings' mark for that change", to = "9", names = { "^windows/schema$" } },
-    { why = "the AFK screen is either off or on (owner, 2026-12-30)", to = "gone", names = { "^afk/%u", "^afk/form$", "^afk/time$" } },
-    { why = "a speech bubble keeps its look, text size and word colors (owner, 2026-12-30: item 17)", to = "gone",
-      names = { "^bubbles/%a+Alpha$", "^bubbles/%a+Color$", "^bubbles/%a+Size$" } },
+    { why = "boss frames, druid form bars and the focus target are on until the first full release (D39; owner, 2026-12-31)", to = "true",
+      names = { "^boss/enabled$", "^druidBars/enabled$", "^focustarget/enabled$" } },
+    { why = "the focus target's frame is there now, and retail's boss frames, with their own settings (one pattern: only retail has a boss)", new = true,
+      names = { "^instances/[bf]o%l-[es][st]/" } },
+    { why = "the chat's typing box is a dark shade of the class color", to = "0.0627451 0.0901961 0.227451", names = { "^instances/chat/field%.typing$" } },
+    { why = "that shade covers the whole box", to = "1", names = { "^instances/chat/field%.wash$" } },
+    { why = "words in the class color read on every panel", to = "0.826 0.826 0.832", names = { "^instances/meter_main/readoutLabel%.color$" } },
 }

@@ -535,9 +535,10 @@ end)
 -- Rich 2477 with the comic card (TipLook.lua), 2026-12-28; 2769 with its level in the unit frame's colors; 3526 with a spell's
 -- cast/cost/range/cooldown as leaning tags of their own, 2026-12-29; 3833 with a title's dark letters drawn twice, 2026-12-30.
 -- With a plain tooltip's name in comic letters over its line (TipTitle.lua), 2026-12-30: Simple 2885, Very simple 2134, and Rich 4257, which
--- asks once a show whether the tooltip is a plain one.
+-- asks once a show whether the tooltip is a plain one. Rich 4425 from 4382 as it asks whether its name is protected, 2026-12-30.
+-- Rich 4515 with a unit's one rank (Style.RankOf) and the words in the accent, 2026-12-31.
 -- The fake client's widget calls are counted apart; in the game they are C.
-local SHOW_BUDGET = { rich = 4400, simple = 3000, verysimple = 2300 }
+local SHOW_BUDGET = { rich = 4610, simple = 3000, verysimple = 2300 }
 
 for style, SHOW_BUDGET in pairs(SHOW_BUDGET) do
     T.test("tooltips: a show costs PinnoUI at most " .. SHOW_BUDGET .. " Lua instructions (" .. style .. ")", function()

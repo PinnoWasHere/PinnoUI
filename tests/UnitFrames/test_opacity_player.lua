@@ -4,7 +4,6 @@ local M = require("opacity_units")
 local LIT = { ["texture.kind"] = "grain", ["identity.kind"] = "underline", ["rail.divider.size"] = 1, ["power.texture.kind"] = "grain",
     ["name.shadow"] = true, ["amount.shadow"] = true }
 
-local HERE = { { "^Appearance / .* / Z opacity", "three marks, the first two fainter than the last", all = true },
-    M.TAG }
+local HERE = { { "^Appearance / .* / Z opacity", "three marks, the first two fainter than the last", all = true } }
 
 M.test("player", { "Appearance" }, { keys = LIT, known = M.join(HERE, M.APPEARANCE, M.OVERSHIELD) })

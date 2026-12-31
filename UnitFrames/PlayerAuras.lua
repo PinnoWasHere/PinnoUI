@@ -1363,7 +1363,7 @@ local function sampleRow(S, kind, r)
         if not p then
             local btn = CreateFrame("Frame", nil, row)
             p = Render.AuraParts(btn, { w = r.w, h = r.h, timeSize = r.time, countSize = CURATED.debuffCountSize,
-                buff = kind == "buff", font = PA.FONT })
+                buff = kind == "buff", font = PA.FONT, over = true })
             p.frame, row.icons[i] = btn, p
         end
         Render.AuraSample(p, a)
@@ -1383,7 +1383,8 @@ local function sampleRow(S, kind, r)
             ink and ink.count or CURATED.debuffCountSize)
         -- parts.quiet is Render.AuraQuiet's; the group look keeps its own parts.
         p.groupLook = p.groupLook or {}
-        local parts = { icon = p.icon, shade = p.shade, cd = p.cd, time = p.time, count = p.count, buff = kind == "buff", w = r.w, h = r.h,
+        local parts = { icon = p.icon, shade = p.shade, cd = p.cd, time = p.time, count = p.count, over = p.over, buff = kind == "buff",
+            w = r.w, h = r.h,
             sample = { dispel = a.dispel, time = r.timer and a.time or nil, count = a.count } }
         if not paper then AuraPaper.Away(p.frame, p.groupLook, parts) end
         if paper then look = nil end

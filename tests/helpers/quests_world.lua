@@ -17,7 +17,8 @@ Q.QUESTS = {
         objs = { { text = "Okra: 1/3", have = 1, need = 3 }, { text = "Murloc Eye: 3/3", have = 3, need = 3 } } }),
 }
 
--- Daylight UI and PinnoUI in the quest world, the map built. saved: DaylightUIDB at login.
+-- Daylight UI and PinnoUI in the quest world, the map built. saved: DaylightUIDB at login. before: runs once the
+-- fake game stands, before the addons load.
 function Q.load(opts)
     opts = opts or {}
     local world = QW.world({ quests = opts.quests or Q.QUESTS, zone = "Elwynn Forest", map = true })
@@ -25,6 +26,7 @@ function Q.load(opts)
         stub.addonMeta.DaylightUI = { Version = opts.version or "3.4" }
         if opts.saved then _G.DaylightUIDB = opts.saved end
         world()
+        if opts.before then opts.before() end
     end })
     stub.RunTimers()
     return DUI, ns, stub.quests

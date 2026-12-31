@@ -331,7 +331,7 @@ local function edgeIs(b, c, what)
     end
 end
 
-T.test("buffs: imbues made in a fight wear Daylight UI's edge at once, Custom once every restriction lifts, native after off", function()
+T.test("buffs: imbues made in a fight wear the Custom edge at once and once every restriction lifts, native after off", function()
     local _, ns = load()
     local BL = stub.buffs
     for _ = 1, 70 do stub.RunOnUpdate(DaylightUIBuffsWeapons, 1 / 60) end
@@ -347,14 +347,14 @@ T.test("buffs: imbues made in a fight wear Daylight UI's edge at once, Custom on
     stub.EnterCombat()
     imbues(1)
     T.truthy(weapon(1) and weapon(1):IsShown(), "the first imbue shows in the fight")
-    edgeIs(weapon(1), native, "first imbue: Daylight UI's category edge in the fight")
+    edgeIs(weapon(1), custom, "first imbue: Custom in the fight")
     stub.SetRestriction("Encounter", true)
     imbues(2)
     T.truthy(weapon(2) and weapon(2):IsShown(), "the second imbue shows in the fight")
-    edgeIs(weapon(2), native, "second imbue: Daylight UI's category edge in the fight")
+    edgeIs(weapon(2), custom, "second imbue: Custom in the fight")
     stub.LeaveCombat()
     stub.RunTimers()
-    edgeIs(weapon(2), native, "the encounter still holds the paint")
+    edgeIs(weapon(2), custom, "the encounter still holds Daylight UI's painters")
     stub.SetRestriction("Encounter", false)
     stub.RunTimers()
     edgeIs(weapon(1), custom, "first imbue: Custom once it lifts")
@@ -804,4 +804,21 @@ T.test("buffs: the layer's timer follows Daylight UI's Show time left, never the
     T.eq(ns.Buffs.Refused(), 0, "nothing refused")
     L.time.SetShown, parts.duration.IsShown, parts.duration.IsVisible = nil, nil, nil
     noErrors()
+end)
+
+T.test("buffs: Settings hooks the buff categories the first time it opens, never again", function()
+    local _, ns = load()
+    local hook, n = ns.me.Hook, 0
+    ns.me.Hook = function(t, name, f)
+        if name == "Fire" or name == "Changed" then n = n + 1 end
+        return hook(t, name, f)
+    end
+    ns.Workspace.Open()
+    T.eq(n, 2, "the categories and the aura lists")
+    ns.Workspace.Close()
+    for _ = 1, 4 do stub.RunTimers() end
+    n = 0
+    ns.Workspace.Open()
+    T.eq(n, 0, "opened again")
+    ns.Workspace.Close()
 end)

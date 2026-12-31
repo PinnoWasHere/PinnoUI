@@ -281,7 +281,7 @@ local function drawBubble(s, r)
     Render.BoxAway(r.box)
     DS.BubbleOwn(b, false)
     b.on = true
-    if new and b.frame:GetAlpha() == 0 then ns.Passage.Size(b.frame, POP, POP, "BOTTOM") end
+    if new and b.frame:GetAlpha() == 0 then ns.Passage.Grow(b.frame, POP, "BOTTOM") end
     return true
 end
 

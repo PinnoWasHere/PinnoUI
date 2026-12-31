@@ -3,7 +3,7 @@
 -- the player picked.
 --
 -- The client's own outlines are 1 or 2 px at any size, too thin on big letters. So a big text stands on copies of itself in the line's
--- color, set in a ring round it. They take its words, opacity and place.
+-- color, set in a ring round it, one layer under it. They take its words, opacity and place.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -82,6 +82,10 @@ end
 -- == Big lettering ==
 
 local RING = 12
+
+-- The layer the copies of a text in each layer are in. The client draws every text of a layer at that layer's top, whatever its sublevel, so
+-- copies in the text's own layer could cover it.
+local UNDER = { BORDER = "BACKGROUND", ARTWORK = "BORDER", OVERLAY = "ARTWORK", HIGHLIGHT = "OVERLAY" }
 local lined = setmetatable({}, { __mode = "k" })    -- text -> { copies, size, share (nil: no line), set, color, on, key }
 
 local function words(o, fs)
@@ -116,12 +120,16 @@ local function thin(alpha) return 1 - (1 - alpha) ^ 0.25 end
 
 local function ring(o, fs)
     local far, parent = o.size * o.share * global("textSize"), fs:GetParent()
-    local layer, sub = fs:GetDrawLayer()
+    local layer = fs:GetDrawLayer()
+    if not UNDER[layer] then
+        layer = "BORDER"
+        fs:SetDrawLayer(layer)
+    end
     local color, alpha = global("textColor"), thin(global("textOpacity"))
     local was = o.on
     o.on = far > 0
     local file, size = fs:GetFont()
-    local key = { far, layer, sub, alpha, parent, file, size, c1 = color }
+    local key = { far, layer, alpha, parent, file, size, c1 = color }
     if same(o.key, key) then
         if was ~= o.on then
             words(o, fs)
@@ -138,7 +146,7 @@ local function ring(o, fs)
         elseif t:GetParent() ~= parent then
             t:SetParent(parent)
         end
-        t:SetDrawLayer(layer, sub - 1)
+        t:SetDrawLayer(UNDER[layer])
         o.set(t)
         o.color(t, color, alpha)
         local a = (i - 1) * 2 * math.pi / RING

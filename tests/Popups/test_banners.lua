@@ -245,6 +245,29 @@ T.test("banners: the pull timer's last seconds, as many as set, and the word at 
     noErrors()
 end)
 
+-- Daylight UI fades each second out, the last one too, and leaves its word at zero that faint (Pull.lua pulled, 3.5.2).
+T.test("banners: the pull timer's word at zero shows whole, its line and star with it, after a count told frame by frame", function()
+    local w = W.load()
+    local P = w.UF.Pull
+    w.DUI.Motion.On = function() return true end
+    P.Start(1.2)
+    local p = w:part("pull")
+    local faint = 1
+    for _ = 1, 200 do
+        if P.num:GetText() == "Pull" then break end
+        stub.Advance(0.01)
+        for _, d in ipairs(H.OnUpdateFrames()) do if d.src:find("Pull%.lua$") then stub.RunOnUpdate(d.frame, 0.01) end end
+        faint = math.min(faint, p.middle:GetAlpha())
+    end
+    T.truthy(faint < 0.2, "the seconds fade as Daylight UI has them")
+    T.eq(P.num:GetText(), "Pull")
+    T.eq(p.middle:GetAlpha(), 1, "the word shows whole")
+    T.eq(P.num:GetAlpha(), 1)
+    T.truthy(p.shapes.Burst.frame:IsShown(), "on its star")
+    for _, t in ipairs(w.ns.Burst.LineOf(P.num)) do T.truthy(t:IsShown() and t:GetText() == "Pull", "its line says the same") end
+    noErrors()
+end)
+
 T.test("banners: an opacity holds while Daylight UI fades the text", function()
     local w = W.load()
     w:show("cc")

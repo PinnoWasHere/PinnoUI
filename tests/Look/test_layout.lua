@@ -313,6 +313,8 @@ T.test("layout: M2 the last released watcher lets go of the game events and Dayl
     local L = ns.Layout
     DUI:Set("PinnoUI", "xp.enabled", false)
     DUI:Set("PinnoUI", "healerMana.enabled", false)
+    ns.Daylight.SetOwn("focustarget.enabled", false)
+    if ns.Player.Boss then ns.Daylight.SetOwn("boss.enabled", false) end
     local live, released = {}, {}
     local on, off = ns.me.On, ns.API.Off
     ns.me.On = function(event, fn)

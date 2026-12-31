@@ -239,14 +239,15 @@ T.test("target parts: a new range alpha applies at once, the cast bar and aura r
     T.truthy(near(holder:GetAlpha(), 0.8), "the cast bar at its own fade")
 end)
 
-T.test("target parts: a secret range answer reaches the rows and the cast bar whole", function()
+T.test("target parts: a secret range answer reaches the frame, the rows and the cast bar whole", function()
     local DUI, ns = load({ target = mob() })
     local inst = ns.Player.Target
+    local f = inst.Frame()
     stub.knownSpells[133] = true
     DUI:Set("UnitFrames", "range.spell", "133")
     local seen = {}
     local S = rows(ns)
-    for _, part in ipairs({ S.debuff, S.buff, inst.cast.holder }) do
+    for _, part in ipairs({ f.frame, S.debuff, S.buff, inst.cast.holder }) do
         local real = part.SetAlphaFromBoolean
         part.SetAlphaFromBoolean = function(self, v, a, b)
             seen[self] = issecretvalue(v)
@@ -255,6 +256,7 @@ T.test("target parts: a secret range answer reaches the rows and the cast bar wh
     end
     stub.units.target.spellRange = stub.Secret(false)
     inst.Range()
+    T.truthy(seen[f.frame], "the frame takes the secret whole")
     T.truthy(seen[S.debuff] and seen[S.buff] and seen[inst.cast.holder], "each part takes the secret whole")
     T.eq(table.concat(stub.errors, "\n"), "", "no secret compared")
 end)
@@ -370,6 +372,46 @@ T.test("target parts: with no range answer the full-health wait holds the frame 
 end)
 
 -- == The swap ==
+
+-- A real target swap goes through the PLAYER_TARGET_CHANGED event (I.Swap), not a direct
+-- Range() call. The frame, its aura rows and its cast bar must still land on the same alpha
+-- that way, plain or secret (owner's v12 report: on retail the body stayed lit while the
+-- debuffs and cast bar faded for an out-of-range retarget in a fight).
+
+T.test("target parts: a plain target swap to an out-of-range enemy fades the frame, its rows and its cast bar together", function()
+    local DUI, ns = load({ target = mob({ spellRange = true }) })
+    local inst = ns.Player.Target
+    local f = inst.Frame()
+    stub.knownSpells[133] = true
+    DUI:Set("UnitFrames", "range.spell", "133")
+    local S = rows(ns)
+    retarget(mob({ name = "Other", spellRange = false }))
+    local dim = DUI.API.GetSetting("UnitFrames", "range.alpha")
+    T.truthy(near(f.frame:GetAlpha(), dim), "the frame fades: " .. f.frame:GetAlpha())
+    T.truthy(near(S.debuff:GetAlpha(), dim), "the debuff row fades")
+    T.truthy(near(inst.cast.holder:GetAlpha(), dim), "the cast bar fades")
+end)
+
+T.test("target parts: a secret target swap to an out-of-range enemy fades the frame, its rows and its cast bar together", function()
+    local DUI, ns = load({ target = mob({ spellRange = true }) })
+    local inst = ns.Player.Target
+    local f = inst.Frame()
+    stub.knownSpells[133] = true
+    DUI:Set("UnitFrames", "range.spell", "133")
+    local S = rows(ns)
+    local seen = {}
+    for _, part in ipairs({ f.frame, S.debuff, S.buff, inst.cast.holder }) do
+        local real = part.SetAlphaFromBoolean
+        part.SetAlphaFromBoolean = function(self, v, a, b)
+            seen[self] = issecretvalue(v)
+            return real(self, v, a, b)
+        end
+    end
+    retarget(mob({ name = "Other", spellRange = stub.Secret(false) }))
+    T.truthy(seen[f.frame], "the frame takes the secret whole")
+    T.truthy(seen[S.debuff] and seen[S.buff] and seen[inst.cast.holder], "each part takes the secret whole")
+    T.eq(table.concat(stub.errors, "\n"), "", "no secret compared")
+end)
 
 T.test("target parts: a target change ends the old unit's flash and ghost holds and starts the new one clean", function()
     local _, ns = load({ target = mob() })

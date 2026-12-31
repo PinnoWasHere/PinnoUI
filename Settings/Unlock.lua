@@ -29,6 +29,7 @@ local STOOD = {
     party = { "unitframes.party" },
     raid = { "unitframes.raid", "unitframes.raid20", "unitframes.raid40" },
     arena = { "unitframes.arena" },
+    boss = { "unitframes.boss" },
     healermana = { "unitframes.healermana" },
     xpbar = { "infopanel.xp" },
     threat = { "infopanel.threat" },

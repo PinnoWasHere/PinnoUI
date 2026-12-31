@@ -477,7 +477,8 @@ T.test("chat icons: the whisper count takes the unread count's color and opacity
         local r, g, b, a = ns.ChatIcons.Pane(false).icons.whispers.count:GetTextColor()
         return string.format("%.2f %.2f %.2f %.2f", r, g, b, a or 1)
     end
-    T.eq(look(), "0.25 0.78 0.92 1.00", "the class color")
+    local c = ns.Style.Readable({ 0.25, 0.78, 0.92 }, ns.Style.HeaderGrounds(ns.ChatPanel.Settings()[ns.ChatPanel.RAIL_PREFIX .. "rail.color"]))
+    T.eq(look(), ("%.2f %.2f %.2f 1.00"):format(c[1], c[2], c[3]), "the class color, as it reads on the header")
     ns.ChatPanel.Set("unreadColor", { 0, 1, 0 })
     ns.ChatPanel.Set("unreadSource", "custom")
     ns.ChatPanel.Set("unreadAlpha", 0.5)

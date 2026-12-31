@@ -82,6 +82,62 @@ T.test("roll cards: one border, on one, two and three rolls, with no line beside
     R.noErrors()
 end)
 
+T.test("roll cards: every word you read is in the body font, and a pick's icon is level with its names", function()
+    local _, ns, RW, S = load()
+    R.set(ns, "enabled", true)
+    drop(RW, 17063, "Band")
+    local card = S.RollStack.Cards()[1]
+    local d, body = card.drop, ns.Media.FontFile(ns.Style.TYPE.body.font)
+    for _, p in pairs(d.players) do p.pick = "greed" end
+    d.mine = "greed"
+    S.RollStack.Changed(d.rollID)
+    local row = card.groups.greed
+    T.truthy(row.frame:IsShown(), "the names show")
+    for what, fs in pairs({ kind = card.sub, names = row.text, foot = card.sum }) do T.eq((fs:GetFont()), body, what) end
+    local p, on, side, _, y = row.icon:GetPoint(1)
+    T.eq(row.icon:GetNumPoints(), 1)
+    T.truthy(p == "RIGHT" and on == row.text and side == "TOPLEFT", "the icon hangs from the names")
+    T.near(y, -(row.text:GetLineHeight() or 0) / 2, 1e-6, "at the middle of their first row")
+
+    ns.Daylight.SetOwn("windows.enabled", false)
+    p, on = row.icon:GetPoint(1)
+    T.truthy(p == "TOPLEFT" and on == row.frame, "off: where Daylight UI had it")
+    T.eq(select(2, row.text:GetPoint(1)), row.icon, "and the names on it")
+    R.noErrors()
+end)
+
+T.test("roll cards: your pick is gold on the card, whatever the player's accent", function()
+    local _, ns, RW, S = load()
+    R.set(ns, "enabled", true)
+    drop(RW, 17063, "Band")
+    local card = S.RollStack.Cards()[1]
+    card.drop.mine = "greed"
+    S.RollStack.Changed(card.drop.rollID)
+    local gold = ns.Style.TextCode(ns.Style.COMIC.gold, ""):sub(1, -3)
+    T.truthy(card.sum:GetText():find(gold .. "Greed", 1, true), card.sum:GetText())
+    R.noErrors()
+end)
+
+T.test("roll cards: the cards leave the raised icon its room, over the player's Spacing", function()
+    local DUI, ns, RW, S = load()
+    local function gap()
+        local a, b = unpack(S.RollStack.Cards())
+        return math.abs(b.y - a.y) - (a.y < b.y and a or b):GetHeight()
+    end
+    drop(RW, 17063, "Band")
+    drop(RW, 19145, "Robe")
+    R.set(ns, "enabled", true)
+    for _, spacing in ipairs({ 6, 0 }) do
+        DUI:Set("Skins", "rolls.spacing", spacing)
+        S.RollStack.Refresh()
+        T.near(gap(), spacing + ns.Style.ROLL.room, 1e-6)
+        T.eq(DUI:Get("Skins", "rolls.spacing"), spacing, "the setting stays")
+    end
+    R.set(ns, "enabled", false)
+    T.near(gap(), 0, 1e-6, "off: the player's Spacing alone")
+    R.noErrors()
+end)
+
 T.test("roll cards: a won roll's light stays inside the card", function()
     local _, ns, RW, S = load()
     R.set(ns, "enabled", true)

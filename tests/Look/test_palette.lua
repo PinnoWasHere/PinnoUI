@@ -1,5 +1,6 @@
 local stub = require("stub")
 local W = require("profiles_world")
+local hidden = require("hidden_world")
 
 -- The color presets (PinnoUI/Look/Palette.lua, Study 092): which one a player has, what each sets, a preview that saves nothing, and the
 -- colors a player set.
@@ -98,5 +99,35 @@ T.test("a part changed on the Colors page goes over the preset, and picking a pr
     choose(ns, "full")
     T.eq(hex(ns.Style.COMIC.panel), "10173a")
     T.truthy(ns.Style.TitleBar and ns.Style.Foot)
+    clean()
+end)
+
+T.test("the chat's unread counts and the words in the accent read on the header in every preset and class color", function()
+    local ns = load()
+    hidden.Colors()
+    local S, st = ns.Style, ns.ChatPanel.Store()
+    local function least(c)
+        local out = 21
+        for _, g in ipairs(S.HeaderGrounds(st["window.rail.color"])) do out = math.min(out, S.Contrast(c, g)) end
+        return out
+    end
+    for token in pairs(hidden.COLORS) do
+        stub.units.player.class = token
+        for _, p in ipairs(ns.Palette.Choices()) do
+            choose(ns, p[1] == "full" and "dark" or "full")     -- so that the class is read again
+            choose(ns, p[1])
+            T.eq(hex(S.Accent()), hex({ ns.API.ClassColor(token) }), token .. ": lines keep the class color")
+            for _, g in ipairs(S.HeaderGrounds(S.COMIC.panel)) do
+                T.truthy(S.Contrast(S.AccentWords(), g) >= S.TEXT_READS, table.concat({ p[1], token, "words", hex(S.AccentWords()) }, " "))
+            end
+            for _, source in ipairs({ "class", "accent" }) do
+                st.unreadSource = source
+                local c = ns.ChatPanel.UnreadLook(st)
+                T.truthy(least(c) >= S.TEXT_READS, table.concat({ p[1], token, source, hex(c), least(c) }, " "))
+            end
+        end
+    end
+    st.unreadSource, st.unreadColor = "custom", { 0, 0, 0.5 }
+    T.eq(hex(ns.ChatPanel.UnreadLook(st)), "000080", "the player's own color stays")
     clean()
 end)

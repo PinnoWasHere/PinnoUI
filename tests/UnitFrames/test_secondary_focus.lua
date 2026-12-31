@@ -66,6 +66,17 @@ T.test("focus: a new focus swaps the unit; no focus hides it by the unit watch",
     sameColor(f.material.border.color, ns.Style.COMIC.reactions.HOSTILE[1], "and its edge")
 end)
 
+T.test("focus: a level the game hides is the skull, as on the target frame", function()
+    local _, ns = load({ on = "focus", focus = mob({ level = -1, classification = "elite" }) })
+    local rail = ns.Player.Focus.Frame().rail
+    T.truthy(rail.skull and rail.skull:IsShown(), "the skull")
+    T.falsy(rail.level:IsShown(), "in the level's place")
+    refocus(mob({ level = 58 }))
+    T.falsy(rail.skull:IsShown(), "gone for a level that shows")
+    T.truthy(rail.level:IsShown())
+    T.eq(table.concat(stub.errors, "\n"), "")
+end)
+
 T.test("focus: 210 x 30 at the small frames' look: the bevel, the name tag, the percent", function()
     local _, ns = load({ on = "focus", focus = mob() })
     local inst = ns.Player.Focus

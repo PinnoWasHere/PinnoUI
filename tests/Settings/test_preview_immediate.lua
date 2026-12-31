@@ -41,8 +41,8 @@ local function load(o)
 end
 
 -- The class portraits the loader adds: the player's (a Druid here) and the previews' five, the nine small ones
--- of the meters' rows in their three sizes, the two pairs of eyes and the class's figure.
-local PORTRAITS = 6 + 9 * 3 + 2 + 1
+-- of the meters' rows in their three sizes, the two pairs of eyes, the sheet of enemy eyes and the class's figure.
+local PORTRAITS = 6 + 9 * 3 + 3 + 1
 
 -- And one picture of each game's own: a combo point (Daylight.Combo.File) on Forever's target, the boss's eyes on retail.
 local POINT = 1

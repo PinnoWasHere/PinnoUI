@@ -50,10 +50,10 @@ T.test("plates level: it follows Daylight UI's Level color, and a level over the
     local DUI, ns = W.load()
     local s = skin(ns, W.show("nameplate1", W.mob(nil, { difficulty = 0 })))
     local skull = skin(ns, W.show("nameplate2", W.mob("Boss", { level = -1 })))
-    local red = eased(ns, ns.Style.PLATES.level.skull)
+    local red = eased(ns, ns.Style.LEVEL.hidden)
     is(skull, red, "??")
     DUI:Set("Nameplates", "levelCustom", BLUE)
-    for mode, want in pairs({ white = ns.Style.Ink("VALUE"), accent = ns.Style.Accent(), custom = BLUE,
+    for mode, want in pairs({ white = ns.Style.Ink("VALUE"), accent = eased(ns, ns.Style.Accent()), custom = BLUE,
         difficulty = eased(ns, QuestDifficultyColors.trivial) }) do
         DUI:Set("Nameplates", "levelColor", mode)
         stub.RunTimers()

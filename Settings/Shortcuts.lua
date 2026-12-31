@@ -40,6 +40,7 @@ Shortcuts.PLACES = {
     ["plugin.PinnoUI.focustarget"] = "focustarget/general", ["plugin.PinnoUI.focustarget.power"] = "focustarget/power",
     ["plugin.PinnoUI.pet"] = "pet/general", ["plugin.PinnoUI.pet.power"] = "pet/power",
     ["plugin.PinnoUI.arena"] = "arena/general", ["plugin.PinnoUI.arena.power"] = "arena/power",
+    ["plugin.PinnoUI.boss"] = "boss/general", ["plugin.PinnoUI.boss.power"] = "boss/power", ["plugin.PinnoUI.boss.cast"] = "boss/cast",
     ["plugin.PinnoUI.healermana"] = "healermana/general",
 }
 

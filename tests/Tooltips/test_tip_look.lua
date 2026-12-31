@@ -91,7 +91,7 @@ for _, setting in ipairs({ "difficulty", "white", "class", "custom" }) do
         end
         local n = 0
         for _ in pairs(kinds) do n = n + 1 end
-        T.eq(n, ({ difficulty = 5, white = 1, class = 2, custom = 1 })[setting], "fixture: the colors differ")
+        T.eq(n, ({ difficulty = 6, white = 1, class = 2, custom = 1 })[setting], "fixture: the colors differ")
         noErrors()
     end)
 end
@@ -127,7 +127,7 @@ T.test("tooltip level: a color that changes while the card is up eases there", f
     pass(1)
     local to = cell(own)
     T.truthy(mid ~= from and mid ~= to, "on its way: " .. mid)
-    T.eq(to, text({ 1, 0.82, 0 }), "the even level's color")
+    T.eq(to, text(ns.Style.LevelTone(33, { 1, 0.82, 0 })), "the even level's color")
     noErrors()
 end)
 
@@ -156,6 +156,219 @@ T.test("tooltip header: what follows stands the same gap under it, with tags and
     local sub, row = p.items[1].sub, p.items[p.count].label
     T.truthy(math.abs(under(p, own, sub) - gap) <= 0.01, "a line under the name: " .. under(p, own, sub))
     T.truthy(under(p, own, row) >= gap + sub:GetStringHeight(), "the row after it: " .. under(p, own, row))
+    noErrors()
+end)
+
+-- == A name the game protects ==
+
+-- Inside a raid or a dungeon the game keeps an enemy's name secret, and with it where the text that shows it stands and how big it is.
+-- The card wears the same look as with a name that can be read: Stone Giant stood in white, off the left edge (owner, 2026-12-30).
+
+local function hidden(ns, TT, u)
+    local s = {}
+    for k, v in pairs(u) do s[k] = v end
+    s.name = stub.Secret(u.name)
+    stub.units.mouseover = s
+    stub.SetRestriction("Map", true)
+    GameTooltip:Hide()
+    local tip = W.fill(2, { u.name, "Level " .. u.level }, function(t)
+        t.__unit = stub.Secret("mouseover")
+        GameTooltipTextLeft1:SetText(stub.Secret(u.name))
+        GameTooltipTextLeft2:SetText(stub.Secret("Level " .. u.level))
+    end)
+    W.update(tip)
+    stub.RunTimers()
+    stub.SetRestriction("Map", false)
+    local p = TT.RichPanel.Get(tip)
+    return p, ns.TipLook.Of(p)
+end
+
+-- Where region r stands, its offsets read past the secret.
+local function spot(r)
+    local point, _, at, x, y = r:GetPoint(1)
+    return ("%s %s %.2f %.2f"):format(point, at, stub.Plain(x), stub.Plain(y))
+end
+
+-- What a card's header looks like: where its parts stand, and their colors.
+local function header(p, own)
+    local item = p.items[1]
+    local r, g, b = item.title:GetTextColor()
+    return table.concat({
+        "name " .. spot(item.title) .. " " .. text({ stub.Plain(r), stub.Plain(g), stub.Plain(b) }),
+        ("band %s %s %.2f "):format(tostring(own.band:IsShown()), spot(own.band), own.band:GetHeight()) .. text({ own.band:GetVertexColor() }),
+        "line " .. tostring(own.line:IsShown()) .. " " .. spot(own.line),
+        "level " .. tostring(own.level.fill:IsVisible()) .. " " .. spot(own.level.box) .. " " .. spot(item.right),
+        "first tag " .. spot(item.tags[1]),
+    }, "\n")
+end
+
+for _, c in ipairs({ { "with portraits", true }, { "without portraits", false } }) do
+    T.test("tooltip name: a protected one wears the look of one that can be read, " .. c[1], function()
+        local _, ns, TT = load()
+        TT.Tooltip.Config().portraits = c[2]
+        local giant = mob(33, { name = "Stone Giant", classification = "elite" })
+        local p, own = show(ns, TT, "mouseover", giant)
+        T.eq(p.items[1].icon ~= nil, c[2], "fixture: the portrait")
+        local want = header(p, own)
+        T.truthy(want:find("band true", 1, true), "fixture: it wears the band")
+        for pass = 1, 2 do
+            p, own = hidden(ns, TT, giant)
+            local title = p.items[1].title
+            T.truthy(issecretvalue(p.items[1].spec.title), "fixture: the name is protected")
+            T.truthy(issecretvalue((select(5, title:GetPoint(1)))) and issecretvalue(title:GetStringWidth()), "fixture: so is where it stands")
+            T.eq(header(p, own), want, "card " .. pass)
+
+            -- It is cut before the level's cell, and has the room the portrait left.
+
+            local _, _, _, x = title:GetPoint(1)
+            local ends, cell = stub.Plain(x) + stub.Plain(title:GetWidth()), p.wantW - own.level.box:GetWidth()
+            T.truthy(ends <= cell and ends > cell - 2 * ns.Style.TIP.pad, "it ends just before the level's cell: " .. ends .. " of " .. cell)
+        end
+        p, own = show(ns, TT, "mouseover", giant)
+        T.eq(header(p, own), want, "a name that can be read after it")
+        noErrors()
+    end)
+end
+
+-- == What a swap changes ==
+
+-- owner, 2026-12-30: the tags under "If you swap" are red for a loss and green for a gain. The chips are read by Daylight UI's own reader
+-- from the game's lines, on each of the two compare tooltips. The colors are the softer pair he picked (A), the same in every preset.
+for _, preset in ipairs({ "full", "headers", "night", "dark" }) do
+    T.test("tooltip compare: a gain is green and a loss is red, in black letters, any other tag plain (" .. preset .. ")", function()
+        local _, ns, TT = load()
+        T.truthy(ns.Palette.Choose(preset))
+        _G.ITEM_DELTA_DESCRIPTION = "If you replace this item, the following stat changes will occur:"
+        local S, P, I = ns.Style, TT.RichPanel, TT.RichItems
+        local GAIN, LOSS = text(S.Hex("6fc07a")), text(S.Hex("d65a4c"))
+        local lines = { { left = "Legplates" }, { left = _G.ITEM_DELTA_DESCRIPTION }, { left = "-272 Armor" }, { left = "+12 Shadow Resistance" },
+            { left = "-10 Agility" }, { left = "+1.5% Hit Chance" } }
+        for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
+            local p = P.For(tip)
+            local function card(kind, chips)
+                P.Begin(p, kind, { { 0, 0.4, 0.8 }, { 0, 0.4, 0.8 } })
+                P.Tags(p, { I.Tag("Equipped", { 0.3, 0.6, 1 }) })
+                P.Header(p, { title = "Legplates" })
+                P.Section(p, "If you swap")
+                P.Tags(p, chips)
+                P.Finish(p)
+                local out = {}
+                for i, t in ipairs(p.items[p.count].list) do
+                    local fill = { ns.TipLook.TagOf(t).header.cell.fill:GetVertexColor() }
+                    out[i] = { word = t.text:GetText(), fill = fill, letters = { t.text:GetTextColor() } }
+                end
+                return out
+            end
+            local chips = I.Changes(lines, 2, #lines)
+            T.eq(#chips, 4, "fixture: the game's changes")
+            chips[5] = { "A trinket's own note", { 0.76, 0.71, 0.62 } }
+            local got = card("compare", chips)
+            local words = {}
+            for i, g in ipairs(got) do words[i] = g.word:sub(1, 1) end
+            T.eq(words[2] .. words[4], "++", "the order and the plus signs stay")
+            T.truthy(got[1].word:find("272 ARMOR", 1, true) and not got[1].word:find("^2"), "and the minus: " .. got[1].word)
+            for _, i in ipairs({ 2, 4 }) do T.eq(text(got[i].fill), GAIN, got[i].word) end
+            for _, i in ipairs({ 1, 3 }) do T.eq(text(got[i].fill), LOSS, got[i].word) end
+            for i = 1, 4 do T.truthy(math.max(unpack(got[i].letters, 1, 3)) < 0.06, got[i].word .. " in black letters") end
+            T.eq(text(got[5].fill), text(S.COMIC.button.fill), "a tag that says neither")
+            T.eq(text(got[5].letters), text(S.COMIC.text), "in light letters")
+
+            -- The same tags drawn again for another change, and on a card that compares nothing.
+
+            got = card("compare", { chips[2], chips[1] })
+            T.eq(text(got[1].fill), GAIN, "a red tag used again for a gain")
+            T.eq(text(got[2].fill), LOSS, "a green one for a loss")
+            got = card("item", { chips[2], chips[1] })
+            T.eq(text(got[1].fill) .. text(got[2].fill), text(S.COMIC.button.fill):rep(2), "no compare, no change")
+        end
+        noErrors()
+    end)
+end
+
+-- == A boss, and a level the game hides ==
+
+-- owner, 2026-12-30: a raid boss says "Elite" on its tooltip and a boss on its nameplate. The game calls it elite and gives its level as -1.
+local BOSSES = {
+    { "a raid boss", mob(-1, { classification = "elite" }) },
+    { "a world boss", mob(-1, { classification = "worldboss" }) },
+}
+local function tagWords(p)
+    local out = {}
+    for _, t in ipairs(p.items[1].tags or {}) do out[#out + 1] = t.text:GetText() end
+    return table.concat(out, " "):upper()
+end
+local function skull(s) return s ~= nil and s:find("SkullWhole-", 1, true) ~= nil and not s:find("??", 1, true) end
+
+T.test("tooltip boss: the rich card says Boss, never Elite, with the skull for its level", function()
+    local _, ns, TT = load()
+    for _, c in ipairs(BOSSES) do
+        local p, own = show(ns, TT, "mouseover", c[2])
+        T.truthy(tagWords(p):find("^BOSS"), c[1] .. ": " .. tagWords(p))
+        T.falsy(tagWords(p):find("ELITE", 1, true), c[1])
+        T.truthy(skull(own.right:GetText()), c[1] .. ": " .. tostring(own.right:GetText()))
+        T.truthy(own.right:GetText():find("0:%d+:0:%d+|t$"), c[1] .. ": in its own light color, not the digits' ink: " .. own.right:GetText())
+        T.truthy(own.level.fill:IsVisible(), c[1] .. ": on its cell")
+    end
+    local p, own = show(ns, TT, "mouseover", mob(33, { classification = "elite" }))
+    T.truthy(tagWords(p):find("^ELITE"), "an elite with a level stays one: " .. tagWords(p))
+    T.falsy(skull(own.right:GetText()), "and keeps its number")
+    p, own = show(ns, TT, "mouseover", mob(-1, { isPlayer = true, class = "MAGE", reaction = 2 }))
+    T.falsy(tagWords(p):find("BOSS", 1, true), "a player far above you is no boss: " .. tagWords(p))
+    T.truthy(skull(own.right:GetText()), "but has the skull")
+    noErrors()
+end)
+
+T.test("tooltip boss: a boss whose level is secret, by the game's own word for it", function()
+    local _, ns, TT = load()
+    local real, isBoss = UnitLevel, rawget(_G, "UnitIsBossMob")
+    _G.UnitLevel = function(u) return u == "mouseover" and stub.Secret(-1) or real(u) end
+    _G.UnitIsBossMob = function() return true end
+    local p = show(ns, TT, "mouseover", mob(-1, { classification = "elite" }))
+    _G.UnitLevel, _G.UnitIsBossMob = real, isBoss
+    T.truthy(tagWords(p):find("^BOSS"), tagWords(p))
+    noErrors()
+end)
+
+for _, style in ipairs({ "simple", "verysimple" }) do
+    T.test("tooltip boss: the game's own lines say it with the skull (" .. style .. ")", function()
+        local _, ns = W.load(style)
+        stub.measure = stub.PixelMeasure()
+        ns.mod.db.windows.enabled, ns.mod.db.tooltips.enabled = true, true
+        ns.Windows.Apply()
+        ns.Tooltips.Apply()
+        local function line(u, said)
+            stub.units.mouseover = u
+            GameTooltip:Hide()
+            local tip = W.fill(2, { u.name, said }, function(t) t.__unit = "mouseover" end)
+            W.update(tip)
+            stub.RunTimers()
+            return _G.GameTooltipTextLeft2:GetText()
+        end
+        for _, said in ipairs({ "Level ?? (Elite)", "Level ?? (Boss)", "Level ??" }) do
+            local got = line(BOSSES[1][2], said)
+            T.truthy(skull(got) and got:find("Boss", 1, true) and not got:find("Elite", 1, true), said .. ": " .. got)
+        end
+        T.truthy(line(mob(33, { classification = "elite" }), "Level 33 (Elite)"):find("33 .*Elite"), "an elite")
+        local got = line(mob(-1, { isPlayer = true, class = "MAGE" }), "Level ?? Mage")
+        T.truthy(skull(got) and not got:find("Boss", 1, true), "a player far above you: " .. got)
+
+        -- With the look off Daylight UI's own words are back.
+
+        ns.mod.db.tooltips.enabled = false
+        ns.Tooltips.Apply()
+        T.truthy(line(BOSSES[1][2], "Level ?? (Elite)"):find("??", 1, true), "off")
+        noErrors()
+    end)
+end
+
+T.test("tooltip boss: the fight's one-line card has the skull", function()
+    local _, ns, TT = load()
+    stub.units.mouseover = BOSSES[1][2]
+    TT.RichPill.Fill("mouseover", GameTooltip)
+    T.truthy(skull(TT.RichPill.frame.level:GetText()), tostring(TT.RichPill.frame.level:GetText()))
+    stub.units.mouseover = mob(33)
+    TT.RichPill.Fill("mouseover", GameTooltip)
+    T.eq(TT.RichPill.frame.level:GetText(), "33")
     noErrors()
 end)
 

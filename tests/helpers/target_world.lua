@@ -10,7 +10,7 @@ local function mob(o)
         maxHealth = o.maxHealth or 100, pct = o.pct or 64, power = o.power or 30, maxPower = 100, powerType = 1,
         powerToken = "RAGE", level = o.level or 58, reaction = o.reaction or 2, tapped = o.tapped,
         classification = o.classification or "normal", guid = o.guid or "Creature-0-1-1-1-1-0000SAPPER",
-        dead = o.dead, inRange = o.inRange, spellRange = o.spellRange }
+        dead = o.dead, inRange = o.inRange, spellRange = o.spellRange, boss = o.boss }
 end
 
 local function ally(o)

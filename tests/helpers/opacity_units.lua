@@ -16,7 +16,6 @@ M.PORCELAIN_CAST = { { "^Cast bar / Fill / ", "the other cast look's" }, { "^Cas
 M.SIGNATURE = { { "^Cast bar / Signature on its own / ", "rests until the cast bar stands alone; the swing timer's has the same painter" } }
 M.GHOST = { { "[Gg]host opacity", "shows only from a hit until it has gone (test_player_v2.lua, test_player_power.lua)" } }
 M.OVERSHIELD = { { "Overshield opacity$", "the sample has none; Player.lua gives Render.ShieldGlow the value as it is" } }
-M.TAG = { "^Appearance / Aura borders / Tag opacity", "the strip behind a live time lies under a solid tag alone (AuraPaper.lua)", 1, 0, bent = 0.5 }
 M.APPEARANCE = {
     M.GHOST[1],
     { "^Appearance / Power inset / Power inner glow opacity", "a blur is under 1 all through; its softness is the setting beside it", 0.972 },

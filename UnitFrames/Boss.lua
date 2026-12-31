@@ -8,7 +8,7 @@
 -- store and are arranged under it. Unlike the arena carriers, each slot draws its own cast bar
 -- (the Focus's castPiece/castMover/castWatch wiring) and its own debuff tags (Secondary's power
 -- lane plus PlayerAuras' auraRules), and the eye panel is the shared Eyes.lua part (its "BOSS" face
--- follows automatically: Eyes.Key reads UnitClassification "worldboss"). Each frame fades on its
+-- follows automatically: Eyes.Key reads Style.RankOf). Each frame fades on its
 -- own (Player.New's own fade option) since a boss can turn up or leave on its own, unlike arena
 -- opponents who come and go as one.
 
@@ -127,9 +127,7 @@ local function markBox(f, st)
         mirror = m.side == "right" }
 end
 
--- The holder's first spot: where Daylight UI's own boss holder stands (Daylight.Carriers.Spot
--- reads DaylightUIArenaHolder; Daylight UI's boss and arena frames use the same holder convention,
--- and the owner's design puts the boss stack where the player's profile keeps the arena frames).
+-- The holder's first spot: its top right corner where Daylight UI's own boss frames have theirs.
 local function firstSpot(s)
     local scratch = {}
     for k, v in pairs(s) do scratch[k] = v end
@@ -137,7 +135,7 @@ local function firstSpot(s)
     local t = Player.Tables(D)
     local st, ppu = Layout.Fill(scratch, t.defaults, t.follow), Layout.PxPerUnit()
     local shape = Carriers.Shape(st, Player.Geometry(st, ppu * Daylight.Mover.Scale(D.daylightMover)), Boss.COUNT)
-    local right, top = Daylight.Carriers.Spot()
+    local right, top = Daylight.Carriers.Spot(true)
     return { x = right - shape.w / ppu / 2, y = top - shape.h / ppu / 2 }
 end
 
@@ -313,3 +311,33 @@ local function settle()
     end
 end
 reach("Apply", settle)
+
+-- == Daylight's own switch can still read on when PinnoUI should hold it ==
+
+-- Daylight UI's own boss module builds and lays out before PinnoUI's does, and it puts every
+-- override back at PLAYER_LOGOUT before anything saves, so this can happen at any login,
+-- reconnects included, not only the first time boss frames turn on. The takeover can also simply
+-- not have landed yet (still in combat when the player logged in). Checked again whenever a boss
+-- appears or a fight ends, since neither side can touch Daylight UI's secure buttons mid-fight;
+-- until then the player sees Daylight UI's own boss frame.
+--
+-- Daylight.Take reads this the ordinary way: a taken piece whose real setting reads on again
+-- looks like the player switched Daylight UI's own copy back on by hand, so it yields rather than
+-- fight back (Player.lua's own "why", "something switched Daylight UI's X back on"). Boss never
+-- earns that read: its own saved value never means a choice, only the logout restore. Daylight.Give
+-- clears the stale yield so the next Apply takes it fresh instead of standing down.
+local function stillDaylightsOwn()
+    return ns.IsOn("enabled") and ns.IsOn("boss.enabled") and Daylight.Setting("UnitFrames", "boss.enabled") == true
+end
+
+local function retake()
+    if InCombatLockdown() then return end
+    if not stillDaylightsOwn() then return end
+    Daylight.Give("boss")
+    lead.Apply()
+end
+
+local recheck = CreateFrame("Frame")
+recheck:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+recheck:RegisterEvent("PLAYER_REGEN_ENABLED")
+recheck:SetScript("OnEvent", retake)

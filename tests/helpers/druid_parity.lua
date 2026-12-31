@@ -21,11 +21,12 @@ end
 
 -- The game's power calls on stub.units, whatever another world made of them, until the next one loads.
 local function powers()
+    local function of(u) return stub.units[u] or {} end
     local own = {
         CurveConstants = _G.CurveConstants or { ScaleTo100 = {} },
-        UnitPowerType = function(u) return stub.units[u].powerType, stub.units[u].powerToken end,
-        UnitPower = function(u, id) return id == 0 and stub.units[u].mana or stub.units[u].power end,
-        UnitPowerMax = function(u, id) return id == 0 and stub.units[u].maxMana or stub.units[u].maxPower end,
+        UnitPowerType = function(u) return of(u).powerType or 0, of(u).powerToken or "MANA" end,
+        UnitPower = function(u, id) return id == 0 and of(u).mana or of(u).power or 0 end,
+        UnitPowerMax = function(u, id) return id == 0 and of(u).maxMana or of(u).maxPower or 0 end,
         UnitPowerPercent = function(u, id) return UnitPower(u, id) / UnitPowerMax(u, id) * 100 end,
     }
     local was = {}
@@ -64,7 +65,7 @@ function L.load(o)
     if o.bars ~= false then DUI:Set("UnitFrames", "druid.enabled", true) end
     for k, v in pairs(o.over or {}) do DUI:Set("UnitFrames", "druid." .. k, v) end
     if o.player ~= false then ns.Daylight.SetOwn("player.enabled", true) end
-    if o.dress ~= false then ns.Daylight.SetOwn("druidBars.enabled", true) end
+    ns.Daylight.SetOwn("druidBars.enabled", o.dress ~= false)
     for _ = 1, 3 do stub.RunTimers() end
     local w = S.new(L, { DUI = DUI, ns = ns, UF = UF, bars = UF.DruidBars, form = "caster" })
     T.eq(#stub.errors, 0, tostring(stub.errors[1]))

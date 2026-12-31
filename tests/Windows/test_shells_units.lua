@@ -17,6 +17,7 @@ end
 
 local function load(before)
     local DUI, ns = R.load(before or units)
+    ns.Daylight.SetOwn("focustarget.enabled", false)       -- Daylight UI's own focus target is one of these
     return DUI, ns, DUI:GetModule("UnitFrames").ns
 end
 

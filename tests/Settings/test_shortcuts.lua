@@ -41,7 +41,8 @@ T.test("shortcuts: every place is a section there is", function()
     end
     for _, places in ipairs({ ns.Shortcuts.PLACES, ns.Shortcuts.ICONS }) do
         for key, place in pairs(places) do
-            local has = pieces[key] or not DUI.IS_RETAIL        -- retail lacks some of the pieces
+            local boss = key:find("^plugin%.PinnoUI%.boss") ~= nil      -- Forever has none, and retail lacks some of the others
+            local has = pieces[key] or not (DUI.IS_RETAIL or boss)
             if has and not there[place] then lacks[#lacks + 1] = key .. ": " .. place end
         end
     end

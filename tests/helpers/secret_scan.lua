@@ -55,7 +55,7 @@ M.SCANS = {
     -- The Target's reads (test_target_scan, docs/tasks/p1-target.yaml).
 
     { "target", "UnitFrames/Player.lua", "    local function bodyPair(token)", {} },
-    { "target", "UnitFrames/Player.lua", "    function I.Rank()", { "c" } },
+    { "target", "UnitFrames/Player.lua", "    function I.Rank()", {} },
     { "target", "UnitFrames/Player.lua", "    local function railEdge(st, h)", {} },
     { "target", "UnitFrames/Player.lua", "    local function rankedRail(st, rf, name, token, rank, levelText, skull, start)", { "name" } },
     { "target", "UnitFrames/Player.lua", "    function I.LevelColor(st)", { "level" } },
@@ -270,7 +270,9 @@ M.SCANS = {
     { "coverage", "Windows/Windows.lua", "local function playerClass()", { "token" } },
     { "coverage", "Tooltips/Tooltips.lua", "local function playerClass()", { "token" } },
     { "coverage", "Tooltips/TipLook.lua", "local function levelTag(unit)", { "is" } },
+    { "coverage", "Tooltips/TipLook.lua", "local function boss(unit)", { "player" } },
     { "coverage", "Look/Style.lua", "function Style.WindowPigment()", { "class" } },
+    { "coverage", "Look/Style.lua", "function Style.RankOf(unit, read, of)", { "player", "level", "boss", "class" } },
     { "coverage", "Settings/WorkspaceWindowPreview.lua", "function WP.Values()", { "class" } },
     { "coverage", "Windows/WindowLine.lua", "local function drawn(f, s)", { "name", "token" } },
     { "coverage", "ActionBars/ActionBars.lua", "function ActionBars.PanelBorder(class)", { "token" } },
@@ -344,6 +346,8 @@ M.SCANS = {
     { "plates", "Nameplates/Plates.lua", "local function ask(f, ...)", { "v" } },
     { "plates", "Nameplates/Plates.lua", "local function pairOf(s)", { "unit", "token" } },
     { "plates", "Nameplates/Plates.lua", "local function rankOf(s)", { "unit" } },
+    { "plates", "Nameplates/Plates.lua", "local function answer(name, unit, s)", {} },
+    { "plates", "Nameplates/Plates.lua", "local function placeRail(s)", { "text", "lv", "GetText()" } },
     { "plates", "Nameplates/Plates.lua", "local function levelInk(s)", { "unit" } },
     { "plates", "Nameplates/Plates.lua", "local function hostile(unit)", { "unit", "player" } },
     { "plates", "Nameplates/Plates.lua", "local function number(v)", { "v" } },

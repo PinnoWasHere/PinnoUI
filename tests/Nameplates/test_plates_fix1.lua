@@ -413,6 +413,8 @@ T.test("fix1 B6: narrow, tall, large-font and target-sized plates never lose the
             if s and s.levelText:IsShown() then
                 local _, size = s.levelText:GetFont()
                 near(size / s.u, ns.Plates.Opt("levelSize", s.set) * s.k, what .. " #" .. i .. ": the level at its set size", 1e-3)
+            elseif s and s.skull:IsShown() then
+                T.eq(u.level, -1, what .. " #" .. i .. ": the skull, for a hidden level alone")
             elseif s then
                 T.truthy(not p.level:IsShown() or p.level:GetAlpha() == 1, what .. " #" .. i .. ": Daylight UI's level")
             end
@@ -644,7 +646,8 @@ end
 -- (2026-12-28): 99772 to 103325.
 -- threat rose from 107000 with a ranked unit's crest in a box of its own, 19 of the 24 plates (2026-12-29): 106824 to 110032.
 -- threat rose from 111500 with every color read asking the color preset (2026-12-30): 110928 to 115298.
-local BUDGET = { cold = 464500, arrive = 2700000, target = 3150000, threat = 117500 }
+-- threat rose from 117500 with the skull for a hidden level and the stacking box (2026-12-31): 115298 to 118028.
+local BUDGET = { cold = 464500, arrive = 2700000, target = 3150000, threat = 120400 }
 
 -- A rogue has Daylight UI's nameplate combo row; with PinnoUI's look on it off, the budgets
 -- are the same.

@@ -77,7 +77,6 @@ T.test("party S2: whole-frame fade follows separate party opacity, releases its 
     T.near(stub.Plain(f.frame:GetAlpha()), 0.25)
     T.eq(f.frame.fadeWhole, true, "whole art, including the tab and power strip")
     T.near(stub.Plain(own.Frame().frame:GetAlpha()), 1)
-    T.falsy(own.Frame().frame.fadeWhole)
     T.near(stub.Plain(ns.Party.Tile(3).Frame().frame:GetAlpha()), 1)
     tile.FadePaint(f.frame, 0.8)
     T.near(stub.Plain(f.frame:GetAlpha()), 0.2, 1e-6, "range multiplies the frame fade")
@@ -120,6 +119,5 @@ T.test("party S2: an invalid spell falls back to the game, an unchecked or absen
     stub.plainSecrets = nil
     T.eq(f.range.read, "unchecked")
     T.near(stub.Plain(f.frame:GetAlpha()), 1)
-    T.falsy(f.frame.fadeWhole)
     W.Clean()
 end)

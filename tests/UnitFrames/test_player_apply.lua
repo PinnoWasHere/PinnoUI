@@ -541,6 +541,8 @@ T.test("player hardening: a layout listener that fails unwinds start-up, and the
     local DUI, ns = load({ on = false })
     DUI:Set("PinnoUI", "xp.enabled", false)
     DUI:Set("PinnoUI", "healerMana.enabled", false)
+    ns.Daylight.SetOwn("focustarget.enabled", false)
+    if ns.Player.Boss then ns.Daylight.SetOwn("boss.enabled", false) end
     T.falsy(ns.Layout.Listening(), "nothing listens before the frame")
     local left = recordHandles(ns)
     local on = ns.me.On

@@ -686,12 +686,19 @@ end
 
 -- Level text (Daylight UI v2.8.2 UnitFrames.lua UF.LEVEL_LIFT, reused under ledger 1.9bk): a
 -- class color eased this far toward white. The self color is Daylight UI's INK.VALUE
--- (API.Colors().VALUE), value its fallback.
-Style.LEVEL = { lift = 0.3, value = { 1, 1, 1 } }
+-- (API.Colors().VALUE), value its fallback. hidden: the red of a level the game hides.
+Style.LEVEL = { lift = 0.3, value = { 1, 1, 1 }, hidden = { 1, 0.15, 0.15 } }
 
 -- A color eased share a toward white.
 function Style.Lift(c, a)
     return { c[1] + (1 - c[1]) * a, c[2] + (1 - c[2]) * a, c[3] + (1 - c[3]) * a }
+end
+
+-- The color of another unit's level, on every frame: red for a level the game hides (under 1), else c, the game's color
+-- for how hard the unit is, both eased toward white. level is plain or nil. Nil with no color.
+function Style.LevelTone(level, c)
+    if level and level < 1 then c = Style.LEVEL.hidden end
+    return c and Style.Lift(c, Style.LEVEL.lift) or nil
 end
 
 -- Text wrapped in color c { r, g, b } as a color escape, for one part of a composed line.
@@ -1240,9 +1247,10 @@ Style.XP_COMIC = { pitch = 4.5, under = 0.4, line = 2.5, gap = 8, up = 5, before
 Style.LOOT = { color = Style.Hex("0b0c0e"), alpha = 0.96, stripe = 0.21, ring = 3, gap = 14 }
 
 -- A loot roll's card (RollCards.lua; Study 073), in Daylight UI's units. sizes: Daylight UI's own numbers for its parts, with the drawing's
--- values. rise: how far the icon stands over the card's top. bar: the timer's height, at: its middle under the title. name: the title's
--- letters in reference px and the least of them, line: the size of the words under it.
-Style.ROLL = { sizes = { HEAD = 26, ICON = 34, TIMER = 27, SUM = 26, FOOT = 0 }, rise = 1, bar = 12, at = 17, name = { 17, 13 }, line = 15 }
+-- values. rise: how far the icon stands over the card's top. room: the units this adds to the player's Spacing between cards. bar: the
+-- timer's height, at: its middle under the title. name: the title's letters in reference px and the least of them, line: the size of the
+-- words under it.
+Style.ROLL = { sizes = { HEAD = 26, ICON = 34, TIMER = 27, SUM = 26, FOOT = 0 }, rise = 6, room = 18, bar = 12, at = 17, name = { 17, 13 }, line = 15 }
 Style.ROLL_BAR = setmetatable({ ink = 2, white = 0, x = 0, y = 0, shadowAlpha = 0 }, { __index = Style.PLACARD })
 
 -- A harmful button's fill, and a bar about to run out.
@@ -1329,6 +1337,13 @@ Style.EYES = {
         ELEMENTAL = { aspect = 2.8235, x = 0.5, y = 0.47, zoom = 1.08, rest = 0.49 },
         DRAGON = { aspect = 2.8497, x = 0.37, y = 0.51, zoom = 1.08, rest = 0.53 },
         BOSS = { aspect = 2.8392, x = 0.5, y = 0.65, zoom = 1.08, rest = 0.67 },
+        GIANT = { aspect = 2.8331, x = 0.5, y = 0.56, zoom = 1.08, rest = 0.58 },
+        MECHANICAL = { aspect = 2.8304, x = 0.53, y = 0.48, zoom = 1.08, rest = 0.5 },
+        ABERRATION = { aspect = 2.8304, x = 0.54, y = 0.48, zoom = 1.08, rest = 0.5 },
+        CRITTER = { aspect = 2.8304, x = 0.5, y = 0.52, zoom = 1.08, rest = 0.54 },
+        TOTEM = { aspect = 2.8304, x = 0.5, y = 0.47, zoom = 1.08, rest = 0.49 },
+        UNKNOWN = { aspect = 2.8304, x = 0.5, y = 0.53, zoom = 1.08, rest = 0.55 },
+        HIDDEN = { aspect = 4.0738, x = 0.5, y = 0.51, zoom = 1.08, rest = 0.53, rows = 8, cols = 2, w = 1024, h = 256 },
     },
 }
 
@@ -1437,6 +1452,34 @@ Style.RANKS = {
     rareElite = { ink = Style.Hex("c3cfde") },
     boss = { ink = Style.Hex("f0453f") },
 }
+
+local RANK_OF = { elite = "elite", rare = "rare", rareelite = "rareElite", worldboss = "boss" }
+
+local function askGame(name, unit)
+    local f = rawget(_G, name)
+    if type(f) == "function" then return f(unit) end
+end
+
+-- unit's rank, one answer for nameplates, unit frames, eyes and tooltips: "elite", "rare", "rareElite", "boss", or nil for none.
+-- read(name, unit, of), optional, answers in the place of the game's function name, for a preview. The game calls a raid boss elite and
+-- gives its level as -1. A player far above you has that level too, and no rank. While the level is secret, or whether it is a player,
+-- UnitIsBossMob says it, as for the game's own target frame.
+function Style.RankOf(unit, read, of)
+    read = read or askGame
+    local level = read("UnitLevel", unit, of)
+    if secret(level) or level == -1 then
+        local player = read("UnitIsPlayer", unit, of)
+        if not secret(player) then
+            if player == true then return nil end
+            if not secret(level) then return "boss" end
+        end
+        local boss = read("UnitIsBossMob", unit, of)
+        if not secret(boss) and boss == true then return "boss" end
+    end
+    local class = read("UnitClassification", unit, of)
+    if secret(class) or type(class) ~= "string" then return nil end
+    return RANK_OF[class]
+end
 
 -- The dark box a rank's icon stands in, on a nameplate and on the target frame.
 Style.RANK_WELL = { color = Style.Hex("342c1e"), alpha = 1 }
@@ -2102,13 +2145,14 @@ Style.ICON = { rest = Style.Hex("e5d6b9") }
 -- Chat's Architectural Tonal window (chat contract 4.1 to 4.4, C3-R2, ledger 1.9ab), chat only.
 -- Its header band is the gameplay window's (Style.WindowTints; chat contract 8.6). The corners
 -- and the separation take the player's accent, the tabs' and the typing field's highlight the
--- class color (D16), at these alphas. The field is Study 071's edit box: field and fieldOn are its ground at rest and typed in, fieldLineActive,
--- fieldLineSize and fieldWash its line and wash while typed in.
+-- class color (D16), at these alphas. The field is Study 071's edit box, unseen at rest: fieldOn is its ground, field the whispers' Reply box's at rest, fieldLineActive,
+-- fieldLineSize its line while typed in. fieldShade is the luminance of the class's shade in the ground (Style.Dusk),
+-- fieldWash that shade's share of it.
 Style.CHAT = {
     body = Style.Hex("121212"), border = Style.Hex("353535"), hover = Style.Hex("ffffff"),
-    field = Style.Hex("0b0d0f"), fieldOn = Style.Hex("22242b"),
+    field = Style.Hex("0b0d0f"), fieldOn = Style.Hex("15161a"),
     hoverAlpha = 7 / 255, wash = 0.18, indicator = 0.75, secondary = 0.8,
-    fieldLineActive = 1, fieldLineSize = 2, fieldWash = 0,
+    fieldLineActive = 1, fieldLineSize = 2, fieldWash = 1, fieldShade = 0.025,
     supportFull = 0.8,
 }
 
@@ -2134,10 +2178,10 @@ function Style.ChatStructureAlpha(support, overall)
 end
 
 -- The color context of chat's window and field: the panel context plus chat's own layers and
--- the header band's white tint by tint name. rest and on: the field's grounds (nil: chat's own).
-function Style.ChatContext(accent, rest, on)
+-- the header band's white tint by tint name. on: the field's ground while it is typed in (nil: chat's own).
+function Style.ChatContext(accent, on)
     local C = Style.CHAT
-    return Style.PanelContext({ chatBody = C.body, chatBorder = C.border, chatHover = C.hover, chatField = rest or C.field,
+    return Style.PanelContext({ chatBody = C.body, chatBorder = C.border, chatHover = C.hover,
         chatFieldOn = on or C.fieldOn, chatInk = Style.COMIC.ink, tintWhite = Style.TINT_WHITE }, accent)
 end
 
@@ -2209,9 +2253,9 @@ function Style.AccentInk()
     return { c[1] + (1 - c[1]) * k, c[2] + (1 - c[2]) * k, c[3] + (1 - c[3]) * k }
 end
 
--- Text wrapped in the player's accent as a color escape, for one key word in a line.
+-- Text wrapped in the player's accent as a color escape (Style.AccentWords), for one key word in a line.
 function Style.AccentText(text)
-    local r, g, b = Style.Color("accent")
+    local r, g, b = unpack(Style.AccentWords())
     local function hex(v) return math.floor(math.max(0, math.min(1, v or 1)) * 255 + 0.5) end
     return string.format("|cff%02x%02x%02x%s|r", hex(r), hex(g), hex(b), text)
 end
@@ -2451,6 +2495,37 @@ end
 
 -- The letters on a color c: ink, or white where black cannot be read on it.
 function Style.Letters(c, white) return Style.InkOn({ c }, { Style.COMIC.ink, 0 }, { white or Style.COMIC.white, 1 }) end
+
+-- Color c as letters on grounds: c itself where it reads on every one of them, else moved toward white, or toward black where white cannot
+-- be read there, only as far as it must.
+function Style.Readable(c, grounds) return Style.InkOn(grounds, { c, 1 }, { c, 0 }) end
+
+-- text with each color code in it as Style.Readable has it.
+function Style.ReadableCodes(text, grounds)
+    return (text:gsub("|c[fF][fF](%x%x%x%x%x%x)", function(h) return "|cff" .. Style.ToHex(Style.Readable(Style.Hex(h), grounds)):sub(2):lower() end))
+end
+
+-- The colors behind the words in a header of color under: its title bar's and the bar's dots', or under itself without one.
+function Style.HeaderGrounds(under)
+    local bar = Style.TitleBar
+    if not bar then return { under } end
+    local ground = Style.Mix(under, bar.color, bar.alpha)
+    return { ground, Style.Mix(ground, bar.dots.color, bar.alpha * bar.dots.alpha) }
+end
+
+-- The accent as words on PinnoUI's panels and their headers. Shared: don't change it. A window asks for it once a word, so it is worked out
+-- again only for another accent or ground. r, g, b: the accent where the caller has it, so the class is not asked again.
+do
+local at, words = {}, nil
+function Style.AccentWords(r, g, b)
+    local ground, bar = Style.COMIC.panel, Style.TitleBar
+    if not r then r, g, b = unpack(Style.Accent()) end
+    if words and at.bar == bar and at[1] == r and at[2] == g and at[3] == b and at[4] == ground[1] and at[5] == ground[2] and at[6] == ground[3] then return words end
+    at = { r, g, b, ground[1], ground[2], ground[3], bar = bar }
+    words = Style.Readable({ r, g, b }, Style.HeaderGrounds(ground))
+    return words
+end
+end
 
 -- Dark letters in the title face are drawn twice (Render.TextColor): again beside px to the right, at share of their opacity. dark: the
 -- most red, green or blue a dark color has.
@@ -3169,6 +3244,8 @@ for _, p in ipairs(Style.PrintProps(RA.print)) do table.insert(Style.RAID_PROPS,
 -- Daylight UI's target glow color, for a bloom that stands in for it.
 Style.PLATES = {
     body = 16, comic = Style.ComicSmall(16),
+    -- The room over a plate when the game stacks them.
+    stackGap = 2,
     target = { keylineAlpha = 1, ghostAlpha = 1, ghostColor = Style.Hex("ffd500"), questSource = "custom", questColor = Style.Hex("6fd2c8") },
     well = { color = Style.M028.well, alpha = 1 },
     face = { alpha = 1, track = 0.36, light = Style.COMIC.reactions.HOSTILE[1],
@@ -3183,7 +3260,7 @@ Style.PLATES = {
     rail = { height = 17, cut = 5, pad = 5, gap = 16, min = 54, room = 4, length = 170,
         well = { color = Style.COMIC.paper, alpha = 1 }, edge = { size = 2, alpha = 1 } },
     level = { width = 25, well = { color = Style.COMIC.gold, alpha = 1 }, size = 11,
-        ink = Style.COMIC.gold, text = Style.COMIC.ink, skull = { 1, 0.15, 0.15 }, alpha = 1 },
+        ink = Style.COMIC.gold, text = Style.COMIC.ink, alpha = 1 },
     name = { size = 12, ink = Style.COMIC.ink, alpha = 1, font = "AsapCondensed700" },
     -- The rank crest in its box at the rail's end. pad: the least room on each side of it.
     crest = { size = 14, pad = 2, alpha = 1, well = Style.RANK_WELL },
@@ -3248,8 +3325,11 @@ Style.TRACKER = { headUnits = 12, badge = { size = 17, gap = 6 }, mark = 14, gap
 -- a unit's, the room beside its words, under the name and under the band in the card's units, the ink lines' sizes in px (the band's, a
 -- tag's, a rule's), and how light a band or a tag is at least. title: a plain tooltip's name (TipTitle.lua): the room over and under its line in
 -- the tooltip's units, the line's px, how far it ends from the tooltip's side, the room for the last leaning letter, and how far from gray a name's color colors it.
+-- swap: a compare card's tag for a stat gained or lost.
+-- row: a line's height for its font's size, the room a skull in it has.
 Style.TIP = { banded = { unit = 2, mob = 2, item = 1, compare = 1 }, leveled = { unit = true, mob = true }, pad = 12, under = 3, gap = 10,
-    line = 3, chip = 2, rule = 2, dark = 0.3, title = { under = 2, line = 2, gap = 4, edge = 10, lean = 4, tinted = 0.1 } }
+    line = 3, chip = 2, rule = 2, dark = 0.3, row = 1.2, title = { under = 2, line = 2, gap = 4, edge = 10, lean = 4, tinted = 0.1 },
+    swap = { gain = Style.Hex("6fc07a"), loss = Style.Hex("d65a4c") } }
 
 Style.WINDOW = {
     layers = {
@@ -4158,6 +4238,27 @@ Style.PRESETS = {
 
 Style.PRESET = { deep = 0.65, lit = 0.1, bar = 0.05, dots = 0.085, custom = Style.Mix(BLUE, Style.COMIC.ink, 0.55), foot = Style.Hex("080a28"),
     footSize = 0.34, share = 0.55, pitch = 7, across = 64 }
+end
+
+-- A dark shade of color c in c's own hue, its luminance at most light. A pale color is made fuller first,
+-- or its shade would be gray, and a pure one a little less full. A gray stays gray.
+function Style.Dusk(c, light)
+    local top = math.max(c[1], c[2], c[3])
+    if top <= 0 then return { 0, 0, 0 } end
+    local full = 1 - math.min(c[1], c[2], c[3]) / top
+    local more = full > 0 and math.min(0.85, math.sqrt(full)) / full or 1
+    local function at(k)
+        local out = {}
+        for i = 1, 3 do out[i] = k * top * (1 - (1 - c[i] / top) * more) end
+        return out
+    end
+    if Style.Light(at(1)) - 0.05 <= light then return at(1) end
+    local lo, hi = 0, 1
+    for _ = 1, 10 do
+        local k = (lo + hi) / 2
+        if Style.Light(at(k)) - 0.05 > light then hi = k else lo = k end
+    end
+    return at(lo)
 end
 
 -- Class color c darkened toward ink until its luminance is at most light, so that pale words read on it.

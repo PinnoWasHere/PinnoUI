@@ -62,8 +62,11 @@ local DEFAULTS = {
     -- docs/tasks/p2-secondary.yaml). Its page owns the switch.
     focus = { enabled = true },
     -- The focus's target: on means PinnoUI's stands in for Daylight UI's Focus Target (FocusTarget.lua,
-    -- docs/tasks/lane-look-focustarget.yaml). It ships off; its page owns the switch.
-    focustarget = { enabled = false },
+    -- docs/tasks/lane-look-focustarget.yaml). On by default (owner, 2026-12-31), at its existing
+    -- default spot (32 px right of the focus frame, FocusTarget.lua's GAP). A profile that never
+    -- set focustarget.enabled picks this up; an explicit earlier off stays off. Its page owns the
+    -- switch.
+    focustarget = { enabled = true },
     -- Healer Mana: on means PinnoUI's rows stand in for Daylight UI's healer mana list
     -- (HealerMana.lua). Its page owns the switch, and its other settings are in instances.healermana (Layout.Store).
     -- On where Daylight UI has its list on, retail alone. A profile from before keeps it off with its group frames off (Former.Bring).
@@ -75,8 +78,10 @@ local DEFAULTS = {
     -- docs/tasks/lane-look-pvp.yaml). Their page owns the switch.
     arena = { enabled = true },
     -- The boss frames (Study 078, retail only): on means PinnoUI's five stand in for Daylight UI's
-    -- (Boss.lua). It ships off, as the focus target does; its page owns the switch.
-    boss = { enabled = false },
+    -- (Boss.lua). On by default (owner, 2026-12-31): a profile that never set boss.enabled picks
+    -- this up through the ordinary defaults merge; an explicit off from before stays off. Its
+    -- page owns the switch.
+    boss = { enabled = true },
     -- The Party page owns this switch. The secure header is built on first use.
     party = { enabled = true },
     -- The Raid page owns this switch. The secure headers are built on first use. size is the
@@ -161,10 +166,13 @@ local DEFAULTS = {
         shadowColor = copy(TOTEMS.shadow), shadowAlpha = TOTEMS.shadowAlpha, shadowSpread = TOTEMS.shadowSpread,
         shadowDrop = TOTEMS.shadowDrop },
     -- Daylight UI's druid form bars (Study 042-B A; DruidBars.lua): on means PinnoUI dresses
-    -- each row after Daylight UI lays it out. It ships off. Look defaults come from Style.DRUID.
+    -- each row after Daylight UI lays it out. On by default (owner, 2026-12-31): it repaints
+    -- Daylight UI's own rows in place, so there is no position of its own to collide with
+    -- anything. A profile that never set druidBars.enabled picks this up; an explicit earlier
+    -- off stays off. Look defaults come from Style.DRUID.
     -- Colors are { r, g, b }, alphas 0-1, sizes physical px. edgeSource is "resource" (each row's
     -- start color) or "custom" (edgeColor). <resource>Start and <resource>End are each fill's pair.
-    druidBars = { enabled = false, wellColor = copy(DRUID.well), wellAlpha = DRUID.wellAlpha,
+    druidBars = { enabled = true, wellColor = copy(DRUID.well), wellAlpha = DRUID.wellAlpha,
         edgeSource = "custom", edgeColor = copy(DRUID.edge), edgeAlpha = DRUID.edgeAlpha,
         edgeSize = DRUID.edgeSize, corner = DRUID.corner,
         glowAlpha = DRUID.glowAlpha, glowSpread = DRUID.glowSpread, glowSoft = DRUID.glowSoft,
@@ -297,12 +305,33 @@ local function holdClassIcons()
     ns.Daylight.HoldClassIcons(Frames.On() and ns.Portrait.Get("collection") or nil)
 end
 
+-- Brings the saved settings up to date and the colors to them.
+local function settle()
+    ns.Former.Bring(ns.mod and ns.mod.db)
+    if ns.Palette.Sync() then ns.Links.Recolored() end
+end
+
+-- Runs work() on the player's settings, also before Daylight UI brings the module up: its other modules may come first.
+local early
+function ns.Early(work)
+    if ns.mod then return work() end
+    if not early then early = { db = ns.Daylight.Settings() } end
+    ns.mod = early
+    ns.Daylight.Run(function()
+        if not early.settled then
+            early.settled = true
+            settle()
+        end
+        work()
+    end)
+    ns.mod = nil
+end
+
 -- Every module takes its pieces or gives them back, as the switches say now, step by step. The portraits take PinnoUI's
 -- switch into their snapshot out of combat, with the frames' layout.
 local STEPS = {
     function()
-        ns.Former.Bring(ns.mod and ns.mod.db)
-        if ns.Palette.Sync() then ns.Links.Recolored() end
+        settle()
         holdClassIcons()
         ns.HeldRows.Install()
         if ns.Portrait then ns.Portrait.Apply() end

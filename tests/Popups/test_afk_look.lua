@@ -33,6 +33,34 @@ T.test("afk page: going away shows the splash page, and none of Daylight UI's pi
     noErrors()
 end)
 
+T.test("afk page: the clock's dark line is a layer under its white digits", function()
+    local w, L = load()
+    away(w, true)
+    local fs = L.Live().form.texts.clock
+    T.rgb({ fs:GetTextColor() }, w.ns.Style.COMIC.white)
+    T.eq(fs:GetDrawLayer(), "OVERLAY")
+    for _, t in ipairs(w.ns.Burst.LineOf(fs)) do T.eq(t:GetDrawLayer(), "ARTWORK") end
+    noErrors()
+end)
+
+T.test("afk page: the class word reads on its strip in every class color", function()
+    local hidden = require("hidden_world")
+    local w, L = load()
+    hidden.Colors()
+    away(w, true)
+    local S, view = w.ns.Style, L.Live()
+    local strip = view:color("Level")
+    for token in pairs(hidden.COLORS) do
+        view.said.sub = "Level 30 " .. S.TextCode(S.ClassColor(token), token)
+        view:Draw(view.said, token, view.w, view.h, 0, 0)
+        local words = view.form.texts.sub:GetText()
+        local code, name = words:match("|cff(%x%x%x%x%x%x)(.-)|r")
+        T.eq(name, token)
+        T.truthy(S.Contrast(S.Hex(code), strip) >= S.TEXT_READS, token .. " " .. code)
+    end
+    noErrors()
+end)
+
 T.test("afk page: each piece slides in after the one before, none in one step", function()
     local w, L = load()
     away(w, true, false)

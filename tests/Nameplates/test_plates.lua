@@ -192,7 +192,17 @@ T.test("plates: a ranked unit's crest takes the reserve and Daylight UI's dragon
     T.eq(p.dragon:GetAlpha(), 0, "Daylight UI's dragon hidden")
     local q = W.show("nameplate2", W.mob("The Black Anvil", { level = -1 }))
     T.eq(skin(ns, q).crest.icon, "boss", "level -1: the boss crest")
-    T.eq(stub.Text(skin(ns, q).levelText), stub.Text(q.level), "an unknown level shows as Daylight UI writes it")
+    local b = skin(ns, q)
+    T.truthy(b.skull:IsShown() and not b.levelText:IsShown(), "the skull in the level's place, as on the target frame")
+    T.eq(b.skull.icon, "skull")
+    local tall = b.skull:GetHeight() / b.u
+    T.truthy(tall <= b.levelBox:GetHeight() / b.u + 1e-6, "no taller than its box")
+    T.truthy(tall >= select(2, b.levelText:GetFont()) / b.u - 0.5, "no smaller than a level: " .. tall)
+    stub.units.nameplate2.level = 58
+    stub.FireEvent("UNIT_LEVEL", "nameplate2")
+    stub.RunTimers()
+    T.falsy(b.skull:IsShown(), "gone once the level shows")
+    T.truthy(b.levelText:IsShown())
     local n = skin(ns, W.show("nameplate3", W.mob("Sapper")))
     T.falsy(n.crest:IsShown(), "a normal unit has none")
     noErrors()

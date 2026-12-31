@@ -30,29 +30,77 @@ T.test("paper tags: the shipped look; a buff has ink and a paper tag that starts
     near({ GetVertexColor = function() return c.buttons[btn].time:GetTextColor() end }, S.text, "ink text on paper")
 end)
 
-T.test("paper tags: a live time stands on paper of its own, inside the tag, for when the client shows no tag", function()
+-- The game draws a strip that runs from an empty text's left to its right as a line (owner's picture, 2026-12-31).
+T.test("paper tags: an aura without a time has nothing of the tag, and no line where its time would be", function()
     local _, ns = W.load()
     for _, kind in ipairs({ "buff", "debuff" }) do
         local c = rows(ns)[kind]
         local btn = c.__groups.all.button
         local parts = c.buttons[btn]
-        local m = parts.paper
-        T.truthy(m.back:IsShown(), kind)
-        near(m.back, ns.Style.AURA.paper.color, "the ink text's own ground")
-        T.eq(m.back:GetParent(), btn, "not on the cooldown, which may hide")
-        T.near(m.back:GetHeight(), m.tag:GetHeight(), 1e-6, kind)
-        local _, at = m.back:GetPoint(1)
-        T.eq(at, parts.time, "as wide as the time")
+        T.truthy(parts.paper.tag:IsVisible(), kind .. " with a time")
+        rawset(parts.time, "__text", "")
+        rawset(parts.cd, "__shown", false)
+        T.falsy(parts.paper.tag:IsVisible(), kind)
+        for _, t in ipairs({ btn:GetRegions() }) do
+            local _, at = t:GetPoint(1)
+            T.falsy(at == parts.time and t:IsVisible(), kind .. ": a piece as wide as the text")
+        end
     end
-    local snapped = {}
-    ns.Render.Unsnapped = (function(was) return function(t) snapped[t] = false return was(t) end end)(ns.Render.Unsnapped)
-    local m = {}
-    ns.AuraPaper.Dress(CreateFrame("Button"), m, { icon = UIParent:CreateTexture(), time = UIParent:CreateFontString(), w = 30, h = 22 },
-        rows(ns).buff.look.paper)
-    T.eq(snapped[m.paper.back], false, "an empty time's paper, 0 wide, is not rounded up to a px")
-    ns.Player.Set("auras.buffTimers", false)
-    local c = rows(ns).buff
-    T.falsy(c.buttons[c.__groups.all.button].paper.back:IsShown(), "no time, no paper")
+end)
+
+-- What a sample icon shows of its tag: its paper, its type's color over it, and its texts over both.
+local function sampleTag(ns, p, kind)
+    local m = p.groupLook.paper
+    T.truthy(m.tag and m.tag:IsVisible(), kind .. ": the tag is seen")
+    T.truthy(m.fill:IsVisible())
+    near(m.fill, ns.Style.AURA.paper.color, kind)
+    T.eq(m.typed:IsVisible(), kind == "debuff", kind .. ": the type's color")
+    for _, fs in ipairs({ p.time, p.count }) do
+        T.truthy(fs:GetParent():GetFrameLevel() > math.max(m.tag:GetFrameLevel(), m.plate:GetFrameLevel()), kind .. ": the texts stand over it")
+    end
+end
+
+-- Checks every sample icon with a time in a tile's rows, and counts them by kind in seen.
+local function sampleTags(ns, tile, seen)
+    local set = ns.PlayerAuras.For(tile.key, tile.unit, tile.description.auraRules).Set()
+    for _, kind in ipairs({ "buff", "debuff" }) do
+        for _, p in ipairs(set[kind] and set[kind].icons or {}) do
+            if p.time:IsVisible() and (p.time:GetText() or "") ~= "" then
+                sampleTag(ns, p, kind)
+                seen[kind] = (seen[kind] or 0) + 1
+            end
+        end
+    end
+end
+
+T.test("paper tags: /dui test's party icons wear their tags, white for a buff and the type's color for a debuff", function()
+    local PW = require("party_world")
+    local DUI, ns = PW.Load({ solo = true })
+    DUI.SetTestMode(true)
+    local seen = {}
+    for i = 1, 4 do sampleTags(ns, ns.Party.Sample(i), seen) end
+    T.truthy(seen.buff and seen.debuff, "samples of both kinds")
+    DUI.SetTestMode(false)
+    PW.Clean()
+end)
+
+T.test("paper tags: /dui test's raid icons beside their tile wear them too", function()
+    local RW, stub = require("raid_world"), require("stub")
+    local DUI, ns = RW.Load({ raid = 10 })
+    local at = ns.Raid.Editing()
+    for _, kind in ipairs({ "buff", "debuff" }) do
+        ns.Raid.Set(kind .. ".count", 2, at)
+        ns.Raid.Set(kind .. ".timer", true, at)
+        ns.Raid.Set(kind .. ".anchor", "tile", at)
+    end
+    DUI.SetTestMode(true)
+    stub.RunTimers()
+    stub.RunTickers()
+    local seen = {}
+    for i = 1, 20 do sampleTags(ns, ns.Raid.Sample(i), seen) end
+    T.truthy(seen.debuff, "debuff samples")
+    DUI.SetTestMode(false)
+    RW.Clean()
 end)
 
 T.test("paper tags: the tag, the ink and the plate follow the icon's size", function()
@@ -101,7 +149,7 @@ T.test("paper tags: another look takes every piece off, and paper puts them on a
     for _, look in ipairs({ "quiet", "daylight" }) do
         ns.Player.Set("auras.look", look)
         T.falsy(p.paper.on, look)
-        for _, k in ipairs({ "ink", "back", "tag", "plate" }) do T.falsy(p.paper[k]:IsShown(), look .. " " .. k) end
+        for _, k in ipairs({ "ink", "tag", "plate" }) do T.falsy(p.paper[k]:IsShown(), look .. " " .. k) end
         ns.Player.Set("auras.look", "paper")
         T.truthy(p.paper.on)
         T.truthy(p.paper.tag:IsShown())
@@ -134,7 +182,7 @@ T.test("paper tags: a raid icon inside its tile has no tag's parts until its row
         return out
     end
     T.truthy(#icons() > 0, "the debuffs' icons")
-    for _, m in ipairs(icons()) do T.truthy(m.on and m.tag == nil and m.back == nil) end
+    for _, m in ipairs(icons()) do T.truthy(m.on and m.tag == nil) end
     R.Set("debuff.timer", true)
     R.Set("debuff.anchor", "tile")
     require("stub").RunTimers()

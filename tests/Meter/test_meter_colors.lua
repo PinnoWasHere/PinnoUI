@@ -75,12 +75,12 @@ local function changes(a, b)
     return table.concat(out, ", ")
 end
 
--- CLASS in a wanted text is the player's class color.
-local function worded(ns, want) return (want:gsub("CLASS", ns.Style.ToHex(ns.Style.Accent()))) end
+-- CLASS in a wanted text is the player's class color, WORDS that color as it reads as words.
+local function worded(ns, want) return (want:gsub("CLASS", ns.Style.ToHex(ns.Style.Accent())):gsub("WORDS", ns.Style.ToHex(ns.Style.AccentWords()))) end
 
 local READOUT = {
     value = "#E5D6B9 1.00", title = "#E5D6B9 1.00", fight = "#AAAAAA 1.00",
-    totalLabel = "CLASS 1.00", total = "#E5D6B9 1.00", shareLabel = "#A5B3B6 1.00", share = "#E5D6B9 1.00",
+    totalLabel = "WORDS 1.00", total = "#E5D6B9 1.00", shareLabel = "#A5B3B6 1.00", share = "#E5D6B9 1.00",
     line = "CLASS 0.58 2px",
 }
 
@@ -110,8 +110,8 @@ local CASES = {
         { "Header line color", { 1, 0, 0 }, "headLine #3B454A 1.00 1px > #FF0000 1.00 1px" },
         { "Header line opacity", 40, "headLine #3B454A 1.00 1px > #3B454A 0.40 1px" },
         { "Header line size", 3, "headLine #3B454A 1.00 1px > #3B454A 1.00 3px" },
-        { "Your total label color", { 1, 0, 0 }, "totalLabel CLASS 1.00 > #FF0000 1.00" },
-        { "Your total label opacity", 40, "totalLabel CLASS 1.00 > CLASS 0.40" },
+        { "Your total label color", { 1, 0, 0 }, "totalLabel WORDS 1.00 > #FF0000 1.00" },
+        { "Your total label opacity", 40, "totalLabel WORDS 1.00 > WORDS 0.40" },
         { "Your total value color", { 1, 0, 0 }, "total #E5D6B9 1.00 > #FF0000 1.00" },
         { "Your total value opacity", 40, "total #E5D6B9 1.00 > #E5D6B9 0.40" },
         { "Group share label color", { 1, 0, 0 }, "shareLabel #A5B3B6 1.00 > #FF0000 1.00" },
@@ -202,7 +202,7 @@ T.test("meter colors: YOUR TOTAL and the line under it start in the player's cla
         ns.Workspace.Refresh()
         stub.RunTimers()
         for i, p in ipairs(read(ns)) do
-            T.eq(p.totalLabel, ns.Style.ToHex(c) .. " 1.00", "the label, " .. i)
+            T.eq(p.totalLabel, ns.Style.ToHex(ns.Style.Readable(c, ns.Style.HeaderGrounds(ns.Style.COMIC.panel))) .. " 1.00", "the label, as it reads, " .. i)
             T.eq(p.line, ns.Style.ToHex(c) .. " 0.58 2px", "the line, " .. i)
         end
     end

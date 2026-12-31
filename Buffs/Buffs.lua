@@ -9,9 +9,8 @@
 -- Daylight UI keeps the layout, size, gap, wrap, growth, sorting, filters, categories, docking,
 -- timer place and the edge's thickness and corners. The perimeter is Daylight UI's category color
 -- on buffs and the client's dispel color on debuffs, which is B's semantic perimeter. A Custom
--- edge claims nothing: it tints the buffs' perimeter after Daylight UI paints its category, so a
--- button Daylight UI lays out under a restriction (an imbue cast mid-fight) wears its category
--- edge until the paint can follow. A debuff's edge is never touched.
+-- edge claims nothing: it tints the buffs' perimeter after Daylight UI paints its category. A
+-- debuff's edge is never touched.
 --
 -- The sweep is a child frame, so it draws over every region of the button, the icon and texts
 -- alike, and the client refuses those texts a new parent. A button with a sweep gets a text layer
@@ -21,7 +20,9 @@
 -- reference); the drop's spread and offset are physical px, structural weights like the edge.
 --
 -- The client locks its aura buttons under restrictions. Daylight UI holds every paint until they
--- lift; PinnoUI's own restore waits in PlayerAuras.After the same way.
+-- lift; PinnoUI's own restore waits in PlayerAuras.After the same way. A button made under one is
+-- dressed as it is made, the only time the client allows it, and a weapon enchant's plain button
+-- each time it is laid out (Daylight.Buffs.OnLocked).
 
 local _, ns = ...
 if not ns.ready then return end
@@ -342,6 +343,12 @@ end
 local function paint(btn, parts, info)
     if on and B.IsBar(info) and type(parts) == "table" then dress(btn, parts, info, painted) end
 end
+
+-- A button made while the game locks them is dressed as it is made. A /reload in a raid makes them all so, before PinnoUI's settings are up.
+Daylight.Buffs.OnLocked(function(btn, parts, info)
+    if not B.IsBar(info) then return end
+    ns.Early(function() if wanted() then dress(btn, parts, info, painted) end end)
+end)
 
 -- A preview's button (WorkspaceBuffsPreview.lua) dressed as a live one. It is never among the painted ones,
 -- so no repaint or restore of the bars reaches it.

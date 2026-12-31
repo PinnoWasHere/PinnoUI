@@ -690,6 +690,40 @@ local function fitAuraParents()
     end
 end
 
+-- CooldownFrameTemplate is hidden="true" (Blizzard_FrameXMLUtil/Mainline/Cooldown.xml), and a time to run shows it. So what hangs on
+-- the cooldown of a frame of the addon's own is not seen until it is given one. The cooldown of an icon the client owns stays
+-- shown here: the client gives it its aura's time.
+local function fitCooldowns()
+    local function clientOwned(cd)
+        local p = rawget(cd, "__parent")
+        while p do
+            if rawget(p, "__type") == "Button" and rawget(p, "SetDurationCooldown") then return true end
+            p = rawget(p, "__parent")
+        end
+        return false
+    end
+    local function fitTemplate()
+        local make = stub.TEMPLATES.CooldownFrameTemplate
+        stub.TEMPLATES.CooldownFrameTemplate = function(cd)
+            make(cd)
+            if not clientOwned(cd) then rawset(cd, "__shown", false) end
+        end
+    end
+    local set, clear, reset = stub.Widget.SetCooldown, stub.Widget.Clear, stub.Reset
+    function stub.Widget:SetCooldown(start, duration, ...)
+        set(self, start, duration, ...)
+        if type(duration) == "number" then self:SetShown(duration > 0) end
+    end
+    function stub.Widget:Clear(...)
+        clear(self, ...)
+        if rawget(self, "__type") == "Cooldown" then self:Hide() end
+    end
+    stub.Reset = function(...)
+        reset(...)
+        fitTemplate()
+    end
+end
+
 -- The client's number formatter writes a number by its rules (NumericFormatterAPIDocumentation.lua
 -- FormatNumber; NumericRuleFormatterSharedDocumentation.lua): the last breakpoint at or under the
 -- value, the value rounded to its step, then each component divided and rounded (Nearest unless it
@@ -958,6 +992,7 @@ function H.loadStub()
     fitAnimations()
     fitWrappedWidth()
     fitAuraParents()
+    fitCooldowns()
     fitSecretArgs()
     fitAnchorCount()
     fitFormats()

@@ -87,7 +87,7 @@ return {
         ["chat / Appearance / Body opacity"] = 181800, -- measured 173100 with the field's edge, line and tag
         ["chat / Appearance / Chat text size"] = 590100, -- measured 590100 with the color presets
         ["chat / Appearance / Gap under the rail (px)"] = 190500, -- measured 181400 with the field's edge, line and tag
-        ["chat / Appearance / Highlight wash opacity"] = 247800, -- measured 236000 with the field's edge, line and tag
+        ["chat / Appearance / Highlight tint opacity"] = 247800, -- measured 236000 with the field's edge, line and tag
         ["chat / Appearance / Icon opacity"] = 399400, -- measured 380300
         ["chat / Appearance / Icon spacing (px)"] = 355900, -- measured 338900
         ["chat / Appearance / Rail opacity"] = 181600, -- measured 172900 with the field's edge, line and tag

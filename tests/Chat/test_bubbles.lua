@@ -199,16 +199,16 @@ end)
 T.test("speech bubble: a new one pops up from the speaker, one drawn again stands still", function()
     local ns, CH = load()
     local pops = 0
-    local was = ns.Passage.Size
-    ns.Passage.Size = function(_, x, y, at)
+    local was = ns.Passage.Grow
+    ns.Passage.Grow = function(_, share, at)
         pops = pops + 1
-        T.truthy(x < 1 and y < 1 and at == "BOTTOM")
+        T.truthy(share < 1 and at == "BOTTOM")
     end
     bubble(CH, "Hello")
     T.eq(pops, 1)
     CH.Bubbles.Refresh()
     ns.Shells.Bubbles()
-    ns.Passage.Size = was
+    ns.Passage.Grow = was
     T.eq(pops, 1)
 end)
 

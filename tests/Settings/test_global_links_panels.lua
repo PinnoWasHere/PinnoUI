@@ -118,7 +118,7 @@ T.test("panel links: with no global stored every panel resolves every setting as
             for k in pairs(ns.Links.MAP[id]) do
                 local want = id == "xp" and look == "classic" and ns.XPBar.CLASSIC[k]
                 if want == nil or want == false then want = ns.Palette.Of(default(ns, id, k)) end
-                if k == "readoutLabel.color" then want = ns.Style.Accent() end    -- the class color (Meter.FOLLOW.computed)
+                if k == "readoutLabel.color" then want = ns.Style.AccentWords() end    -- the class color as it reads (Meter.FOLLOW.computed)
                 T.eq(text(read(ns, id)[k]), text(want), look .. " " .. id .. " " .. k)
                 if not ns.Layout.Follows(read(ns, id), k) then error(id .. " " .. k .. " is filled") end
                 n = n + 1

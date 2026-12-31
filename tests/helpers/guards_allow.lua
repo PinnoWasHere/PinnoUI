@@ -29,8 +29,12 @@ return {
             "another page was opened",
         -- Where an addon's own window was put or let go (Render.WatchScreen), so its border is right on the screen's edge. Never a window
         -- the game named. An anchor in place of the hooks made a dragged window vanish (window-small-fixes).
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|btn|Show"] =
+            "Daylight UI's own plain button for a weapon enchant, shown as the last step of each layout; it tells no plugin in a raid",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|btn|SetPoint"] =
             "a buff of Daylight UI's test mode placed; its row gets the paper tag's room at once",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|fs|SetPoint"] =
+            "the title of Daylight UI's own card while it is secret: GetPoint answers in secrets then, so the plain place it is given is noted, nothing written",
         [require("stub").PLUGIN_DIR .. "Look/Render.lua|f|SetPoint"] =
             "an addon's own window was placed; reads where it is on the next frame (window-small-fixes)",
         [require("stub").PLUGIN_DIR .. "Windows/WindowControls.lua|b.text|SetTextColor"] =

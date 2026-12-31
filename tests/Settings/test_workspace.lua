@@ -403,6 +403,8 @@ T.test("workspace: D09 opened and closed while PinnoUI is off, nothing keeps lis
     ns.mod.db.enabled = false
     ns.Meter.Apply()
     ns.HealerMana.Apply()
+    ns.Player.FocusTarget.Apply()
+    if ns.Player.Boss then ns.Player.Boss.Apply() end
     ns.Workspace.Open("meters")
     ns.Workspace.Close()
     T.falsy((ns.Layout.Listening()), "no layout watcher left")

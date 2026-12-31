@@ -266,7 +266,7 @@ local function settle()
             Daylight.Run(columns, f)
             paint()
             Passage.In(f)
-            Passage.Size(f, 0.3, 0.3)
+            Passage.Grow(f, 0.3)
         end)
         f:HookScript("OnHide", function()
             if on then Daylight.Run(leave, f) end

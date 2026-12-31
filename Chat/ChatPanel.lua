@@ -70,8 +70,9 @@ ChatPanel.DEFAULTS["icons.alpha"] = 1
 ChatPanel.DEFAULTS["icons.size"] = 16
 ChatPanel.DEFAULTS["icons.spacing"] = 7
 
--- The typing field: its highlight (the line and the wash while it is typed in), the class color or a custom one, their opacities and the
--- line's size; its ground at rest and typed in, the ground's and the ink edge's opacity; and the opacity of the channel's tag.
+-- The typing field: its highlight (the line, and its dark shade at field.wash in the ground), the class color or a custom one,
+-- their strengths and the line's size; its ground (field.typing), the ground's and the ink edge's opacity; and the opacity of the channel's tag.
+-- field.rest is the ground of the whispers' Reply box, which matches the field, while nobody types in it.
 ChatPanel.FIELD_KEYS = { "field.source", "field.color", "field.wash", "field.line", "field.lineSize", "field.rest", "field.typing",
     "field.alpha", "field.edge", "field.tag" }
 ChatPanel.DEFAULTS["field.source"] = "class"
@@ -189,11 +190,13 @@ function ChatPanel.TabText(st, s)
 end
 
 -- The unread count's color and opacity (D22): the class color unless the player chose Daylight
--- UI's accent or a custom color.
+-- UI's accent or a custom color. Those two are lightened until they read on the header; the
+-- player's own color stays as picked.
 function ChatPanel.UnreadLook(st)
     local own = st.unreadSource == "custom" and st.unreadColor
     if type(own) ~= "table" then
         own = st.unreadSource == "accent" and { Style.Color("accent") } or Style.Accent()
+        own = Style.Readable(own, Style.HeaderGrounds(st[ChatPanel.RAIL_PREFIX .. "rail.color"]))
     end
     return own, st.unreadAlpha or 1
 end
@@ -604,12 +607,28 @@ function ChatPanel.FieldGeometry(W, H, s, under)
         edge = math.min(Layout.Px(F.edge, s), inset), scale = s }
 end
 
+-- The dark shade of highlight c, kept while c stays.
+local shadeKey, shade
+local function shadeOf(c)
+    local key = c[1] .. ":" .. c[2] .. ":" .. c[3]
+    if key ~= shadeKey then shadeKey, shade = key, Style.Dusk(c, Style.CHAT.fieldShade) end
+    return shade
+end
+
+-- Whether the player gave the typing box a color of its own.
+function ChatPanel.FieldOwnColor(st)
+    local c, d = st["field.typing"], ns.Palette.Of(ChatPanel.DEFAULTS["field.typing"])
+    return c[1] ~= d[1] or c[2] ~= d[2] or c[3] ~= d[3]
+end
+
 -- The typing field's look from settings st. Its highlight is the class color unless the player chose a custom one (D16).
+-- typing: the ground, which is the highlight's own dark shade over the look's ground, or the color the player gave the box.
 function ChatPanel.FieldLook(st)
     local own = st["field.source"] == "custom" and st["field.color"]
-    return { color = type(own) == "table" and own or Style.Accent(), wash = st["field.wash"], line = st["field.line"],
-        size = st["field.lineSize"], rest = st["field.rest"], typing = st["field.typing"], alpha = st["field.alpha"], edge = st["field.edge"],
-        tag = st["field.tag"] }
+    local color = type(own) == "table" and own or Style.Accent()
+    return { color = color, line = st["field.line"], size = st["field.lineSize"], rest = st["field.rest"],
+        typing = ChatPanel.FieldOwnColor(st) and st["field.typing"] or Style.Mix(st["field.typing"], shadeOf(color), st["field.wash"]),
+        alpha = st["field.alpha"], edge = st["field.edge"], tag = st["field.tag"] }
 end
 
 -- The header band window's own strokes: Daylight UI's accent.
@@ -913,8 +932,8 @@ local function lay(win, area, strip, side)
     local acc, fl = accent(), ChatPanel.FieldLook(st)
     local key = table.concat({ ChatPanel.Look(st), W, H, g.header, g.left, g.primaryLeg or "", g.secondaryLeg or "", g.primaryW or "",
         g.secondaryW or "", g.reach or "", g.secondaryReach or "", g.tabPad or "", st.background, st.support, st.architecture,
-        st.overall, tostring(st.borderOn), st.borderOpacity, acc[1], acc[2], acc[3], tostring(area),
-        fl.color[1], fl.color[2], fl.color[3], fl.wash, fl.line,
+        st.overall, tostring(st.borderOn), st.borderOpacity, acc[1], acc[2], acc[3], tostring(area), tostring(Style.TitleBar),
+        fl.color[1], fl.color[2], fl.color[3], fl.typing[1], fl.typing[2], fl.typing[3], fl.line,
         v and ChatPanel.RailKey(g.values) or "", g.room or "", g.limits and table.concat({ g.limits.tab,
         g.limits.gap, g.limits.pad }, ",") or "" }, "|")
     local drawn = key ~= win.key

@@ -10,7 +10,8 @@ local MINE, THEIRS = "plugin.PinnoUI.focustarget", "unitframes.focustarget"
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
 
 -- PinnoUI with a focus and who it targets. o.on: the frames of PinnoUI's that are on (the focus target alone when nil);
--- o.focus and o.who: false for none; o.before runs before the login.
+-- o.natural leaves focustarget's switch at whatever the profile's default gives it, instead of
+-- driving it from o.on; o.focus and o.who: false for none; o.before runs before the login.
 local function load(o)
     o = o or {}
     local DUI, ns = W.load({ on = false, before = function()
@@ -18,7 +19,14 @@ local function load(o)
         if o.who ~= false then stub.units.focustarget = o.who or W.ally() end
         if o.before then o.before() end
     end })
-    for _, key in ipairs(o.on or { "focustarget" }) do ns.Daylight.SetOwn(key .. ".enabled", true) end
+    local want = {}
+    for _, key in ipairs(o.on or { "focustarget" }) do want[key] = true end
+    -- focustarget ships on by default now, so its state is driven here on every call, not left
+    -- to the default, to keep this helper's own contract ("o.on: the frames that are on").
+    if not o.natural then ns.Daylight.SetOwn("focustarget.enabled", want.focustarget == true) end
+    for key in pairs(want) do
+        if key ~= "focustarget" then ns.Daylight.SetOwn(key .. ".enabled", true) end
+    end
     stub.UnitWatch()
     stub.RunTimers()
     return DUI, ns, ns.Player.FocusTarget
@@ -28,13 +36,9 @@ local function poll(inst, n)
     for _ = 1, n or 1 do stub.RunOnUpdate(inst.Frame().pollDriver, 0.1) end
 end
 
-T.test("focus target: off as shipped, on takes Daylight UI's, off gives it back", function()
-    local DUI, ns = load({ on = {} })
-    T.eq(ns.DEFAULTS.focustarget.enabled, false, "ships off, as the focus does")
-    T.isnil(_G.PinnoUIFocusTargetFrame, "nothing is made while off")
-    T.truthy(DaylightUIFrame_focustarget:IsShown(), "Daylight UI's shows")
-    ns.Daylight.SetOwn("focustarget.enabled", true)
-    stub.UnitWatch()
+T.test("focus target: on by default, takes Daylight UI's, off gives it back", function()
+    local DUI, ns = load({ natural = true })
+    T.eq(ns.DEFAULTS.focustarget.enabled, true, "on by default")
     T.eq(W.setting(DUI, "focustarget.enabled"), false, "Daylight UI's steps aside")
     T.truthy(DUI.APIReport.StoodIn("focustarget"))
     T.falsy(DaylightUIFrame_focustarget:IsShown(), "and leaves the screen")
@@ -45,6 +49,18 @@ T.test("focus target: off as shipped, on takes Daylight UI's, off gives it back"
     T.truthy(DaylightUIFrame_focustarget:IsShown(), "theirs is back")
     T.falsy(PinnoUIFocusTargetFrame:IsShown(), "and PinnoUI's gone")
     noErrors()
+end)
+
+T.test("focus target: a never-chosen profile picks up the new default; an explicit off from before stays off", function()
+    local _, ns = load({ natural = true })
+    T.truthy(ns.IsOn("focustarget.enabled"), "a profile that never wrote the key reads the new default")
+    T.truthy(ns.Player.FocusTarget.StoodIn())
+
+    local _, ns2 = load({ natural = true })
+    ns2.mod.db.focustarget.enabled = false
+    ns2.Player.FocusTarget.Apply()
+    T.falsy(ns2.IsOn("focustarget.enabled"), "an explicit earlier off is not overridden")
+    T.falsy(ns2.Player.FocusTarget.StoodIn())
 end)
 
 -- The focus target page's own checkbox, exactly as WS.Switch wires it (WorkspaceSecondary.lua):
@@ -212,20 +228,26 @@ T.test("focus target: beside Daylight UI's focus while PinnoUI's is off", functi
     local W0, H0 = UIParent:GetWidth(), UIParent:GetHeight()
 
     -- The client's layout: Daylight UI's focus with its center 300, -100 from the screen's, 160 x 40.
+    -- Daylight UI's own focus frame doesn't exist until login, so this comes after load(), and the
+    -- reset below throws away the spot login's own pick (focustarget ships on) cached before the mock.
 
     for f, r in pairs({ [UIParent] = { 0, W0, H0, 0 }, [DaylightUIFrame_focus] = { W0 / 2 + 220, W0 / 2 + 380, H0 / 2 - 80, H0 / 2 - 120 } }) do
         local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
         for i, m in ipairs({ "GetLeft", "GetRight", "GetTop", "GetBottom" }) do f[m] = function() return r[i] / s end end
     end
     ns.Daylight.SetOwn("focustarget.enabled", true)
+    T.truthy(inst.ResetPart("position"))
     local x, y = beside(inst, 300, -100, 160, 40)
     T.near(x, 32, 1e-3)
     T.near(y, 3, 1e-3)
 end)
 
 T.test("focus target: where the player put Daylight UI's comes first, and a reset goes beside the focus", function()
+    -- The same reason: the player's own saved spot for Daylight UI's focus target has to be
+    -- written before login's one first-position pick, or login never sees it.
+    stub.pluginLoaded = function(ns) ns.DUI.DB.Positions()[THEIRS] = { 120, -80 } end
     local DUI, ns, inst = load({ on = { "focus" } })
-    DUI.DB.Positions()[THEIRS] = { 120, -80 }
+    stub.pluginLoaded = nil
     ns.Daylight.SetOwn("focustarget.enabled", true)
     local home = inst.Store().home
     T.near(home.x, 120, 1e-6)

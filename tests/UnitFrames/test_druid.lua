@@ -35,6 +35,13 @@ local function load(opts)
     -- from anchors, which this fake game does not resolve.
     DUI:Set("UnitFrames", "druid.layout", opts.layout or "over")
     stub.RunTimers()
+    -- druidBars ships on; a test builds its own fixture starting undressed, unless it asks to see
+    -- the real default (opts.natural).
+    if not opts.natural then
+        ns.mod.db.druidBars.enabled = false
+        ns.Druid.Apply()
+        stub.RunTimers()
+    end
     return DUI, ns, UF
 end
 
@@ -90,17 +97,31 @@ local function dressed(ns, r)
     return c ~= nil and c.shown == true and c.frame:IsShown() and c.bar.face:IsShown()
 end
 
-T.test("druid bars: ships off; off dresses nothing", function()
-    local DUI, ns, UF = load()
-    T.eq(ns.DEFAULTS.druidBars.enabled, false)
-    ns.Druid.Apply()
+T.test("druid bars: on by default; off dresses nothing", function()
+    local DUI, ns, UF = load({ natural = true })
+    T.eq(ns.DEFAULTS.druidBars.enabled, true, "on by default")
+    set(ns, "enabled", false)
     stub.RunTimers()
     T.eq(ns.Druid.State(), "off")
-    T.isnil(next(ns.Druid.Cells()), "no cell made")
+    -- druidBars ships on, so login's own cell (from load({natural=true})) still sits in the
+    -- table, released rather than gone; nothing in it may be dressed.
+    for _, c in pairs(ns.Druid.Cells()) do T.falsy(c.shown, "no cell dressed") end
     for _, r in ipairs(rows(UF)) do
         if r.on then T.truthy(shellShown(DUI, r), r.power.key .. ": Daylight UI's shell") end
     end
     errors()
+end)
+
+T.test("druid bars: a never-chosen profile picks up the new default; an explicit off from before stays off", function()
+    local _, ns = load({ natural = true })
+    T.truthy(ns.IsOn("druidBars.enabled"), "a profile that never wrote the key reads the new default")
+    T.eq(ns.Druid.State(), "on")
+
+    local _, ns2 = load({ natural = true })
+    ns2.mod.db.druidBars.enabled = false
+    ns2.Druid.Apply()
+    T.falsy(ns2.IsOn("druidBars.enabled"), "an explicit earlier off is not overridden")
+    T.eq(ns2.Druid.State(), "off")
 end)
 
 T.test("druid bars: on dresses every shown row as 042-B A, cut at the far end, the faces on the fill", function()
@@ -634,7 +655,7 @@ T.test("druid bars: a row without its power key is left Daylight UI's; the rows 
     rage.power = p
     set(ns, "enabled", true)
     T.truthy(shellShown(DUI, rage), "the keyless row keeps Daylight UI's shell")
-    T.isnil(ns.Druid.Cells()[rage], "no cell on it")
+    T.falsy(dressed(ns, rage), "no cell on it")
     T.truthy(dressed(ns, row(UF, "energy")), "the energy row after it dressed")
     errors()
 end)

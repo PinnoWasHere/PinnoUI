@@ -14,11 +14,14 @@ local R = require("reach")
 -- Measured 2026-12-28 with the comic tooltip (TipLook.lua: a header band, its title and tags, drawn on each fill):
 --   Shelf and grid  a sweep 190448, calls 1979
 --   List            a sweep 247202, calls 2381
+-- Measured 2026-12-31 with what the game hides of a name in a raid asked on each fill (TipLook.lua), budgets the measure plus 2%:
+--   Shelf and grid  a sweep 234598
+--   List            a sweep 297432
 
 local BUDGET = {
-    categories = { slot = 49400, sweep = 228500, calls = 2370 },
-    grid = { slot = 49400, sweep = 228500, calls = 2370 },
-    list = { slot = 57000, sweep = 296600, calls = 2860 },
+    categories = { slot = 49400, sweep = 239300, calls = 2370 },
+    grid = { slot = 49400, sweep = 239300, calls = 2370 },
+    list = { slot = 57000, sweep = 303400, calls = 2860 },
 }
 
 for _, view in ipairs({ "categories", "grid", "list" }) do

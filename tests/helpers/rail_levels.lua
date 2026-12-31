@@ -55,7 +55,7 @@ function M.read(f, what, ns)
             local top, p = fr, fr:GetParent()
             while p and p ~= UIParent do top, p = p, p:GetParent() end
             local name = tostring(rawget(top, "__name") or "")
-            if not mine and p == UIParent and name:find("^PinnoUI") then
+            if not mine and p == UIParent and name:find("^PinnoUI") and name ~= "PinnoUIBossHolder" then
                 local n = moved[fr] or 0
                 for _, r in ipairs({ fr:GetRegions() }) do if r:IsVisible() then n = n + 1 end end
                 if n > 0 then

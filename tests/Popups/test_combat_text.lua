@@ -320,3 +320,19 @@ T.test("combat text: trying it out plays made-up numbers in your streams", funct
     T.truthy(#L.Yours("hurt").lines >= 2)
     clean()
 end)
+
+T.test("combat text: its switch redraws the open settings page once, though it holds six of Daylight UI's settings", function()
+    local DUI, ns = load({ on = false })
+    ns.Workspace.Open("combattext")
+    stub.RunTimers()
+    local held, drawn, refresh = 0, 0, ns.Workspace.Refresh
+    ns.Workspace.Refresh = function(...) drawn = drawn + 1; return refresh(...) end
+    ns.me.On("SettingChanged", function(scope) if scope == "general" then held = held + 1 end end)
+    ns.Daylight.SetOwn("combattext.enabled", true)
+    T.eq(held, 6, "Daylight UI tells of each")
+    T.eq(drawn, 1, "one redraw")
+    DUI:Set("general", "sct.enabled", DUI:Get("general", "sct.enabled") ~= true)
+    T.eq(drawn, 2, "a change of its own is drawn at once")
+    ns.Workspace.Close()
+    clean()
+end)

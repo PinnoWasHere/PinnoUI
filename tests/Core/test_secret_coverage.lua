@@ -22,6 +22,7 @@ local PLAIN_APIS = {
 -- Functions that reach the game but read nothing secret.
 local NOTHING_SECRET = {
     { "Look/Palette.lua", "local function class()", "reads the player's own class and tests it as a secret before it keeps it" },
+    { "Daylight.lua", "local function spread()", "reads the game's own setting nameplateOverlapV with C_CVar.GetCVar, whose return carries no secret flag" },
     { "Daylight.lua", "function CT.Numbers(value)", "reads the game's own settings with C_CVar.GetCVar, whose return carries no secret flag (wow-api forever 12.1.5)" },
     { "Daylight.lua", "function CT.Essentials()", "asks whether an addon is loaded, which carries no secret flag (wow-api forever 12.1.5)" },
     { "Daylight.lua", "function CT.Others()", "asks which addons are loaded and their titles, which carry no secret flag (wow-api forever 12.1.5)" },

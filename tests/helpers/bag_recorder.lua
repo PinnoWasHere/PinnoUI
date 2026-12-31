@@ -162,11 +162,13 @@ function Rec.Stop()
 end
 
 -- The recorded calls PinnoUI may not make, as lines: in the lockdown, anything that is not a color, an
--- opacity or a shown state of its own texture. A read counts too.
+-- opacity or a shown state of its own texture. A read counts too, but for IsForbidden, which every region answers. The color of
+-- words Daylight UI is painting is PinnoUI's to give (Daylight.HoldAccent).
 function Rec.Bad(calls)
     local bad = {}
     for _, c in ipairs(calls) do
-        if c.phase == "fight" and not (c.what == "own" and ALLOWED[c.name]) then
+        local fine = c.what == "own" and ALLOWED[c.name] or c.name == "IsForbidden" or c.name == "SetTextColor" and c.through
+        if c.phase == "fight" and not fine then
             local line = c.what .. ":" .. c.name .. " by " .. c.at .. (c.through and " through another's code" or "")
             if not bad[line] then
                 bad[line] = true

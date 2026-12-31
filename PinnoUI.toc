@@ -146,6 +146,7 @@ Windows\WindowInsides.lua
 Popups\RollCards.lua
 Popups\Questions.lua
 Popups\LootFeed.lua
+Popups\LootAlerts.lua
 Popups\Banners.lua
 Popups\AlertMoves.lua
 Popups\FlightLook.lua

@@ -206,12 +206,73 @@ T.test("accent: every way Daylight UI asks for it answers PinnoUI's own accent, 
         ns.Daylight.SetOwn("enabled", true)
         local mine = ns.Style.Accent()
         same(mine, { ns.API.ClassColor(token) }, token)
-        for _, name in ipairs({ "Accent", "Pop", "AccentAt", "SplashAt" }) do same({ S[name](0.3) }, mine, token .. " " .. name) end
+        for _, name in ipairs({ "Accent", "AccentAt", "SplashAt" }) do same({ S[name](0.3) }, mine, token .. " " .. name) end
         same({ ns.API.Accent() }, mine, token .. " API.Accent")
         T.isnil(S.AccentSweep())
         T.isnil((S.AccentPair()))
         same(ns.Daylight.ClassAccent(token), mine, token .. " in a preview")
     end
+end)
+
+T.test("accent: Daylight UI's words in it read on PinnoUI's grounds, and its lines keep the class color", function()
+    local DUI, ns = light()
+    local S, N = DUI.Style, ns.Style
+    ns.Daylight.SetOwn("enabled", false)
+    rawset(_G, "UnitClass", function() return "Shaman", "SHAMAN" end)
+    ns.Daylight.SetOwn("enabled", true)
+    local fs = CreateFrame("Frame"):CreateFontString()
+    for _, p in ipairs(ns.Palette.Choices()) do
+        ns.Palette.Choose(p[1])
+        settle()
+        local function reads(what, ...)
+            for _, g in ipairs(N.HeaderGrounds(N.COMIC.panel)) do T.truthy(N.Contrast({ ... }, g) >= N.TEXT_READS, p[1] .. ": " .. what) end
+        end
+        reads("Pop", S.Pop())
+        S.InkText(fs, "pop")
+        reads("InkText", fs:GetTextColor())
+        S.PaintAccentText(fs, "Westfall")
+        reads("PaintAccentText", fs:GetTextColor())
+        T.eq(fs:GetText(), "Westfall")
+        same({ S.Accent() }, { ns.API.ClassColor("SHAMAN") }, p[1] .. ": Accent")
+    end
+    S.InkText(fs, "VALUE")
+    same({ fs:GetTextColor() }, S.INK.VALUE, "another ink")
+end)
+
+T.test("accent: words Daylight UI colors with the accent itself read too, and other colors stay", function()
+    local DUI, ns = stub.LoadPlugin({ module = true, tooltip = true, bags = true, quests = true })
+    ns.Daylight.SetOwn("enabled", false)
+    rawset(_G, "UnitClass", function() return "Shaman", "SHAMAN" end)
+    ns.Daylight.SetOwn("enabled", true)
+    settle()
+    local S, N, OTHER = DUI.Style, ns.Style, { 0.2, 0.3, 0.4 }
+    local words = N.AccentWords()
+    T.truthy(N.Contrast({ S.Accent() }, N.COMIC.panel) < N.TEXT_READS, "a color that needs it")
+    T.eq(DUI.Win.Parts.Hex({ S.Accent() }), "|cff" .. N.ToHex(words):sub(2):lower())
+    T.eq(DUI.Win.Parts.Hex(OTHER), "|cff" .. N.ToHex(OTHER):sub(2):lower())
+
+    local P, tip = DUI:GetModule("Tooltip").ns.RichPanel, CreateFrame("GameTooltip", nil, UIParent, "GameTooltipTemplate")
+    local card = P.For(tip)
+    P.Begin(card, "plain", { { 1, 0, 0 }, { 1, 0.4, 0.3 } })
+    local function last() return card.items[#card.items] end
+    P.Text(card, "Click to open", { S.Accent() })
+    same({ last().fs:GetTextColor() }, words, "a hint")
+    P.Section(card, "Drops")
+    same({ last().fs:GetTextColor() }, words, "a heading")
+    P.Row(card, "Item level", "20", { S.Accent() }, OTHER)
+    same({ last().value:GetTextColor() }, words, "a value")
+    same({ last().label:GetTextColor() }, OTHER, "its label")
+
+    local fs, bag = CreateFrame("Frame"):CreateFontString(), CreateFrame("Frame")
+    DUI:GetModule("Quests").ns.Look.PaintText(fs, { c = { zoneMode = "accent" } }, "zone", "Westfall")
+    same({ fs:GetTextColor() }, words, "a zone in the tracker")
+    bag.text, bag.count, bag.rule, bag.chev = fs, bag:CreateFontString(), bag:CreateTexture(), bag:CreateTexture()
+    bag.name, bag.key, bag.hover = "Food", "food", true
+    fs:SetTextColor(1, 1, 1)
+    DUI:GetModule("Bags").ns.Layout.PaintHeading(bag, false)
+    same({ fs:GetTextColor() }, words, "a bag heading under the pointer")
+    ns.Daylight.SetOwn("enabled", false)
+    T.eq(DUI.Win.Parts.Hex({ ns.API.ClassColor("SHAMAN") }), "|cff" .. N.ToHex({ ns.API.ClassColor("SHAMAN") }):sub(2):lower(), "off: Daylight UI's own")
 end)
 
 T.test("accent: a class that cannot be read leaves Daylight UI's own answer", function()

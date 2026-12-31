@@ -1,8 +1,8 @@
--- The chat's typing field (chat contract 4.4; ledger 1.9aj): PinnoUI's field art, always
--- present in the strip the chat window keeps below Daylight UI's message area (ChatPanel.Geometry).
--- Dormant it is a dark box in an ink edge; on the game's own focus callbacks
+-- The chat's typing field (chat contract 4.4; ledger 1.9aj): PinnoUI's field art in the
+-- strip the chat window keeps below Daylight UI's message area (ChatPanel.Geometry). Dormant it
+-- draws nothing, so the strip is the window's own backdrop. On the game's own focus callbacks
 -- ChatFrame.OnEditBoxFocusGained and ChatFrame.OnEditBoxFocusLost (the signal Daylight UI uses)
--- the ground lifts and the highlight's line runs round it from the left (Chromatic Horizon), and back. The
+-- the tinted ground and the ink edge fade in and the highlight's line runs round it from the left (Chromatic Horizon), and back. The
 -- channel's name stands on a leaning tag in the channel's color, painted on the typing box itself, so
 -- nothing comes between the two. The game's typing box sits over the field's slot through Daylight UI's public me.ChatInput; the slot never moves or resizes, and PinnoUI
 -- never writes, moves or sends from the box: it colors the name and makes room after it (Daylight.Chat.Label).
@@ -58,9 +58,9 @@ end
 
 -- The art of a field of geometry g in look (ChatPanel.FieldLook) at scale k, as a list for Render.Execute.
 function ChatField.Art(g, look, k)
-    local list = Style.ChatContext(look.color, look.rest, look.typing)
+    local list = Style.ChatContext(look.color, look.typing)
     for _, it in ipairs(Construct.ChatField(g.w, g.h, "field", k, { edge = g.edge or 0, edgeAlpha = look.edge, alpha = look.alpha,
-        line = Layout.Px(look.size, g.scale or 1), lineAlpha = look.line, wash = look.wash })) do
+        line = Layout.Px(look.size, g.scale or 1), lineAlpha = look.line })) do
         list[#list + 1] = it
     end
     return list

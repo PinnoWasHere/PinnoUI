@@ -2,7 +2,7 @@
 --
 -- - Title: a band in the item's quality color, with the name and the "1 of 2" on it in ink or white, and the icon standing over its edge.
 -- - Timer: a bar as high as the seconds, which stand in it.
--- - Lines: the winner's name and roll on a gold plate.
+-- - Lines: each pick's icon level with its names, and the winner's name and roll on a gold plate.
 -- - Foot: the item's kind beside where the roll stands. Once it is over the result has a strip of its own, and the kind stands by the icon.
 --
 -- The quality line along the card's top and the line beside copies of one item are away, and the light of a won roll stays inside the card.
@@ -53,11 +53,11 @@ end
 -- The pieces Daylight UI places once, when it makes a card.
 local function placed(r) return { r.parts.icon:GetParent(), r.more.dup, r.parts.sub, r.parts.time, r.more.hit } end
 
--- Text fs with no outline: in the title font size reference px high, or in the windows' own at Daylight UI's size ("body"). nil: its own.
+-- Text fs with no outline: in the title font size reference px high, or in the body font at Daylight UI's size ("body"). nil: its own.
 local function face(r, fs, how)
     if r.faces[fs] == how then return end
     r.faces[fs] = how
-    local file = how == "body" and ns.Media.WindowFile("body") or how and ns.Media.FontFile(Style.TYPE.title.font) or nil
+    local file = how and ns.Media.FontFile(Style.TYPE[how == "body" and "body" or "title"].font) or nil
     DW.PlainFace(fs, how ~= nil, file, how ~= "body" and how or nil)
 end
 
@@ -143,12 +143,25 @@ local function icon(card, r)
     Render.OutlinePaint(r.ring, r.parts.icon, v.keyline.color, v.keyline.alpha, v.keyline.size > 0 and ink + v.keyline.size or 0)
 end
 
+-- How a word in color starts. The color presets change the colors, so this is asked anew each time.
+local function code(color) return (Style.TextCode(color, ""):sub(1, -3)) end
+local CODE = "|c%x%x%x%x%x%x%x%x"
+
+-- Your pick in gold, where Daylight UI has the player's accent, which may be too dark for the card. A result is white throughout.
+local function pickInk(sum, done)
+    local s = sum:GetText()
+    if type(s) ~= "string" or ns.Windows.Secret(s) then return end
+    local new = done and s:gsub(CODE, ""):gsub("|r", "") or s:gsub(CODE, code(C.gold))
+    if new ~= s then sum:SetText(new) end
+end
+
 -- The item's kind and where the roll stands. The kind has the room the summary leaves in its row, and none when it does not fit whole.
 local function foot(card, r, done)
     local sub, sum, box = r.parts.sub, r.parts.summary, r.more.foot
     face(r, sub, "body")
     face(r, sum, done and ROLL.line or "body")
     Page.Ink(sum, done and C.white or nil, 1)
+    pickInk(sum, done)
     sub:ClearAllPoints()
     local fits = true
     if done then
@@ -168,10 +181,21 @@ local function foot(card, r, done)
     if rises then Moves.Rise(r.strip, r.line, ROLL.sizes.SUM) end
 end
 
-local INKED = Style.TextCode(C.ink, ""):sub(1, -3)   -- how a line in ink starts
-
 -- A plate lies under its row's words. The client lifts it over them when Daylight UI raises the cards.
 local function under(o, row) o.frame:SetFrameLevel(math.max(0, row:GetFrameLevel() - 1)) end
+
+-- Stands a line's icon level with the middle of its first row of names.
+local function level(r, row)
+    local fs, pick = row.name, row.pick
+    if not r.was[fs] then r.was[fs], r.was[pick] = points(fs), points(pick) end
+    local high = plain(fs:GetLineHeight()) or 0
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", row.frame, "TOPLEFT", PAD + (plain(pick:GetWidth()) or 0) + 6, 0)
+    fs:SetPoint("RIGHT", row.frame, "RIGHT", -PAD, 0)
+    pick:ClearAllPoints()
+    pick:SetPoint("RIGHT", fs, "TOPLEFT", -6, -high / 2)
+    return high
+end
 
 -- The winner's name and roll, the first of its line, in ink on a gold plate.
 local function winner(card, r, info)
@@ -186,6 +210,7 @@ local function winner(card, r, info)
     for _, row in ipairs(r.parts.rows) do
         local fs, o = row.name, r.plates[row.frame]
         face(r, fs, "body")
+        local high = level(r, row)
         local s = row.kind == kind and fs:GetText() or nil
         local head, tail
         if type(s) == "string" and not ns.Windows.Secret(s) then
@@ -207,13 +232,13 @@ local function winner(card, r, info)
             local unit = Geometry.Px(row.frame, 1)
             local W, H = long(r.measure) + 10, 16
             o.frame:ClearAllPoints()
-            o.frame:SetPoint("TOPLEFT", fs, "TOPLEFT", -5, 0)
+            o.frame:SetPoint("LEFT", fs, "TOPLEFT", -5, -high / 2)
             o.frame:SetSize(W, H)
             o.box:SetAllPoints(o.frame)
             Render.CellPaint(o, W / unit, H / unit, 4 / unit, "plate", { color = C.gold, alpha = 1 }, { color = C.ink, alpha = 1, size = 2 })
             o.on = true
             if r.open == card.drop then Moves.Burst(card, card:GetFrameLevel() + 1, o.frame, o.box, W, H) end
-        elseif o and o.on and not (type(s) == "string" and s:sub(1, #INKED) == INKED) then
+        elseif o and o.on and not (type(s) == "string" and s:find(code(C.ink), 1, true) == 1) then
             o.on = false
             Render.CellAway(o)
         end
@@ -265,6 +290,7 @@ local function give(card, r)
     Page.Ink(r.more.dup, nil)
     Page.Ink(r.parts.time, nil)
     Page.Ink(r.parts.summary, nil)
+    for f in pairs(r.was) do f:ClearAllPoints() end      -- some hang from each other
     for f, list in pairs(r.was) do put(f, list) end
     wipe(r.was)
     Passage.Frame(r.parts.sub, true)
@@ -375,6 +401,7 @@ local function stop()
     for card, r in pairs(cards) do
         if r.taken then guard(give, card, r) end
     end
+    guard(DR.Room, 0)
     guard(DR.Sizes, nil, cards)
 end
 
@@ -402,6 +429,7 @@ function Cards.Apply()
     on = true
     listen()
     paint = DW.Paint(Daylight.Fit.Heard("rolls", painted), "rollcard")
+    guard(DR.Room, ROLL.room)
     guard(DR.Sizes, ROLL.sizes, cards)
     guard(laid)
     moving = true

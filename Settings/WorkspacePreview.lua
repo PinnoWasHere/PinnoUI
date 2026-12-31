@@ -330,6 +330,7 @@ local function npcOf(s)
         UnitIsPlayer = false, UnitName = "Dark Iron Sapper", UnitLastName = false, portraitClass = "MAGE", portraitOwn = false,
         UnitLevel = function() return s.rank == "worldboss" and -1 or 58 end,
         UnitClassification = function() return s.rank end,
+        UnitCreatureType = function() return "Humanoid", 7 end,
         UnitIsTapDenied = function() return s.reaction == "tapped" end,
         UnitReaction = function() return REACTION[s.reaction] end,
     }

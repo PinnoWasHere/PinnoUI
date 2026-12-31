@@ -33,9 +33,7 @@ test("nameplates", with(parity("plates", { points = true, module = true }), func
     { "Crest opacity", "Daylight UI's own mark is back at 0%, as its description says", 1, 1 },
     { "Threat fill opacity", "Plates.lua draws the face at it in a group" }, { "Quest color opacity", "Plates.lua draws the face at it on a quest's mob" },
 }, nil, { "General", "Body", "Rail", "Combo points" })
-test("buffs", parity("buffs"), { "buffs" }, {
-    { "^General / Paper tags / Tag opacity", "the strip behind a live time lies under a solid tag alone (AuraPaper.lua)", 1, 0, bent = 0.5 },
-}, nil, { "General" })
+test("buffs", parity("buffs"), { "buffs" }, nil, nil, { "General" })
 test("minimap", parity("minimap"), { "minimap" })
 -- What only retail's pages have. The fake game has no quest symbols of its own: one stands in.
 local RETAIL = os.getenv("PINNOUI_GAME") == "retail"

@@ -1001,26 +1001,23 @@ function Construct.ChatWindow(W, H, g, o)
 end
 
 -- The field w by h px on host at Chromatic Horizon scale k, 0 dormant to 1 active: Study 071's edit box. a: edge the px of ink round it and
--- edgeAlpha its opacity, alpha the ground's, line and lineAlpha the line inside it while it is typed in, wash the wash's opacity.
--- The ground turns with k. The line's runs and the wash grow from the left edge; its left side comes in as they start and its right side as
--- they reach it.
+-- edgeAlpha its opacity, alpha the ground's, line and lineAlpha the line inside it. Dormant it draws nothing. The ground and the ink come in
+-- with k. The line's runs grow from the left edge; its left side comes in as they start and its right side as they reach it.
 function Construct.ChatField(w, h, host, k, a)
     local span = Construct.HorizonSpan(w, k)
     local n = min(a.line, floor(h / 2))
     local e = a.edgeAlpha > 0 and a.edge or 0
     local out = {}
-    local function put(key, layer, sub, x, y, iw, ih, alpha, tint, grad)
+    local function put(key, layer, sub, x, y, iw, ih, alpha, tint)
         if iw <= 0 or ih <= 0 or alpha <= 0 then return end
         out[#out + 1] = { key = key, host = host, role = "body", layer = layer, sub = sub, x = x, y = y, w = iw, h = ih,
-            alpha = alpha, tint = { a = tint }, grad = grad }
+            alpha = alpha, tint = { a = tint } }
     end
-    put("field:edgeTop", "BACKGROUND", 0, -e, -e, w + 2 * e, e, a.edgeAlpha, "chatInk")
-    put("field:edgeBottom", "BACKGROUND", 0, -e, h, w + 2 * e, e, a.edgeAlpha, "chatInk")
-    put("field:edgeLeft", "BACKGROUND", 0, -e, 0, e, h, a.edgeAlpha, "chatInk")
-    put("field:edgeRight", "BACKGROUND", 0, w, 0, e, h, a.edgeAlpha, "chatInk")
-    put("field:body", "BACKGROUND", 0, 0, 0, w, h, a.alpha, "chatField")
+    put("field:edgeTop", "BACKGROUND", 0, -e, -e, w + 2 * e, e, a.edgeAlpha * k, "chatInk")
+    put("field:edgeBottom", "BACKGROUND", 0, -e, h, w + 2 * e, e, a.edgeAlpha * k, "chatInk")
+    put("field:edgeLeft", "BACKGROUND", 0, -e, 0, e, h, a.edgeAlpha * k, "chatInk")
+    put("field:edgeRight", "BACKGROUND", 0, w, 0, e, h, a.edgeAlpha * k, "chatInk")
     put("field:on", "BACKGROUND", 1, 0, 0, w, h, a.alpha * k, "chatFieldOn")
-    if a.wash > 0 then put("field:wash", "BACKGROUND", 2, 0, 0, span, h, 1, "accent", { "HORIZONTAL", 1, 1, a.wash, 0 }) end
     put("field:lineOn", "ARTWORK", 0, 0, 0, span, n, a.lineAlpha, "accent")
     put("field:lineFoot", "ARTWORK", 0, 0, h - n, span, n, a.lineAlpha, "accent")
     put("field:lineLeft", "ARTWORK", 0, 0, n, n, h - 2 * n, a.lineAlpha * min(1, 5 * k), "accent")

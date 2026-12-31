@@ -471,7 +471,9 @@ local function check()
 
     local wantHolds = { ["general:font"] = true }
     for _, kind in ipairs(COMBAT_TEXT) do wantHolds["general:sct.kinds." .. kind .. ".on"] = true end
-    if ns.Daylight.Holds("healermana") then wantHolds["UnitFrames:healerMana.enabled"] = true end
+    for piece, path in pairs({ healermana = "healerMana", focustarget = "focustarget", boss = "boss" }) do
+        if ns.Daylight.Holds(piece) then wantHolds["UnitFrames:" .. path .. ".enabled"] = true end
+    end
     if taken then wantHolds["Chat:panelShown"] = true end
     if field then wantHolds["Chat:boxInputAt"] = true end
     local holds = {}

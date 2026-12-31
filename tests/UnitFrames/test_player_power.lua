@@ -199,6 +199,18 @@ T.test("power: cost, regeneration, the ghost and the nested druid mana still anc
     T.eq(g.tex:GetMaskTexture(1), f.power.material.masks[2], "it wears the strip's angle")
     T.rgb({ g.tex:GetVertexColor() }, ns.Player.Settings()["power.ghost.color"], "in its own color")
     T.falsy(f.track:IsShown(), "no track under the strip's own well")
+
+    -- Version 10 feedback: a plain rectangle showed past the strip's angled end where the cost
+    -- preview or the regeneration sweep stood over it. Both now wear the strip's angles the way
+    -- an outside ghost does, so neither ever draws past an angled end.
+    local costFill = f.cost.bar:GetStatusBarTexture()
+    T.eq(costFill:GetMaskTexture(1), f.power.material.masks[1], "the cost preview wears the strip's angle")
+    T.eq(costFill:GetMaskTexture(2), f.power.material.tails[1], "and its far end")
+    T.eq(f.cost.edge:GetMaskTexture(1), f.power.material.masks[1], "its edge too")
+    local timerFill = f.regen.timer:GetStatusBarTexture()
+    T.eq(timerFill:GetMaskTexture(1), f.power.material.masks[1], "the regeneration sweep wears the strip's angle")
+    T.eq(timerFill:GetMaskTexture(2), f.power.material.tails[1], "and its far end")
+    T.eq(f.regen.mark:GetMaskTexture(1), f.power.material.masks[1], "its mark too")
     resource(3, "ENERGY")
     T.truthy(f.mana:IsShown(), "cat form: the nested mana")
     local top = ns.Player.Nested(f.pg.P)

@@ -126,8 +126,8 @@ Meter.FOLLOW = {
         font = 8, titleFont = 8, numberFont = 8, titleSize = 13 },
     -- An untouched Header height reads the curated header at local scale 1, the height the
     -- window shows (Panel.HeaderSetting), so the control starts where the header is. The readout's
-    -- YOUR TOTAL and the line under it read the player's class color.
-    computed = { ["readoutLabel.color"] = function() return Style.Accent() end,
+    -- YOUR TOTAL and the line under it take the class color, the words as they read on the panel.
+    computed = { ["readoutLabel.color"] = function() return Style.AccentWords() end,
         ["readoutLine.color"] = function() return Style.Accent() end, header = function(st)
         local C = ns.Controls
         return Construct.HeaderHeight(nil, { header = Meter.DEFAULTS.header, titleSize = math.max(4, Meter.HeaderTextSize(st)),

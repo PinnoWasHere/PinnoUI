@@ -288,6 +288,7 @@ T.test("unit parts: with Settings closed nothing hears a druid's form; open, its
         end
     end })
     _G.CreateFrame = was
+    if ns.Player.Boss then ns.Daylight.SetOwn("boss.enabled", false) end       -- its frames hear their own bosses' power
     T.truthy(#made > 5, "the addon's frames are counted")
     T.falsy(hearing(made).UNIT_DISPLAYPOWER, "closed, before it ever opened")
     open(ns, "player")

@@ -12,6 +12,7 @@ if not ns.ready then return end
 
 local Style, Render, Geometry, Passage, Media = ns.Style, ns.Render, ns.Geometry, ns.Passage, ns.Media
 local C = Style.COMIC
+local Forbidden = ns.Daylight.Controls.Forbidden
 
 local Game = {}
 ns.GamePage = Game
@@ -321,7 +322,7 @@ function Game.New()
 
     -- Texture t with no picture, whether the game shows it or not.
     function page.Blank(t)
-        if type(t) ~= "table" or not t.SetTexture then return end
+        if type(t) ~= "table" or not t.SetTexture or Forbidden(t) then return end
         local was, atlas = t:GetTexture(), t:GetAtlas()
         undo[#undo + 1] = function() if atlas then t:SetAtlas(atlas) else t:SetTexture(was) end end
         t:SetTexture(Media.COMIC.clear)
@@ -335,12 +336,13 @@ function Game.New()
             cleared[r] = true
         end
         for _, t in ipairs({ r:GetRegions() }) do
-            if t:GetObjectType() == "Texture" and not (keep and keep[t]) and t:GetAlpha() > 0 then page.Fade(t) end
+            if not Forbidden(t) and t:GetObjectType() == "Texture" and not (keep and keep[t]) and t:GetAlpha() > 0 then page.Fade(t) end
         end
     end
 
-    -- Region or frame r, unseen. The game's item buttons have a SetAlpha of their own, which leaves out what else is on them.
+    -- Region or frame r, unseen, unless the client keeps it from addons. The game's item buttons have a SetAlpha of their own, which leaves out what else is on them.
     function page.Fade(r)
+        if Forbidden(r) then return end
         local a, SetAlpha = r:GetAlpha(), r:IsObjectType("Frame") and UIParent.SetAlpha or r.SetAlpha
         undo[#undo + 1] = function()
             unseen[r] = nil

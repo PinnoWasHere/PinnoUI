@@ -257,8 +257,10 @@ end
 Media.RAYS = { box = 1.05, light = { 0, 0.5, 0, 1 }, ink = { 0.5, 1, 0, 1 }, sizes = steps(64, 256, 1.19) }
 for _, n in ipairs(Media.RAYS.sizes) do Media.RAYS[n] = ROOT .. "Media\\Comic\\Rays-" .. n .. ".tga" end
 
--- The eye panels' pictures (Style.EYES.art), <key>.tga: gray, 1024 x 512, tinted at run time.
+-- The eye panels' pictures (Style.EYES.art), <key>.tga: gray, 1024 x 512, tinted at run time. The sheet of them all for a
+-- creature type the game hides is a compressed .blp, an eighth of its size in memory.
 Media.EYES = ROOT .. "Media\\Eyes\\"
+function Media.EyeFile(key) return Media.EYES .. key .. (key == "HIDDEN" and ".blp" or ".tga") end
 
 -- The class figures (Style.EYES.figure), <CLASS>.tga: in color with a white edge, 1024 x 512, stretched to 2:1.
 Media.FIGURES = ROOT .. "Media\\Figures\\"
@@ -612,7 +614,7 @@ Media.ICONS = {
     leader = "Leader", rest = "Rest", combat = "Combat", pvp = "PvP", pvpHorde = "PvPHorde", pvpAlliance = "PvPAlliance",
     tank = "Tank", healer = "Healer", damage = "Damage", ready = "Ready", notready = "NotReady", waiting = "Waiting",
     summonWaiting = "SummonWaiting", summonYes = "SummonYes", summonNo = "SummonNo", rezCast = "RezCast", rezOffer = "RezOffer",
-    kill = "Kill", skull = "Skull", rare = "Rare", elite = "Elite", rareElite = "RareElite", boss = "Boss",
+    kill = "Kill", skull = "Skull", skullWhole = "SkullWhole", rare = "Rare", elite = "Elite", rareElite = "RareElite", boss = "Boss",
     search = "Search", addons = "Addons", puzzle = "Puzzle", happy = "Happy", content = "Content", unhappy = "Unhappy",
 }
 Media.ICON_SIZES = { [12] = 32, [16] = 32, [20] = 32, [24] = 32, [28] = 32, [32] = 32, [64] = 64 }
@@ -636,6 +638,28 @@ function Media.IconSize(n)
     local near = SMALL[1]
     for _, size in ipairs(SMALL) do if math.abs(size - n) < math.abs(near - n) then near = size end end
     return near
+end
+
+-- The size of the skull that stands for a level written px high, in a box room px high: a third larger than the digits' font, since its
+-- line and the room round it take that much, at a size it has a file for. The box holds it unless the level itself is larger.
+function Media.SkullSize(px, room)
+    local want, best = px * 4 / 3, nil
+    room = math.max(room, px)
+    if want >= SMALL[1] and want <= SMALL[#SMALL] then
+        for _, size in ipairs(SMALL) do
+            if size <= room and not (best and math.abs(best - want) <= math.abs(size - want)) then best = size end
+        end
+    end
+    return best or math.floor(math.min(want, room) + 0.5)
+end
+
+-- The skull as a part of a text on frame f written size high, in f's units, in a row room high. c: its color, near white without one.
+function Media.SkullText(f, size, room, c)
+    local px = ns.Geometry.Px(f, 1)
+    local file, n, canvas = Media.Icon("skullWhole", Media.SkullSize(size / px, math.floor(room / px + 0.01)))
+    local side = n * px
+    return ("|T%s:%.2f:%.2f:0:0:%d:%d:0:%d:0:%d%s|t"):format(file, side, side, canvas, canvas, n, n,
+        c and (":%d:%d:%d"):format(c[1] * 255 + 0.5, c[2] * 255 + 0.5, c[3] * 255 + 0.5) or "")
 end
 
 -- Icon key drawn n px: the smallest file that is not drawn larger than it is (the master past them all), its px within the

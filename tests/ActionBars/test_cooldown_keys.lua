@@ -7,9 +7,12 @@ local CW = require("cdmworld")
 local SHOUT, REND, BLOCK, RAGE, WALL, OVERPOWER = 6673, 772, 2565, 2687, 871, 7384
 local RAGE_BUFF = 29131   -- Bloodrage puts this one on you
 
+local STANCES = { 2457, 71, 2458 }   -- Battle, Defensive, Berserker
+
 -- Retail's rows are a spec's own: Arms has Avatar for Bloodrage and Die by the Sword for Shield Wall.
 if os.getenv("PINNOUI_GAME") == "retail" then
     SHOUT, RAGE, RAGE_BUFF, WALL = REND, 107574, 107574, 118038
+    STANCES = { 386164, 386208, 386196 }
 end
 local ESSENTIAL, UTILITY, BUFFS = 0, 1, 2
 
@@ -221,6 +224,103 @@ T.test("cooldown keys: a buff's own icon is dressed as the client makes it", fun
     clean()
 end)
 
+-- What hangs on a button the client keeps secret has a secret size.
+T.test("cooldown keys: a buff's own icon is dressed while the game keeps its size secret", function()
+    local DUI, ns, AB = world()
+    local shell, held = DUI.Style.Shell, 0
+    DUI.Style.Shell = function(box, ...)
+        if rawget(box, "__inAura") then
+            held = held + 1
+            stub.HeldSecret(box)
+        end
+        return shell(box, ...)
+    end
+    local h = AB.CdmAuras.Acquire(CW.ID(WALL, BUFFS), _G.UIParent, true, 40)
+    stub.RunTimers()
+    DUI.Style.Shell = shell
+    T.truthy(held > 0, "fixture: the size is secret")
+    clean()
+    for _, parts in pairs(h.parts) do
+        T.truthy(ns.CooldownKeys.Has(parts.box), "dressed")
+        near(parts.shapeOuter, ns.Style.COMIC.gold, "the buff's line")
+        T.truthy(DUI.IsSecret(parts.box:GetWidth()), "the frame answers as the game does again")
+    end
+end)
+
+-- Where an icon's picture, mask, line, background and time are drawn. The picture is as wide as the shape.
+local function drawn(ns, item, st, size, what)
+    T.truthy(st.shape and ns.CooldownKeys.Has(item), what .. ": dressed")
+    local out = { offset(item.Icon, 1)[1], offset(item.Icon, 1)[2] }
+    T.near(out[1], -size * ns.Style.KEYS.lean.wide, 1e-6, what .. ": the picture")
+    for _, key in ipairs({ "shapeMask", "shapeOuter", "shapeBand", "shapeBg", "shapeHole", "shapeShadow" }) do
+        for i = 1, 2 do
+            local _, at, _, x, y = st[key]:GetPoint(i)
+            T.eq(at, item, what .. ": " .. key .. " is on the icon")
+            out[#out + 1], out[#out + 2] = x, y
+        end
+        out[#out + 1] = st[key]:GetTexture()
+    end
+    clean()
+    return out
+end
+
+T.test("cooldown keys: an icon keeps filling its frame as the game hides its size, and a new one does from the start", function()
+    local _, ns, AB = world()
+    local item, st = placed(AB, REND)
+    local size = item:GetWidth()
+    local want = drawn(ns, item, st, size, "before")
+    stub.HeldSecret(item)
+    AB.Cooldowns.Place(item)
+    T.deq(drawn(ns, item, st, size, "hidden"), want, "the same with its size hidden")
+
+    stub.HeldSecret(item, false)
+    ns.mod.db.actionbars.cdm = false
+    ns.ActionBars.Apply(); stub.RunTimers()
+    stub.HeldSecret(item)
+    ns.mod.db.actionbars.cdm = true
+    ns.ActionBars.Apply(); stub.RunTimers()
+    T.deq(drawn(ns, item, st, size, "new"), want, "the same on a new one")
+end)
+
+-- An icon of Daylight UI's own: a totem's, or a spell the game has no icon of.
+T.test("cooldown keys: Daylight UI's own icon made with its size hidden fills its frame at once, at the layout's size", function()
+    local _, ns, AB = world()
+    local D, make = AB.CdmData, _G.CreateFrame
+    local set = D.Current()
+    D.AddPiece(set, "mainhand", "icon", 0, 0)
+    _G.CreateFrame = function(kind, name, parent, ...)
+        local f = make(kind, name, parent, ...)
+        if type(parent) == "table" and parent == _G["DaylightUICdmPiece" .. D.CurrentIndex() .. "_mainhand"] then stub.HeldSecret(f) end
+        return f
+    end
+    AB.CdmRows.Refresh(); stub.RunTimers()
+    local piece = _G["DaylightUICdmPiece" .. D.CurrentIndex() .. "_mainhand"]
+    local item = AB.CdmOwn.Acquire("mainhand", piece)
+    _G.CreateFrame = make
+    T.truthy(ns.DUI.IsSecret(item:GetWidth()), "fixture: hidden from the first moment")
+    local st, size = AB.Cooldowns.Parts(item), select(2, D.Dims(set, "mainhand"))
+    local made = drawn(ns, item, st, size, "made")
+    stub.HeldSecret(item, false)
+    item:SetSize(size, size)
+    AB.Cooldowns.Place(item)
+    T.deq(drawn(ns, item, st, size, "its size known"), made, "the same once the game says its size")
+end)
+
+T.test("cooldown keys: an icon the layout does not hold waits for its size with no error", function()
+    local _, ns, AB = world()
+    local f = CreateFrame("Frame", nil, UIParent)
+    f.Icon = f:CreateTexture(nil, "ARTWORK")
+    f:SetSize(40, 40)
+    stub.HeldSecret(f)
+    AB.Cooldowns.SkinItem(f)
+    clean()
+    T.isnil(AB.Cooldowns.Parts(f).shape, "Daylight UI's square icon")
+    stub.HeldSecret(f, false)
+    AB.Cooldowns.Place(f)
+    clean()
+    T.truthy(ns.CooldownKeys.Has(f), "dressed once the game says its size")
+end)
+
 T.test("cooldown keys: a weapon's enchant says which hand", function()
     local _, ns, AB = world()
     for id, hand in pairs({ mainhand = "MH", offhand = "OH" }) do
@@ -342,5 +442,66 @@ T.test("cooldown keys: an icon with no size yet has PinnoUI's shape", function()
     item:SetSize(0, 0)
     AB.Cooldowns.Place(item)
     T.falsy(shapeArt(st):find("octagon"), shapeArt(st))
+    clean()
+end)
+
+-- The game can keep what it says of an item's textures secret, in a fight or out of one. Daylight UI's own wash is made later and answers.
+local function secretTextures(item)
+    for _, t in ipairs({ item:GetRegions() }) do
+        for _, name in ipairs({ "GetObjectType", "GetDrawLayer", "GetBlendMode" }) do
+            if t[name] and t ~= item.Icon then t[name] = function() return stub.Secret("OVERLAY") end end
+        end
+    end
+end
+
+T.test("cooldown keys: the wash of the stance you are in takes the shape while the game keeps its textures secret", function()
+    local _, ns, AB = world()
+    local item, st = placed(AB, REND)
+    local stance, spells = 1, STANCES
+    _G.GetNumShapeshiftForms = function() return #spells end
+    _G.GetShapeshiftFormInfo = function(i) return 132349 + i, stance == i, true, spells[i] end
+    item.cooldownInfo.overrideSpellID = STANCES[2]
+    pass(AB)
+    secretTextures(item)
+    local add = item.CreateTexture
+    local wash
+    item.CreateTexture = function(...)
+        wash = add(...)
+        for _, name in ipairs({ "GetObjectType", "GetDrawLayer", "GetBlendMode" }) do
+            wash[name] = function() return stub.Secret("OVERLAY") end
+        end
+        return wash
+    end
+    local searched, regions = 0, item.GetRegions
+    item.GetRegions = function(...) searched = searched + 1; return regions(...) end
+
+    stub.FireEvent("UPDATE_SHAPESHIFT_FORM"); stub.RunTimers()
+    for _ = 1, 5 do AB.CdmEffects.Refresh(); stub.RunTimers() end
+    T.falsy(AB.CdmEffects.StanceShown(item), "fixture: another stance")
+    T.eq(searched, 0, "nothing is searched without a wash")
+
+    stance = 2
+    stub.FireEvent("UPDATE_SHAPESHIFT_FORM"); stub.RunTimers()
+    T.truthy(AB.CdmEffects.StanceShown(item) and wash, "fixture: the stance is lit")
+    for _ = 1, 5 do AB.CdmEffects.Refresh(); stub.RunTimers() end
+    T.truthy(ns.CooldownKeys.Washed(item), "the wash is found")
+    T.eq(wash:GetMaskTexture(1), st.shapeMask, "and cut to the shape")
+    T.eq(searched, 1, "searched once")
+    clean()
+end)
+
+T.test("cooldown keys: a cooldown whose shown state is secret leaves the tab as it was", function()
+    local _, ns, AB = world()
+    local item = placed(AB, REND)
+    local told, follow = 0, ns.CooldownKeys.Follow
+    ns.CooldownKeys.Follow = function(...) told = told + 1; return follow(...) end
+    local shown = item.Cooldown.IsShown
+    item.Cooldown.IsShown = function() return stub.Secret(true) end
+    item.Cooldown:SetCooldown(1, 5)
+    T.eq(told, 0, "nothing is told")
+    item.Cooldown.IsShown = shown
+    item.Cooldown:SetCooldown(1, 5)
+    ns.CooldownKeys.Follow = follow
+    T.truthy(told > 0, "told once the game says")
     clean()
 end)

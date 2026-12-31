@@ -57,8 +57,10 @@ T.test("meter: D09 a closed details window keeps no layout watcher", function()
     ns.MeterDetails.Close()
     local _, after = ns.Layout.Listening()
     T.eq(after, before, "the watcher goes with the window")
-    ns.mod.db.meter.enabled = false
+    for _, key in ipairs({ "meter", "focustarget", "boss" }) do ns.mod.db[key].enabled = false end
     ns.Meter.Apply()
+    ns.Player.FocusTarget.Apply()
+    if ns.Player.Boss then ns.Player.Boss.Apply() end
     T.falsy((ns.Layout.Listening()), "opted out: nothing listens")
 end)
 

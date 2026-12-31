@@ -634,7 +634,14 @@ function Panel.Raise(p)
     end
     f:Raise()
     local now = f:GetFrameLevel()
-    for _, e in ipairs(parts) do e[1]:SetFrameLevel(now + H[e[1]]) end
+
+    -- The client moves a frame's children with it, so most parts stand right already, and setting a level again is
+    -- slow over the thousands of parts of the settings window.
+
+    for _, e in ipairs(parts) do
+        local want = now + H[e[1]]
+        if e[1]:GetFrameLevel() ~= want then e[1]:SetFrameLevel(want) end
+    end
     if p.stand then p.stand() end
     for _, e in ipairs(parts) do
         given[e[1]] = e[1]:GetFrameLevel()
@@ -812,7 +819,10 @@ local function tabTag(s, l, r)
     s.tag = look or nil
     if not look then return Render.CellAway(s.cell) end
     local C, edge = Style.COMIC, (o.underline or {}).border or 0
-    s.cell = s.cell or Render.Cell(s.parent, "BACKGROUND", 5)
+
+    -- Over a rail's title strip and its dots (Panel.RailPaint: BORDER 0 and 1).
+
+    s.cell = s.cell or Render.Cell(s.parent, "BORDER", 2)
     local first = o.corner and l <= edge
     local a, b = first and edge or l, r
     local H = thickness(o) - edge

@@ -182,6 +182,10 @@ local function dressText(p, fs, key, v)
                 lettered()
                 k.paint()
             end
+
+            -- Daylight UI fades the last second out and leaves its word at zero that faint (3.5.2 Pull.lua, pulled).
+
+            if p.id == "pull" and not p.sample and not DB.Counting() then p.middle:SetAlpha(1) end
             arrange(p)
         end
     end

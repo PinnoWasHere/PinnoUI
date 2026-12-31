@@ -16,15 +16,33 @@ end
 -- Whether n is a plain number: never a secret, so it may be compared, kept and written back.
 Geometry.Readable = readable
 
+-- A frame that grows or shrinks (Passage.Whole) is drawn for the size it has at rest: frame -> the share of it that shows now.
+local shares = {}
+
+-- Says frame shows at share of its size, or at rest (nil).
+function Geometry.Share(frame, share) shares[frame] = share end
+
+-- One physical pixel in frame's units.
+local function unitOf(frame)
+    local unit = Pixel.Unit(frame)
+    if not next(shares) then return unit end
+    local f = frame
+    while f do
+        unit = unit * (shares[f] or 1)
+        f = f.GetParent and f:GetParent()
+    end
+    return unit
+end
+
 -- Each frame's physical pixel in its units, while a layout runs under Geometry.KeepUnits.
 local units
 
 -- n physical pixels in frame's units.
 function Geometry.Px(frame, n)
-    if not (units and frame) then return Pixel.Px(frame, n) end
+    if not (units and frame) then return n * unitOf(frame) end
     local unit = units[frame]
     if not unit then
-        unit = Pixel.Unit(frame)
+        unit = unitOf(frame)
         units[frame] = unit
     end
     return n * unit
@@ -45,7 +63,7 @@ function Geometry.SizePx(frame)
     local okW, w = pcall(frame.GetWidth, frame)
     local okH, h = pcall(frame.GetHeight, frame)
     if not (okW and okH) or not readable(w) or not readable(h) then return nil end
-    local unit = Pixel.Unit(frame)
+    local unit = unitOf(frame)
     return w / unit, h / unit
 end
 
@@ -53,7 +71,7 @@ end
 function Geometry.ScreenRect(region)
     local l, r, t, b = region:GetLeft(), region:GetRight(), region:GetTop(), region:GetBottom()
     if not (readable(l) and readable(r) and readable(t) and readable(b)) then return nil end
-    local u = Pixel.Unit(region)
+    local u = unitOf(region)
     return l / u, r / u, t / u, b / u
 end
 
@@ -199,7 +217,7 @@ function Geometry.AtElastic(t, frame, x, y, w, h, W, pinX, H, pinY)
         if y >= pinY then tp, ty = "BOTTOM", H - y end
         if y1 > pinY then bp, by = "BOTTOM", H - y1 end
     end
-    local unit = Pixel.Px(frame, 1)
+    local unit = unitOf(frame)
     t:SetPoint("TOPLEFT", frame, tp .. lp, lx * unit, ty * unit)
     t:SetPoint("BOTTOMRIGHT", frame, bp .. rp, rx * unit, by * unit)
 end
@@ -208,7 +226,7 @@ end
 -- hangs from the frame's right, and one across pin keeps its left and stretches with the frame.
 function Geometry.AtPinned(t, frame, x, y, w, h, W, pin, ox, oy)
     x, y = x - (ox or 0), y - (oy or 0)
-    local unit = Pixel.Px(frame, 1)
+    local unit = unitOf(frame)
     if x >= pin then
         t:SetPoint("TOPLEFT", frame, "TOPRIGHT", (x - W) * unit, -(y * unit))
     else

@@ -10,7 +10,8 @@ local Style, Media, Geometry, Construct, Render, Daylight = ns.Style, ns.Media, 
 -- The client owns a live icon and locks it while auras are secret, so every size here is worked out from the icon's set
 -- size. What depends on the aura is the client's to draw: the type's color (AddDispelTypeTexture), the ink (SetDurationBar)
 -- and the plate (SetApplicationBar, shown from two stacks on). The tag and the ink stand on the icon's cooldown, which the
--- client shows only while a time runs, so an aura without one has no empty tag.
+-- client shows only while a time runs, so an aura without one has no empty tag. A sample's cooldown never runs and is hidden, so
+-- its tag stands on the icon. No piece may be as wide as the time's text: the client draws an empty text's as a line.
 
 local AuraPaper = {}
 ns.AuraPaper = AuraPaper
@@ -63,11 +64,7 @@ end
 -- The tag's parts, made with an icon's first tag: a raid's icons, eight hundred at a login, wear none by default.
 local function addTag(btn, m, o)
     local under = levelOf(o.cd or btn)
-
-    -- An aura without a time has an empty text, so its strip is 0 wide. Snapped to the pixel grid, the client would draw that a px wide.
-
-    m.back = Render.Unsnapped(Render.Solid(btn, "ARTWORK", 7))
-    m.tag = frame(o.cd or btn, under and under + 1)
+    m.tag = frame(not o.sample and o.cd or btn, under and under + 1)
     m.fill = Render.Unsnapped(Render.Solid(m.tag, "ARTWORK", 1))
     m.typed = Render.Unsnapped(Render.Solid(m.tag, "ARTWORK", 2))
     m.outline = Render.Ink(m.tag, "ARTWORK", 3)
@@ -178,20 +175,6 @@ local function face(m, fs, P, px, outline)
     Render.FontFace(fs, Media.FontFile(P.font), Geometry.Px(fs, math.max(1, px)), outline)
 end
 
--- A strip of paper h units tall behind a live icon's time, as wide as the text, so the time reads where the client shows no
--- tag. It lies under the tag and an empty text gives it no width. A see-through tag would let it show, so it has none.
-local function back(m, o, P, tagged, h)
-    if not m.back then return end
-    m.back:Hide()
-    if o.sample or not (o.time and tagged) or P.last or P.alpha < 1 then return end
-    m.back:ClearAllPoints()
-    m.back:SetPoint("LEFT", o.time, "LEFT")
-    m.back:SetPoint("RIGHT", o.time, "RIGHT")
-    m.back:SetHeight(h)
-    Render.Paint(m.back, P.edge or P.color)
-    m.back:Show()
-end
-
 -- The ink runs out px past the icon. The rim lies inside it, with a second line of ink inside the rim.
 local function drawFrame(btn, m, o, P, z)
     local px = z.px
@@ -234,7 +217,6 @@ local function drawTag(btn, m, o, P, z)
     elseif m.typed then
         takeBack(btn, m.typed)
     end
-    back(m, o, P, z.tagged, z.T * z.px)
 end
 
 -- The stacks' plate fills the frame's corner and stands one px over its top.
@@ -333,7 +315,7 @@ end
 -- The look's own parts, each with the fields of the look it is drawn from. The fields in none of them are the texts' and the ease's.
 local PARTS = {
     { draw = drawFrame, from = { "ink", "line", "rim", "edge", "none", "colors", "purge" } },
-    { draw = drawTag, from = { "ink", "line", "rim", "edge", "none", "colors", "purge", "tag", "color", "alpha", "last" } },
+    { draw = drawTag, from = { "ink", "line", "rim", "edge", "none", "colors", "purge", "tag", "color", "alpha" } },
     { draw = drawPlate, from = { "ink", "line", "count", "countColor" } },
     { draw = drawDrain, from = { "drain", "drainAlpha" } },
 }
@@ -446,10 +428,7 @@ function AuraPaper.Away(btn, q, o)
         ease(btn, m, 0, 0)
     end
     for _, t in ipairs({ m.ink, m.rim, m.inner, m.plate }) do t:Hide() end
-    if m.tag then
-        m.tag:Hide()
-        m.back:Hide()
-    end
+    if m.tag then m.tag:Hide() end
     if m.drain then m.drain:Hide() end
     if o.shade then o.shade:SetAlpha(1) end
     if o.time then

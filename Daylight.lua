@@ -1803,14 +1803,32 @@ function Daylight.SetSetting(scope, path, value)
     return ok
 end
 
+do
+local storing, later = 0, nil
+
 -- Saves one of PinnoUI's own module settings (public me.Set, API 1.23), from a control the
 -- player used. Daylight UI refuses it while the PinnoUI module is off. True when it took.
 function Daylight.SetOwn(path, value)
     local me = ns.me
     forgetRows()
+    storing = storing + 1
     local ok = fn(me, "Set") ~= nil and call(me.Set, "PinnoUI", path, value) == true
+    storing = storing - 1
     forgetRows()
+    if storing == 0 and later then
+        local f = later
+        later = nil
+        Daylight.Run(f)
+    end
     return ok
+end
+
+-- Runs f now, or once after the setting PinnoUI is saving: a switch that holds several of Daylight UI's settings
+-- tells of each one.
+function Daylight.AfterOwn(f)
+    if storing == 0 then return f() end
+    later = f
+end
 end
 
 -- Keeps Daylight UI's own switch in step with a PinnoUI piece's own switch, called from the
@@ -2635,7 +2653,8 @@ Daylight.ActionBars.Laid = laid
 
 -- == The Cooldown Manager's icons (internal: ActionBars Skin.ShapeCdm, PaintCdmShell, StyleSwipe, cdmGen; Cooldowns Place, Parts,
 -- TextOf, IconOf, StyleNumbers, StyleIconText, PlaceCount, StyleKey, FollowHide, Refresh, RepaintKeys; CdmEffects GlowPaint, GlowFrame,
--- Sweep, Dip; CdmWindow Set, Parts, Left, LENGTH; CdmRows Refresh; the holders of CdmAuras; core Widgets.GlowAround) ==
+-- Sweep, Dip, StanceShown and its wash's __over; CdmWindow Set, Parts, Left, LENGTH; CdmRows Refresh, Owns and its pieces' frames;
+-- CdmData Current, CurrentIndex, Dims; the holders of CdmAuras; core Widgets.GlowAround) ==
 --
 -- Daylight UI draws each icon's shape in one place, ShapeCdm: the game's own icons, its own, and those of a buff. The icon is dressed
 -- (CooldownKeys.lua) right after it. A bar's square icon never goes through there and keeps the shared look.
@@ -2646,7 +2665,7 @@ Daylight.Cooldowns = {}
 local CDM = {
     Skin = { "ShapeCdm", "PaintCdmShell", "StyleSwipe" },
     Cooldowns = { "Place", "Parts", "TextOf", "IconOf", "StyleNumbers", "StyleIconText", "PlaceCount", "StyleKey", "FollowHide", "Refresh", "RepaintKeys" },
-    CdmEffects = { "GlowPaint", "GlowFrame", "Sweep", "Dip" }, CdmWindow = { "Set", "Parts", "Left" }, CdmRows = { "Refresh" },
+    CdmEffects = { "GlowPaint", "GlowFrame", "Sweep", "Dip", "StanceShown" }, CdmWindow = { "Set", "Parts", "Left" }, CdmRows = { "Refresh" },
 }
 
 local function cdmNs()
@@ -2690,14 +2709,29 @@ local function countsOf(m, item)
     return out
 end
 
--- What CooldownKeys.Dress is told of the icon.
-local function told(m, st, host, icon, overlays, cds, L)
+-- How wide the icon of owner is (ownerOf), for one whose frame does not say: a holder's is noted on it, an item's is its piece's in the
+-- layout, as CdmRows place gives it. Nil for an item the layout does not hold.
+local function sizeOf(m, owner, what)
+    if what ~= "item" then return owner.size end
+    local Data, id = m.CdmData, owner.cooldownID
+    if isSecret(id) or id == nil or not (fn(Data, "Current") and fn(Data, "CurrentIndex") and fn(Data, "Dims")) then return nil end
+    local piece, set = rawget(_G, "DaylightUICdmPiece" .. Data.CurrentIndex() .. "_" .. tostring(id)), Data.Current()
+    if not (piece and set.pieces[id]) then return nil end
+    if owner:GetParent() ~= piece and not (fn(m.CdmRows, "Owns") and m.CdmRows.Owns(owner)) then return nil end
+    local a, b = piece:GetEffectiveScale(), owner:GetEffectiveScale()
+    if isSecret(a) or isSecret(b) then return nil end
+    return select(2, Data.Dims(set, id)) * a / b
+end
+
+-- What CooldownKeys.Dress is told of the icon. size: its width where the frame keeps that secret, or nil.
+local function told(m, st, host, icon, overlays, cds, L, size)
     local owner, what = ownerOf(m, st, host)
     if not owner then return nil end
     local text = owner.text
     if what == "item" then text = m.Cooldowns.TextOf(owner) end
-    local W, H = host:GetSize()
-    if what ~= "item" then W, H = owner.size, owner.size end   -- a holder is sized after its icons are made
+    if what ~= "item" then size = owner.size end   -- a holder is sized after its icons are made
+    local W, H = size, size
+    if not size then W, H = host:GetSize() end
     local o = { host = host, W = W, H = H, icon = icon, overlays = overlays, cds = cds, over = {}, counts = {},
         look = { size = text and text.cdSize or L.cooldownSize, color = text and text.cdColor or L.cooldownTextColor, x = L.cooldownX,
             y = L.cooldownY, font = DUI.Style.FONT, outline = DUI.Style.Outline(), key = L.keybindSize } }
@@ -2746,7 +2780,9 @@ local function watch(item, cd)
         if not Keys.Has(item) then return end
         local now = buffed(item)
         if now ~= nil then was = now end
-        Keys.Follow(item, was, cd:IsShown() == true, not item:IsVisible())
+        local shown, seen = cd:IsShown(), item:IsVisible()
+        if DUI.IsSecret(shown) or DUI.IsSecret(seen) then return end
+        Keys.Follow(item, was, shown == true, not seen)
     end
     follows[cd] = follow
     for _, name in ipairs({ "SetCooldown", "SetCooldownFromDurationObject", "Clear" }) do
@@ -2757,10 +2793,11 @@ local function watch(item, cd)
     follow()
 end
 
--- The stance's wash is the one texture of its kind on an item (CdmEffects applyStance), and has no other name.
+-- The wash of the stance you are in on item, or nil. Daylight UI marks it with the icon it covers (CdmEffects applyStance). The game can
+-- keep what it says of an item's textures secret, in a fight or out of one, so none of them is asked.
 local function washOf(item)
     for _, t in ipairs({ item:GetRegions() }) do
-        if t:GetObjectType() == "Texture" and t:GetDrawLayer() == "OVERLAY" and t:GetBlendMode() == "ADD" then return t end
+        if type(t.__over) == "table" then return t end
     end
 end
 
@@ -2786,19 +2823,32 @@ local function hookCdm()
             Keys.Undress(st)
             return original(st, host, s, icon, overlays, cds)
         end
+
+        -- A shape is drawn from the frame's width, which the game keeps secret while the frame hangs on one it hides. The width then
+        -- comes from the layout. An icon the layout does not hold keeps the look it has, or Daylight UI's square one.
+
+        local size
+        if isSecret(host:GetWidth()) then
+            local owner, what = ownerOf(m, st, host)
+            size = owner and sizeOf(m, owner, what)
+            if not size then
+                if not st.shape then original(st, host, s, icon, overlays, cds) end
+                return
+            end
+        end
         if s and not cdm.shells[s] then
             cdm.shells[s] = true
             S.PaintCdmShell(s)
         end
         cdm.inside = true
-        local drew = DUI.SafeCall(original, st, host, s, icon, overlays, cds)
+        local drew = DUI.SafeCall(original, st, size and ns.Render.StandIn(host, size) or host, s, icon, overlays, cds)
         local L = S.LookFor("cdm")
         cdm.inside = false
 
         -- The shape Daylight UI lends goes first, so it never shows when the icon cannot be dressed: it has no size yet, or is locked.
 
         if st.shape then Keys.Cover(st, cdm.K) end
-        local o = drew and st.shape and told(m, st, host, icon, overlays, cds, L)
+        local o = drew and st.shape and told(m, st, host, icon, overlays, cds, L, size)
         if not o then return end
         Keys.Dress(st, o, cdm.K)
         if o.item and cds[1] then watch(o.item, cds[1]) end
@@ -2830,7 +2880,7 @@ local function hookCdm()
     -- What happens to a spell.
 
     quietly(me.Hook, CD, "IconOf", function(item)
-        if not Keys.Has(item) or Keys.Washed(item) then return end
+        if not Keys.Has(item) or Keys.Washed(item) or not Fx.StanceShown(item) then return end
         local wash = washOf(item)
         if wash then Keys.Wash(item, wash) end
     end)
@@ -5754,7 +5804,8 @@ function Daylight.FocusCastAt()
     return at
 end
 
--- == The flag and orb carriers (internal: UnitFrames ns.Blizzard.HideArena; read by name: the frame DaylightUIArenaHolder) ==
+-- == The flag and orb carriers (internal: UnitFrames ns.Blizzard.HideArena; read by name: the frames DaylightUIArenaHolder and
+-- DaylightUIBossHolder) ==
 
 Daylight.Carriers = {}
 
@@ -5765,17 +5816,23 @@ function Daylight.Carriers.HideGame()
     call(fn(uns and uns.Blizzard, "HideArena"))
 end
 
--- The right and top edges of Daylight UI's PvP frames, from UIParent's center in its units: where they stand now, else their
--- default (Arena.lua: 240 in from the screen's right edge, 160 over its middle).
-function Daylight.Carriers.Spot()
+-- The right and top edges of Daylight UI's PvP frames, or its boss frames, from UIParent's center in its units: where they
+-- stand now, else their default (Arena.lua, Boss.lua: 240 in from the screen's right edge, 160 or 64 over its middle).
+function Daylight.Carriers.Spot(boss)
     local w, h = UIParent:GetWidth(), UIParent:GetHeight()
-    local holder = rawget(_G, "DaylightUIArenaHolder")
+    local holder = rawget(_G, boss and "DaylightUIBossHolder" or "DaylightUIArenaHolder")
     local right, top, edge, over, _
+
+    -- Daylight UI's boss frames are made at login and moved to their saved place after PinnoUI asks.
+
+    local x, y
+    if boss and holder then x, y = Daylight.Mover.Saved("unitframes.boss") end
+    if x then return x + holder:GetWidth() / 2, y + holder:GetHeight() / 2 end
     if holder then
         _, right, top = ns.Geometry.ScreenRect(holder)
         _, edge, over = ns.Geometry.ScreenRect(UIParent)
     end
-    if not (right and top and edge and over) then return w / 2 - 240, 160 end
+    if not (right and top and edge and over) then return w / 2 - 240, boss and 64 or 160 end
     local px = ns.Geometry.Px(UIParent, 1)
     return w / 2 - (edge - right) * px, h / 2 - (over - top) * px
 end
@@ -6760,6 +6817,25 @@ function Daylight.Buffs.Restyle()
     call(fn(BL, "EachBar"), function(bar) if fn(bar, "Restyle") then bar:Restyle() end end)
 end
 
+-- The player's PinnoUI settings, also before Daylight UI brings the module up (internal: DB.Module, as it does itself then).
+function Daylight.Settings() return DUI.DB.Module("PinnoUI", DUI:GetModule("PinnoUI").defaults) end
+
+-- Has cb(btn, parts, info) run for each button of the bars the game makes while it locks them (internal: core APIReport.MadeShared, which
+-- Daylight UI's bars call as a button is made). The game locks a button once it is made, and Daylight UI holds every painter until the lock
+-- lifts, which in a raid is on the way out. A weapon enchant the game does not draw is a plain button (no cooldown), made before it has
+-- its size and laid out again as the enchants change, so its cb runs as each layout ends, which shows it (Bar.lua LayoutWeapons).
+function Daylight.Buffs.OnLocked(cb)
+    if not fn(DUI.APIReport, "MadeShared") or not fn(DUI, "Restricted") then return end
+    quietly(ns.me.Hook, DUI.APIReport, "MadeShared", function(kind, btn, parts, info)
+        if kind ~= "aura" then return end
+        if type(info) == "table" and info.weapon and not parts.cooldown then
+            hooksecurefunc(btn, "Show", function() if DUI.Restricted() then Daylight.Run(cb, btn, parts, info) end end)
+        elseif DUI.Restricted() then
+            cb(btn, parts, info)
+        end
+    end)
+end
+
 -- The size of a bar's button as Daylight UI set it, in its own units (internal: Widgets.Fit's edgeShape), or nil.
 function Daylight.Buffs.SizeOf(btn)
     local s = btn.edgeShape
@@ -6937,14 +7013,17 @@ local function buffsNs()
 end
 
 -- Calls cb() after each change of Daylight UI's buff categories, their colors, where a buff belongs, or the aura
--- lists. The hooks (public me.Hook), for Unhook.
+-- lists, for the session: these run only as one of those settings changes, and each me.Hook has Daylight UI search every
+-- global and its own tables (API.lua ours). Called again, it hooks only what was not there before.
 local LOOKS = { CATEGORIES_CHANGED = true, CATEGORY_COLOR_CHANGED = true, OVERRIDES_CHANGED = true }
+local followed = {}
 function Daylight.Buffs.OnCategories(cb)
-    local BL, lists, out = moduleNs("Buffs"), DUI.AuraLists, {}
-    if not fn(ns.me, "Hook") then return out end
-    if fn(BL, "Fire") then out[1] = quietly(ns.me.Hook, BL, "Fire", function(event) if LOOKS[event] then cb() end end) end
-    if fn(lists, "Changed") then out[#out + 1] = quietly(ns.me.Hook, lists, "Changed", function() cb() end) end
-    return out
+    local BL, lists = moduleNs("Buffs"), DUI.AuraLists
+    if not fn(ns.me, "Hook") then return end
+    if not followed.fire and fn(BL, "Fire") then
+        followed.fire = quietly(ns.me.Hook, BL, "Fire", function(event) if LOOKS[event] then cb() end end)
+    end
+    if not followed.lists and fn(lists, "Changed") then followed.lists = quietly(ns.me.Hook, lists, "Changed", function() cb() end) end
 end
 
 local BAR_KEYS = { buff = "buffs.buff", debuff = "buffs.debuff" }
@@ -7556,8 +7635,9 @@ function Daylight.Plates.Tapped(p) return type(p) == "table" and p.tapped == tru
 --   UpdateQuest     whether the mob is a quest mob (3281), on each quest log change (Manager.lua:630, Plate.lua:3585)
 --   PlaceFaction    the faction crest placed by the name (2593), from placeName, the name's
 --                   text and ShowFaction (2229-2230, 2580-2582, 2797, 2826)
+--   PlaceStack      the box the game spaces stacked plates by (922, v3.5.2): FitStack fits it again
 Daylight.Plates.HOOKS = { "UpdateFriendly", "Layout", "UpdateTarget", "UpdateDragon", "PlaceSpots", "UpdateHealth",
-    "UpdateQuest", "PlaceFaction" }
+    "UpdateQuest", "PlaceFaction", "PlaceStack" }
 
 -- after(p, ...) right after Daylight UI's Plate[method], with its arguments, run through Daylight.Run so an error stops
 -- at PinnoUI. Hooked once per method for the session; a later call only swaps after. True
@@ -7575,6 +7655,54 @@ function Daylight.Plates.Hook(method, after)
         if f then Daylight.Run(f, p, ...) end
     end)
     return true
+end
+
+-- The box the game keeps stacked plates apart by, on plate p, fitted to a plate that is drawn strip times the bar's
+-- height, and over units more, past the bar's top. No strip gives Daylight UI's box back: that one (Plate.Layout,
+-- Plate.lua:1090-1115, v3.5.2) has room for the name with a guild or title line above it, and is full size while the
+-- plates beside a target are smaller. Its room under the bar, for the cast bar, stays. One zoom for the target and the
+-- rest: a box that changes makes the game move every plate. The game keeps plates nameplateOverlapV (1.1 as it comes)
+-- times the box apart, so the box is that much lower than the plate. placed: Daylight UI has just placed the box, so it
+-- is set again whole. Daylight UI compares only its own notes on the box (s.w, s.h, s.y), so it never sets it back in
+-- between.
+do
+local function spread()
+    local v = tonumber((call(fn(C_CVar, "GetCVar"), "nameplateOverlapV")))
+    return v and v > 1 and v or 1
+end
+local fitted = setmetatable({}, { __mode = "k" })
+function Daylight.Plates.FitStack(p, strip, over, placed)
+    local s = region(type(p) == "table" and p.stack)
+    local was = s and fitted[s]
+    if not s or not (strip or was) or call(s.IsForbidden, s) ~= false then return end
+    local n = plateNs()
+    local cfg = type(n) == "table" and n.cfg
+    local w, h, y = plain(p.stackW), plain(p.stackH), plain(p.stackY)
+    if type(cfg) ~= "table" or not (w and h and y) then return end
+    if strip then
+        local bar = type(p.laid) == "table" and plain(p.laid.h)
+        if not bar then return end
+        local off, others = plain(cfg.offsetY) or 0, type(cfg.others) == "table" and plain(cfg.others.scale) or 1
+        local z = math.min(1, others)
+        local under = (h - bar) / 2 - (y - off)
+        over = over + strip * bar
+        w, h, y = w * z, (over + bar + under) * z / spread(), off + (over - under) / 2 * z
+    end
+    if not was then
+        was = {}
+        fitted[s] = was
+    end
+    if placed or was.w ~= w or was.h ~= h then
+        was.w, was.h = w, h
+        call(s.SetSize, s, w, h)
+    end
+    if placed or was.y ~= y then
+        was.y = y
+        call(s.ClearAllPoints, s)
+        call(s.SetPoint, s, "CENTER", p.nameplate, "CENTER", 0, y)
+    end
+    if not strip then fitted[s] = nil end
+end
 end
 
 -- A setting of Daylight UI's lays every plate out again (Manager.Refresh, Manager.lua:736-752), one that is zoomed
@@ -8085,9 +8213,10 @@ Fit.PARTS = {
     { "barborders", "the border colors of the pet, stance and bag buttons", of = "boxes", at = "ActionBars",
         own = { { "Skin", fn = "PaintBorder GetParts LookFor" } }, core = { { "ActionButtonLook", fn = "PaintBorder", table = "LIT NORMAL" } } },
     { "rolls", "the loot roll cards", of = "boxes", at = "Skins",
-        own = { { "RollStack", fn = "Relayout Refresh", table = "brackets" }, { "Kit", fn = "ShellOf" },
+        own = { { "RollStack", fn = "Relayout Refresh Settings", table = "brackets" }, { "Kit", fn = "ShellOf" },
             { "RollCard", number = "HEAD ICON TIMER SUM FOOT" } }, core = { { "Motion", fn = "SlideIn Settle AlphaTo" } } },
-    { "questions", "the question box", of = "boxes", core = { { "Win", fn = "Open Close" }, { "Win.Feel", number = "OPEN CLOSE" } } },
+    { "questions", "the question box", of = "boxes", core = { { "Win", fn = "Open Close" }, { "Win.Feel", fn = "Cancel Shift", number = "OPEN CLOSE" },
+        { "Motion", fn = "Ghost PickedWindowMotion" } } },
     { "buttons", "buttons", of = "windows", after = "boxes",
         core = { { "Widgets", fn = "ButtonLook Glow GlowAround Close DressClose" }, { "Widgets.BUTTON.gleam", table = "color" }, { "Style", fn = "AccentPair" },
             { "Win.Parts", fn = "Tone" } },
@@ -8112,8 +8241,8 @@ Fit.PARTS = {
         core = { { "TestBox", fn = "Layout" }, { "TestBox.Unlock", fn = "Layout" } } },
 
     { "tooltips", "the tooltips' border", at = "Tooltip",
-        own = { { "Tooltip", fn = "Shell HeaderShell Skin PaintLight Settle ResetColors Line", string = "LOOK" }, { "Rich", fn = "On" }, { "RichPanel", fn = "Get For Header Gap PaintWash PaintBar Tiles Tags" }, { "RichRead", fn = "Unit" },
-            { "RichSpells", fn = "Read" }, { "RichPill", fn = "Frame" }, { "TipGhost", fn = "Of Take" } },
+        own = { { "Tooltip", fn = "Shell HeaderShell Skin PaintLight Settle ResetColors Line", string = "LOOK" }, { "Rich", fn = "On Bare" }, { "RichPanel", fn = "Get For Header Gap PaintWash PaintBar Tiles Tags" }, { "RichRead", fn = "Unit" },
+            { "RichSpells", fn = "Read" }, { "RichWorld", fn = "Rank Tags DropShown MarkRank Words" }, { "RichItems", fn = "Tag" }, { "RichPill", fn = "Frame Fill" }, { "TipGhost", fn = "Of Take" } },
         core = { { "Style", fn = "Shells GetShell PaintShellColors ShellLook CutShell BackColor BackAlpha GetCut JoinEdge", string = "CUT_MASK",
             table = "BACKGROUND", number = "BACKGROUND_ALPHA" }, { "Style.SHELL_ART", string = "CORNER" } },
         ask = function(D) return shellAsked(D) and backAsked(D) end },
@@ -8124,12 +8253,12 @@ Fit.PARTS = {
     { "banner.death", "the death banner", at = "QoL", own = { { "LastLight", number = "NAME LINE_WIDTH" } }, core = { HELD } },
     { "banner.flight", "the landing banner", at = "QoL", own = { { "Flight", fn = "Welcome WelcomeSample", number = "WELCOME_W" } }, core = { HELD } },
     { "banner.quest", "the quest progress lines", at = "Quests", own = { { "Progress", fn = "Show", table = "rows" } }, core = { HELD } },
-    { "banner.pull", "the pull timer", at = "UnitFrames", own = { { "Pull", fn = "Start" } }, core = { HELD } },
+    { "banner.pull", "the pull timer", at = "UnitFrames", own = { { "Pull", fn = "Start Running" } }, core = { HELD } },
 
     { "banner.cc", "the crowd control alert", at = "Skins", own = { { "CcAlert", fn = "Layout Land" } },
         core = { HELD, { "Style", fn = "GetShell HideShell CropIcon" }, { "Motion", fn = "Settle" } } },
 
-    { "accent", "its accent color", core = { { "Style", fn = "Accent AccentSweep SplashAt" } } },
+    { "accent", "its accent color", core = { { "Style", fn = "Accent AccentSweep SplashAt Pop InkText PaintAccentText" } } },
     { "loot", "the loot feed", at = "QoL", own = { { "LootFeed", fn = "Rows Refresh", number = "GAP" } }, core = { { "Style", fn = "GetShell RelaySlant" } } },
     { "flight", "the flight timer", at = "QoL", own = { { "Flight", fn = "Update Refresh", number = "PAD_X LINE" } }, core = { HELD, { "Style", fn = "SetFace InkText" } } },
     { "afk", "the AFK screen", at = "QoL", own = { { "Afk", fn = "Show Read Tick ShowFact Preview", string = "HINT" } } },
@@ -9956,11 +10085,14 @@ function Daylight.DruidBars.Shell(row, hidden)
     return true
 end
 
--- == Daylight UI's accent while PinnoUI is on (internal: core Style.Accent, AccentSweep, SplashAt, wrapped through public
--- me.Wrap; DUI.NotifyStyleChanged; docs/tasks/lane-final-accent.yaml) ==
+-- == Daylight UI's accent while PinnoUI is on (internal: core Style.Accent, AccentSweep, SplashAt, Pop, InkText, PaintAccentText, wrapped
+-- through public me.Wrap; DUI.NotifyStyleChanged; Win.Parts.Hex, Tooltip RichPanel Text Line Row Section, Book Spells.PaintCell, Bags
+-- Layout.PaintHeading, Quests Look.PaintText Mode; docs/tasks/lane-final-accent.yaml) ==
 --
 -- Everything Daylight UI paints in its accent asks these three at each paint. Held, they answer the player's class color
--- as one flat color. The player's pick (General accent) is neither read nor written.
+-- as one flat color. The player's pick (General accent) is neither read nor written. Its words in the accent (Pop, InkText's "pop" and
+-- PaintAccentText) take that color as it reads on PinnoUI's grounds (ns.Style.AccentWords). So do the words it colors with Accent's own
+-- answer: those in a color code, on a tooltip's card, in the spellbook, the bags and the tracker.
 
 do
 
@@ -9983,8 +10115,78 @@ local function color(original, ...)
     return original(...)
 end
 
-local HOLD = { Accent = color, SplashAt = color,
+-- The accent as words, or nil while the class or its color cannot be read.
+local function accentWords()
+    local token = class()
+    if not token then return nil end
+    local r, g, b = API.ClassColor(token)
+    if isSecret(r) then return nil end
+    return ns.Style.AccentWords(r, g, b)
+end
+
+local function words(original, ...)
+    local c = accentWords()
+    if not c then return original(...) end
+    return c[1], c[2], c[3]
+end
+
+local HOLD = { Accent = color, SplashAt = color, Pop = words,
+    InkText = function(original, fs, role, a)
+        local c = role == "pop" and accentWords()
+        if not c then return original(fs, role, a) end
+        DUI.Palette.Paint(fs, "SetTextColor", c, a or 1)
+    end,
+    PaintAccentText = function(original, fs, text)
+        original(fs, text)
+        local c = accentWords()
+        if c then DUI.Palette.Paint(fs, "SetTextColor", c, 1) end
+    end,
     AccentSweep = function(original) if not class() then return original() end end }
+
+-- Color c for words: the accent's as it reads, any other as it is.
+local function read(c)
+    local token = type(c) == "table" and not isSecret(c[1]) and class()
+    if not token then return c end
+    local r, g, b = API.ClassColor(token)
+    if isSecret(r) or c[1] ~= r or c[2] ~= g or c[3] ~= b then return c end
+    return ns.Style.AccentWords(r, g, b)
+end
+
+-- Text fs again as it reads, where it was just painted in the accent.
+local function reread(fs)
+    local c = { fs:GetTextColor() }
+    if isSecret(c[1]) or not class() then return end
+    local a = ns.Style.Accent()
+    for i = 1, 3 do if math.abs(c[i] - a[i]) > 0.002 then return end end
+    DUI.Palette.Paint(fs, "SetTextColor", ns.Style.AccentWords(), c[4] or 1)
+end
+
+local function sentence(original, p, words, c, ...) return original(p, words, read(c), ...) end
+
+-- { module (nil: Win.Parts), table, function, wrap }: a missing one keeps Daylight UI's color.
+local WORDS = {
+    { nil, "Parts", "Hex", function(original, c) return original(read(c)) end },
+    { "Tooltip", "RichPanel", "Text", sentence },
+    { "Tooltip", "RichPanel", "Line", sentence },
+    { "Tooltip", "RichPanel", "Row", function(original, p, label, value, c, labelColor, ...)
+        return original(p, label, value, read(c), read(labelColor), ...)
+    end },
+    { "Tooltip", "RichPanel", "Section", function(original, p, title, c)
+        return original(p, title, read(c or class() and ns.Style.Accent() or nil))
+    end },
+    { "Book", "Spells", "PaintCell", function(original, b, ...)
+        original(b, ...)
+        reread(b.rank)
+    end },
+    { "Bags", "Layout", "PaintHeading", function(original, h, ...)
+        original(h, ...)
+        reread(h.text)
+    end },
+    { "Quests", "Look", "PaintText", function(original, fs, look, name, text)
+        original(fs, look, name, text)
+        if DUI:GetModule("Quests").ns.Look.Mode(look, name) == "accent" then reread(fs) end
+    end },
+}
 
 function Daylight.AccentHeld() return handles[1] ~= nil end
 
@@ -9994,6 +10196,11 @@ function Daylight.HoldAccent(on)
     if on == Daylight.AccentHeld() then return end
     if on then
         for name, f in pairs(HOLD) do handles[#handles + 1] = quietly(ns.me.Wrap, DUI.Style, name, f) or nil end
+        for _, w in ipairs(WORDS) do
+            local home = w[1] and moduleNs(w[1]) or not w[1] and DUI.Win
+            local t = home and home[w[2]]
+            if fn(t, w[3]) then handles[#handles + 1] = quietly(ns.me.Wrap, t, w[3], w[4]) or nil end
+        end
     else
         for _, h in ipairs(handles) do Daylight.Unhook(h) end
         wipe(handles)
@@ -11776,6 +11983,16 @@ end
 -- A card's tag's own shell, or nil.
 function Tips.TagShell(t) return frameOf(call1(DUI.Style, "GetShell", t)) end
 
+-- What a compare card's tag in color { r, g, b } says of the swap: "gain" or "loss" in the inks Daylight UI gives the game's changes
+-- (Rich/Items.lua Items.Chip), nil in any other, as an addon's tag that says neither.
+function Tips.ChangeOf(c)
+    local S = shellStyle()
+    local ink = S and S.INK
+    if type(ink) ~= "table" then return nil end
+    local function is(i) return type(i) == "table" and math.abs(i[1] - c[1]) + math.abs(i[2] - c[2]) + math.abs(i[3] - c[3]) < 0.01 end
+    return is(ink.GOOD) and "gain" or (is(ink.DAMAGE) or is(ink.BAD)) and "loss" or nil
+end
+
 -- The Tooltip module's RichPanel (Rich/Panel.lua), or nil off the fit check or without one.
 -- TipLook.lua sends a spell card's cast/cost/range/cooldown through its Tags instead of its
 -- Tiles, so they size to their own words and wrap like a unit's "Rank 2" does.
@@ -11791,6 +12008,14 @@ end
 function Tips.RichSpells()
     local t = tipNs()
     return t and t.RichSpells
+end
+
+-- What writes a creature's rank and level, or nil off the fit check: world and pill, Daylight UI's own tables (Rich/World.lua, Rich/Pill.lua),
+-- line(tip, i), bare(text), tag(word, color) and bad, its color for a boss. TipLook.lua answers a rank and a hidden level in their place.
+function Tips.Ranked()
+    local t, S = tipNs(), shellStyle()
+    if not (t and S and type(t.RichWorld) == "table" and type(t.RichPill) == "table") then return nil end
+    return { world = t.RichWorld, pill = t.RichPill, line = t.Tooltip.Line, bare = t.Rich.Bare, tag = t.RichItems.Tag, bad = S.INK.BAD }
 end
 
 -- A word Daylight UI's own localization gives for key, in the player's language, or key itself
@@ -11811,6 +12036,34 @@ function Tips.SampleTags(p)
     end
 end
 
+-- A text that shows a secret (a creature's name inside a raid or a dungeon) answers GetPoint and its sizes in secrets. The numbers it is
+-- placed with are plain, so a text given to Tips.Track has them noted from its next SetPoint on.
+do
+local placed = setmetatable({}, { __mode = "k" })   -- text -> { point, to, at, x, y }, empty until it is placed
+function Tips.Track(fs)
+    if placed[fs] then return end
+    placed[fs] = {}
+    hooksecurefunc(fs, "SetPoint", function(self, ...)
+        local s = placed[self]
+        s[1], s[2], s[3], s[4], s[5] = ...
+    end)
+end
+
+-- The point text fs was last placed with, as noted; nil for one never given to Tips.Track.
+function Tips.Placed(fs)
+    local s = placed[fs]
+    if s then return s[1], s[2], s[3], s[4], s[5] end
+end
+end
+
+-- The height of one line of card p's text fs as Daylight UI measured it for the layout (Rich/Panel.lua lineHeight), or nil.
+function Tips.LineHeight(p, fs)
+    local t = tipNs()
+    local slot = fs.slot or t and t.MEDIA and t.MEDIA.font
+    local cache = slot and type(p.heights) == "table" and p.heights[slot]
+    return cache and cache[fs.size] or nil
+end
+
 function Tips.NoIcon(p, item)
     local ic, t = item.icon, tipNs()
     if not ic then return end
@@ -11819,7 +12072,8 @@ function Tips.NoIcon(p, item)
     local left = p.padX or t.RichPanel.PAD_X
     for _, fs in ipairs({ item.title, item.sub or nil }) do
         local point, to, at, _, y = fs:GetPoint(1)
-        if point and not DUI.IsSecret(y) then fs:SetPoint(point, to, at, left, y) end
+        if DUI.IsSecret(y) then point, to, at, _, y = Tips.Placed(fs) end
+        if point then fs:SetPoint(point, to, at, left, y) end
     end
     local mine = {}
     for _, tag in ipairs(item.tags or {}) do mine[tag] = true end
@@ -13463,6 +13717,12 @@ local function whole(id, t)
     return true
 end
 
+-- Whether the pull timer counts now (internal Pull.Running).
+function Banners.Counting()
+    local P = tableOf("pull")
+    return P ~= nil and call(fn(P, "Running")) == true
+end
+
 -- Banner id's parts, or nil while Daylight UI has not made it. One it makes another way is off (Daylight.Fit).
 function Banners.Parts(id)
     local t = tableOf(id)
@@ -14558,7 +14818,8 @@ end
 everyInside()
 end
 
--- == Questions (internal: core Win.Open, Win.Close, Win.Feel.OPEN and CLOSE; Popups/Questions.lua) ==
+-- == Questions (internal: core Win.Open, Win.Close, Win.Feel.OPEN, CLOSE, Cancel and Shift, Motion.Ghost and
+-- PickedWindowMotion; Popups/Questions.lua) ==
 
 do
 local function everyQuestion()
@@ -14578,6 +14839,34 @@ function Q.Watch(opened, closed)
     end
     hear("Open", "OPEN", opened)
     hear("Close", "CLOSE", closed)
+end
+
+-- Takes the place of question box f from Daylight UI, which would lift or sink it while it moves. False: a window motion of the player's
+-- pick moves it.
+function Q.Take(f)
+    if DUI.Motion.PickedWindowMotion() then return false end
+    DUI.Win.Feel.Cancel(f, "move")
+    DUI.Win.Feel.Shift(f, 0)
+    return true
+end
+
+-- cb(f) as the game has just hidden its window f, before Daylight UI fades an empty copy of its box in its place. True: cb shows its own.
+function Q.WatchGone(cb)
+    quietly(ns.me.Wrap, DUI.Motion, "Ghost", function(original, f, ...)
+        if Daylight.Fit.Ok("questions") and not f:IsShown() and UIParent:IsVisible() and not f:IsForbidden() and f:GetAlpha() > 0.02 and cb(f) then
+            return
+        end
+        return original(f, ...)
+    end)
+end
+
+-- What a copy of a popup is made of, as Daylight UI makes its own: a window's box round f, and a button on it, which takes no click.
+function Q.Box(f) API.Skin(f, { window = true }) end
+
+function Q.Button(f)
+    local b = API.Button(f, "")
+    b:EnableMouse(false)
+    return b
 end
 
 -- cb(f) after the game opens a popup of its own, f. It is heard where the game shows it: a script on the popup would run among the game's own.
@@ -14640,6 +14929,25 @@ end
 
 -- The light that crosses a won card.
 function Rolls.Light(card) return card.sweep end
+
+-- Leaves more units between cards than the player's Spacing, from the next layout on. The setting itself stays as it is.
+local more, roomy = 0, setmetatable({}, { __mode = "k" })   -- roomy: Daylight UI's settings -> the same with that room
+local wrapped
+function Rolls.Room(units)
+    if units ~= more then more, roomy = units, setmetatable({}, { __mode = "k" }) end
+    wrapped = wrapped or quietly(ns.me.Wrap, space().RollStack, "Settings", function(original)
+        local s = original()
+        if more == 0 or type(s) ~= "table" then return s end
+        local out = roomy[s]
+        if not out then
+            out = {}
+            for k, v in pairs(s) do out[k] = v end
+            out.spacing = (s.spacing or 6) + more
+            roomy[s] = out
+        end
+        return out
+    end)
+end
 
 -- Gives the cards sizes of PinnoUI's ({ HEAD, ICON, TIMER, SUM, FOOT }, in units), or Daylight UI's own (nil), and lays them all out again.
 -- Daylight UI fits a card's name and summary once per text, so each is fitted again.

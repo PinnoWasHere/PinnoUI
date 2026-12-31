@@ -5,8 +5,8 @@
 -- pops in front of a burst (Moves.Burst), a strip rises from its foot (Moves.Rise), and a status icon or the envelope of new mail pops up
 -- (Moves.Icon, Moves.Mail) and goes with the shared ending (Moves.Gone).
 --
--- The client's own animations run every move, so nothing here runs each frame, and nothing at all runs at rest. Their pieces are made
--- once and used again. All follow Daylight UI's motion setting.
+-- A whole frame moves with Passage.Whole, so its pieces stay together. The client's own animations run the rest. Nothing runs at rest, and
+-- the pieces are made once and used again. All follow Daylight UI's motion setting.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -90,7 +90,7 @@ end
 
 -- == A window and its button ==
 
-local grown = setmetatable({}, { __mode = "k" })    -- frame -> { button, at (where the button stood), group, and the move that plays }
+local grown = setmetatable({}, { __mode = "k" })    -- frame -> { button, at (where the button stood), and the spot its move grows about }
 
 -- games: frame is the game's own, so it gets no script: one there would run among the game's.
 local function record(frame, games)
@@ -98,23 +98,7 @@ local function record(frame, games)
     if r then return r end
     r = {}
     grown[frame] = r
-    local g = frame:CreateAnimationGroup()
-    for _, leg in ipairs({ "grow", "swell", "settle", "hold" }) do g[leg] = g:CreateAnimation("Scale") end
-    g.swell:SetOrigin("CENTER", 0, 0)
-    g.settle:SetOrigin("CENTER", 0, 0)
-    g.swell:SetScaleFrom(1, 1)
-    g.settle:SetScaleFrom(1, 1)
-    g.hold:SetScaleFrom(1, 1)
-    g.hold:SetScaleTo(1, 1)
-    g.hold:SetOrder(2)
-    g:SetScript("OnFinished", function() r.lasts = nil end)
-    r.group = g
-    if not games then
-        frame:HookScript("OnHide", function()
-            g:Stop()
-            r.lasts = nil
-        end)
-    end
+    if not games then frame:HookScript("OnHide", Passage.Settle) end
     return r
 end
 
@@ -129,15 +113,18 @@ end
 -- comes afresh each time.
 function Moves.From(frame, b, games)
     local r = record(frame, games)
-    if games then r.lasts = nil end
+    if games then Passage.Settle(frame) end
     r.button, r.at = b, b and spot(b)
 end
 
--- The share of its size r's frame shows now.
-local function share(r)
-    if not r.lasts then return 1 end
-    local t = math.min(1, (GetTime() - r.since) / r.lasts)
-    return r.from + (r.to - r.from) * (r.to > r.from and 1 - (1 - t) ^ 2 or t * t)
+local function clamp(t) return math.max(0, math.min(1, t)) end
+local function out(t) return 1 - (1 - t) ^ 2 end
+local function inOut(t) return t < 0.5 and 2 * t * t or 1 - 2 * (1 - t) ^ 2 end
+
+-- Swells to 1 + over by share at of the way, then settles to 1.
+local function swell(t, at, over)
+    if t < at then return 1 + over * out(t / at) end
+    return 1 + over * (1 - inOut(clamp((t - at) / (1 - at))))
 end
 
 -- Grows frame, shown already, out of its button, or shrinks it into it over lasts s and holds it so until it hides. One caught on its way
@@ -145,29 +132,19 @@ end
 function Moves.Grow(frame, on, lasts)
     if not Passage.Moves() then return end
     local r, G = record(frame), M.grow
-    local g, b, me = r.group, r.button, spot(frame)
+    local b = r.button
     local still = b and b:IsVisible()
     local at = on and r.at or still and spot(b) or nil
-    local caught = r.lasts ~= nil
-    local from = caught and share(r) or on and G.from or 1
-    g:Stop()
-    r.from, r.to, r.since, r.lasts = from, on and 1 or G.from, GetTime(), lasts or secs(on and G.come or G.go)
-    local k = frame:GetEffectiveScale() * LINES / 768
-    g.grow:SetOrigin("CENTER", at and me and (at.x - me.x) / k or 0, at and me and (at.y - me.y) / k or 0)
-    g.grow:SetScaleFrom(from, from)
-    g.grow:SetScaleTo(r.to, r.to)
-    g.grow:SetSmoothing(on and "OUT" or "IN")
-    g.grow:SetDuration(r.lasts)
-    local over = on and 1 + G.over or 1
-    g.swell:SetScaleTo(over, over)
-    g.swell:SetSmoothing("OUT")
-    g.swell:SetDuration(r.lasts * G.swell)
-    g.settle:SetScaleTo(1 / over, 1 / over)
-    g.settle:SetSmoothing("IN_OUT")
-    g.settle:SetStartDelay(r.lasts * G.swell)
-    g.settle:SetDuration(r.lasts * (1 - G.swell))
-    g.hold:SetDuration(on and 0 or 1)
-    g:Play()
+    local share, caught = Passage.Share(frame)
+    if not caught then
+        local me = spot(frame)
+        local k = frame:GetEffectiveScale() * LINES / 768
+        r.x, r.y = at and me and (at.x - me.x) / k or 0, at and me and (at.y - me.y) / k or 0
+    end
+    local from, to = caught and share or on and G.from or 1, on and 1 or G.from
+    Passage.Whole(frame, lasts or secs(on and G.come or G.go), function(t)
+        return (from + (to - from) * (on and out(t) or t * t)) * (on and swell(t, G.swell, G.over) or 1), 0
+    end, r.x, r.y, on and 0 or 1)
     if on and still and at and not caught then pop(b, at) end
 end
 
@@ -215,10 +192,21 @@ end
 local SEEN = 0.4                                      -- the share of its way in which it fades in
 local popping = setmetatable({}, { __mode = "k" })    -- region -> its group
 
+-- A frame pops with everything on it.
+local function popWhole(frame, S, at)
+    local low = S.rise and Moves.Px(frame, S.rise) or 0
+    local _, H = frame:GetSize()
+    Passage.Whole(frame, secs(S.come), function(t)
+        local up = clamp(t / 0.6)
+        return t < 0.6 and S.from + (1 + S.over - S.from) * out(up) or swell(t, 0.6, S.over), low * (out(t) - 1)
+    end, 0, at == "BOTTOM" and -H / 2 or 0)
+end
+
 -- Swells region, shown already, from S.from of its size to a little past it and back, in S.come s, about its middle or its point at. It
 -- starts S.rise px lower, if S has it.
 function Moves.Pop(region, S, at)
     if not Passage.Moves() then return end
+    if region:IsObjectType("Frame") then return popWhole(region, S, at) end
     local g = popping[region]
     if not g then
         g = region:CreateAnimationGroup()

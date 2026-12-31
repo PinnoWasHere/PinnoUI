@@ -144,7 +144,8 @@ end
 
 -- Each bar's scale is its mover's with General's in it (Buffs Bar.lua:247-255), and Daylight UI's own code gives it.
 local stage = ns.WorkspacePreview.NewStage({ "buffs.buff", "buffs.debuff" }, true)
-local function look() ns.WorkspacePreview.LookChanged(stage) end
+local open = false
+local function look() if open then ns.WorkspacePreview.LookChanged(stage) end end
 
 -- The group the player is in, which decides whether a category shows as one icon (Daylight UI's "only in a
 -- group" and "only in a raid"). Read as Settings opens and as the game tells of a change while it shows, never as a
@@ -158,17 +159,17 @@ local function readGroup()
     look()
 end
 
-local roster, hooks = CreateFrame("Frame"), nil
+local roster = CreateFrame("Frame")
 roster:SetScript("OnEvent", readGroup)
 ns.WorkspacePreview.WhileOpen(function()
+    open = true
     roster:RegisterEvent("GROUP_ROSTER_UPDATE")
     roster:RegisterEvent("PLAYER_ENTERING_WORLD")
     readGroup()
-    hooks = Daylight.Buffs.OnCategories(look)
+    Daylight.Buffs.OnCategories(look)
 end, function()
+    open = false
     roster:UnregisterAllEvents()
-    for _, h in ipairs(hooks or {}) do Daylight.Unhook(h) end
-    hooks = nil
 end)
 
 local function lay()

@@ -58,12 +58,12 @@ T.test("class highlight: the typing field's line and wash are the class color, a
     ns.ChatPanel.Set("field.wash", 0.18)
     reg:Fire(ns.ChatField.GAINED, _G.ChatFrame1EditBox)
     T.rgb(vertex(F.view.jk["field:lineOn"]), MAGE, "the active line")
-    local c, a = washOf(F.view.jk["field:wash"])
-    T.rgb(c, MAGE, "the wash")
-    T.near(a, 0.18, 1e-9, "at 18%")
+    local ground = ns.Palette.Of(ns.ChatPanel.DEFAULTS["field.typing"])
+    T.rgb(vertex(F.view.jk["field:on"]), ns.Style.Mix(ground, ns.Style.Dusk(MAGE, ns.Style.CHAT.fieldShade), 0.18), "the ground, tinted at 18%")
     classIs(ns, WARRIOR)
     ns.ChatPanel.Follow()
     T.rgb(vertex(F.view.jk["field:lineOn"]), WARRIOR, "a palette change reaches the field while it is active")
+    T.rgb(vertex(F.view.jk["field:on"]), ns.Style.Mix(ground, ns.Style.Dusk(WARRIOR, ns.Style.CHAT.fieldShade), 0.18), "and its tint")
     ns.API.ClassColor = function() return stub.Secret(1), stub.Secret(1), stub.Secret(1) end
     T.noerror(ns.ChatPanel.Follow, "a secret class color")
     T.rgb(vertex(F.view.jk["field:lineOn"]), ns.Style.PANEL.accent, "a secret class color draws the plain fallback")
@@ -82,12 +82,11 @@ T.test("class highlight: the field's custom color and opacities are the player's
     CP.Set("field.line", 0.6)
     T.rgb(vertex(F.view.jk["field:lineOn"]), { 1, 0, 0 }, "custom")
     T.near(F.view.jk["field:lineOn"]:GetAlpha(), 0.6, 1e-9, "the active line's opacity")
-    local c, a = washOf(F.view.jk["field:wash"])
-    T.rgb(c, { 1, 0, 0 })
-    T.near(a, 0.5, 1e-9, "the wash's opacity")
+    local ground = ns.Palette.Of(CP.DEFAULTS["field.typing"])
+    T.rgb(vertex(F.view.jk["field:on"]), ns.Style.Mix(ground, ns.Style.Dusk({ 1, 0, 0 }, ns.Style.CHAT.fieldShade), 0.5), "the tint's strength")
     CP.Set("field.wash", 0)
     CP.Set("field.line", 0)
-    T.isnil(F.view.jk["field:wash"], "0 draws no wash")
+    T.rgb(vertex(F.view.jk["field:on"]), ground, "0 is no tint")
     T.isnil(F.view.jk["field:lineOn"], "0 draws no active line")
     CP.ResetPart("field")
     for _, k in ipairs(CP.FIELD_KEYS) do T.isnil(rawget(st, k), k .. " reset") end
@@ -102,8 +101,8 @@ T.test("class highlight: the chat page's rows write the field's keys, and the pr
     for _, row in ipairs(ns.Workspace.Window().page.rows) do
         for _, x in ipairs(row.controls or {}) do if x and x.label then c[x.label:GetText()] = x end end
     end
-    for _, l in ipairs({ "Highlight color", "Custom highlight color", "Highlight wash opacity", "Active line opacity", "Active line size",
-        "Box color", "Box color while typing", "Box opacity", "Box edge opacity", "Channel tag opacity" }) do
+    for _, l in ipairs({ "Highlight color", "Custom highlight color", "Highlight tint opacity", "Active line opacity", "Active line size",
+        "Box color", "Whisper reply box color", "Box opacity", "Box edge opacity", "Channel tag opacity" }) do
         T.truthy(c[l], l)
     end
     T.eq(c["Highlight color"].o.get(), "class", "the class color by default")
@@ -111,6 +110,8 @@ T.test("class highlight: the chat page's rows write the field's keys, and the pr
     local art = function(k) return ns.WorkspaceChat.Specimen().field.jk[k] end
     T.rgb(vertex(art("field:lineOn")), MAGE, "the preview's active line")
     T.truthy(art("field:on") and art("field:lineRight"), "active across the whole field")
+    T.rgb(c["Box color"].o.get(), ns.ChatPanel.FieldLook(ns.ChatPanel.Instance().store).typing, "the box's own row shows the shade on screen")
+    T.falsy(c["Highlight tint opacity"].o.disabled(), "its tint is live")
     c["Highlight color"].o.set("custom")
     T.falsy(c["Custom highlight color"].o.disabled(), "live")
     c["Custom highlight color"].o.set({ 0, 1, 0 })
@@ -118,6 +119,26 @@ T.test("class highlight: the chat page's rows write the field's keys, and the pr
     T.rgb(vertex(art("field:lineOn")), { 0, 1, 0 }, "the preview follows the color")
     T.near(art("field:lineOn"):GetAlpha(), 0.4, 1e-9, "and the opacity")
     T.eq(ns.ChatPanel.Instance().store["field.line"], 0.4)
+    ns.Workspace.Close()
+end)
+
+T.test("class highlight: the chat page's preview shows the picked tab's tag over the title bar, whose dark letters need it", function()
+    local ns = chat()
+    ns.Links.SetGlobal("panel.tag", true)
+    ns.Links.SetGlobal("bar.source", "class")
+    stub.RunTimers()
+    ns.Workspace.Open("chat")
+    local rail = ns.WorkspaceChat.Specimen().rail
+    local ORDER = { BACKGROUND = 1, BORDER = 2, ARTWORK = 3 }
+    local function high(t)
+        local layer, sub = t:GetDrawLayer()
+        return ORDER[layer] * 100 + sub
+    end
+    local fill, strip = rail.tabs.cell.fill, rail.titleStrip
+    T.truthy(fill:IsShown() and strip:IsShown())
+    T.eq(fill:GetParent(), strip:GetParent(), "on one frame, so their layers decide")
+    T.truthy(high(fill) > high(strip), "over the title bar")
+    if strip.titleDots then T.truthy(high(fill) > high(strip.titleDots), "and over its dots") end
     ns.Workspace.Close()
 end)
 

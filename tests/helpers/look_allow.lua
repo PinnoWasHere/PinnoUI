@@ -19,6 +19,9 @@ return {
         ["Look/Construct.lua|Construct.CssEase = Construct.Bezier(0.25, 0.1, 0.25, 1)"] =
             "an easing curve's control points (CSS ease, the Fuse's hover growth), not a color",
     },
+    textLine = {
+        ["Look/Burst.lua|Render.Single(t)"] = "Burst.Letters itself, the one line of copies",
+    },
     hexString = {
         ["PinnoUI.lua|color = \"d5b47c\","] =
             "the plugin's list color is read at registration, and PinnoUI.lua loads before Style.lua in the toc",

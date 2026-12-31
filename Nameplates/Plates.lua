@@ -210,14 +210,13 @@ local function pairOf(s)
     return R.HOSTILE
 end
 
-local RANKS = { elite = "elite", rare = "rare", rareelite = "rareElite", worldboss = "boss" }
+local function answer(name, unit, s)
+    local ok, v = Daylight.Guarded(api(s, name), unit)
+    if ok then return v end
+end
 
 -- "elite", "rare", "rareElite" or "boss", or nil for a normal unit or a secret answer.
-local function rankOf(s)
-    if ask(api(s, "UnitLevel"), s.unit) == -1 then return "boss" end
-    local c = ask(api(s, "UnitClassification"), s.unit)
-    return type(c) == "string" and RANKS[c] or nil
-end
+local function rankOf(s) return Style.RankOf(s.unit, answer, s) end
 
 -- The unit test of eligibility, positive and closed: a plain attackable unit in Daylight UI's
 -- hostile or neutral reaction band (4 or less, Style.ReactionColor; neutral by the owner's
@@ -569,7 +568,8 @@ local function onSetShown(r, v) onShown(r, v and true or false) end
 
 -- == A plate's skin ==
 
-local layoutRail, guard, begin, relayout, undo
+local layoutRail, guard, begin, relayout, undo, fitStack
+local stackRun = 0  -- counts the settings' changes, after which each plate's stacking box is fitted again
 
 -- The combo row follows a plate PinnoUI drew or gave back (Combo.lua, "On the nameplate").
 local function seenBy(s)
@@ -729,7 +729,7 @@ local function build(p, parts, unit, fix)
     -- The ghost's helper: a hidden bar on the health bar's box that keeps the health from before
     -- a drop (the ghost section below).
 
-    s.ghostBar = Render.SignalBar(s.root)
+    s.ghostBar = Render.CarrierBar(s.root)
     s.ghostBar:SetAllPoints(bar)
     s.ghostBar:SetAlpha(0)
     s.ghost = { fresh = true }
@@ -749,6 +749,7 @@ local function build(p, parts, unit, fix)
     s.nameText = newText(s.words)
     s.levelText = newText(s.words)
     s.crest = Render.TintedIcon(s.words)
+    s.skull = Render.TintedIcon(s.words)
 
     -- The rail needs every hook: without one, Daylight UI could change or show a piece the rail
     -- stands in for or hides, so the plate keeps its own name, level, dragon and guild line.
@@ -881,10 +882,11 @@ local function railAway(s, why)
     if s.fitBar then s.fitBar:Hide() end
     s.nameText:Hide()
     s.levelText:Hide()
+    s.skull:Hide()
     s.crest:Hide()
     Render.CellAway(s.crestBox)
     s.railAt = nil
-    s.railBase, s.railTop, s.nameTop, s.railFoot, s.railFit = nil, nil, nil, nil, nil
+    s.railBase, s.railTop, s.nameTop, s.railFoot, s.railFit, s.railOver = nil, nil, nil, nil, nil, nil
     let(s, s.name)
     local copies = s.pieces.copies
     if copies then for _, fs in pairs(copies) do let(s, fs) end end
@@ -905,7 +907,7 @@ local function kids(s, r)
         end
         return out
     end
-    if r == s.words then return { s.nameText, s.levelText, s.crest } end
+    if r == s.words then return { s.nameText, s.levelText, s.skull, s.crest } end
     if r == s.line then
         local out = {}
         for _, ink in pairs(s.round.inks) do for _, t in ipairs(ink.quads) do out[#out + 1] = t end end
@@ -1074,9 +1076,10 @@ undo = function(s)
     for _, t in pairs(classLayers(s)) do
         if not safely(t, "Hide") then left = true end
     end
-    s.railBase, s.railTop, s.nameTop = nil, nil, nil
+    s.railBase, s.railTop, s.nameTop, s.railOver = nil, nil, nil, nil
     s.dirty = left
     if left then s.refused = true end
+    fitStack(s)
     seenBy(s)
 end
 
@@ -1146,7 +1149,7 @@ end
 -- Every region a draw calls answers: PinnoUI's frames, texts and bar textures, every region
 -- of its three housings (Render.HousingAny), and the Daylight UI pieces it reads or holds,
 -- the guild line included.
-local OWN = { "root", "body", "line", "levelBox", "rail", "words", "ghostBar", "nameText", "levelText", "crest", "bar", "name", "level",
+local OWN = { "root", "body", "line", "levelBox", "rail", "words", "ghostBar", "nameText", "levelText", "skull", "crest", "bar", "name", "level",
     "dragon", "guild" }
 local PIECES = { "hp", "holder", "shell", "outline", "faction" }
 
@@ -1269,6 +1272,16 @@ local function railRoom(s, T, lift, show)
     return base, y + gh + 1 + nh, show and 1 + gh or 0
 end
 
+-- The game keeps stacked plates apart by the drawn plate, from the rail's top to under the cast bar. The rail's height
+-- is the other plates' on the target too, so a change of target moves no plate. With no rail, Daylight UI's box stands.
+-- placed: Daylight UI has just placed its own.
+fitStack = function(s, placed)
+    local over, strip = s.on and not s.refused and s.railOver or nil, nil
+    s.stackRail, s.stackRun = s.railOver, stackRun
+    if over then strip = (opt("railHeight", "other") + opt("railY", "other")) / S.body end
+    DP.FitStack(s.p, strip, over and over + S.stackGap, placed)
+end
+
 -- Daylight UI's faction crest left of the rail, its middle on the rail's face, at its own size.
 -- Daylight UI hangs it left of the name's text (Plate.PlaceFaction), so its place followed the
 -- name's length and could fall on the rail.
@@ -1281,24 +1294,21 @@ local function placeFaction(s)
 end
 
 -- The level's color, by the set's choice: Daylight UI's own setting for it, how hard the unit is
--- for the player, or the set's color. A level out of the player's sight ("??") is the skull's red
--- unless the set has a color of its own. The game's colors are eased toward white, as on Daylight
--- UI's dark badge, so they read on the compartment. A secret level only asks by the unit.
+-- for the player, or the set's color. A level the game hides is red unless the set has a color of its
+-- own (Style.LevelTone). A secret level only asks by the unit.
 local function levelInk(s)
     local how = get(s, "levelSource")
     if how == "custom" then return color(s, "levelColor") end
-    local lift = Style.LEVEL.lift
     local lv = number(ask(api(s, "UnitLevel"), s.unit))
-    if lv and lv <= 0 then return Style.Lift(S.level.skull, lift) end
-    if how == "daylight" then
+    if how == "daylight" and not (lv and lv < 1) then
         local mode = DP.Setting("levelColor")
         if mode == "white" then return Style.Ink("VALUE") end
-        if mode == "accent" then return Style.Accent() end
+        if mode == "accent" then return Style.LevelTone(lv, Style.Accent()) end
         local own = mode == "custom" and DP.Setting("levelCustom")
         if type(own) == "table" then return own end
     end
     local c = (s.fix and s.fix.LevelColor or Daylight.LevelColor)(s.unit, lv)
-    return c and Style.Lift(c, lift) or S.level.ink
+    return Style.LevelTone(lv, c) or S.level.ink
 end
 
 -- How far a rail's stroke reaches from its housing's left, in px: housing g (w, h) drawn in
@@ -1485,7 +1495,7 @@ local function placeRail(s)
         if pin <= 0 then lo, pin = nil, nil end
     end
     s.railWhy = nil
-    s.railBase, s.railTop, s.nameTop = base + dy * unit, base + (dy + H) * unit, top
+    s.railBase, s.railTop, s.nameTop, s.railOver = base + dy * unit, base + (dy + H) * unit, top, over
     local edge = s.edge
     s.railFoot = foot
     local y0 = base + (dy - foot) * unit
@@ -1516,12 +1526,28 @@ local function placeRail(s)
         t:SetPoint("CENTER", f, "CENTER", cut / 4 * unit, up)
         t:SetWidth(0)
         t:SetJustifyH("CENTER")
-        Render.TextColor(t, boxed and color(s, "levelInk") or levelInk(s), get(s, "levelAlpha"))
-        t:SetShown(get(s, "levelAlpha") > 0)
+        local alpha = get(s, "levelAlpha")
+        Render.TextColor(t, boxed and color(s, "levelInk") or levelInk(s), alpha)
+
+        -- A level the game hides is the skull, as on the target frame, on whole px from the box's corner.
+
+        local level = number(ask(api(s, "UnitLevel"), s.unit))
+        local skull = level ~= nil and level <= 0 and alpha > 0 and levelPx > 0
+        if skull then
+            local n = ns.Media.SkullSize(levelPx, H)
+            s.skull:ClearAllPoints()
+            s.skull:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", math.floor(lw / 2 + cut / 4 - n / 2 + 0.5) * unit,
+                (foot + math.floor((H - n) / 2 + 0.5)) * unit)
+            s.skull:SetSize(n * unit, n * unit)
+            Render.TintedIconPaint(s.skull, "skull", n, boxed and Style.COMIC.paper or levelInk(s), alpha)
+        end
+        s.skull:SetShown(skull)
+        t:SetShown(alpha > 0 and not skull)
     else
         Render.HousingAway(s.levelHousing)
         s.levelBox:Hide()
         s.levelText:Hide()
+        s.skull:Hide()
     end
 
     -- The name rail, from the compartment's right edge, its right top corner beveled; the bevel
@@ -1547,7 +1573,7 @@ local function placeRail(s)
             -- The fit's helper, made on the first secret name: an unseen bar whose fill ends
             -- where the rail should.
 
-            fb = Render.SignalBar(s.root)
+            fb = Render.CarrierBar(s.root)
             fb:SetAlpha(0)
             s.fitBar = fb
         end
@@ -1657,6 +1683,7 @@ end
 
 layoutRail = function(s)
     placeRail(s)
+    if s.stackRail ~= s.railOver or s.stackRun ~= stackRun then fitStack(s) end
     outline(s)
 end
 
@@ -2146,7 +2173,12 @@ local function onLaid(p)
     end
 end
 
-local HANDLERS = { UpdateFriendly = onCheck, Layout = onLaid, UpdateTarget = onTarget,
+local function onStack(p)
+    local s = states[p]
+    if s then fitStack(s, true) end
+end
+
+local HANDLERS = { PlaceStack = onStack, UpdateFriendly = onCheck, Layout = onLaid, UpdateTarget = onTarget,
     UpdateDragon = onRank, PlaceSpots = onSpots, UpdateHealth = onHealth, UpdateQuest = onQuest,
     PlaceFaction = onFaction }
 
@@ -2253,6 +2285,7 @@ end
 -- A plates setting changed: every plate settled and drawn again, and owed cleanup finished, the
 -- plates on or off.
 function Plates.Repaint()
+    stackRun = stackRun + 1
     if running() then
         for frame in pairs(seen) do guard(frame, settle, frame) end
     end

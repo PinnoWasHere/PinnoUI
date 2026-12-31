@@ -19,6 +19,10 @@ end, {
     ["quests tracker: the box only when asked"] = true,
     ["quests clicks: a hovered quest wears the list row wash, eased in and out"] = true,
 
+    -- PinnoUI gives the heads the accent as it reads on the card (Daylight.HoldAccent, Style.AccentWords).
+
+    ["quests: the details card's heads pop, its level in the difficulty color"] = true,
+
     -- Fails the same with the windows off: PinnoUI's loaded meter changes the docked meter window
     -- this check measures (not a quest surface).
 

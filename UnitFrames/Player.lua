@@ -1198,8 +1198,6 @@ Player.TARGET_TEXT_V2 = {
     amount = TV2.amount, percent = TV2.percent, powerText = TV2.powerText,
 }
 
--- The classifications that draw a rank, by UnitClassification's answer.
-Player.RANKS = { elite = "elite", rare = "rare", rareelite = "rareElite", worldboss = "boss" }
 Player.RANK_ORDER = { "normal", "elite", "rare", "rareElite", "boss" }
 
 local RANK_PROPS = {}
@@ -4431,12 +4429,14 @@ function Player.New(o)
             if hid then return hid end
         end
 
-        -- Another unit's level shows how hard it is for the player (Daylight UI's DUI.LevelColor);
+        -- Another unit's level shows how hard it is for the player, as on its nameplate (Style.LevelTone);
         -- a secret level asks by the unit alone, and a sealed preview by its fixture's level alone.
+        -- A group member's hidden level is no skull, so it is not red.
 
         if mode == "difficulty" and not D.player then
             local level = game("UnitLevel", U)
-            local c = Daylight.LevelColor(not (fx and o.sealed) and U or nil, plain(level) and level or nil)
+            level = plain(level) and level or nil
+            local c = Style.LevelTone(not D.member and level or nil, Daylight.LevelColor(not (fx and o.sealed) and U or nil, level))
             if c then return c end
         end
         return levelInk()
@@ -4665,6 +4665,25 @@ function Player.New(o)
         g.masked = true
     end
 
+    -- The cost preview and the regeneration sweep and its mark draw over the strip too, from
+    -- their own holder frames. Unmasked, either shows past an angled end as a plain rectangle, so
+    -- each wears the strip's angles once, as a ghost of another material does.
+    function I.MaskCost()
+        local m = f.power.material
+        if f.cost.masked or not m then return end
+        Render.MaterialWear(m, f.cost.bar:GetStatusBarTexture())
+        Render.MaterialWear(m, f.cost.edge)
+        f.cost.masked = true
+    end
+
+    function I.MaskRegen()
+        local m = f.power.material
+        if f.regen.masked or not m then return end
+        Render.MaterialWear(m, f.regen.timer:GetStatusBarTexture())
+        Render.MaterialWear(m, f.regen.mark)
+        f.regen.masked = true
+    end
+
     -- The strip's material, made on first use.
     function I.PowerMaterial()
         return f.power.material or Render.Material(f.power, { id = I.key .. ":powerMaterial" })
@@ -4698,6 +4717,8 @@ function Player.New(o)
         local m = I.PowerMaterial()
         m.underLevel = not f.docked and Player.BODY_UNDER or nil
         for _, gh in pairs(f.power.ghosts or {}) do I.MaskGhost(gh) end
+        I.MaskCost()
+        I.MaskRegen()
         Render.MaterialPaint(m, r)
         Render.MaterialInset(m, inset)
     end
@@ -5314,13 +5335,11 @@ function Player.New(o)
     end
 
     -- The unit's rank (Study 029): "elite", "rare", "rareElite" or "boss", or nil for a normal
-    -- unit or a secret classification, which draws no icon. Only a description with
+    -- unit or a secret classification, which draws no icon (Style.RankOf). Only a description with
     -- ranks reads it.
     function I.Rank()
         if not D.rank then return nil end
-        local c = game("UnitClassification", U)
-        if secret(c) or type(c) ~= "string" then return nil end
-        return Player.RANKS[c]
+        return Style.RankOf(U, game)
     end
 
     -- == The rails on the body's top border (D36; docs/tasks/comic-look.yaml) ==
@@ -5413,6 +5432,12 @@ function Player.New(o)
         return Layout.Touched(st, "rail.maxWidth") and 0 or f.railTrail or 0
     end
 
+    -- The skull in the level's place on a rail h px high, in the level's look t.
+    function I.LevelSkull(t, h)
+        return t.on and { icon = "skull", alpha = t.alpha, size = ns.Media.SkullSize(t.px, h),
+            color = t.ink == Style.IDENTITY_RAIL.ink and Style.COMIC.paper or t.ink } or nil
+    end
+
     -- == The Target's rail (Study 090) ==
     --
     -- The rail stands over the body's square left end from start: the level, the name, and for a ranked unit its icon in a dark box at the
@@ -5471,9 +5496,7 @@ function Player.New(o)
         local moved = railPlace(rail, { l = start, r = start + geo.w, t = -geo.h, b = 0 }, geo, dx, dy)
         Render.IdentityRailPaint(rail, { g = geo, scale = k, hidden = hiddenName(name, nameText),
             housing = r.housing, box = I.LevelBox(st, r.box), divider = r.divider, level = levelText, name = nameText, last = last, crest = crest,
-            skull = skull and levelText.on and { icon = "skull", alpha = levelText.alpha,
-                size = math.floor(levelText.px + 0.5),
-                color = levelText.ink == IR.ink and Style.COMIC.paper or levelText.ink } or nil })
+            skull = skull and I.LevelSkull(levelText, geo.h) or nil })
         f.railBox = { l = moved.l, r = moved.r, t = moved.t, b = moved.b, geo = geo, border = r.housing.border }
     end
 
@@ -5661,8 +5684,7 @@ function Player.New(o)
 
         -- The level as the level text writes it; the name cut to its length when plain.
 
-        -- A plain level under 1 is Daylight UI's skull on a target (its UF level badge), "??" on
-        -- the player's rail.
+        -- A plain level under 1 is the skull, but "??" for the player and a group member.
 
         local skull
         if type(level) == "nil" then
@@ -5671,7 +5693,7 @@ function Player.New(o)
             rail.level:SetFormattedText("%d", level)
         else
             rail.level:SetText("??")
-            skull = D.rank and true
+            skull = not (D.player or D.member)
         end
         local limit = st.nameLimitLen
         local cut = plain(limit) and limit > 0
@@ -5764,7 +5786,8 @@ function Player.New(o)
         local dx, dy = railOffset(st)
         local moved = railPlace(rail, face, geo, dx, dy)
         Render.IdentityRailPaint(rail, { g = geo, scale = k, housing = r.housing, box = I.LevelBox(st, r.box), divider = r.divider,
-            level = levelText, name = nameText, least = least, hidden = geo.side == "right" and hiddenName(name, nameText) or nil })
+            level = levelText, name = nameText, least = least, hidden = geo.side == "right" and hiddenName(name, nameText) or nil,
+            skull = skull and I.LevelSkull(levelText, geo.h) or nil })
         f.railBox = { l = moved.l, r = moved.r, t = moved.t, b = moved.b, geo = geo, border = r.housing.border }
     end
 
@@ -7065,12 +7088,6 @@ function Player.New(o)
         if r.read == read and r.dim == dim and not secret(v) and not secret(r.v) and r.v == v then return end
         f.range = { read = read, v = v, dim = dim }
 
-        -- While the range can dim it, the frame draws as one picture, so it fades whole and no
-        -- piece shows through another (Daylight UI's paintAlpha, UnitFrames.lua:6481).
-
-        if r.read ~= read then
-            for _, frame in ipairs({ f.frame, f.powerHolder }) do fadeWhole(I.alone, frame, read == "read") end
-        end
         local ms, how = fadeState.m or {}, fadeState.paint or {}
         local base = ms[f.frame] or 1
         local function repaint(frame, m, default)
@@ -7088,6 +7105,18 @@ function Player.New(o)
             -- A member's strip lives inside the tile and inherits its fade.
             if h and not D.member then repaint(h, ms[h] or 1, I.RangeKid) end
         end
+    end
+
+    -- While range fading is on, a running frame draws as one picture, so it fades whole and no piece shows through another
+    -- (Daylight UI's paintAlpha, UnitFrames.lua:6481). Daylight UI changes that out of combat only, so it is asked for before
+    -- any range answer: a first one in a fight would leave the frame lit while its rows and cast bar dim.
+    function I.RangeWhole()
+        if not (f and D.range) then return end
+        local set = Daylight.Setting("UnitFrames", "range.enabled")
+        local on = f.running == true and not secret(set) and set == true
+        if f.rangeWhole == on then return end
+        f.rangeWhole = on
+        for _, frame in ipairs({ f.frame, f.powerHolder }) do fadeWhole(I.alone, frame, on) end
     end
     local function rangeDriver()
         if not D.range or (D.member and fx) or (fx and o.sealed) then return end
@@ -7318,6 +7347,7 @@ function Player.New(o)
         elseif path:find("^auraLists") and not D.member and auras() then
             auras().ListsChanged()
         elseif path:find("^range%.") then
+            I.RangeWhole()
             I.Range()
         end
     end
@@ -7473,6 +7503,7 @@ function Player.New(o)
         end
         listen()
         if draws.druidMana and not I.alone then Daylight.DruidBars.Watch(I, I.DruidBarsChanged) end
+        I.RangeWhole()
         rangeDriver()
         I.PollDriver()
         showPresent()
@@ -7559,10 +7590,8 @@ function Player.New(o)
         local shared = rangeShared[D]
         if shared then shared.tiles[I] = nil end
         for _, step in ipairs(releases) do Daylight.Run(step) end
-        if D.member and f.range then
-            fadeWhole(I.alone, f.frame, false)
-            f.range = nil
-        end
+        I.RangeWhole()
+        if D.range then f.range = nil end
     end
 
     -- A secure header owns the button and its unit. Only its plain child follows an assignment.

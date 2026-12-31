@@ -3,6 +3,9 @@
 - First scaffold.
 - PinnoUI has a logo, and the settings window wears it in its title bar.
 - PinnoUI is in full color: night-blue ink, title bars and headers in your class color, brighter gold, red, green and blue, and a darker band along each bar. General > Global appearance > Colors has three more presets (Class headers, Night ink, and Dark Mode, the look before) and a color of its own for every part. A color you had set yourself stays.
+- The AFK screen's clock, the level on a burst, the pull timer and the death banner's words show their white letters again: their black line was drawn over them. The pull timer's word at zero shows: it was left invisible after the last second.
+- The unread counts on the chat tabs, the free slots in the bags, the time on the flight timer, tooltip hints, links in the guild info and other words in your class color are light enough to read on PinnoUI's panels and title bars, in every class color and preset. A count color you picked stays. Picking another color preset recolors the chat's title bar at once.
+- After a raid fight, every window takes PinnoUI's look again. One nameplate the game keeps from addons raised an error and left the rest undone.
 - With Daylight UI's Simple or Very simple tooltips, the name is in comic letters with one line under it in the class or quality color. The Rich tooltip is as it was.
 - New here? PinnoUI's whole look is ready to use: Daylight UI's setup guide opens with it picked, and one button starts it. It is added as a new profile, so a setup you already have stays as it is.
 - PinnoUI is the new name (formerly PinlineUI). Your settings, profiles and frame places come along, and profiles shared under the old name still import.
@@ -18,6 +21,7 @@
 - The quest tracker's headings and zones stand on colored badges, over light quest titles and quieter objectives. On Forever the Quests heading is a bigger block in the corner. On retail Campaign, World Quests and Bonus Objectives each have a color of their own, each heading has a line to its count, and quests have the game's own symbol beside them. Every badge has its own color and opacity in the Quest tracker section.
 - The quest you track stands out in the quest tracker: a dark plate behind it with an edge in its heading's color. "Tracked quest" in the Quest tracker section picks a pointer beside it in its place, and both have their own opacity and size.
 - The word Quests in the quest tracker's corner is no longer drawn twice, and neither is a buff's stack count outside the comic look.
+- The chat's typing box is out of sight until you type. Press Enter and it comes in in a dark shade of your class color, with its border and the channel's tag, and goes the same way after you send or press Escape.
 - "Tighter list" in the same section makes the quest tracker shorter, with smaller headings and less room between the lines. It is off until you turn it on.
 - The Windows page is short: one switch for all the ordinary windows, one for each big window, one for each other addon, and one opacity. Colors, borders and shadow come from Global appearance, with a live sample window and quest tracker beside the page. Colors and sizes you had set for the windows alone are gone.
 - Tooltips take their border and background from Global appearance. Rich, simple or very simple, their size, place and what they show stay on their page. Button animations are one switch in Global appearance, Panels. The bank and your other characters' bags follow the bags' item icon settings.
@@ -149,3 +153,14 @@
 - Cast bars show again in fights: when the game hid how long a cast takes, PinnoUI's bar for it stayed away with an error.
 - Retail: Daylight UI 3.5.2's flight timer has the comic look, and a page under Info & Chat > Flight timer.
 - Changing a General setting does less work when your party and raid icons are paper tags.
+- Windows, question boxes, the game's popups and chat bubbles grow and shrink as one piece, and a closing popup keeps its words and buttons. The lines of a "You received" alert start clear of its icon.
+- Retail: the boss frames are on by default. An off you set yourself stays.
+- A skull stands for a level the game hides, on nameplates, on tooltips and on every unit frame but the player's and group members'. A raid boss has the same rank on its nameplate, its tooltip and the target frame.
+- The tags under "If you swap" on the item tooltip are green for a stat gained and red for one lost.
+- In raids, the buffs at the top right keep the comic look after a /reload, the tooltip keeps its look when the game hides a name, an elite's nameplate has no white box behind its icon, and the Cooldown Manager's icons fill their frames and no longer repeat an error in chat. A weapon enchant's tag keeps the comic look there too.
+- Out of range, the whole target frame fades with its debuffs and cast bar, also for the first target taken in a fight.
+- The cost preview and the regeneration sweep on the power bar are cut by its angled end.
+- Paper tags show on the sample icons of /dui test, and a buff without a time has no line under it.
+- Loot rolls: more room between the cards, your own pick in gold, and each pick's icon level with its names.
+- Opening the settings and switching combat text do less work.
+- In raids, an enemy's eyes on the target frame match what it is again. The game hides the enemy's type there, and every one had the human eyes. Raid bosses have the boss's eyes there. Giants, mechanical enemies, aberrations, critters, totems and enemies without a type have eyes of their own now.

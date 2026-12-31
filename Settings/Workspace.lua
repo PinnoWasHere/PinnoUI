@@ -1190,7 +1190,7 @@ local function build()
             -- The window's own write redraws once, after Daylight UI has told everyone.
 
             if writing then writing.changed = true return end
-            Workspace.Refresh()
+            Daylight.AfterOwn(Workspace.Refresh)
         end)
 
         -- Daylight UI repaints its style a frame after the setting, a theme's colors with it: the open

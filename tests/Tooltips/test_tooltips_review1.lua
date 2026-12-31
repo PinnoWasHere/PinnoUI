@@ -360,7 +360,8 @@ end)
 -- and the start 39216 and 40583, with two hooks more.
 -- The first card 24261 with the level tag that keeps its heavy letters (Render.lua) as well.
 -- The first card 24845 now that each line piece keeps the place it hangs from, so a frame that grows leaves it alone (Render.lua, inkQuad).
-local FIRST_BUDGET, START_BUDGET = 25300, 40900
+-- The first card 25602 with the rank tag of a protected name (TipLook.lua), 2026-12-31.
+local FIRST_BUDGET, START_BUDGET = 26100, 40900
 
 T.test("tooltips review 1: the first dressing of a Rich card and the pill costs PinnoUI at most " .. FIRST_BUDGET
     .. ", the start " .. START_BUDGET, function()

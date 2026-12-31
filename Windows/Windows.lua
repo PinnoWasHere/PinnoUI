@@ -195,7 +195,7 @@ local SCOPE_DEPTH = 16
 local function walk(r)
     local hosts, p, first = Style.WINDOW.hosts, r, nil
     for _ = 1, SCOPE_DEPTH do
-        if type(p) ~= "table" or type(p.GetParent) ~= "function" then break end
+        if type(p) ~= "table" or type(p.GetParent) ~= "function" or Daylight.Controls.Forbidden(p) then break end
         if scopeOf[p] then return scopeOf[p], first end
         local name = type(p.GetName) == "function" and p:GetName()
         if type(name) == "string" and not Windows.Secret(name) and hosts[name] then return hosts[name], first end
@@ -1465,7 +1465,7 @@ end
 local function onOwnPage(r)
     local pages, f = ownPages(), r
     for _ = 1, 10 do
-        if type(f) ~= "table" or not f.GetParent then return false end
+        if type(f) ~= "table" or not f.GetParent or Daylight.Controls.Forbidden(f) then return false end
         if pages[f] then return true end
         f = f:GetParent()
     end
@@ -4686,7 +4686,7 @@ local tries, retrying = 0, false
 -- lost since gives everything back first.
 settle = function()
     if on and not checked() then return stop() end
-    if LX.Sheet then LX.Sheet.Sync() end
+    if LX.Sheet then guard(LX.Sheet.Sync) end
     QX.working = true
     local ran, left, wait = guard(work)
     QX.working = false

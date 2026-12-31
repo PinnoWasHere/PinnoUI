@@ -357,12 +357,12 @@ end)
 
 -- == Level, secret classification ==
 
-T.test("target rails: the level: plain in Daylight UI's level color, a secret one whole, under 1 the skull in its place", function()
+T.test("target rails: the level: plain in its nameplate's color, a secret one whole, under 1 the skull in its place", function()
     local _, ns = load({ target = mob({ level = 58 }) })
     local last, f = painted(ns, mob({ level = 58 }))
-    local want = ns.Daylight.LevelColor("target", 58)
+    local want = ns.Style.LevelTone(58, ns.Daylight.LevelColor("target", 58))
     if want then
-        sameColor(last.name.box.color, want, "Daylight UI's level color on its box")
+        sameColor(last.name.box.color, want, "how hard it is, on its box")
         sameColor(last.name.level.ink, ns.Style.IDENTITY_RAIL.ink, "the number in ink over it")
         ns.Player.Target.Set("rail.box.on", false)
         sameColor(last.name.level.ink, want, "with no box, the number in that color")
@@ -376,9 +376,56 @@ T.test("target rails: the level: plain in Daylight UI's level color, a secret on
     sameColor(last.name.skull.color, ns.Style.COMIC.paper, "paper on the level's box")
     T.truthy(f.rail.skull and f.rail.skull:IsShown())
     T.falsy(f.rail.level:IsShown(), "in the level number's place")
-    T.eq(last.name.skull.size, math.floor(last.name.level.px + 0.5))
+    local px, rail, mark = last.name.level.px, rectOf(f.rail.frame), rectOf(f.rail.skull)
+    local tall = (mark.t - mark.b) / px1(ns, f)
+    near(tall, last.name.skull.size, "drawn at its size", 1e-3)
+    T.truthy(tall >= 1.15 * px, "the skull " .. tall .. " px stands out like a level " .. px .. " px")
+    T.truthy(select(2, ns.Media.Icon("skull", last.name.skull.size)) == last.name.skull.size, "at a size it has a file for")
+    T.truthy(mark.t <= rail.t and mark.b >= rail.b and mark.l >= rail.l, "inside its box")
     last, f = painted(ns, mob({ level = 12 }))
     T.falsy(f.rail.skull:IsShown(), "gone for a plain level")
+    T.eq(table.concat(stub.errors, "\n"), "")
+end)
+
+T.test("target rails: a boss the game calls elite, with its level hidden, has the boss's icon", function()
+    local _, ns = load({ target = mob() })
+    local _, f = painted(ns, mob({ level = -1, classification = "elite" }))
+    T.eq(ns.Player.Target.Rank(), "boss")
+    T.eq(f.rail.crest.icon, "boss")
+    painted(ns, mob({ level = 61, classification = "elite" }))
+    T.eq(ns.Player.Target.Rank(), "elite", "an elite whose level shows stays one")
+    painted(ns, mob({ level = stub.Secret(-1), classification = "elite" }))
+    T.eq(ns.Player.Target.Rank(), "elite", "a secret level is not read")
+    painted(ns, mob({ level = stub.Secret(-1), classification = "elite", boss = true }))
+    T.eq(ns.Player.Target.Rank(), "boss", "with it secret, the game's own word for a boss")
+    painted(ns, mob({ level = stub.Secret(-1), classification = stub.Secret("elite"), boss = true }))
+    T.eq(ns.Player.Target.Rank(), "boss", "the classification secret too")
+    T.eq(ns.Style.RankOf("target"), "boss", "the same for a caller with no reader")
+    T.eq(table.concat(stub.errors, "\n"), "")
+end)
+
+T.test("target rails: a player far above you is no boss, and one the game hides as a player is not taken for one", function()
+    local _, ns = load({ target = mob() })
+    local function enemy(o)
+        local u = mob(o)
+        u.isPlayer = true
+        return u
+    end
+    local last, f = painted(ns, enemy({ level = -1 }))
+    T.isnil(ns.Player.Target.Rank(), "level -1")
+    T.falsy(crestDrawn(f))
+    T.truthy(last.name.skull, "the hidden level is still the skull")
+    painted(ns, enemy({ level = stub.Secret(-1) }))
+    T.isnil(ns.Player.Target.Rank(), "a secret level")
+
+    local real = _G.UnitIsPlayer
+    _G.UnitIsPlayer = function(u) return stub.Secret(real(u)) end
+    table.insert(stub.onReset, function() _G.UnitIsPlayer = real end)
+    stub.units.target = enemy({ level = -1 })
+    T.isnil(ns.Style.RankOf("target"), "hidden, a player")
+    stub.units.target = mob({ level = -1, classification = "elite", boss = true })
+    T.eq(ns.Style.RankOf("target"), "boss", "hidden, a boss by the game's own word")
+    _G.UnitIsPlayer = real
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 

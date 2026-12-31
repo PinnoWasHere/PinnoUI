@@ -134,6 +134,33 @@ run("other rail: a secret name fits by anchors to the plain name's width", funct
     noErrors()
 end)
 
+-- What the client leaves after it fades a nameplate in: every frame and texture under it at alpha 1.
+local function clientFade(f)
+    for _, t in ipairs({ f:GetRegions() }) do t:SetAlpha(1) end
+    for _, c in ipairs({ f:GetChildren() }) do
+        c:SetAlpha(1)
+        clientFade(c)
+    end
+end
+
+run("other rail: a secret elite name keeps the dark box after the client fades the plate in", function()
+    local _, ns = ownerWorld()
+    local plates = {}
+    for i = 1, 2 do
+        plates[i] = W.show("nameplate" .. i, W.mob(stub.Secret("Frost Elemental"), { classification = "elite", level = 61 }))
+    end
+    W.target("nameplate1")
+    for _, p in ipairs(plates) do
+        local s = skin(ns, p)
+        clientFade(s.root)
+        T.truthy(s.crest:IsShown() and s.crestBox.fill:IsShown(), s.set .. ": the icon in its box")
+        for _, key in ipairs({ "fitBar", "ghostBar" }) do
+            T.eq(s[key]:GetStatusBarTexture():GetTexture(), ns.Media.COMIC.clear, s.set .. " " .. key .. ": nothing of it to see")
+        end
+    end
+    noErrors()
+end)
+
 run("other rail: an elastic rail's bevel strokes hang from its frame's right", function()
     local _, ns = ownerWorld()
     local p = W.show("nameplate1", W.mob(stub.Secret("Swarming Imp"), { level = 56 }))

@@ -275,7 +275,7 @@ rangeTest("target range: out of reach the frame is its in-reach picture at Dayli
     T.eq(f.frame.fadeWhole, true, "the frame draws to its own buffer, so overlaps fade as one picture")
 end)
 
-rangeTest("target range: the frame leaves its buffer when the range cannot tell, and in a fight only after it", function()
+rangeTest("target range: the frame keeps its buffer while range fading is on, and leaves it with the switch, in a fight only after it", function()
     local DUI, ns = load({ target = mob({ spellRange = false }) })
     local f = ns.Player.Target.Frame()
     shaman(DUI)
@@ -285,6 +285,8 @@ rangeTest("target range: the frame leaves its buffer when the range cannot tell,
     retarget(ally())
     stub.RunOnUpdate(f.rangeDriver, 1)
     T.eq(f.range.read, "none")
+    T.eq(f.frame.fadeWhole, true, "it stays one picture, so the next enemy can fade in a fight")
+    DUI:Set("UnitFrames", "range.enabled", false)
     T.eq(f.frame.fadeWhole, true, "a protected frame keeps its buffer through the fight")
     stub.combat = false
     stub.FireEvent("PLAYER_REGEN_ENABLED")

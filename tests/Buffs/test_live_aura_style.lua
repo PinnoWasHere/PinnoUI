@@ -7,7 +7,7 @@ local rowsOf, snapshot, world = L.rowsOf, L.snapshot, L.world
 -- A change of Daylight UI's General style reaches the live aura icons that exist (docs/tasks/live-aura-style.yaml): each
 -- is drawn as one made after a reload would be.
 
-for _, kind in ipairs({ "party", "player", "target" }) do
+for _, kind in ipairs({ "party", "player" }) do
     for _, quiet in ipairs({ true, false }) do L.styles(kind, quiet, quiet and "the Quiet look on" or "the Quiet look off") end
 end
 

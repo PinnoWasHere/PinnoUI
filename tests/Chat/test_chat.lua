@@ -1076,45 +1076,44 @@ T.test("chat field: Chromatic Horizon expands left to right and retracts right t
     T.eq(ns.Construct.HorizonSpan(346, 1.2), 346)
 end)
 
-T.test("chat field: at rest a dark box in an ink edge; typed in, a lighter ground and the line round it, run in from the left", function()
+T.test("chat field: at rest nothing at all; typed in, a tinted ground in an ink edge and the line round it, run in from the left", function()
     local ns = load()
     local C = ns.Style.CHAT
     T.deq(C.field, ns.Palette.Of(ns.Style.Hex("0b0d0f")))
-    T.deq(C.fieldOn, ns.Palette.Of(ns.Style.Hex("22242b")))
-    local a = { edge = 3, edgeAlpha = 1, alpha = 1, line = C.fieldLineSize, lineAlpha = C.fieldLineActive, wash = 0.18 }
+    T.deq(C.fieldOn, ns.Palette.Of(ns.Style.Hex("15161a")))
+    local a = { edge = 3, edgeAlpha = 1, alpha = 1, line = C.fieldLineSize, lineAlpha = C.fieldLineActive }
     local function at(k, o)
         local out = {}
         for _, it in ipairs(ns.Construct.ChatField(346, 24, "field", k, setmetatable(o or {}, { __index = a }))) do out[it.key] = it end
         return out
     end
     local function box(it) return table.concat({ it.x, it.y, it.w, it.h }, ",") end
-    local d = at(0)
-    T.eq(box(d["field:body"]), "0,0,346,24")
-    T.eq(box(d["field:edgeTop"]) .. " " .. box(d["field:edgeLeft"]), "-3,-3,352,3 -3,0,3,24", "the edge lies outside the box")
-    for _, key in ipairs({ "on", "wash", "lineOn", "lineFoot", "lineLeft", "lineRight" }) do T.isnil(d["field:" .. key], key .. ": not at rest") end
+    T.isnil(next(at(0)), "at rest: the window's own backdrop")
     local h = at(0.5)
     T.eq(box(h["field:lineOn"]) .. " " .. box(h["field:lineFoot"]), "0,0,173,2 0,22,173,2", "half way: both runs over the left half")
     T.eq(h["field:lineLeft"].alpha, 1, "the left side is in")
     T.isnil(h["field:lineRight"], "the right side waits for them")
-    T.eq(h["field:on"].alpha, 0.5, "the ground half turned")
-    T.eq(box(h["field:wash"]) .. " " .. h["field:wash"].grad[4] .. " " .. h["field:wash"].grad[5], "0,0,173,24 0.18 0", "a wash the player gave it")
+    T.eq(h["field:on"].alpha, 0.5, "the ground half in")
+    T.eq(h["field:edgeTop"].alpha, 0.5, "with its edge")
+    T.eq(box(h["field:edgeTop"]) .. " " .. box(h["field:edgeLeft"]), "-3,-3,352,3 -3,0,3,24", "which lies outside the box")
     T.near(at(0.02)["field:lineLeft"].alpha, 0.1, 1e-9, "the left side eases in")
     T.near(at(0.9)["field:lineRight"].alpha, 0.5, 1e-9, "and so does the right")
     local f = at(1)
     T.eq(box(f["field:lineLeft"]) .. " " .. box(f["field:lineRight"]), "0,2,2,20 344,2,2,20", "typed in: all round")
-    T.isnil(at(1, { wash = 0 })["field:wash"])
     T.isnil(at(1, { lineAlpha = 0 })["field:lineOn"])
     T.isnil(at(1, { edgeAlpha = 0 })["field:edgeTop"])
 end)
 
-T.test("chat field: always present; the game's focus callbacks turn it active and dormant; focus moving between boxes keeps it active", function()
+T.test("chat field: unseen until typed in; the game's focus callbacks bring it in and out; focus moving between boxes keeps it active", function()
     local ns, fx = load()
     ns.API.MotionOn = function() return false end
     ns.ChatPanel.Request(); stub.RunTimers()
     local F = ns.ChatField.Frames()
-    T.truthy(F.holder:IsShown(), "present at rest")
-    T.eq(F.holder:GetAlpha(), 1)
-    T.truthy(F.view.jk["field:body"] and not F.view.jk["field:on"], "dormant at rest")
+    local function unseen(what)
+        for key, t in pairs(F.view.jk) do T.falsy(t:IsShown() and t:GetAlpha() > 0, what .. ": " .. key) end
+        T.eq(F.ghost:GetAlpha(), 0, what .. ": the tag")
+    end
+    unseen("before anything is typed")
     local a, b = CreateFrame("EditBox", "ChatFrame1EditBox"), CreateFrame("EditBox", "ChatFrame2EditBox")
     fx.reg:Fire(ns.ChatField.GAINED, a)
     T.truthy(F.view.jk["field:on"] and F.view.jk["field:lineOn"], "active while typing (motion off: at once)")
@@ -1122,8 +1121,7 @@ T.test("chat field: always present; the game's focus callbacks turn it active an
     fx.reg:Fire(ns.ChatField.GAINED, b)
     T.truthy(F.view.jk["field:on"], "focus moved: still active")
     fx.reg:Fire(ns.ChatField.LOST, b)
-    T.isnil(F.view.jk["field:on"], "dormant when no box has focus")
-    T.truthy(F.holder:IsShown(), "and still present")
+    unseen("when no box has focus")
     T.eq(ns.ChatField.Report().focused, 0, "no box holds focus")
     -- The field sits above the lines frame, inset 7 at the window's bottom, 36 tall for its text of 20.
     T.eq(F.holder:GetFrameStrata(), "LOW")
@@ -1140,8 +1138,81 @@ T.test("chat field: always present; the game's focus callbacks turn it active an
     ns.API.MotionOn = function() return true end
     fx.reg:Fire(ns.ChatField.GAINED, a)
     T.truthy(F.driver:GetScript("OnUpdate"), "stepping while it expands")
+    F.driver:GetScript("OnUpdate")(F.driver, 0.05)
+    for _, key in ipairs({ "on", "edgeTop" }) do
+        local alpha = F.view.jk["field:" .. key]:GetAlpha()
+        T.truthy(alpha > 0 and alpha < 1, key .. ": on its way in")
+    end
     F.driver:GetScript("OnUpdate")(F.driver, 0.6)
+    T.isnil(F.driver:GetScript("OnUpdate"), "no work once in")
+    fx.reg:Fire(ns.ChatField.LOST, a)
+    F.driver:GetScript("OnUpdate")(F.driver, 0.05)
+    T.truthy(F.view.jk["field:on"], "it goes the way it came")
+    F.driver:GetScript("OnUpdate")(F.driver, 0.6)
+    unseen("closed")
     T.isnil(F.driver:GetScript("OnUpdate"), "no work at rest")
+end)
+
+-- Color c's hue in degrees, or nil for a gray.
+local function hue(c)
+    local r, g, b = c[1], c[2], c[3]
+    local top, low = math.max(r, g, b), math.min(r, g, b)
+    if top - low < 0.02 then return nil end
+    local d = top - low
+    return 60 * (top == r and ((g - b) / d) % 6 or top == g and (b - r) / d + 2 or (r - g) / d + 4)
+end
+
+T.test("chat field: typed in, its ground is a dark shade of the player's class in the class's own hue, and its words can be read on it, in every color preset", function()
+    local ns = load()
+    local S, CP = ns.Style, ns.ChatPanel
+
+    -- The game's own colors of its classes (RAID_CLASS_COLORS), and of what is typed (ChatTypeInfo).
+
+    local CLASSES = { WARRIOR = "c69b6d", PALADIN = "f48cba", HUNTER = "aad372", ROGUE = "fff468", PRIEST = "ffffff", DEATHKNIGHT = "c41e3a", SHAMAN = "0070dd",
+        MAGE = "3fc7eb", WARLOCK = "8788ee", MONK = "00ff98", DRUID = "ff7c0a", DEMONHUNTER = "a330c9", EVOKER = "33937f" }
+    local WORDS = { say = { 1, 1, 1 }, guild = { 0.25, 1, 0.25 }, officer = { 0.25, 0.75, 0.25 }, party = { 0.67, 0.67, 1 }, raid = { 1, 0.5, 0 },
+        warning = { 1, 0.28, 0 }, yell = { 1, 0.25, 0.25 }, whisper = { 1, 0.5, 1 }, battlenet = { 0, 1, 0.96 }, channel = { 1, 0.75, 0.75 } }
+    local st = setmetatable({}, { __index = function(_, k) return ns.Palette.Of(CP.DEFAULTS[k]) end })
+    local shaman
+    for _, p in ipairs(ns.Palette.Choices()) do
+        ns.Palette.Preview(p[1])
+        ns.Palette.Sync()
+        for token, hex in pairs(CLASSES) do
+            local c, what = S.Hex(hex), p[1] .. " " .. token
+            S.Accent = function() return c end
+            local fill = CP.FieldLook(st).typing
+            local own, got = hue(c), hue(fill)
+            T.eq(got == nil, own == nil, what .. ": gray only for a gray class")
+            if own then
+                local off = math.abs(own - got)
+                T.truthy(math.min(off, 360 - off) < 2, what .. ": hue " .. got .. " for " .. own)
+            end
+            for name, w in pairs(WORDS) do
+                local r = S.Light(w) / S.Light(fill)
+                T.truthy(r >= 4, what .. " " .. name .. ": " .. r)
+            end
+            if token == "SHAMAN" then shaman = fill end
+        end
+    end
+    local picked = S.Hex("1a2450")
+    for i = 1, 3 do T.truthy(math.abs(shaman[i] - picked[i]) < 0.07, "a shaman's is near the one owner picked: " .. i .. " " .. shaman[i]) end
+end)
+
+T.test("chat field: a color the player gives the box is drawn as picked, and its tint waits until it is reset", function()
+    local ns = load()
+    ns.ChatPanel.Request(); stub.RunTimers()
+    local CP = ns.ChatPanel
+    local function st() return CP.Instance().store end
+    T.falsy(CP.FieldOwnColor(st()))
+    local shade = CP.FieldLook(st()).typing
+    CP.Set("field.wash", 0)
+    T.rgb(CP.FieldLook(st()).typing, ns.Palette.Of(CP.DEFAULTS["field.typing"]), "no tint: the look's ground")
+    CP.Set("field.wash", 1)
+    CP.Set("field.typing", { 0.1, 0.4, 0.2 })
+    T.truthy(CP.FieldOwnColor(st()))
+    T.rgb(CP.FieldLook(st()).typing, { 0.1, 0.4, 0.2 }, "as picked")
+    CP.ResetPart("field")
+    T.rgb(CP.FieldLook(st()).typing, shade, "reset: the class's shade again")
 end)
 
 -- A typing box with the channel's name at its start, as the game makes it, its label l by w units from the left.
@@ -2076,6 +2147,9 @@ local function inked(fs, c, a, what)
     T.near(alpha or 1, a, 1e-9, what .. " opacity")
 end
 
+-- The class color as the counts wear it: light enough to read on the header.
+local function lit(ns) return ns.Style.Readable(CLASS, ns.Style.HeaderGrounds(ns.Style.COMIC.panel)) end
+
 local function counts(ns)
     return ns.ChatTabs.Strip(false).tabs.buttons[2], ns.ChatTabs.Strip(true).tabs.buttons[1]
 end
@@ -2086,11 +2160,11 @@ for _, look in ipairs({ "rail", "tonal" }) do
         local main, side = counts(ns)
         T.eq(stub.Text(side.text), "Loot", "the second panel's count is its own string")
         T.eq(stub.Text(side.count), "4")
-        inked(main.count, CLASS, 1, "the class color by default")
-        inked(side.count, CLASS, 1, "on the second panel too")
+        inked(main.count, lit(ns), 1, "the class color by default")
+        inked(side.count, lit(ns), 1, "on the second panel too")
         ns.ChatPanel.Set("unreadSource", "accent")
-        inked(main.count, CLASS, 1, "Daylight UI's accent")
-        inked(side.count, CLASS, 1, "Daylight UI's accent")
+        inked(main.count, lit(ns), 1, "Daylight UI's accent")
+        inked(side.count, lit(ns), 1, "Daylight UI's accent")
         ns.ChatPanel.Set("unreadColor", OWN)
         ns.ChatPanel.Set("unreadSource", "custom")
         ns.ChatPanel.Set("unreadAlpha", 0.4)
@@ -2099,8 +2173,8 @@ for _, look in ipairs({ "rail", "tonal" }) do
         inked(side.count, OWN, 0.4, "custom")
         ns.ChatPanel.ResetPart("text")
         main, side = counts(ns)
-        inked(main.count, CLASS, 1, "reset")
-        inked(side.count, CLASS, 1, "reset")
+        inked(main.count, lit(ns), 1, "reset")
+        inked(side.count, lit(ns), 1, "reset")
     end)
 end
 
@@ -2134,6 +2208,19 @@ T.test("unread color: the mark where a dragged tab lands is in the class color",
     b1:GetScript("OnDragStop")(b1)
 end)
 
+T.test("a preset without title bars takes the chat's off at once, so its counts stand on the ground they are lightened for", function()
+    local ns = counted("rail")
+    local function strip() return ns.ChatPanel.Shown().rail.titleStrip end
+    T.truthy(strip():IsShown(), "full color has one")
+    for _, step in ipairs({ { "night", false }, { "full", true }, { "dark", false }, { "headers", true } }) do
+        local id, on = unpack(step)
+        ns.Palette.Choose(id)
+        stub.RunTimers()
+        T.eq(ns.Style.TitleBar and true or false, on, id)
+        T.eq(strip():IsShown(), on, id .. ": the chat's title bar")
+    end
+end)
+
 T.test("unread color: the page's three rows write their keys, and both looks' previews draw a count as set", function()
     local ns = counted()
     ns.Workspace.Open("chat")
@@ -2157,7 +2244,7 @@ T.test("unread color: the page's three rows write their keys, and both looks' pr
         end
         T.eq(stub.Text(sample()), "2", look .. " preview's count is the live one")
         T.truthy(sample():IsShown(), look .. " preview draws it")
-        inked(sample(), CLASS, 1, look .. " preview")
+        inked(sample(), lit(ns), 1, look .. " preview")
         color.o.set("custom")
         T.falsy(custom.o.disabled())
         custom.o.set(OWN)

@@ -54,6 +54,16 @@ T.test("flight timer: its color and the title tags' are the player's", function(
     noErrors()
 end)
 
+T.test("flight timer: the time reads on the box in a dark class color", function()
+    stub.units.player.class = "SHAMAN"
+    local w, f = load()
+    T.eq(f.time.tone, "pop", "the time takes Daylight UI's accent")
+    local S = w.ns.Style
+    T.truthy(S.Contrast(S.Accent(), S.COMIC.panel) < S.TEXT_READS, "the class color itself is too dark")
+    T.truthy(S.Contrast({ f.time:GetTextColor() }, S.COMIC.panel) >= S.TEXT_READS)
+    noErrors()
+end)
+
 T.test("flight timer: off gives Daylight UI's back as it was", function()
     local w, f, Look = load()
     w.ns.Daylight.SetOwn("windows.enabled", false)

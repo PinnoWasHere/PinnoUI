@@ -74,7 +74,7 @@ local function drawn(f, s)
     if secret(name) or type(name) ~= "string" or name == "" then return s end
     local a, z = s:find(name, 1, true)
     if not a then return s end
-    return s:sub(1, a - 1) .. Style.TextCode(Style.ClassTextColor(token), name) .. s:sub(z + 1)
+    return s:sub(1, a - 1) .. Style.TextCode(Style.Readable(Style.ClassTextColor(token), { C.button.fill }), name) .. s:sub(z + 1)
 end
 
 local function face(o)

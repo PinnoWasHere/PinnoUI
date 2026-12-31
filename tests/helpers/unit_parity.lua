@@ -24,7 +24,7 @@ U.UNITS = {
     player = { isPlayer = true, maxHealth = 10000, incoming = 800, absorbs = 600, leader = true, pvp = true, combat = true,
         attackable = false, guid = "Player-1-0000TEST" },
     target = { name = "Dark Iron Sapper", class = "MAGE", isPlayer = false, level = 58, classification = "elite", reaction = 2,
-        tapped = false, maxHealth = 10000, incoming = 800, absorbs = 600, leader = true, pvp = true, combat = true, attackable = true,
+        creatureType = "Humanoid", creatureTypeID = 7, tapped = false, maxHealth = 10000, incoming = 800, absorbs = 600, leader = true, pvp = true, combat = true, attackable = true,
         guid = "Creature-0-1-1-1-1-0000SAPPER" },
 }
 
@@ -165,7 +165,8 @@ function U.load(o)
         local own = { name = "Pinno", class = o.class or "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62,
             mana = 300, maxMana = 500, powerType = 0, powerToken = "MANA", level = 60, guid = "Player-1-0000TEST" }
         stub.SetUnits({ player = own, target = { name = "Dark Iron Sapper", class = "WARRIOR", isPlayer = false, health = 64,
-            maxHealth = 100, pct = 64, level = 58, reaction = 2, guid = "Creature-0-1-1-1-1-0000SAPPER" } })
+            maxHealth = 100, pct = 64, level = 58, reaction = 2, creatureType = "Humanoid", creatureTypeID = 7,
+            guid = "Creature-0-1-1-1-1-0000SAPPER" } })
         stub.SetScreen(5120, 1440, 0.64)
         stub.comboPoints = 3
         for class, c in pairs({ WARRIOR = { 0.78, 0.61, 0.43 }, PALADIN = { 0.96, 0.55, 0.73 }, ROGUE = { 1, 0.96, 0.41 },

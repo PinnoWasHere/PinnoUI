@@ -39,10 +39,14 @@ end
 -- The healers' mana list is PinnoUI's or Daylight UI's, both at one spot. The other's empty holder stays shown.
 local HEALERS = { ["unitframes.healermana"] = true, ["plugin.PinnoUI.healermana"] = true }
 
+-- Bosses and PvP opponents never come together, and Daylight UI's boss frames step aside for PinnoUI's.
+local PVP_OR_BOSS = { ["unitframes.arena"] = true, ["unitframes.boss"] = true, ["plugin.PinnoUI.boss"] = true, ["plugin.PinnoUI.arena"] = true }
+
 local function apart(a, b)
     if HEALERS[a.key] and HEALERS[b.key] then return true end
     if a.key:find("^unitframes%.") and group(a.key) or b.key:find("^unitframes%.") and group(b.key) then return true end
     if group(a.key) and (group(b.key) or b.key == "plugin.PinnoUI.arena") or group(b.key) and a.key == "plugin.PinnoUI.arena" then return true end
+    if PVP_OR_BOSS[a.key] and PVP_OR_BOSS[b.key] then return true end
     if PASSING[a.key] and PASSING[b.key] then return true end
     return a.l >= b.r - 1 or b.l >= a.r - 1 or a.b >= b.t - 1 or b.b >= a.t - 1
 end

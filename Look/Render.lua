@@ -2123,6 +2123,7 @@ function Ink.Tag(rail, g, k, well, box, border, last, at)
     local under = math.min(1, size / 2)
     lay(t.well, at, Construct.Grow(slab, under), well)
     lay(t.box, f, cell and Construct.Grow(cell, under), box)
+    t.mid = cell and { (cell[1][1] + cell[2][1] + cell[3][1] + cell[4][1]) / 4, (cell[1][2] + cell[2][2] + cell[3][2] + cell[4][2]) / 4 } or nil
     local seam = cell and inkAlpha(box) > 0
     if seam then
         local a, b = g.side == "left" and 4 or 2, g.side == "left" and 1 or 3
@@ -3328,7 +3329,7 @@ local function eyePart(p, part, file)
 end
 
 -- Paints panel e. o: w (the body's px), cut (its top corner's px), lean (its far end's px out for each px up), k (px per reference px), h (px),
--- mirror, file and art (Style.EYES.art), tint 0 to 1 toward color, deep the dots' color, light (a
+-- mirror, file and art (Style.EYES.art), cell the art's cell on a sheet (maybe secret; already mirrored), tint 0 to 1 toward color, deep the dots' color, light (a
 -- bright class: warm dots), dots their opacity, alpha the picture's, border and keyline { color,
 -- alpha, size }, print { color, alpha, size } the flat color behind it (nil: none), split 0 to 1 the way an
 -- interrupt has pulled it apart. A color object the client
@@ -3380,7 +3381,11 @@ function Render.EyePanelPaint(e, o)
                     t.file = o.file
                     t:SetTexture(o.file)
                 end
-                t:SetTexCoord(o.mirror and 1 or 0, o.mirror and 0 or 1, 0, 1)
+                if o.art.rows then
+                    ns.Daylight.Guarded(t.SetSpriteSheetCell, t, o.cell, o.art.rows, o.art.cols, o.art.w, o.art.h)
+                else
+                    t:SetTexCoord(o.mirror and 1 or 0, o.mirror and 0 or 1, 0, 1)
+                end
                 t:ClearAllPoints()
                 t:SetPoint("TOPLEFT", f, "TOPLEFT", x * unit, -y * unit)
                 t:SetSize(w * unit, h * unit)
@@ -4615,8 +4620,12 @@ function Render.IdentityRailPaint(rail, o)
     local sk = o.skull
     if sk and sk.size and sk.size > 0 then
         rail.level:Hide()
-        local x = g.level.align == "RIGHT" and g.level.x - sk.size or g.level.x
-        railMark(rail, "skull", sk, f, x, math.floor((g.h - sk.size) / 2 + 0.5), sk.size)
+
+        -- In the middle of the level's box, or where the level starts without one.
+
+        local mid = rail.tag.mid
+        local x = mid and math.floor(mid[1] - sk.size / 2 + 0.5) or g.level.align == "RIGHT" and g.level.x - sk.size or g.level.x
+        railMark(rail, "skull", sk, f, x, math.floor((mid and mid[2] or g.h / 2) - sk.size / 2 + 0.5), sk.size)
     else
         railMark(rail, "skull", nil)
         railText(rail, rail.level, o.level, g.level.x, nil, g.level.base, g.level.align)
@@ -5961,6 +5970,17 @@ function Render.FileMask(owner, file)
     local mk = owner:CreateMaskTexture()
     mk:SetTexture(file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     return mk
+end
+
+-- A frame for another addon to draw a shape on in place of host, whose width is secret: it answers with size, and its masks are host's.
+-- There is one, good until the next call.
+local standIn
+function Render.StandIn(host, size)
+    standIn = standIn or CreateFrame("Frame", nil, UIParent)
+    function standIn:GetWidth() return size end
+    function standIn:GetEffectiveScale() return host:GetEffectiveScale() end
+    function standIn:CreateMaskTexture() return host:CreateMaskTexture() end
+    return standIn
 end
 
 -- Takes the picture off another addon's flat texture t. No picture, because a fade can give a clear one its alpha back; the clear color is for

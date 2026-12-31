@@ -190,11 +190,12 @@ local function gated(make, waits)
     end
 end
 
-local function swatch(binder, label, key)
+-- shows: gives the color on screen, where it is not the setting's own value.
+local function swatch(binder, label, key, shows)
     return function(parent)
         local _, set = binder.bind(key)
         return Controls.Swatch(parent, { label = label, get = function()
-                local v = st()[key]
+                local v = shows and shows() or st()[key]
                 return type(v) == "table" and v or Style.SWATCH_FALLBACK
             end, set = function(v) set({ v[1], v[2], v[3] }) end, keep = binder.keep(key), hold = binder.hold(key),
             reset = binder.reset(key), source = binder.source(key) })
@@ -220,13 +221,18 @@ local function fieldClass()
     if st()["field.source"] ~= "custom" then return "The highlight is your class color. Choose Custom color to set one." end
 end
 
+local function fieldOwn()
+    if missing() then return UNSAVED end
+    if ChatPanel.FieldOwnColor(st()) then return "The box has the color you picked. Reset Box color to tint it with the highlight." end
+end
+
 WC.FIELD_ROWS = {
     "Typing field",
     { B.dropdown("Highlight color", "field.source", WC.FIELD_COLORS),
         gated(swatch(B, "Custom highlight color", "field.color"), { fieldClass }) },
-    { slider("Highlight wash opacity", "field.wash", 0, 100, 1, 100), slider("Active line opacity", "field.line", 0, 100, 1, 100),
+    { gated(slider("Highlight tint opacity", "field.wash", 0, 100, 1, 100), { fieldOwn }), slider("Active line opacity", "field.line", 0, 100, 1, 100),
         slider("Active line size (px)", "field.lineSize", 1, 4) },
-    { swatch(B, "Box color", "field.rest"), swatch(B, "Box color while typing", "field.typing"),
+    { swatch(B, "Box color", "field.typing", function() return ChatPanel.FieldLook(st()).typing end), swatch(B, "Whisper reply box color", "field.rest"),
         slider("Box opacity", "field.alpha", 0, 100, 1, 100) },
     { slider("Box edge opacity", "field.edge", 0, 100, 1, 100), slider("Channel tag opacity", "field.tag", 0, 100, 1, 100),
         action("Reset typing field", function() ChatPanel.ResetPart("field") end) },

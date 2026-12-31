@@ -66,7 +66,7 @@ local function catalogue(ns, note)
     for token in pairs(M.SPECS) do
         for _, n in ipairs(M.SYMBOL_SIZES) do note((M.ClassSymbol(token, n))) end
     end
-    for key in pairs(St.EYES.art) do note(M.EYES .. key .. ".tga") end
+    for key in pairs(St.EYES.art) do note(M.EyeFile(key)) end
     for token in pairs(St.M028.classes) do note(M.FIGURES .. token .. ".tga") end
 end
 

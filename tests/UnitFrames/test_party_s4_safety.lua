@@ -43,7 +43,7 @@ for _, kind in ipairs({ "PvPMatch", "Encounter", "Map", "ChallengeMode" }) do
             T.truthy(P.StoodIn())
             T.eq(blocked, 0, "private adds under " .. kind .. " at load")
             T.eq(T.count(W.Private(P.Header())), 0)
-            T.eq(ns.PlayerAuras.Waiting(), 2, "one queued sync per member")
+            T.eq(ns.PlayerAuras.Waiting(), 2 + (ns.Player.Boss and ns.Boss.COUNT or 0), "one queued sync per member, and per boss frame")
             stub.SetRestriction(kind, false)
             T.eq(ns.PlayerAuras.Waiting(), 0)
             count(P.Tile(1), 2, "party1")

@@ -121,12 +121,28 @@ T.test("window titles: the mailbox has its title on a tag, and gives it back", f
     R.noErrors()
 end)
 
+timed("spellbook: a spell's clicks in click-cast mode read on the page", function()
+    UnitClass = function() return "Shaman", "SHAMAN", 7 end
+    local ns, _, DUI = book()
+    local S, B = stub.book.Spells, DUI.ClickBind
+    local cell = S.Cells()[1]
+    T.truthy(cell, "a spell on the page")
+    local entry, clicks, binding = B.Entry, B.Clicks, S.binding
+    B.Entry, B.Clicks, S.binding = function() return { spell = 1 } end, function() return { "Left" } end, true
+    S.PaintCell(cell, cell.cell)
+    B.Entry, B.Clicks, S.binding = entry, clicks, binding
+    T.eq(cell.rank:GetText(), "Left")
+    R.near({ cell.rank:GetTextColor() }, ns.Style.AccentWords(), "in the accent as it reads")
+end)
+
 timed("window titles: the line beside the tag stands on a plate, and Daylight UI's own comes back", function()
     local ns, f, DUI = book()
     local o = lineOf(ns, f, DUI)
     local bare = o.fs:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     T.eq(bare, "Level 30 Rogue", "the class last, as drawn")
-    T.truthy(o.fs:GetText():find("|cff", 1, true), "in its color")
+    local code = o.fs:GetText():match("|cff(%x%x%x%x%x%x)")
+    T.truthy(code, "in its color")
+    T.truthy(ns.Style.Contrast(ns.Style.Hex(code), ns.Style.COMIC.button.fill) >= ns.Style.TEXT_READS, "which reads on the plate")
     T.truthy(o.cell.fill:IsShown() and o.fs:IsShown(), "on its plate")
     T.eq(f.sub:IsShown(), false, "Daylight UI's own line is under it")
     R.set(ns, "enabled", false)

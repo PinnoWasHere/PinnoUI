@@ -138,7 +138,8 @@ end
 
 local sizes = setmetatable({}, { __mode = "k" })
 
--- Eases frame from x and y times its size to its own, about its center or its point at. The frame has its new size already.
+-- Eases a nameplate from x and y times its size to its own, about its center or its point at. The plate has its new size already. Any other
+-- frame grows with Passage.Grow: this stretches each piece by itself, which only a plate's small steps hide.
 function Passage.Size(frame, x, y, at)
     local g = sizes[frame]
     if g then g:Stop() end
@@ -154,6 +155,131 @@ function Passage.Size(frame, x, y, at)
     g.grow:SetScaleFrom(x, y)
     g.grow:SetDuration(Passage.Seconds())
     g:Play()
+end
+
+-- == The size of a whole frame ==
+--
+-- The client's own Scale animation stretches each piece of a frame by itself: words keep their size and a border comes apart. So a frame
+-- grows by its own scale, which everything on it follows. One driver moves them all, and runs only while one moves.
+
+local whole = {}                                    -- frame -> its move
+local stepper = CreateFrame("Frame")
+stepper:Hide()
+
+local readable = ns.Geometry.Readable
+
+-- How far point p of a frame W by H lies from its middle.
+local function fromMiddle(p, W, H)
+    local x = p:find("LEFT") and -W / 2 or p:find("RIGHT") and W / 2 or 0
+    local y = p:find("BOTTOM") and -H / 2 or p:find("TOP") and H / 2 or 0
+    return x, y
+end
+
+-- Reads frame's points into m.spots, or returns nil where the game keeps one. One that stands where the move put it keeps its rest.
+local function readSpots(frame, m)
+    local spots = {}
+    for i = 1, frame:GetNumPoints() do
+        local p, rel, relP, x, y = frame:GetPoint(i)
+        x, y = x or 0, y or 0
+        if not (readable(x) and readable(y)) then return nil end
+        local was = m.spots and m.spots[i]
+        if was and was.p == p and was.rel == rel and was.relP == relP and math.abs(was.setX - x) < 0.01 and math.abs(was.setY - y) < 0.01 then
+            spots[i] = was
+        else
+            spots[i] = { p = p, rel = rel, relP = relP, x = x, y = y, setX = x, setY = y }
+        end
+    end
+    m.spots = spots
+    return #spots > 0 and spots or nil
+end
+
+-- Reads what frame has at rest, afresh where another hand changed it on the way.
+local function atRest(frame, m)
+    local scale, W, H = frame:GetScale(), frame:GetSize()
+    if not (readable(scale) and readable(W) and readable(H)) then return false end
+    if not m.set or math.abs(scale - m.set) > 1e-4 then m.scale = scale end
+    m.W, m.H = W, H
+    return readSpots(frame, m) ~= nil
+end
+
+-- Shows frame at share k of its size, up units over its place.
+local function show(frame, m, k, up)
+    m.k = k
+    m.set = m.scale * k
+    ns.Geometry.Share(frame, k ~= 1 and k or nil)
+    frame:SetScale(m.set)
+    m.set = frame:GetScale()
+    for i, s in ipairs(m.spots) do
+        local ex, ey = fromMiddle(s.p, m.W, m.H)
+        s.setX, s.setY = (s.x + (1 - k) * (m.x - ex)) / k, (s.y + (1 - k) * (m.y - ey) + up) / k
+        frame:SetPoint(s.p, s.rel, s.relP, s.setX, s.setY)
+        local _, _, _, x, y = frame:GetPoint(i)
+        if readable(x) and readable(y) then s.setX, s.setY = x, y end
+    end
+end
+
+-- Puts frame back as it stands at rest.
+local function settle(frame)
+    local m = whole[frame]
+    if not m then return end
+    whole[frame] = nil
+    if atRest(frame, m) then Daylight.Run(show, frame, m, 1, 0) end
+    ns.Geometry.Share(frame, nil)
+    if not next(whole) then stepper:Hide() end
+end
+
+-- A frame the game holds still in a fight.
+local function held(frame) return InCombatLockdown() and frame:IsProtected() end
+
+local function step(frame, m)
+    local t = GetTime() - m.since
+    if not frame:IsShown() or t >= m.lasts + m.stays then return settle(frame) end
+    if held(frame) or not atRest(frame, m) or not Daylight.Run(show, frame, m, m.path(math.min(1, t / m.lasts))) then settle(frame) end
+end
+
+stepper:SetScript("OnUpdate", function()
+    local now = {}
+    for frame in pairs(whole) do now[#now + 1] = frame end
+    for _, frame in ipairs(now) do if whole[frame] then step(frame, whole[frame]) end end
+end)
+
+-- The game still lets every frame move as this event comes.
+stepper:RegisterEvent("PLAYER_REGEN_DISABLED")
+stepper:SetScript("OnEvent", function()
+    local now = {}
+    for frame in pairs(whole) do if frame:IsProtected() then now[#now + 1] = frame end end
+    for _, frame in ipairs(now) do settle(frame) end
+end)
+
+-- Moves frame, shown already, with everything on it as one piece over lasts s. path(t), t from 0 to 1, returns the share of its size it
+-- shows and how many units over its place it stands. x, y: the spot that stays still, in its units from its middle. stays: how long it holds
+-- the last step while it still shows, before it stands as at rest. Returns whether it moves.
+function Passage.Whole(frame, lasts, path, x, y, stays)
+    local m = whole[frame] or {}
+    if not moves() or lasts <= 0 or not frame:IsVisible() or held(frame) or not atRest(frame, m) then
+        settle(frame)
+        return false
+    end
+    m.lasts, m.path, m.x, m.y, m.stays, m.since = lasts, path, x or 0, y or 0, stays or 0, GetTime()
+    whole[frame] = m
+    stepper:Show()
+    step(frame, m)
+    return whole[frame] ~= nil
+end
+
+-- The share of its size frame shows now, and whether it is on its way.
+function Passage.Share(frame)
+    local m = whole[frame]
+    return m and m.k or 1, m ~= nil
+end
+
+-- Ends frame's move: it stands as at rest.
+Passage.Settle = settle
+
+-- Grows a frame of its own, just shown, from share of its size, about its middle or its point at.
+function Passage.Grow(frame, share, at)
+    local x, y = fromMiddle(at or "CENTER", frame:GetSize())
+    Passage.Whole(frame, Passage.Seconds(), function(t) return share + (1 - share) * (1 - (1 - t) ^ 2), 0 end, x, y)
 end
 
 -- == What lights under the pointer ==

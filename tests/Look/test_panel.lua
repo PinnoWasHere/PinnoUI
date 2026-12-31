@@ -808,3 +808,20 @@ T.test("porcelain: the track takes Support as clamp(support / 0.8); fill, edge a
     end
     T.near(L.TrackAlpha("Glass", 0.6, 1), 0.6, 1e-9, "other materials as built")
 end)
+
+T.test("panel: a raise sets the level of the parts that are off it alone", function()
+    local _, ns = load()
+    local p = ns.Panel.New({ name = "PinnoUITestRaiseC", title = "", w = 100, h = 80 })
+    local a, b = CreateFrame("Frame", nil, p.frame), CreateFrame("Frame", nil, p.frame)
+    a:SetFrameLevel(p.frame:GetFrameLevel() + 3)
+    b:SetFrameLevel(p.frame:GetFrameLevel() + 5)
+    ns.Panel.Raise(p)
+    local over, set, n = b:GetFrameLevel() - p.frame:GetFrameLevel(), b.SetFrameLevel, 0
+    for _, f in ipairs({ a, b }) do f.SetFrameLevel = function(self, l) n = n + 1; set(self, l) end end
+    ns.Panel.Raise(p)
+    T.eq(n, 0, "all stand right")
+    set(b, 1)
+    ns.Panel.Raise(p)
+    T.eq(n, 1, "the one left behind")
+    T.eq(b:GetFrameLevel() - p.frame:GetFrameLevel(), over, "back at its height")
+end)
