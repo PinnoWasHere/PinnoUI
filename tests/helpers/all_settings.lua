@@ -27,7 +27,16 @@ local OWN = { ["InfoPanel.meter"] = { ["Settings for"] = "a list of the windows 
     ["appearance"] = { ["Show NEW on options added since"] = "its marks are in Daylight UI's own window alone" } }
 
 -- Rows PinnoUI's page keeps out of sight with every PinnoUI part on.
-local HIDES = { ["InfoPanel.xp"] = { ["Settings for"] = "PinnoUI draws the experience bar, so only the reputation bar's animation is left" } }
+local HIDES = { ["InfoPanel.xp"] = { ["Settings for"] = "PinnoUI draws the experience bar, so only the reputation bar's animation is left" }, combattext = {} }
+for _, label in ipairs({ "Combat text preset", "Crit style", "Crit light", "Crit underline", "Crit exclamation mark", "Color spell hits by school",
+    "Show the left stream", "Left stream motion", "Left stream text size", "Left stream crit size", "Left stream alignment",
+    "Left stream time on screen", "Left stream travel distance", "Left stream max shown" }) do
+    HIDES.combattext[label] = "PinnoUI's combat text says those"
+end
+for _, label in ipairs({ "Combat text font", "Combat text outline", "Combat text shadow", "Combat text slanted mark", "Plus and minus signs",
+    "Move the text streams", "Right stream crit size", "Top stream travel distance" }) do
+    HIDES.combattext[label] = "they do nothing in PinnoUI's letters and places"
+end
 
 local function load()
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, infopanel = true, tooltip = true, qol = true, skins = true, quests = true,

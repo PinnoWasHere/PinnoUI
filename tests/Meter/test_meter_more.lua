@@ -884,7 +884,7 @@ T.test("meter: the Settings Preview shows three rows with yours first, and the r
     T.truthy(sp.readout.share:IsShown() and sp.readout.shareCaption:IsShown(), "and a share")
     ns.Workspace.Open("threat")
     local tsp = ns.WorkspaceThreat.Specimen()
-    T.eq(stub.Text(tsp.rows[1].name), "Pinno", "threat: yours on top")
+    T.eq(stub.Text(tsp.rows[1].name), ns.WorkspacePreview.Me().name, "threat: yours on top")
     local a = ns.Style.PANEL.accent
     local r, g, b = tsp.rows[1].value:GetTextColor()
     T.eq(r .. "," .. g .. "," .. b, a[1] .. "," .. a[2] .. "," .. a[3], "your number in the accent")

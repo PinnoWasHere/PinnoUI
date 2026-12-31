@@ -115,6 +115,42 @@ T.test("paper tags: the tag, the ink and the plate follow the icon's size", func
     T.near(m.plate:GetHeight(), plate * 2, plate * 0.1)
 end)
 
+T.test("paper tags: the stacks' plate is as wide as its number, with even room and digits a whole px high, at any size", function()
+    local _, ns = W.load()
+    local S = ns.Style.AURA.paper
+    local px = ns.Geometry.Px(UIParent, 1)
+    for _, tall in ipairs({ 16, 24, 33, 45, 60 }) do
+        local btn, q = CreateFrame("Frame", nil, UIParent), {}
+        btn:SetSize(tall * px, tall * px)
+        q.count = btn:CreateFontString()
+        ns.AuraPaper.Dress(btn, q, { icon = btn:CreateTexture(), count = q.count, w = tall * px, h = tall * px, sample = { count = 90 } },
+            ns.PlayerAuras.PaperLook(function(_, d) return d end, { tagged = true, buff = true }))
+        local size = select(2, q.count:GetFont()) / px
+        T.near(size, math.floor(size + 0.5), 1e-4, tall .. ": whole")
+
+        local function point(t, name)
+            for i = 1, t:GetNumPoints() do
+                local p, rel, _, x, y = t:GetPoint(i)
+                if p == name then return rel, x / px, y / px end
+            end
+        end
+        local high = q.paper.plate:GetHeight() / px
+        local _, _, over = point(q.paper.plate, "TOPRIGHT")
+        local _, ink, top = point(q.paper.plateFill, "TOPRIGHT")
+        local _, right, text = point(q.count, "TOPRIGHT")
+        local rel, left = point(q.paper.plateFill, "LEFT")
+        T.eq(rel, q.count, tall .. ": the plate ends past the number")
+        local baseline = text - ns.Style.UNIT.ascent * size
+        local under = baseline - (over - high - top)
+        local above = over + top - (baseline + S.digits * size)
+        T.near(-left, -right, 0.05, tall .. ": as much room left as right")
+        T.near(under, -right, 0.05, tall .. ": and under")
+        T.near(above, under, 0.6, tall .. ": and over")
+        T.truthy(under >= 0.9, tall .. ": some room")
+        T.near(select(2, point(q.paper.plateInk, "LEFT")) - left, ink, 0.05, tall .. ": ink as thick on every side")
+    end
+end)
+
 T.test("paper tags: a font picked in General leaves the icons' own lettering alone, and a new size or a lost face sets it", function()
     local DUI, ns = W.load()
     local c = rows(ns).debuff
@@ -145,9 +181,10 @@ T.test("paper tags: rows leave room for the tag, and none when no time shows", f
     local PA, st = ns.PlayerAuras, ns.Player.Store()
     local on = PA.Plan(st, 300, 40, 0).buff
     local S = ns.Style.AURA.paper
-    T.near(on.drop, on.w * S.tag * (1 - 2 * S.line), 1e-6)
     local d = PA.Plan(st, 300, 40, 0).debuff
-    T.truthy(d.drop > 0 and d.drop < d.w * S.tag * (1 - 2 * (S.line + S.rim)), "the tag covers a debuff's rim")
+    for _, r in ipairs({ on, d }) do
+        T.near(r.drop, r.w * (S.tag * (1 - 2 * (S.line + S.rim)) - S.rim), 1e-6, "the tag covers the rim under the art")
+    end
     ns.Player.Set("auras.buffTimers", false)
     T.eq(PA.Plan(ns.Player.Store(), 300, 40, 0).buff.drop, 0)
 end)
@@ -163,7 +200,35 @@ T.test("paper tags: a buff you can purge is as plain as the others until its swi
     T.falsy(next(asked), "nothing for the client to color")
     T.falsy(m.typed:IsShown())
     ns.Player.Set("auras.paperPurge", true)
-    T.truthy(asked[m.typed] and asked[m.rim])
+    T.truthy(asked[m.typed] and asked[m.purge])
+    T.truthy(m.rim:IsShown(), "paper under it, for a buff the client gives no color")
+    ns.Player.Set("auras.paperPurge", false)
+    T.falsy(m.purge:IsShown())
+end)
+
+T.test("paper tags: a buff has the tag's paper round it, with a time or without, and follows its color and width", function()
+    local _, ns = W.load()
+    local S = ns.Style.AURA.paper
+    for _, sample in ipairs({ { time = "5m" }, {} }) do
+        local btn, q = CreateFrame("Frame", nil, UIParent), {}
+        btn:SetSize(40, 40)
+        local function dress(over)
+            ns.AuraPaper.Dress(btn, q, { icon = q.icon or btn:CreateTexture(), buff = true, w = 40, h = 40, sample = sample },
+                ns.PlayerAuras.PaperLook(function(key, d) return over and over[key] or d end, { tagged = true, buff = true }))
+        end
+        local function colored(want)
+            local c = { q.paper.rim:GetVertexColor() }
+            for i = 1, 3 do T.near(c[i], want[i], 1e-3) end
+        end
+        dress()
+        T.truthy(q.paper.rim:IsShown() and q.paper.inner:IsShown(), "paper between two lines of ink")
+        T.eq(q.paper.tag ~= nil, sample.time ~= nil)
+        colored(S.color)
+        dress({ color = { 0.1, 0.5, 0.9 } })
+        colored({ 0.1, 0.5, 0.9 })
+        dress({ rim = 0 })
+        T.falsy(q.paper.rim:IsShown(), "none at 0")
+    end
 end)
 
 T.test("paper tags: another look takes every piece off, and paper puts them on again", function()

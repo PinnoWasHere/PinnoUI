@@ -288,7 +288,7 @@ T.test("meter settings: the sample has the icons and the clock, by the live wind
     local ns, fx = world()
     ns.Workspace.Open("meters")
     local sp = ns.WorkspaceMeter.Specimen()
-    symbol(ns, sp.rows[1].badge, "DRUID", sp.o.badge.size)
+    symbol(ns, sp.rows[1].badge, ns.WorkspacePreview.Me().token, sp.o.badge.size)
     T.eq(sp.fightButton.clock:GetText(), "10:04")
     ns.Meter.Set("main", "icon.size", 0.5)
     ns.Meter.Set("main", "clock.on", false)

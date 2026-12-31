@@ -1,4 +1,5 @@
 local stub = require("stub")
+local H = require("pu_harness")
 
 -- The buff and debuff bars beside the minimap under Paper tags (PinnoUI/Buffs/Buffs.lua, AuraPaper.lua), on Daylight UI's real Buffs
 -- module.
@@ -114,6 +115,44 @@ T.test("buffs paper: a repaint draws a tag again only when its look changed", fu
     each(ns, function(_, rec) T.near((rec.paper.ink:GetVertexColor()), 0.9, 1e-3, "a color changed in place") end)
 end)
 
+-- == Gaps ==
+
+local function px(ns, n) return ns.Geometry.Px(UIParent, 1) * n end
+local function whole(v, what) T.near(v, math.floor(v + 0.5), 1e-4, what) end
+
+T.test("buffs paper: every gap in a row is as wide, whole px, where a category ends too, at any scale", function()
+    local DUI, ns = load()
+    local BL = DUI:GetModule("Buffs").ns
+    for _, scale in ipairs({ 0.5333, 0.64, 0.71, 0.9, 1 }) do
+        stub.SetScreen(2560, 1440, scale)
+        for _, own in ipairs({ 1, 1.15 }) do
+            DUI.Movers.SetPieceScale("buffs.buff", own)
+            stub.RunTimers()
+            for _, bar in ipairs({ BL.Bar, BL.DebuffBar }) do
+                local L, what = bar:GroupLayout(2), bar.scope .. " at " .. scale .. " x " .. bar:Scale()
+                whole((L.elementWidth + L.elementSpacing) * bar:Scale() / px(ns, 1), what)
+                T.eq(L.groupSpacing, 0, what)
+                T.near(L.elementSpacing * bar:Scale(), 3 * bar:Scale(), px(ns, 0.51), what .. ": the player's spacing")
+                T.truthy(bar:FlowOptions().maximumLineSize >= 34 * (L.elementWidth + L.elementSpacing) - 1e-6 or bar.scope == "debuff", what .. ": as many to a row")
+            end
+        end
+    end
+end)
+
+T.test("buffs paper: a gap between categories the player set is added to the spacing, and Daylight UI's look has its own", function()
+    local DUI, ns = load()
+    local bar = DUI:GetModule("Buffs").ns.Bar
+    DUI:Set("Buffs", "settings.categoryGap", 12)
+    T.near(bar:GroupLayout(2).groupSpacing, 12, px(ns, 0.51))
+    DUI:Set("Buffs", "settings.categoryGap", 5)
+    T.eq(bar:GroupLayout(2).groupSpacing, 0)
+    ns.mod.db.buffs.look = "daylight"
+    ns.Buffs.Apply()
+    stub.RunTimers()
+    T.eq(bar:GroupLayout(2).groupSpacing, 5)
+    T.eq(bar:GroupLayout(2).elementSpacing, 3)
+end)
+
 -- Test mode's icons by the bar they stand for, and how far each stands below the first row.
 local function samples()
     local out = { buffs = {}, debuffs = {} }
@@ -166,6 +205,14 @@ T.test("buffs paper: test mode's icons wear the tags, in rows with room for them
         for i, y in ipairs(rows) do if y > 0 then return y, rows[#rows] end end
     end
     local gap = BL.Bar:GroupLayout(1).lineSpacing
+    for bar, list in pairs(seen) do
+        local L = (bar == "buffs" and BL.Bar or BL.DebuffBar):GroupLayout(1)
+        for i = 2, #list do
+            local _, _, _, x, y = list[i]:GetPoint(1)
+            local _, _, _, was, above = list[i - 1]:GetPoint(1)
+            if y == above then T.near(math.abs(x - was), L.elementWidth + L.elementSpacing, 1e-6, bar .. ": the live bar's gap") end
+        end
+    end
     local first, last = step()
     T.near(first, h + gap, 1e-6, "a row as far down as the live bar's")
     T.near(_G.DaylightUIBuffsPreview:GetHeight(), last + h, 1e-6, "the sample's own height")
@@ -192,6 +239,7 @@ end)
 -- The game locks a buff's icon as soon as it is made while a raid, a fight or a match is on. saved: the player's settings.
 local function reloadedInRaid(saved)
     local DUI, ns = stub.LoadPlugin({ module = true, buffs = true, before = function()
+        stub.SetScreen(2560, 1440, 0.64)
         _G.GameTooltip = CreateFrame("GameTooltip", "GameTooltip", UIParent)
         CreateFrame("Frame", "BuffFrame", UIParent)
         CreateFrame("Frame", "DebuffFrame", UIParent)
@@ -199,7 +247,6 @@ local function reloadedInRaid(saved)
         stub.SetRestriction("Map", true)
         _G.DaylightUIDB = { profileData = { Default = { modules = { PinnoUI = saved } } } }
     end })
-    stub.SetScreen(2560, 1440, 0.64)
     stub.RunTimers()
     return DUI, ns
 end
@@ -248,6 +295,28 @@ T.test("buffs paper: a /reload in a raid leaves the icons alone with the bars of
     T.eq(#stub.errors, 0, tostring(stub.errors[1]))
 end)
 
+T.test("buffs paper: a raid that starts in the middle of a redraw for a new scale leaves the icons alone in every later frame", function()
+    local DUI, ns = load()
+    ns.Daylight.REDRAW_SLICE, ns.Daylight.HIDDEN_SLICE, ns.Daylight.FIRST_SLICE = 0, 0, 0          -- one call a frame
+    local waiting, late = 0, ns.Daylight.Late
+    ns.Daylight.Late = function(f, s, ...)
+        if ns.Daylight.RedrawLeft() and type(s) == "table" and s.lean then waiting = waiting + 1 end
+        return late(f, s, ...)
+    end
+    DUI:Set("general", "scale", 1.2)
+    for _ = 1, 5000 do
+        stub.RunTimers()
+        if not ns.Daylight.RedrawLeft() then break end
+        if waiting > 0 then stub.SetRestriction("Map", true) end
+        for _, d in ipairs(H.OnUpdateFrames()) do
+            if d.ours and d.src:find("Daylight.lua", 1, true) then stub.RunOnUpdate(d.frame, 0.02) end
+        end
+    end
+    T.falsy(ns.Daylight.RedrawLeft(), "the redraw ends")
+    T.truthy(waiting > 0, "fixture: icons waited for a later frame")
+    dressed(ns)
+end)
+
 -- == Weapon enchants the game does not draw itself: a wizard oil in a raid, a shaman's imbue ==
 
 local function enchants(...)
@@ -260,6 +329,14 @@ local function enchants(...)
     for _ = 1, 80 do stub.RunOnUpdate(DaylightUIBuffsWeapons, 1 / 60) end
     stub.RunTimers()
 end
+
+T.test("buffs paper: the gap after the weapon enchants is as wide as the rest", function()
+    local DUI, ns = load()
+    local bar = DUI:GetModule("Buffs").ns.Bar
+    enchants(0, 1)
+    local L = bar:GroupLayout(1)
+    T.near((bar:ContainerOffset()), 2 * (L.elementWidth + L.elementSpacing), 1e-6)
+end)
 
 -- Each of the n shown has its time in the tag's ink, on a tag as wide as every other icon's.
 local function oiled(ns, n, what)

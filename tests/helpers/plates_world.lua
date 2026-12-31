@@ -84,7 +84,14 @@ local function gamePlates()
         function np:SetStackingBoundsFrame() end
         return np
     end
+
+    -- The game refuses a unit named through another: "targettarget", "focustarget", "party1target", "nameplate1target".
+
     _G.C_NamePlate = { GetNamePlateForUnit = function(unit)
+        if unit:find(".target$") then
+            error("bad argument #1 to 'GetNamePlateForUnit' (Target-of-target unit tokens are not allowed for this call. - Usage: "
+                .. "local nameplate = C_NamePlate.GetNamePlateForUnit(unitToken [, includeForbidden]))", 2)
+        end
         local i = tonumber(string.match(unit, "%d+"))
         if not i or not stub.units[unit] then return nil end
         frames[i] = frames[i] or newPlate(i)
@@ -259,9 +266,9 @@ W.TEX = { "well", "face", "tap", "veil", "hatch", "ghost" }
 function W.Mine(ns, p)
     local mine = {}
 
-    -- The debuffs' rows have tests of their own (test_plates_debuffs.lua). A friendly plate hides them.
+    -- The buffs' and debuffs' rows have tests of their own (test_plates_debuffs.lua). A friendly plate hides them.
 
-    for _, what in ipairs({ "debuffs", "cc" }) do
+    for _, what in ipairs({ "debuffs", "cc", "buffs", "defensives" }) do
         if p.auras and p.auras[what] then mine[p.auras[what]] = true end
     end
     local s = ns.Plates.States()[p]
@@ -278,6 +285,7 @@ function W.Mine(ns, p)
         if s[key] then mine[s[key]] = true end
     end
     if s.glow then mine[s.glow.frame] = true end
+    for _, b in ipairs(s.bands) do mine[b.band.frame] = true end
     for _, h in ipairs({ s.housing, s.levelHousing, s.railHousing }) do
         if h.under then mine[h.under] = true end
         if h.well then mine[h.well] = true end

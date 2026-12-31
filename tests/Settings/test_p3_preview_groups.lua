@@ -43,7 +43,7 @@ T.test("groups: the party follows Show yourself and the sort", function()
     T.eq(names(g), "Briscol Dawnguard Ironfell Quickblade")
     ns.Party.Set("showPlayer", true)
     ns.Workspace.Refresh()
-    T.eq(names(g), "Pinno Briscol Dawnguard Ironfell Quickblade", "yourself first")
+    T.eq(names(g), "Livename Briscol Dawnguard Ironfell Quickblade", "yourself first")
     ns.Party.Set("showPlayer", false)
     ns.Workspace.Refresh()
     T.eq(names(g), "Briscol Dawnguard Ironfell Quickblade", "and gone again")
@@ -53,15 +53,15 @@ T.test("groups: the raid shows two groups, one when the page shows one, in the p
     local _, ns = load()
     open(ns, "raid")
     local g = group(ns)
-    T.eq(names(g), "Briscol Dawnguard Ironfell Quickblade Pinno Frostweaver Soulbinder Dawnwhisper Wildstrider Ashen")
+    T.eq(names(g), "Livename Dawnguard Ironfell Quickblade Pinno Frostweaver Soulbinder Dawnwhisper Wildstrider Ashen")
     local n = ns.Raid.Editing()
     ns.Raid.Set("groups", 1, n)
     ns.Workspace.Refresh()
-    T.eq(names(g), "Briscol Dawnguard Ironfell Quickblade Pinno")
+    T.eq(names(g), "Livename Dawnguard Ironfell Quickblade Pinno")
     ns.Raid.Set("groups", 8, n)
     ns.Raid.Set("direction", "rows", n)
     ns.Workspace.Refresh()
-    T.eq(names(g), "Briscol Frostweaver Dawnguard Soulbinder Ironfell Dawnwhisper Quickblade Wildstrider Pinno Ashen")
+    T.eq(names(g), "Livename Frostweaver Dawnguard Soulbinder Ironfell Dawnwhisper Quickblade Wildstrider Pinno Ashen")
 end)
 
 T.test("groups: States shows each state and Cast each cast; other sections show everyone alive", function()
@@ -70,13 +70,13 @@ T.test("groups: States shows each state and Cast each cast; other sections show 
     open(ns, "party", "States")
     local g = group(ns)
     local want = { Briscol = "offline", Dawnguard = "dead", Quickblade = "ghost" }
-    for _, name in ipairs({ "Briscol", "Dawnguard", "Ironfell", "Quickblade", "Pinno" }) do
+    for _, name in ipairs({ "Briscol", "Dawnguard", "Ironfell", "Quickblade", "Livename" }) do
         T.eq(tileOf(g, name).Frame().memberState, want[name], name)
     end
     T.truthy(tileOf(g, "Ironfell").Frame().aggro.layer:IsShown(), "aggro")
 
     section(ns, "Cast")
-    for _, name in ipairs({ "Briscol", "Dawnguard", "Ironfell", "Quickblade", "Pinno" }) do
+    for _, name in ipairs({ "Briscol", "Dawnguard", "Ironfell", "Quickblade", "Livename" }) do
         local tile = tileOf(g, name)
         T.isnil(tile.Frame().memberState, name .. " is alive")
         local cast
@@ -84,7 +84,7 @@ T.test("groups: States shows each state and Cast each cast; other sections show 
         T.truthy(cast.holder:IsVisible(), name .. " casts")
     end
     section(ns, "General")
-    for _, name in ipairs({ "Briscol", "Dawnguard", "Quickblade", "Pinno" }) do
+    for _, name in ipairs({ "Briscol", "Dawnguard", "Quickblade", "Livename" }) do
         for _, p in ipairs(tileOf(g, name).Parts()) do
             if p.cast then T.falsy(p.cast.holder:IsVisible(), name .. "'s cast is gone") end
         end
@@ -115,13 +115,13 @@ T.test("groups: Class, the health states, Hit and Heal move one member, yourself
     ns.Party.Set("showPlayer", true)
     ns.Workspace.Refresh()
     T.eq(percent(iron), "31%", "his own again")
-    T.eq(percent(tileOf(g, "Pinno")), "25%")
+    T.eq(percent(tileOf(g, "Livename")), "25%")
     ns.Controls.Set(b.class, "own")
-    T.eq(tileOf(g, "Pinno").ClassToken(), "DRUID", "your class")
+    T.eq(tileOf(g, "Livename").ClassToken(), "DRUID", "your class")
     ns.Workspace.Close()
 
     open(ns, "raid")
-    T.eq(percent(tileOf(group(ns), "Briscol")), "74%", "the inputs started over")
+    T.eq(percent(tileOf(group(ns), "Livename")), "74%", "the inputs started over")
 end)
 
 T.test("groups: aura rows fill to the count set, private slots too", function()
@@ -210,7 +210,7 @@ T.test("groups: the previews made ahead make one member a step", function()
     T.eq(most, 1, "instances made in a step")
     T.truthy(all >= 18, "four and four party members and ten of the raid: " .. all)
     open(ns, "raid")
-    T.eq(names(group(ns)), "Briscol Dawnguard Ironfell Quickblade Pinno Frostweaver Soulbinder Dawnwhisper Wildstrider Ashen")
+    T.eq(names(group(ns)), "Livename Dawnguard Ironfell Quickblade Pinno Frostweaver Soulbinder Dawnwhisper Wildstrider Ashen")
 end)
 
 T.test("groups: building and drawing every preview registers no Daylight UI listener and starts no range read", function()

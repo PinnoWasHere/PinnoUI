@@ -2476,11 +2476,6 @@ local NO_KIDS = {}
 local guests = setmetatable({}, { __mode = "k" })
 local GUESTS = { combo = 1, resources = 1, druid = 2, threat = 3, pets = 4 }
 
--- A frame the range can dim, drawn as one picture while on. alone: a Settings Preview's, which Daylight UI does not keep.
-local function fadeWhole(alone, frame, on)
-    if alone then Render.Whole(frame, on) else Daylight.FadeWhole(frame, "pinnoui:range", on) end
-end
-
 function Player.New(o)
     o = o or {}
     local U = o.unit or Player.UNIT
@@ -6382,7 +6377,9 @@ function Player.New(o)
 
     -- A mover was placed (key), or every layout may have changed (nil). Daylight UI puts each mover on its spot again at
     -- every General setting, so a frame that stands as it was laid out is left as it is.
-    function I.Placed(key)
+    -- One off the screen waits for the hidden parts of a redraw that goes on (late: it has waited).
+    function I.Placed(key, late)
+        if not late and f and Daylight.Unseen(f.frame) then return Daylight.Late(I.Placed, key, true) end
         if key and f and f.stood and I.Stand() == f.stood then return end
         I.Layout()
     end
@@ -7123,14 +7120,15 @@ function Player.New(o)
 
     -- While range fading is on, a running frame draws as one picture, so it fades whole and no piece shows through another
     -- (Daylight UI's paintAlpha, UnitFrames.lua:6481). Daylight UI changes that out of combat only, so it is asked for before
-    -- any range answer: a first one in a fight would leave the frame lit while its rows and cast bar dim.
+    -- any range answer: a first one in a fight would leave the frame lit while its rows and cast bar dim. A Settings Preview never is: a frame
+    -- with a buffer of its own keeps no opacity of what holds it, so it would show while its page is still being made.
     function I.RangeWhole()
-        if not (f and D.range) then return end
+        if I.alone or not (f and D.range) then return end
         local set = Daylight.Setting("UnitFrames", "range.enabled")
         local on = f.running == true and not secret(set) and set == true
         if f.rangeWhole == on then return end
         f.rangeWhole = on
-        for _, frame in ipairs({ f.frame, f.powerHolder }) do fadeWhole(I.alone, frame, on) end
+        for _, frame in ipairs({ f.frame, f.powerHolder }) do Daylight.FadeWhole(frame, "pinnoui:range", on) end
     end
     local function rangeDriver()
         if not D.range or (D.member and fx) or (fx and o.sealed) then return end

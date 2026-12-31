@@ -558,7 +558,7 @@ Workspace.AddModule({
         section("layout", "Layout", layout, { { CHAT, "Panel" } }),
         section("appearance", "Appearance", appearance, { { CHAT, "Borders and background", "Daylight look" } }, RB.actions()),
         section("visibility", "Visibility", visibility, { { CHAT, "Opacity & fade" } }),
-        section("messages", "Messages", nil, { { CHAT, "Messages", "Text", "Link tooltips", Theirs.REST } }),
+        section("messages", "Messages", nil, { { CHAT, "Messages", "Text", "Link tooltips", Theirs.REST, apart = { ["Your own short tags"] = "Text" } } }),
         section("filters", "Filters and alerts", nil, { { CHAT, "Filters and alerts", "Words and phrases to hide" } }),
         section("colors", "Message colors", nil, { { CHAT, "Message colors" } }),
         section("whispers", "Whispers", nil, { { CHAT, "Whispers" } }),

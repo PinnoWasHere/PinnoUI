@@ -83,6 +83,7 @@ T.test("reveal: every part of every preview opens a place that exists", function
     end })
     hands()
     ns.Workspace.StepAhead = function() return false end
+    DaylightUI:Set("general", "sct.kinds.other.stream", "hits")       -- a place no message comes at has no part and no card
     ns.Workspace.Open("general")
     local win, seen, pages = ns.Workspace.Window(), 0, {}
     local marked

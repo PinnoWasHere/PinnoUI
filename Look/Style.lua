@@ -1197,7 +1197,7 @@ Style.COMIC = {
 -- aside: the slanted panel at its right: its width at the top, how much wider it is at the foot, and the least page width it stands in.
 -- rail: the list of pages' width. world: what the splash keeps free over, under and beside the preview. cards: the least height left for them.
 -- tabs: the strip of sections, its height at the left. name and group: the page's name tag and the plate beside it. note: the paper tag in the
--- splash's low corner. column: the least width a column of cards takes, and the scroll bar's room. dots: those in an empty panel's corner.
+-- splash's low corner. column: the least width a column of cards takes, and the scroll bar's room.
 do
     local H, C = Style.Hex, Style.COMIC
     Style.SHEET = {
@@ -1215,7 +1215,6 @@ do
         group = { high = 29, text = 16, lean = 8, pad = 18 },
         note = { high = 25, text = 15, x = 12, foot = 9 },
         column = { least = 428, bar = 16 },
-        dots = { size = 150, alpha = 0.3 },
     }
 end
 
@@ -2106,14 +2105,14 @@ Style.AURA.quiet = {
 }
 
 -- Paper tags (Study 071 B), the comic look of every aura row. Sizes are shares of the icon's width, so they follow the icon:
--- line the ink's thickness, rim a debuff's colored one and count the stack plate's side. tag is the paper tag's height as a share of
--- the art's width inside them. The rest are shares of the piece they belong to: lean how far the tag's end leans, textSize and
--- countText the texts' size, dots the printed dots under the ink, rise how far over its place an icon starts. ease is the time an icon takes to come in, in ms. dispel and none are a debuff's colors while the player's
+-- line the ink's thickness, rim the colored or paper one inside it and count the stack plate's height. tag is the paper tag's height as a share of
+-- the art's width inside them. The rest are shares of the piece they belong to: lean how far the tag's end leans, textSize the time's
+-- size, countRoom the room round the stacks' digits, digits a digit's height as a share of its font's size, dots the printed dots under the ink, rise how far over its place an icon starts. ease is the time an icon takes to come in, in ms. dispel and none are a debuff's colors while the player's
 -- Daylight UI colors are its own defaults.
 Style.AURA.paper = {
     ink = Style.COMIC.ink, line = 0.045, rim = 0.07, tag = 0.5, color = Style.COMIC.paper, alpha = 1, text = Style.COMIC.ink,
-    count = 0.42, countColor = Style.COMIC.gold, drain = Style.Hex("08090b"), drainAlpha = 0.74, ease = 180,
-    font = "pinlineDisplay", lean = 0.25, textSize = 0.94, countText = 0.78, dots = 0.26, rise = 0.34,
+    count = 0.46, countColor = Style.COMIC.gold, drain = Style.Hex("08090b"), drainAlpha = 0.74, ease = 180,
+    font = "pinlineDisplay", lean = 0.25, textSize = 0.94, countRoom = 0.12, digits = 0.715, dots = 0.26, rise = 0.34,
     none = Style.Hex("ff4b42"),
     dispel = { Magic = Style.Hex("4aa3ff"), Curse = Style.Hex("b06bff"), Poison = Style.Hex("45d06a"), Disease = Style.Hex("d99a4a"),
         Bleed = Style.Hex("ff4b42") },
@@ -3265,6 +3264,9 @@ Style.PLATES = {
     stackGap = 2,
     -- The glow of a threat, past the plate's outer line.
     threatGlow = { alpha = 0.9, sigma = 4, spread = 1 },
+    -- The cast bar: the room between its slant and a text, how far up the slant a text's corner lies (a share), and the burst's
+    -- size in heights of the bar.
+    cast = { pad = 3, corner = 0.85, burst = 1.8 },
     -- The lost health's dots reach as far over the bar as the target frame's do, in as many rows.
     fade = { width = 48, rows = 4 },
     target = { keylineAlpha = 1, ghostAlpha = 1, ghostColor = Style.Hex("ffd500"), questSource = "custom", questColor = Style.Hex("6fd2c8") },
@@ -4081,6 +4083,18 @@ function Style.AfkLayer(l, token)
 end
 end
 
+-- == The beating burst (Look/PowBurst.lua; Study 101) ==
+--
+-- In letter heights. half and high: from its words' end to its side and from its middle to its top. box: what its picture has round that. tilt in
+-- radians. dots and shine: how much darker and whiter than its color and its letters. The rest is how it lands, beats and goes: { from, to, seconds,
+-- smoothing }, for a Normal speed of normal s but for the beat. come: the seconds it fades in. most: how many beat at once.
+Style.POW = {
+    half = 0.62, high = 1.12, box = 1.28, tilt = 0.1, dots = -0.16, shine = 0.45, come = 0.04, normal = 0.2, most = 6,
+    letters = Style.Hex("ffc21f"), red = Style.Hex("e5302a"), blue = Style.Hex("2f6fe0"),
+    steps = { { 2.2, 0.95, 0.09, "IN" }, { 0.95, 1.14, 0.06, "OUT" }, { 1.14, 1, 0.1, "IN_OUT" } },
+    beat = { { 1, 1.075, 0.25, "OUT" }, { 1.075, 0.925, 0.5, "IN_OUT" }, { 0.925, 1, 0.25, "IN" } }, go = { { 1, 0.5, 0.13, "IN" } },
+}
+
 -- == The combat text (Popups/CombatText.lua; Study 090) ==
 --
 -- Sizes and places are px on a screen 1440 px high, times seconds. looks: { id, name }. layers: { key, label, color, the looks that have it },
@@ -4102,16 +4116,20 @@ local WHITE, GOLD, GREEN = Style.Hex("ffffff"), C.gold, Style.Hex("6fe07a")
 
 Style.COMBAT_TEXT = {
     looks = { { "ink", "Ink letters" }, { "tags", "Paper tags" }, { "bursts", "Bursts" } },
-    foes = { { "target", "Over your target's nameplate" }, { "all", "Over every enemy's nameplate" }, { "around", "Around your character" },
+    foes = { { "target", "At your target's nameplate" }, { "all", "At every enemy's nameplate" }, { "spot", "At one spot on the screen" },
         { "off", "Off" } },
+    beside = { { "sides", "Left and right in turn" }, { "right", "Out to the right" }, { "list", "A list at the right" } },
+    crits = { { "pow", "Beating burst" }, { "slam", "Slam" } }, words = { { "pow", "Beating burst" }, { "plain", "Letters" } },
     numbers = { { "full", "Full (1,230)" }, { "short", "Short (1.2K)" } },
-    size = { 0.5, 2 }, time = { 0.6, 4 }, over = { -60, 200 },
+    size = { 0.5, 2 }, critSize = { 0.5, 2 }, time = { 0.6, 4 }, critTime = { 0.6, 6 }, over = { -60, 200 },
     layers = {
         { "Hit", "Your hits", WHITE, "ink bursts" },
         { "HitTag", "Your hits' tag", C.paper, "tags" },
         { "Crit", "Critical hits", GOLD, "ink tags bursts" },
-        { "CritBurst", "Critical hits' burst", Style.Hex("ff7a1a"), "ink tags bursts" },
-        { "CritHeart", "Inside of critical hits' burst", Style.Hex("fff3a8"), "ink tags bursts" },
+        { "PowBurst", "Critical hits' beating burst", Style.POW.red, "ink tags bursts", when = { "crits", "pow" } },
+        { "WordBurst", "Ready abilities' beating burst", Style.POW.blue, "ink tags bursts", when = { "words", "pow" } },
+        { "CritBurst", "Critical hits' slam", Style.Hex("ff7a1a"), "ink tags bursts", when = { "crits", "slam" } },
+        { "CritHeart", "Inside of critical hits' slam", Style.Hex("fff3a8"), "ink tags bursts", when = { "crits", "slam" } },
         { "Heal", "Healing", GREEN, "ink tags bursts" },
         { "Hurt", "Damage you take", Style.Hex("ff6a5c"), "ink bursts" },
         { "HurtTag", "Damage you take, tag and burst", C.plate.color, "tags bursts" },
@@ -4128,8 +4146,22 @@ Style.COMBAT_TEXT = {
     -- each movement after which it turns back. stays: how long it holds its last size, for Daylight UI to take it away.
     note = { come = 0.16, from = 0.35, over = 1.1, go = 0.18, swell = 1.1, to = 0.6, turn = 0.6, stays = 0.1 },
     face = "AsapCondensed700Italic", fits = 2.5,
-    move = { fade = 0.22, come = 0.1, push = 0.12, rise = 9, risen = 0.3, climb = 4, late = 1.15, most = 6, bursts = 6, normal = 0.2 },
-    streams = { foe = { lean = 0.11 }, hit = { lean = 0, home = { x = 0, y = 86 } }, hurt = { side = -1, home = { x = -150, y = 98.5 } },
+    move = { fade = 0.22, come = 0.1, push = 0.12, most = 6, bursts = 6, normal = 0.2 },
+    -- Where your hits go beside a nameplate, by setting beside. from: the nameplate's side it is measured from, or its middle. out and up: px to the
+    -- outside and over the nameplate's middle. A lane's hits take way, dir to the left or right, and are written away from the nameplate. spot: a
+    -- critical one's own place. half: half a nameplate's width where there is none to hang on. mark: the room of a quest's count at its left.
+    places = {
+        sides = { { from = "RIGHT", out = 15, up = 10, way = "bow", dir = 1 }, { from = "LEFT", out = 15, up = 10, way = "bow", dir = -1 },
+            spot = { from = "CENTER", out = 0, up = 140 } },
+        right = { { from = "RIGHT", out = 15, up = -8, way = "over", dir = 1 }, spot = { from = "RIGHT", out = 130, up = 110 } },
+        list = { { from = "RIGHT", out = 17, up = -30, way = "list", dir = 1 }, spot = { from = "LEFT", out = 144, up = 82 } },
+        half = 135, mark = 72,
+    },
+    -- How far out and up a hit is at share p of a way: out[1] p + out[2] p², and up alike. still: it moves only to make room.
+    ways = { bow = { out = { 0, 34 }, up = { 150, 0 } }, over = { out = { 140, 0 }, up = { 170, -270 } }, list = { out = { 18, 0 }, up = { 150, 0 }, still = true } },
+    -- A beating burst (Style.POW): z a critical hit's letters in px, beside that of one on you, word a ready ability's over its plain size.
+    pow = { z = 50, beside = 0.62, word = 1.18 },
+    streams = { foe = { side = 0 }, hit = { home = { x = 0, y = 230 } }, hurt = { side = -1, home = { x = -150, y = 98.5 } },
         heal = { side = 1, home = { x = 150, y = 98.5 } } },
     arc = { high = 180, bow = 44 },
     box = { 130, 30 },
@@ -4141,13 +4173,13 @@ Style.COMBAT_TEXT = {
     },
     lines = { ink = 2.5, white = 0, x = 3, y = 4, lean = 0.32, inkColor = C.ink, whiteColor = C.white, shadow = C.drop.color, shadowAlpha = C.drop.alpha },
     slam = { steps = { { 3.1, 1, 0.1, "IN" }, { 1, 0.86, 0.05, "OUT" }, { 0.86, 1.06, 0.08, "IN_OUT" }, { 1.06, 1, 0.07, "IN_OUT" } }, come = 0.05, lands = 0.1,
-        holds = 0.3, shake = { 7, 4, 0.24, 95 }, opens = 0.09, from = 0.6, goes = { 0.2, 0.42 }, swell = 0.12 },
+        holds = 0.3, shake = { 7, 4, 0.24, 95 }, opens = 0.09, from = 0.6, goes = { 0.2, 0.42 }, swell = 0.12, body = 0.82, flat = 0.62 },
 }
 
--- The combattext settings as defaults. size is a share of the drawn one, time how long a line stays in s, over the px of Style's over.
+-- The combattext settings as defaults. size is a share of the drawn one, critSize a critical one's on top, time how long a line stays in s, over the px of Style's over.
 function Style.CombatTextDefaults()
-    local out = { enabled = true, look = "ink", foes = "target", hurt = true, heal = true, misses = true, notes = true, noteSource = "class", numbers = "full", size = 1, time = 1.35,
-        over = 30, alpha = 1 }
+    local out = { enabled = true, look = "ink", foes = "target", hurt = true, heal = true, misses = true, notes = true, noteSource = "class", numbers = "full", size = 1, critSize = 1, time = 1.8,
+        critTime = 2.6, beside = "sides", crits = "pow", words = "pow", over = 30, alpha = 1 }
     for _, l in ipairs(Style.COMBAT_TEXT.layers) do out[l[1] .. "Color"] = { l[3][1], l[3][2], l[3][3] } end
     return out
 end

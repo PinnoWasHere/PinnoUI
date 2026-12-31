@@ -354,7 +354,7 @@ end
 -- "gone" grays the row, "hidden" hides it, and "live" has it read a held switch as on, so it is not gray for the hold.
 -- A third thing it can give with "live": settings, by key, that the row reads as these values. A fourth: which frames the row is for,
 -- added to its name on PinnoUI's pages, where PinnoUI has a row of the same name.
-local worded, asks = false, {}
+local worded, asks, askAt = false, {}, {}               -- askAt: scope.path -> the same, for a page whose keys are its paths
 function Daylight.WatchRows(answers)
     local O = DUI.Options
     if not (fn(O, "Key") and fn(O, "GetPage")) then return end
@@ -365,6 +365,7 @@ function Daylight.WatchRows(answers)
             if type(key) ~= "string" then return end
             local function ask() return answer(key, page.mapKey and call(O.Key, page, key) or key) end
             asks[item] = ask
+            if not page.mapKey then askAt[page.scope .. "." .. key] = ask end
             local disabled, hidden = fn(item, "disabled"), fn(item, "hidden")
             item.disabled = function(read)
                 local state, _, as = ask()
@@ -397,6 +398,12 @@ function Daylight.RowFor(item) return asks[item] and select(4, asks[item]()) end
 
 -- Whether an answer says item does nothing while PinnoUI draws its part.
 function Daylight.RowGone(item) return asks[item] ~= nil and asks[item]() == "gone" end
+
+-- The same of a setting by its path.
+function Daylight.SettingGone(scope, path)
+    local ask = askAt[scope .. "." .. path]
+    return ask ~= nil and ask() == "gone"
+end
 
 -- Whether item, at rest now, goes by a switch PinnoUI holds.
 function Daylight.RowHeld(page, item)
@@ -895,17 +902,18 @@ end
 
 -- Keeps room units clear past the last icon of a row's container, and none in a row without icons: each icon takes that much more
 -- of the line and the gap before the next gives it back (the client's AnchorUtil.ApplyFlowLayout). Its own padding would stand
--- in an empty row too. r: the icons' w, h and gap. (Internal UnitFrames Auras.KINDS.)
-function Daylight.GroupAuras.Trail(container, r, room)
+-- in an empty row too. r: the icons' w, h and the gap the row was made with; gap: the one it has now. (Internal UnitFrames Auras.KINDS.)
+function Daylight.GroupAuras.Trail(container, r, gap, room)
     local A = unitAuras()
     local K = A and type(A.KINDS) == "table" and A.KINDS[container.dluiKind]
-    local id = table.concat({ r.w, r.h, r.gap, room }, ":")
-    if not (K and type(container.dluiGroups) == "table") or (container.pinnoTrail or room == 0 and id) == id then return end
+    local id = table.concat({ r.w, r.h, gap, room }, ":")
+    if not (K and type(container.dluiGroups) == "table") or container.pinnoTrail == id then return end
+    if not container.pinnoTrail and room == 0 and gap == r.gap then return end
     local done = true
     for _, g in ipairs(K.groups) do
         if container.dluiGroups[g.key] then
             done = Daylight.Guarded(container.SetAuraGroupLayout, container, g.key, { layoutIndex = g.index, elementWidth = r.w + room,
-                elementHeight = r.h, elementSpacing = r.gap - room, lineSpacing = r.gap + 4 }) and done
+                elementHeight = r.h, elementSpacing = gap - room, lineSpacing = r.gap + 4 }) and done
         end
     end
     container.pinnoTrail = done and id or false
@@ -4568,68 +4576,124 @@ end
 function CT.Paint(paint) return quietly(fn(ns.me, "Paint"), "combattext", paint, { owns = {} }) end
 function CT.Off(handle) call(fn(API, "Off"), handle) end
 
--- Whether Daylight UI still says anything in its stream id while PinnoUI shows those kinds (internal: CombatText.KIND_ORDER).
-function CT.Says(id)
-    local own = {}
+-- What Daylight UI still says in its stream id while PinnoUI shows those kinds, in its order (internal: CombatText.KIND_ORDER, KINDS.<kind>.label):
+-- its kinds, and the name of each.
+function CT.Kinds(id)
+    local own, kinds, names, T = {}, {}, {}, DUI.CombatText
     for _, kind in ipairs(held and KINDS or {}) do own[kind] = true end
-    for _, kind in ipairs(type(DUI.CombatText) == "table" and DUI.CombatText.KIND_ORDER or {}) do
+    for _, kind in ipairs(type(T) == "table" and T.KIND_ORDER or {}) do
         local at = "sct.kinds." .. kind
-        if not own[kind] and Daylight.Setting("general", at .. ".on") == true and Daylight.Setting("general", at .. ".stream") == id then return true end
+        if not own[kind] and Daylight.Setting("general", at .. ".on") == true and Daylight.Setting("general", at .. ".stream") == id then
+            kinds[#kinds + 1] = kind
+            names[#names + 1] = call(DUI.Options and DUI.Options.Text, T.KINDS[kind].label) or T.KINDS[kind].label
+        end
     end
-    return false
+    return kinds, names
 end
 
--- A sample of what Daylight UI's combat text still says: each kind the player has on, over and over, drawn by its own code under parent
--- (internal: CombatText.NewStage, Show, MESSAGES, its stage's streams and Clear). Its frame, and lay(w, h), which places it in a box
--- that large. Nil without those.
+function CT.Says(id) return CT.Kinds(id)[1] ~= nil end
+
+-- A sample of what Daylight UI's combat text still says, drawn by its own code on frame root (internal: CombatText.NewStage, Show, MESSAGES,
+-- its stage's streams, their live lines and Clear). Nil without those. anchors: stream id -> the frame its lines come at. Next() says the next
+-- one the player has on, and is true as it starts over; nil when all are off. Up(id): how many lines the stream has up. Clear() takes all away.
 local SAYS = { { "SPELL_ACTIVE", "Overpower" }, { "ABSORB_ADDED", "", 860 }, { "SPELL_CAST", "Maelstrom Ready!" }, { "DAMAGE", 412 },
     { "HEAL", "", 918 }, { "INTERRUPT" }, { "DAMAGE_CRIT", 1386 }, { "ENERGIZE", 25 }, { "SPELL_DAMAGE", 684 }, { "DODGE" },
     { "PERIODIC_HEAL", "", 240 }, { "SPELL_AURA_START", "Battle Shout" }, { "HEAL_CRIT", "", 2140 }, { "SPELL_AURA_START_HARMFUL", "Rend" },
     { "BLOCK" }, { "PERIODIC_ENERGIZE", 15 }, { "ENTERING_COMBAT" }, { "HONOR_GAINED", 12 } }
-local EVERY = 0.45
 
-function CT.NewSample(parent)
+local samples = setmetatable({}, { __mode = "k" })     -- a sample's root -> its stage
+function CT.NewSample(root)
     local T = DUI.CombatText
     if not (type(T) == "table" and fn(T, "NewStage") and fn(T, "Show") and type(T.MESSAGES) == "table") then return nil end
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:SetClipsChildren(true)
-    local stage = call(T.NewStage, frame, {})
+    local stage = call(T.NewStage, root, {})
     if type(stage) ~= "table" or type(stage.streams) ~= "table" or not fn(stage, "Clear") then return nil end
-
-    -- Goes to the next one that shows anything, so there is no gap for a kind that is off.
-
-    local n, t = 0, 0
-    local function say()
+    samples[root] = stage
+    local s, n = { anchors = {} }, 0
+    for id, one in pairs(stage.streams) do s.anchors[id] = one.anchor end
+    function s.Next()
+        local over = false
         for _ = 1, #SAYS do
             n = n % #SAYS + 1
+            over = over or n == 1
             local m = SAYS[n]
-            if Daylight.Setting("general", "sct.kinds." .. (T.MESSAGES[m[1]] or "other") .. ".on") == true and call(T.Show, stage, m[1], m[2], m[3]) then return end
+            if Daylight.Setting("general", "sct.kinds." .. (T.MESSAGES[m[1]] or "other") .. ".on") == true and call(T.Show, stage, m[1], m[2], m[3]) then return over end
         end
+        return nil
     end
-    local clock = CreateFrame("Frame", nil, frame)
-    clock:SetScript("OnUpdate", function(_, dt)
-        t = t + dt
-        if t < EVERY then return end
-        t = 0
-        say()
+    function s.Up(id) return #(stage.streams[id].live or {}) end
+    function s.Clear() call(stage.Clear, stage) end
+    return s
+end
+
+-- A line of the live combat text (internal: CombatText.Stage, Show, its stage's streams, their live lines, and spare). SayReady says that an
+-- ability is ready and returns its line. EndLine(line, s) has one go within s seconds. Drop(key) takes the line of frame key away, and is
+-- true if it was a live one.
+local function live()
+    local T = DUI.CombatText
+    return type(T) == "table" and call(fn(T, "Stage")) or nil
+end
+
+local saying = false
+function CT.SayReady(words)
+    local stage = live()
+    if not stage then return nil end
+    saying = true
+    local line = call(fn(DUI.CombatText, "Show"), stage, "SPELL_ACTIVE", words)
+    saying = false
+    return line
+end
+
+function CT.Saying() return saying end
+
+function CT.EndLine(line, s)
+    if type(line.life) == "number" and type(line.t) == "number" then line.life = math.min(line.life, line.t + s) end
+end
+
+-- Runs told(line, stream) after a line that names a spell the game calls out, such as "Maelstrom Ready!", live or in a sample. Paint has it as one of
+-- its other messages, so the message's own name tells it apart (internal: Show, its message SPELL_CAST, a line's apiKind and apiStream).
+function CT.OnCast(told)
+    local T = DUI.CombatText
+    if not (type(T) == "table" and fn(T, "Show")) then return end
+    hooksecurefunc(T, "Show", function(stage, message)
+        if message ~= "SPELL_CAST" or type(stage) ~= "table" then return end
+        local one = stage.streams[Daylight.Setting("general", "sct.kinds.other.stream")]
+        local line = one and one.live[#one.live]
+        if line and line.apiKind == "other" then Daylight.Run(told, line, line.apiStream) end
     end)
-    clock:SetScript("OnHide", function() call(stage.Clear, stage) end)
-    return frame, function(w, h)
-        frame:SetSize(w, h)
-        for id, at in pairs({ hits = { 0.3, 0.12 }, heals = { 0.7, 0.12 }, notes = { 0.5, 0.45 } }) do
-            local anchor = stage.streams[id] and stage.streams[id].anchor
-            if anchor then
-                anchor:ClearAllPoints()
-                anchor:SetPoint("CENTER", frame, "BOTTOMLEFT", w * at[1], h * at[2])
+end
+
+-- Whether key is the frame of a line of the live text, not of a sample.
+function CT.Live(key)
+    local stage = live()
+    return stage ~= nil and key:GetParent() == stage.root
+end
+
+-- Has the line of frame key, live or a sample's, stand room units high among the others and not swell in Daylight UI's way (internal: a line's
+-- room and pop).
+function CT.Room(key, text, room)
+    for _, stage in ipairs({ live() or false, samples[key:GetParent()] or false }) do
+        for _, one in pairs(stage and stage.streams or {}) do
+            for _, line in ipairs(one.live) do
+                if line.frame == key then line.room, line.pop = room, nil end
             end
         end
-
-        -- What is up was drawn as it was set before.
-
-        call(stage.Clear, stage)
-        say()
-        return w, h
     end
+    text:SetTextScale(1)
+end
+
+function CT.Drop(key)
+    local stage = live()
+    for _, one in pairs(stage and stage.streams or {}) do
+        for i, line in ipairs(one.live) do
+            if line.frame == key then
+                key:Hide()
+                table.remove(one.live, i)
+                stage.spare[#stage.spare + 1] = line
+                return true
+            end
+        end
+    end
+    return false
 end
 
 local function stream(id, key) return Daylight.Setting("general", "sct.streams." .. id .. "." .. key) end
@@ -4640,6 +4704,46 @@ function CT.Line(id, crit)
     local size, lasts = stream(id, crit and "critSize" or "size"), stream(id, "life")
     if type(size) ~= "number" or type(lasts) ~= "number" then return nil end
     return size * (tonumber(Daylight.Setting("general", "fontScale")) or 1), lasts * (crit and 1.15 or 1)
+end
+
+-- How far the lines of stream id reach from its place: left, right, down and up, in units, for texts letters long that come every s
+-- (internal: Lines.lua's offset, GAP and makeRoom, and which way each stream leans). burst: what a ready ability's burst has more, in letter
+-- heights: high, how far past its words at a side, and how many times as wide those are.
+local LEANS = { slant = 0.34, arc = 0.7, fountain = 0.55 }
+local SIDE = { hits = -1, heals = 1, notes = 0 }
+local LETTER, GAP = 0.5, 4              -- a letter's width in letter heights, and the room between two lines
+function CT.Reach(id, letters, every, moves, burst)
+    local size, lasts = CT.Line(id, false)
+    local big, long = CT.Line(id, true)
+    if not (size and big) then return 0, 0, 0, 0 end
+    local motion, far = moves and stream(id, "motion") or "stack", tonumber(stream(id, "dist")) or 0
+    local tall = math.max(size, big)
+    local high = burst and burst.high * tall or tall
+    if motion == "stack" then far = 0 end
+    local rows = math.min(tonumber(stream(id, "lines")) or 1, math.ceil(math.max(lasts, long) / every))
+    local way = math.max(far, (rows - 1) * (size + GAP) + math.min(rows - 1, 1) * (high - tall)) + high / 2
+    local lean, wide, side, align = far * (LEANS[motion] or 0), letters * LETTER * tall * (burst and burst.wide or 1) + (burst and 2 * burst.side * tall or 0), SIDE[id], stream(id, "align")
+    local both = side == 0 or motion == "fountain"
+    local left = (align == "RIGHT" and wide or align == "LEFT" and 0 or wide / 2) + ((both or side < 0) and lean or 0)
+    local right = (align == "LEFT" and wide or align == "RIGHT" and 0 or wide / 2) + ((both or side > 0) and lean or 0)
+    if motion == "fall" then return left, right, way, high / 2 end
+    return left, right, high / 2, way
+end
+
+-- A sample of the game's own numbers over an enemy, as Daylight UI draws it for its page (DamageText.lua Sample), without the box it hangs
+-- them on. Its frame, and lay(), which draws it as it is set now: how far it reaches to a side and up from where the numbers start, and
+-- how high that is over the frame's foot, in units. Nil without it.
+function CT.NewGameSample(parent)
+    local frame, lay = Daylight.Rows.Sample("damage", parent, 200, 120)
+    if not frame then return nil end
+    local box = frame:GetChildren()
+    if box then box:SetAlpha(0) end
+    return frame, function()
+        lay()
+        local function set(key) return tonumber(Daylight.Setting("general", "damage." .. key)) or 1 end
+        local big = 18 * 1.4 * set("size")
+        return 65 * set("spread") + 6 + 2.6 * big / 2, 72 + 8 * set("height") + big, 32
+    end
 end
 
 -- Gives text fs of such a line Daylight UI's own font back (internal: core GameFonts.CombatTextWanted, Style.FONT). It writes its color and
@@ -6056,6 +6160,22 @@ function Daylight.UnitName(unit, element)
     return call(f, unit, element)
 end
 
+-- A unit's first and last name (core DaylightUI.FullName), plain ones only: nil for a secret or missing one, and no last name on retail.
+function Daylight.FullName(unit)
+    local f = type(DUI) == "table" and fn(DUI, "FullName")
+    if not f then return nil end
+    local first, last = call(f, unit)
+    if DUI.IsSecret(first) or type(first) ~= "string" or first == "" then return nil end
+    if DUI.IsSecret(last) or type(last) ~= "string" or last == "" then last = nil end
+    return first, last
+end
+
+-- What the client's function name answers for unit, or nil without it. May be secret.
+function Daylight.Read(name, unit)
+    local f = rawget(_G, name)
+    if type(f) == "function" then return call(f, unit) end
+end
+
 -- A sample's plain name in element's Name style (core DaylightUI.StyleName, NameStyle). last may be nil.
 -- Retail's characters have no last name.
 function Daylight.StyleName(first, last, element)
@@ -7044,16 +7164,20 @@ function Daylight.Buffs.SizeOf(btn)
     if type(s) == "table" and type(s.w) == "number" and type(s.h) == "number" then return s.w, s.h end
 end
 
--- == The room between a bar's rows (internal: Buffs BL.Bar and BL.DebuffBar, their GroupLayout, ContainerOffset, Size, Height,
--- Setting, Rows, PlaceContainer and MarkDirty) ==
+-- == The room between a bar's rows and icons (internal: Buffs BL.Bar and BL.DebuffBar, their GroupLayout, ContainerOffset, Size,
+-- Height, Setting, Scale, IsDebuff, Rows, ApplyFlow, PlaceContainer and MarkDirty) ==
 --
 -- Daylight UI leaves room for half a time over each row. A look with something under its icons asks for that much in its place.
+--
+-- Under such a look every gap in a row is as wide. Daylight UI adds 5 where one category of buffs ends (Bar.lua GroupLayout),
+-- which is none here until the player sets another, and leaves the spacing alone after the weapon enchants it draws
+-- itself (LayoutWeapons). Icons also stand whole px apart: off them, the screen draws one gap a px wider than the next.
 
 do
 local room              -- the room under an icon of a size, in the bar's units (nil: Daylight UI's rows)
 
 local function roomy(bar)
-    for _, name in ipairs({ "GroupLayout", "ContainerOffset", "Size", "Height", "Setting", "Rows" }) do
+    for _, name in ipairs({ "GroupLayout", "ContainerOffset", "Size", "Height", "Setting", "Scale", "IsDebuff", "Rows" }) do
         if not fn(bar, name) then return false end
     end
     return true
@@ -7061,9 +7185,33 @@ end
 
 local function gapOf(bar) return bar:Setting("spacing") + room(bar:Size()) end
 
+-- One px in the bar's units. A live bar's own frame is the game's, so its holder, at scale 1, is read.
+local function pxOf(bar)
+    if bar.holder then return ns.Geometry.Px(bar.holder, 1) / bar:Scale() end
+    return ns.Geometry.Px(bar.frame, 1)
+end
+
+local CATEGORY_GAP = "settings.categoryGap"
+function Daylight.Buffs.CategoryGapUnset() return Daylight.IsDefault("Buffs", CATEGORY_GAP) == true end
+
+-- A bar's own reads of its settings. Its LayoutWeapons puts the category gap alone after the enchants, so that has the spacing in it.
+local function setting(original, bar, key)
+    local v = original(bar, key)
+    if not room or type(v) ~= "number" or not bar.frame then return v end
+    if key == "spacing" then return ns.Geometry.EvenGap(original(bar, "iconSize"), v, pxOf(bar)) end
+    if key == "categoryGap" then
+        local px = pxOf(bar)
+        return bar:Setting("spacing") + (Daylight.Buffs.CategoryGapUnset() and 0 or ns.Geometry.Snap(v / px) * px)
+    end
+    return v
+end
+
 local function groupLayout(original, bar, ...)
     local o = original(bar, ...)
-    if room and type(o) == "table" then o.lineSpacing, o.groupLineSpacing = gapOf(bar), gapOf(bar) end
+    if room and type(o) == "table" then
+        o.lineSpacing, o.groupLineSpacing = gapOf(bar), gapOf(bar)
+        if bar.frame and not bar:IsDebuff() then o.groupSpacing = o.groupSpacing - bar:Setting("spacing") end
+    end
     return o
 end
 
@@ -7076,9 +7224,22 @@ end
 -- A bar of PinnoUI's own (NewSample) takes the live bars' room.
 function Daylight.Buffs.SampleRoom(bar)
     if not roomy(bar) then return end
-    local layout, offset = bar.GroupLayout, bar.ContainerOffset
+    local layout, offset, read = bar.GroupLayout, bar.ContainerOffset, bar.Setting
+    function bar:Setting(key) return setting(read, self, key) end
     function bar:GroupLayout(...) return groupLayout(layout, self, ...) end
     function bar:ContainerOffset(...) return containerOffset(offset, self, ...) end
+end
+
+-- Has both bars lay their icons out again, after a change of the room or of what a px is.
+function Daylight.Buffs.Relay()
+    local BL = moduleNs("Buffs")
+    for _, bar in pairs(type(BL) == "table" and { BL.Bar, BL.DebuffBar } or {}) do
+        if roomy(bar) and bar.frame then
+            call(fn(bar, "ApplyFlow"), bar)
+            call(fn(bar, "MarkDirty"), bar)
+            if bar.holder then call(fn(bar, "PlaceContainer"), bar) end
+        end
+    end
 end
 
 local wrapped = setmetatable({}, { __mode = "k" })
@@ -7088,18 +7249,14 @@ function Daylight.Buffs.Room(want)
     local BL = moduleNs("Buffs")
     if type(BL) ~= "table" or not fn(ns.me, "Wrap") then return end
     for _, bar in pairs({ BL.Bar, BL.DebuffBar }) do
-        if roomy(bar) then
-            if not wrapped[bar] then
-                wrapped[bar] = true
-                quietly(ns.me.Wrap, bar, "GroupLayout", groupLayout)
-                quietly(ns.me.Wrap, bar, "ContainerOffset", containerOffset)
-            end
-            if bar.frame then
-                call(fn(bar, "MarkDirty"), bar)
-                if bar.holder then call(fn(bar, "PlaceContainer"), bar) end
-            end
+        if roomy(bar) and not wrapped[bar] then
+            wrapped[bar] = true
+            quietly(ns.me.Wrap, bar, "Setting", setting)
+            quietly(ns.me.Wrap, bar, "GroupLayout", groupLayout)
+            quietly(ns.me.Wrap, bar, "ContainerOffset", containerOffset)
         end
     end
+    Daylight.Buffs.Relay()
 end
 
 -- == Test mode's sample icons (internal: Buffs PreviewBar.lua's two frames, Widgets.CreateIconButton, Layout.Flow's rows,
@@ -7114,8 +7271,23 @@ local heard
 local function rowRoom(BL, btn, bar)
     local s = BL.DB.settings
     s = bar == "buffs" and s or s.debuff
+    local live = bar == "buffs" and BL.Bar or BL.DebuffBar
     local w, h = Daylight.Buffs.SizeOf(btn)
-    return h + s.spacing, math.ceil(BL.Widgets.TimeSize(w) / 2) + 1, room(w)
+    return h + s.spacing, math.ceil(BL.Widgets.TimeSize(w) / 2) + 1, live:Setting("spacing") - s.spacing + room(w)
+end
+
+-- Where the live bar would put an icon of a row that Daylight UI draws x along: past the last one of its row, whose places are in last.
+local last = {}
+local function along(BL, btn, bar, x, y)
+    local live, was, w = bar == "buffs" and BL.Bar or BL.DebuffBar, last[bar], (Daylight.Buffs.SizeOf(btn))
+    local at = 0
+    if was and x ~= 0 and was.y == y then
+        local s = BL.DB.settings
+        local apart = math.abs(x - was.x) - w - (bar == "buffs" and s or s.debuff).spacing > 0.01
+        at = was.at + (x < 0 and -1 or 1) * (w + live:Setting(bar == "buffs" and apart and "categoryGap" or "spacing"))
+    end
+    last[bar] = { x = x, y = y, at = at }
+    return at
 end
 
 local function follow(btn, frame, bar)
@@ -7124,6 +7296,7 @@ local function follow(btn, frame, bar)
         if moving or not (heard and rel == frame and Daylight.Buffs.SizeOf(btn)) then return end
         if room then
             local h, had, want = rowRoom(BL, btn, bar)
+            x = along(BL, btn, bar, x, y)
             moving = true
             y = y + math.floor(y / (h + had) + 0.5) * (want - had)
             btn:SetPoint(edge, rel, at, x, y)
@@ -7672,6 +7845,108 @@ end
 -- The color picked for that shade ({ r, g, b, a }; internal Dots.Tint).
 function Daylight.Plates.DotTint() return call(fn(DUI.Dots, "Tint")) end
 
+-- The bar Daylight UI drew on the game's nameplate, its holder with the border, and whether a quest's count stands left of it (internal
+-- Manager.byUnit, a plate's nameplate, and the public setting questPos). Nil while it draws none there.
+function Daylight.Plates.Bar(nameplate)
+    local n = plateNs()
+    local M = type(n) == "table" and n.Manager
+    for _, p in pairs(type(M) == "table" and type(M.byUnit) == "table" and M.byUnit or {}) do
+        if p.nameplate == nameplate and Daylight.Plates.Usable(p) then
+            local holder = type(p.body) == "table" and region(p.body.holder)
+            return holder or nil, Daylight.Plates.QuestUnit(p) and Daylight.Plates.Setting("questPos") == "outleft"
+        end
+    end
+end
+
+-- Daylight UI's two bars past the health fill, for heals on their way and then a shield (internal p.heals, p.absorbs),
+-- each { bar, fill }; none when either is missing.
+function Daylight.Plates.Bands(p)
+    local out = {}
+    for i, key in ipairs({ "heals", "absorbs" }) do
+        local bar = type(p) == "table" and region(p[key])
+        if not (bar and fn(bar, "GetStatusBarTexture") and fn(bar, "GetStatusBarColor")) then return {} end
+        out[i] = { bar = bar, fill = bar:GetStatusBarTexture() }
+    end
+    return out
+end
+
+-- == A plate's cast bar (internal: Nameplates ns.Cast Painted, Layout; core Interrupt PaintLook, NewLook, NewMark) ==
+do
+local function castNs()
+    local n = plateNs()
+    return type(n) == "table" and type(n.Cast) == "table" and n.Cast or nil
+end
+
+-- Plate p's cast bar c, and what of it a bar in its place needs: held, its border and strip; the texts; bar, whose value a preview or
+-- an interrupt sets; mark, the clip and line of the interrupt's ready mark. Nil when a piece is missing.
+function Daylight.Plates.CastParts(p)
+    local c = type(p) == "table" and region(p.cast)
+    local body, mark = c and c.body, c and c.kickMark
+    if not (c and type(body) == "table" and type(mark) == "table") then return nil end
+    local out = { c = c, bar = region(c.bar), text = region(c.text), time = region(c.time), target = region(c.target),
+        clip = region(mark.clip), tick = region(mark.tick), holder = region(body.holder) }
+    for _, key in ipairs({ "bar", "text", "time", "target", "clip", "tick", "holder" }) do
+        if not out[key] then return nil end
+    end
+    out.held = { out.holder, out.bar, region(body.shell) }
+    return out
+end
+
+-- The color cast bar c wears for the player's interrupt while Interrupt colors is on: the one of an interrupt on cooldown, or nil,
+-- then whether the cast cannot be interrupted, maybe secret, or nil where Daylight UI does not show it.
+function Daylight.Plates.CastKick(c)
+    local k, G = c.look, DUI.Gradients
+    if type(k) ~= "table" or not k.on then return nil end
+    local wait
+    if k.waiting and fn(G, "Mid") then
+        local r, g, b = call(G.Mid, "CAST_WAIT")
+        wait = type(r) == "number" and { r, g, b } or nil
+    end
+    if DUI.IS_RETAIL then return wait, c.notInterruptible end
+    return wait
+end
+
+-- Whether another painter claims the cast bar's fill or its background. nil when the owner list cannot be read.
+function Daylight.Plates.CastClaimed()
+    local R = DUI.APIReport
+    if not fn(R, "Owned") then return nil end
+    return call(R.Owned, "platecast", "fill") == true or call(R.Owned, "platecast", "back") == true
+end
+
+-- Whether plate p's cast bar is there.
+function Daylight.Plates.CastShown(p)
+    local c = p.cast
+    return c ~= nil and c:IsShown() == true
+end
+
+-- Daylight UI lays plate p's cast bar out again.
+function Daylight.Plates.CastLay(p)
+    local C = castNs()
+    if fn(C, "Layout") then DUI.SafeReturn(C.Layout, p) end
+end
+
+-- painted(p) after each paint of a plate's cast bar, and when the player's interrupt went on or came off cooldown in a cast. laid(p)
+-- after each layout of it. True once Daylight UI's nameplates are there; asked again until then.
+local following = false
+function Daylight.Plates.FollowCast(painted, laid)
+    if following then return true end
+    local C, I = castNs(), DUI.Interrupt
+    if not (fn(C, "Painted") and fn(C, "Layout") and fn(I, "PaintLook") and type(hooksecurefunc) == "function") then return false end
+    following = true
+    hooksecurefunc(C, "Painted", function(p) Daylight.Run(painted, p) end)
+    hooksecurefunc(C, "Layout", function(p) Daylight.Run(laid, p) end)
+
+    -- Only a change in the middle of a cast glides, and Daylight UI tells no plugin of it. Other bars' looks are no plate's.
+
+    hooksecurefunc(I, "PaintLook", function(k, _, _, glide)
+        local c = glide and k.bar:GetParent()
+        local p = c and c.look == k and c:GetParent()
+        if type(p) == "table" and p.cast == c then Daylight.Run(painted, p) end
+    end)
+    return true
+end
+end
+
 -- Whether plate p can still be read and changed, by Daylight UI's own test (internal
 -- Manager.Usable, Manager.lua:392-401): the plate, its bar holder p.hp and its cast bar p.cast
 -- each not forbidden and answering GetEffectiveScale. Daylight UI uninstalls and reuses a plate
@@ -7720,8 +7995,8 @@ local function endIn(e, H, T)
     return c < 0 and at + c or at
 end
 
--- The health bar's box inside plate p's bar holder, in units: width, height, and how far its top
--- stands below the holder's. Body.FitBar insets the bar from the holder by the border's depth
+-- The health bar's box inside plate p's bar holder, in units: width, height, how far its top
+-- stands below the holder's, and how far its left stands in from it. Body.FitBar insets the bar from the holder by the border's depth
 -- and each end's cut (Body.lua:595-606); the border's geometry is what Body.Layout keeps on
 -- p.body.geo from the holder's size (W, H, T, and each end's top, lean and slope, Body.lua:450-481).
 -- nil when a value is missing or not a plain number, or the box has no area.
@@ -7735,7 +8010,7 @@ function Daylight.Plates.BarBox(p)
     if not (lIn and rIn) then return nil end
     local w, h = W - lIn - rIn, H - 2 * T
     if w <= 0 or h <= 0 then return nil end
-    return w, h, T
+    return w, h, T, lIn
 end
 
 -- The spot Daylight UI places the name at when it is one above the bar ("above", "outtopleft",
@@ -7978,12 +8253,12 @@ function Daylight.Plates.LayFresh(wanted)
 end
 end
 
--- == The debuffs over a plate (internal: Nameplates ns.Auras; core Style.PlaceAuraHalo) ==
+-- == The buffs and debuffs round a plate (internal: Nameplates ns.Auras; core Style.PlaceAuraHalo) ==
 --
 -- Daylight UI's Auras.lua keeps an icon's pieces to itself and offers a plate's icons to no plugin, so they are found by the layer
 -- order it makes them in (initSquare, newSample) while the game has not locked the icon yet. The game keeps a live icon's layers secret.
 do
-local KINDS = { debuffs = true, cc = true }
+local KINDS = { debuffs = "debuffSize", cc = "ccSize", buffs = "buffSize", defensives = "defensiveSize" }   -- an enemy's rows, and the setting of each one's width
 local parts = setmetatable({}, { __mode = "k" })     -- icon -> its pieces, or false for an icon of anything else
 local glows = setmetatable({}, { __mode = "k" })     -- icon -> its refresh light's glow, made just before the light's edge
 
@@ -8003,8 +8278,14 @@ end
 
 -- Icon btn's pieces: icon, shade, time, count, cd (its Cooldown), top (the frame its texts are on, or nil for the icon).
 local function find(btn)
-    local out, _ = {}, nil
-    _, out.icon, out.shade = unpack(regionsOf(btn, "Texture"))
+    local out, drawn, _ = {}, {}, nil
+
+    -- A buff's halo is made between its edge and its art.
+
+    for _, r in ipairs(regionsOf(btn, "Texture")) do
+        if r ~= glows[btn] then drawn[#drawn + 1] = r end
+    end
+    _, out.icon, out.shade = unpack(drawn)
     out.time, out.count = unpack(regionsOf(btn, "FontString"))
     for _, f in ipairs({ btn:GetChildren() }) do
         if f:GetObjectType() == "Cooldown" then
@@ -8017,7 +8298,7 @@ local function find(btn)
     return out.icon and out.time and out.count and out or nil
 end
 
--- What row of a plate icon btn is in: "debuffs" or "cc", the plate and the row, or nil.
+-- What row of a plate icon btn is in (KINDS), the plate and the row, or nil.
 local function rowOf(btn)
     local row = btn:GetParent()
     local p = type(row) == "table" and row:GetParent()
@@ -8031,7 +8312,7 @@ local function heightOf(w)
     return math.floor(w * (A and tonumber(A.ASPECT) or 0.88) + 0.5)
 end
 
--- cb(btn, parts, w, h) each time Daylight UI has fitted a live debuff's icon, as the game makes it too, the only time it is not
+-- cb(btn, parts, w, h) each time Daylight UI has fitted a live icon, as the game makes it too, the only time it is not
 -- locked in a fight or a raid. Fitting ends with the stacks' place (fitNow).
 function Daylight.Plates.OnAuraFit(cb)
     if not fn(DUI.Style, "PlaceAuraHalo") then return end
@@ -8057,7 +8338,7 @@ end
 
 -- The refresh light's edge on icon btn, over the icon's own, once Daylight UI has made it (newLight).
 function Daylight.Plates.AuraLight(btn, q)
-    if not q.light and glows[btn] then
+    if q.kind == "debuffs" and not q.light and glows[btn] then
         local list = regionsOf(btn, "Texture")
         for i, r in ipairs(list) do
             if r == glows[btn] then q.light = list[i + 1] end
@@ -8079,19 +8360,82 @@ function Daylight.Plates.AuraBack(btn, q)
     if q.cd then q.cd:SetDrawSwipe(q.kind == "debuffs" and Daylight.Plates.Setting("debuffSwipe") == true) end
 end
 
--- placed(what) gives how far up a row goes, and shown(btn, parts, aura, w, h) runs for each icon of Daylight UI's sample plates
--- ({ dispel, time, count }). True once Daylight UI's nameplates are there; asked again until then.
+-- How far past the bar's end the inner side of the DoT skull's far edge is on plate p, or nil without a skull on that side: right, else
+-- left. Daylight UI lays the skull over the start of the row there. Retail has none.
+local function skullEnd(p, right)
+    local n = plateNs()
+    local P = type(n) == "table" and n.Plate
+    if DUI.IS_RETAIL or p.friendly or Daylight.Plates.Setting("dotSkull") == false or not (region(p.dotSkull) and fn(P, "SpotOf")) then return nil end
+    local spot, _, x = call(P.SpotOf, p, "skull")
+    if spot ~= (right and "outright" or "outleft") then return nil end
+    local gap = type(P.BESIDE_GAP) == "table" and tonumber(P.BESIDE_GAP.skull) or 3
+    return gap + (right and 1 or -1) * (tonumber(x) or 0) + p.dotSkull:GetWidth()
+end
+
+-- The room between the skull and a row's ink, and between a row and the crowd control after it.
+Daylight.Plates.SKULL_ROOM, Daylight.Plates.ROW_ROOM = 3, 3
+
+-- Puts the crowd control's row f after plate p's debuffs row, on the side it grows to, level with its end nearest the bar.
+local function setAfter(f, p, row, gap, up)
+    local at = p.spotAt.debuffs
+    local point = at and at.L.point or "BOTTOM"
+    local v, left = point:find("^TOP") and "TOP" or "BOTTOM", point == "RIGHT"
+    f:ClearAllPoints()
+    f:SetPoint(v .. (left and "RIGHT" or "LEFT"), row, v .. (left and "LEFT" or "RIGHT"), left and -gap or gap, v == "TOP" and 0 or up)
+end
+
+-- How far a row at L moves, across and up, for a crowd control that stands after the debuffs, foot over their place, with ink of its
+-- own. Daylight UI keeps room for it where it was, before the defensive, and none over the debuffs, where it is the taller one.
+local function makeWay(p, what, L, foot, ink)
+    local n = plateNs()
+    local P, A = type(n) == "table" and n.Plate, plateAuras()
+    if Daylight.Plates.Setting("cc") ~= true or not (fn(P, "SpotOf") and fn(A, "Room")) then return 0, 0 end
+    local spot, debuffs = call(P.SpotOf, p, what), call(P.SpotOf, p, "debuffs")
+    local across, high = call(A.Room, "cc")
+    local gap, beside = tonumber(P.CHAIN_GAP) or 2, L.point == "LEFT" or L.point == "RIGHT"
+    local x, y = 0, 0
+    if what == "defensives" and call(P.SpotOf, p, "cc") == spot and not (beside and debuffs == spot) then
+        if beside then x = -(across + gap) else y = -(high + gap) end
+    end
+    if not beside and debuffs == spot then y = y + math.max(0, high + foot + ink - select(2, call(A.Room, "debuffs"))) end
+    return L.point == "RIGHT" and -x or x, L.point:find("^TOP") and -y or y
+end
+
+-- placed(what, point) gives how far up a row goes, how far its ink reaches past its icons, and whether it stands after the debuffs.
+-- shown(btn, parts, aura, w, h) runs for each icon of Daylight UI's sample plates ({ dispel, time, count }). True once Daylight UI's
+-- nameplates are there; asked again until then.
 local following = false
 function Daylight.Plates.FollowAuras(placed, shown)
     if following then return true end
     local A = plateAuras()
     if not (fn(A, "Place") and fn(A, "ShowSample") and type(hooksecurefunc) == "function") then return false end
     following = true
-    hooksecurefunc(A, "Place", function(f, what, at)
-        local up = KINDS[what] and placed(what, at.L.point) or 0
-        if up == 0 then return end
+    hooksecurefunc(A, "Place", function(f, what, at, p)
+        if not KINDS[what] then return end
+        local L = at.L
+        local up, ink, after = placed(what, L.point)
+        local rows = after and (type(p.sampleAuras) == "table" and p.sampleAuras[what] == f and p.sampleAuras or p.auras)
+        local first = type(rows) == "table" and region(rows.debuffs)
+        if first then return setAfter(f, p, first, Daylight.Plates.ROW_ROOM + ink, up) end
+
+        -- Beside the bar, clear of the skull. A row the player put farther out stays there.
+
+        local x, right = L.x, L.point == "LEFT"
+        if what == "buffs" or what == "defensives" then
+            local ccUp, ccInk, moved = placed("cc", L.point)
+            if moved then
+                local dx, dy = makeWay(p, what, L, (placed("debuffs", "BOTTOM")) + ccUp, ccInk)
+                x, up = x + dx, up + dy
+            end
+        end
+        if at.rel == p.hp and (right or L.point == "RIGHT") then
+            local past = skullEnd(p, right)
+            past = past and past + Daylight.Plates.SKULL_ROOM + ink or 0
+            x = right and math.max(x, past) or not right and math.min(x, -past) or x
+        end
+        if up == 0 and x == L.x then return end
         f:ClearAllPoints()
-        f:SetPoint(at.L.point, at.rel, at.L.relPoint, at.L.x, at.L.y + up)
+        f:SetPoint(L.point, at.rel, L.relPoint, x, L.y + up)
     end)
     hooksecurefunc(A, "ShowSample", function(p, what, list)
         local row = KINDS[what] and type(p.sampleAuras) == "table" and p.sampleAuras[what]
@@ -8111,7 +8455,7 @@ function Daylight.Plates.FollowAuras(placed, shown)
 end
 
 -- How wide a row's icons are.
-function Daylight.Plates.AuraSize(what) return Daylight.Plates.Setting(what == "cc" and "ccSize" or "debuffSize") end
+function Daylight.Plates.AuraSize(what) return Daylight.Plates.Setting(KINDS[what]) end
 
 -- Places row again on the plate it belongs to, where Daylight UI last put it.
 function Daylight.Plates.PlaceAuras(p, what, row)
@@ -10640,6 +10984,7 @@ local S, P = DUI.Style, DUI.Pixel
 local PIECES = { "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT", "TOP", "BOTTOM", "LEFT", "RIGHT" }
 local slants, rings = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
 local redrawing = false
+local fits = setmetatable({}, { __mode = "k" })
 local now, NONE = {}, {}
 
 local function measure(f, method)
@@ -10738,6 +11083,9 @@ local function layRing(s, set, reach, geo, art)
     note(rings, set, ringFrom, s, set, reach, geo, art)
 end
 
+-- What frame holds is laid out at one scale and shown at another, as a settings preview is.
+function Daylight.Fits(frame) fits[frame] = true end
+
 local function over() redrawing = false end
 
 local known = placeSlant and placeRing and fn(P, "Px")
@@ -10753,43 +11101,64 @@ end
 -- Palette.Apply is a redraw's first step.
 if known and fn(DUI.Palette, "Apply") and fn(ns.me, "Hook") and quietly(ns.me.Hook, DUI.Palette, "Apply", began) then
     S.LayoutSlant, S.PlaceSoftRing = laySlant, layRing
+    -- Daylight UI's scale reaches some frames after their borders are laid out, so those are laid out again at the end, those on
+    -- the screen first. A redraw that goes over several frames spreads them too. A hidden one waits until it is next shown, as
+    -- Daylight UI has it. The game answers nothing about a buff's icon in a raid or a fight, so those are left out then, also when
+    -- the fight starts before their turn. A settings preview keeps its live frame's borders at any fit, so its own are left out.
+    if fn(ns.me, "On") then
+        local function fitted(s)
+            local f = s:GetParent()
+            while f and not fits[f] do f = f:GetParent() end
+            return f ~= nil
+        end
+        local function lay(s)
+            if not (s.lean and DUI.Restricted()) then S.LayoutShell(s) end
+        end
+        ns.me.On("StyleChanged", function()
+            if not ns.IsOn("enabled") then return end
+            local seen, unseen, kept = {}, {}, DUI.Restricted()
+            for _, rec in pairs(rings) do
+                local s = rec[1]
+                if rec.n and not s.dirty and not (kept and s.lean) and P.Px(s, 1) ~= rec[19] and not fitted(s) then
+                    if not Daylight.Unseen(s) then seen[s] = true elseif s.alwaysLayout then unseen[s] = true else s.dirty = true end
+                end
+            end
+            for s in pairs(seen) do Daylight.Late(lay, s) end
+            for s in pairs(unseen) do Daylight.Late(lay, s) end
+        end)
+    end
 end
 
 -- == A redraw over several frames (internal: core DUI.RepaintStyle, NotifyStyleChanged, FlushHeldStyle, Fire, SafeCall,
 -- SafeCallAs, AfterCombat, NoRepaint, DB.General, DB.Root, Media.SLOTS, Style.RetextureBars, SharedBar, SharedBack, BarFile,
 -- BackFile, BarFx.Refresh, Movers.ApplyAll, APIReport.Styled, and the modules' OnStyleChanged, Refresh and what PARTS names) ==
 --
--- Daylight UI's redraw is a list of calls: its own painting, each module, then whoever listens. For a color, border, gradient
--- or texture the same calls run in the same order, but only its own painting (every border and window) runs at once. The rest
--- follow, REDRAW_SLICE a frame, with the unit frames and the action bars a part at a time. A later redraw starts over and does
--- what was left too. In a fight they wait for its end, as Daylight UI's do. Anything else that asks for a redraw gets Daylight
--- UI's whole one.
+-- Daylight UI's redraw is a list of calls: its own painting, each module, then whoever listens. For a General setting
+-- the same calls run, but only its own painting (every text, and the borders and windows on screen for FIRST_SLICE) runs at
+-- once. The borders and windows left over come after the modules, which lay out many of them themselves. The rest follow,
+-- REDRAW_SLICE a frame, the unit frames first. The unit frames and the action bars go a part at a time, and their hidden
+-- parts come after every module, HIDDEN_SLICE a frame, with only the listeners behind them. A later redraw starts over and
+-- does what was left too. In a fight they wait for its end, as Daylight UI's do. Anything else that asks for a redraw gets
+-- Daylight UI's whole one.
 --
 -- During a redraw the profile is looked up once a frame, and bars are given their textures again only when one is another file.
 -- In a function of its own, for the file's own locals are near Lua's limit.
 
 function Daylight.SpreadRedraws()
     Daylight.SpreadRedraws = nil
-    Daylight.REDRAW_SLICE = 8                           -- ms a frame
-    local SPREAD = {}
-    for _, key in ipairs({ "borderColor", "borderCustom", "borderAlpha", "borderPx", "heavyBorder", "gradientBorder", "cornerPx",
-        "shadowColor", "shadowCustom", "shadowAlpha", "shadowPx", "glow", "glowColor", "glowCustom", "glowCustom2", "glowPx", "glowAlpha",
-        "glowBlend", "glowLit", "glowShadow", "glowCore", "glowTight", "windowAlpha", "windowTint", "windowTintColor", "accent",
-        "accentColor", "accentGradient", "softness", "accentSoftness", "brightness", "gradients", "barTexture", "barBack",
-        "windowBar", "windowBack" }) do SPREAD[key] = true end
-
+    Daylight.REDRAW_SLICE = 16                          -- ms a frame
+    Daylight.HIDDEN_SLICE = 8                           -- the same for hidden parts
+    Daylight.FIRST_SLICE = 60                           -- ms the borders and windows get in the first frame
     local DB, Media, me = DUI.DB, DUI.Media, ns.me
-    local asked, told = 0, 0                            -- redraws asked for since the last, and those a setting above asked for
+    local asked, told = 0, 0                            -- redraws asked for since the last, and those a General setting asked for
     local steps, at                                     -- the calls left, and the next one
     local spreading = false                             -- a call of them runs
     local files                                         -- each bar slot's files as the bars were last given them
     local driver = CreateFrame("Frame")
     driver:Hide()
 
-    -- Whether calls of a redraw are still to come.
-    function Daylight.RedrawLeft() return steps ~= nil end
-
-    function Daylight.Spreads(path) return type(path) == "string" and SPREAD[path:match("^[^%.]+")] == true end
+    -- Whether calls of a redraw are still to come, and whether the next one is for a hidden part, so all before them are done.
+    function Daylight.RedrawLeft() return steps ~= nil, steps ~= nil and steps[at] ~= nil and steps[at].late == true end
 
     -- f() with the profile looked up once.
     local function quick(f)
@@ -10811,6 +11180,8 @@ function Daylight.SpreadRedraws()
         ActionBars = { Skin = { "Apply" }, PadSkin = { "Apply" }, Totems = { "Apply" }, Buttons = { "PaintAll" }, Keys = { "UpdateText" },
             Cooldowns = { "Refresh" } },
     }
+    -- These go over what the calls before them laid out, so they are made again after the hidden parts.
+    local OVER = { ["Buttons.PaintAll"] = true, ["Keys.UpdateText"] = true, ["Layers.Apply"] = true }
     local watched = {}
 
     -- Another refresh of the module came between: the parts left were asked for with settings that may be old, so its whole
@@ -10837,58 +11208,116 @@ function Daylight.SpreadRedraws()
         return DUI.SafeCall(s.f, unpack(s, 1, s.n))
     end
 
-    -- Whether the part a call is for is hidden now, or nil for a call that is for no one part.
-    local function hidden(s)
-        for i = 1, s.n do
-            if type(s[i]) == "table" and fn(s[i], "IsVisible") then
-                local ok, v = pcall(s[i].IsVisible, s[i])
-                return ok and not issecretvalue(v) and not v
-            end
-        end
-        return nil
+    -- Where the listeners start in the calls left.
+    local function listeners()
+        local i = at
+        while steps[i] and not steps[i].listener do i = i + 1 end
+        return i
     end
 
-    -- Makes a module's call with those of its parts put in the list in their order, parts on screen before hidden ones. A call
-    -- for no one part stays behind all that came before it.
+    -- Runs f(...) with the hidden parts of the redraw that goes on, or now without one. For what must be right before it shows
+    -- and is not on screen. A redraw that starts over keeps it.
+    function Daylight.Late(f, ...)
+        if not steps then return f(...) end
+        table.insert(steps, listeners(), { f = f, late = true, keep = true, n = select("#", ...), ... })
+    end
+
+    -- Whether frame is known to be off the screen.
+    function Daylight.Unseen(frame)
+        local ok, v = pcall(frame.IsVisible, frame)
+        return ok and not issecretvalue(v) and not v
+    end
+
+    -- Whether the part a call is for is hidden now.
+    local function hidden(s)
+        for i = 1, s.n do
+            local o = s[i]
+            if type(o) == "table" and not fn(o, "IsVisible") then o = o.holder end
+            if fn(o, "IsVisible") then return Daylight.Unseen(o) end
+        end
+        return false
+    end
+
+    -- Makes a module's call with those of its parts put next in the list in their order, and the hidden ones after every module.
     local function expand(s, name, m)
         local held, out = {}, {}
-        local function hold(t, key, with)
+        local function hold(t, key, part, with)
             local f = type(t) == "table" and fn(t, key)
             if not f then return end
             held[#held + 1] = { t, key, rawget(t, key) }
             t[key] = with or function(...)
-                out[#out + 1] = { label = s.label, f = f, name = name, whole = s, n = select("#", ...), ... }
+                out[#out + 1] = { label = s.label, f = f, name = name, whole = s, over = part and OVER[part .. "." .. key], n = select("#", ...), ... }
             end
         end
         for part, keys in pairs(PARTS[name]) do
-            for _, key in ipairs(keys) do hold(part == "" and m or m[part], key) end
+            for _, key in ipairs(keys) do hold(part == "" and m or m[part], key, part) end
         end
         for _, stack in ipairs(m.Stacks and m.Stacks.list or {}) do hold(stack, "Layout") end
         hold(m.Party and m.Party.group, "Layout")
         hold(DUI.APIReport, "Styled")
-        hold(DUI.Movers, "ApplyAll")
+        -- Every frame is put on its spot as a call of its own, a hidden one too: its scale must be on before its module lays
+        -- its borders. The rest of ApplyAll comes with the movers' own listener.
+        hold(DUI.Movers, "ApplyAll", nil, function()
+            for _, key in ipairs(DUI.Movers.Keys()) do
+                out[#out + 1] = { label = s.label, f = DUI.Movers.Apply, name = name, whole = s, n = 1, key }
+            end
+        end)
         -- The bars' animations are put in step by a call of their own further on.
         for i = at, #steps do
-            if DUI.BarFx and steps[i].f == DUI.BarFx.Refresh then hold(DUI.BarFx, "Refresh", function() end) break end
+            if DUI.BarFx and steps[i].f == DUI.BarFx.Refresh then hold(DUI.BarFx, "Refresh", nil, function() end) break end
         end
         make(s)
         for i = #held, 1, -1 do held[i][1][held[i][2]] = held[i][3] end
 
-        local list, later = {}, {}
-        local function flush() for i, p in ipairs(later) do list[#list + 1], later[i] = p, nil end end
-        for _, p in ipairs(out) do
-            local h = hidden(p)
-            if h == nil then flush() end
-            local to = h and later or list
-            to[#to + 1] = p
+        local last = listeners()
+        local function late(p)
+            p.late = true
+            table.insert(steps, last, p)
+            last = last + 1
         end
-        flush()
-        for i = #list, 1, -1 do table.insert(steps, at, list[i]) end
+        local shown, over, any = {}, {}, false
+        for _, p in ipairs(out) do
+            if hidden(p) then
+                late(p)
+                any = true
+            else
+                shown[#shown + 1] = p
+                if p.over then over[#over + 1] = p end
+            end
+        end
+        for i = #shown, 1, -1 do table.insert(steps, at, shown[i]) end
+        last = last + #shown
+        for _, p in ipairs(any and over or {}) do
+            local copy = {}
+            for k, v in pairs(p) do copy[k] = v end
+            late(copy)
+        end
 
         local owner = name == "ActionBars" and m.Bars or m
         if not watched[name] and fn(owner, "Refresh") then
             watched[name] = true
             quietly(me.Hook, owner, "Refresh", function() again(name) end)
+        end
+    end
+
+    local function layShell(s) if s.dirty then S.LayoutShell(s) end end
+
+    -- Makes Daylight UI's own painting. A border or window over FIRST_SLICE is marked as Daylight UI marks a hidden one.
+    local function paintAll(s)
+        local lay, held = S.LayoutShell, {}
+        S.LayoutShell = function(shell)
+            shell.dirty = true
+            held[#held + 1] = shell
+        end
+        make(s)
+        S.LayoutShell = lay
+        local from, to = debugprofilestop(), listeners()
+        for _, shell in ipairs(held) do
+            if debugprofilestop() - from < Daylight.FIRST_SLICE then
+                DUI.SafeCall(layShell, shell)
+            else
+                table.insert(steps, to, { f = layShell, n = 1, shell })
+            end
         end
     end
 
@@ -10902,8 +11331,8 @@ function Daylight.SpreadRedraws()
                 local s = list[at]
                 at = at + 1
                 local name, m = moduleOf(s)
-                if name then expand(s, name, m) else make(s) end
-            until at > #list or at > first and debugprofilestop() - from >= Daylight.REDRAW_SLICE
+                if name then expand(s, name, m) elseif s.f == S.RepaintAll then paintAll(s) else make(s) end
+            until at > #list or at > first and debugprofilestop() - from >= (list[at].late and Daylight.HIDDEN_SLICE or Daylight.REDRAW_SLICE)
         end)
         spreading = false
         if at > #list then steps = nil end
@@ -10921,7 +11350,14 @@ function Daylight.SpreadRedraws()
         local fire, safe, safeAs = DUI.Fire, DUI.SafeCall, DUI.SafeCallAs
         local list, core = {}, 0
         DUI.Fire = function(name, ...)
-            if name ~= "RepaintCore" then return fire(name, ...) end
+            if name == "StyleChanged" then
+                local from = #list + 1
+                fire(name, ...)
+                for i = from, #list do list[i].listener = true end
+                return
+            elseif name ~= "RepaintCore" then
+                return fire(name, ...)
+            end
             DUI.SafeCall = function(f, ...) list[#list + 1] = { f = f, n = select("#", ...), ... } return true end
             DUI.SafeCallAs = function(label, f, ...) list[#list + 1] = { label = label, f = f, n = select("#", ...), ... } return true end
             fire(name, ...)
@@ -10935,13 +11371,31 @@ function Daylight.SpreadRedraws()
 
     local function redraw(original)
         local spread = asked > 0 and asked == told
+        local kept = {}
+        for i = steps and at or 1, steps and #steps or 0 do
+            if steps[i].keep then kept[#kept + 1] = steps[i] end
+        end
         asked, told, steps = 0, 0, nil
         driver:Hide()
-        if not ns.IsOn("enabled") or InCombatLockdown() then return original() end
-        if not spread then return quick(original) end
+        if not ns.IsOn("enabled") or InCombatLockdown() or not spread then
+            if ns.IsOn("enabled") then quick(original) else original() end
+            if #kept > 0 then
+                steps, at = kept, 1
+                driver:Show()
+            end
+            return
+        end
         local list, core = collect(original)
+        for _, s in ipairs(kept) do table.insert(list, core + 1, s) end
         if #list == 0 then return end
+        for i = core + 1, #list do
+            if moduleOf(list[i]) == "UnitFrames" then table.insert(list, core + 1, table.remove(list, i)) break end
+        end
         steps, at = list, 1
+        -- The chat's edge follows the border's thickness, and the chat hears of it as a listener, after the hidden parts.
+        local chat = DUI:GetModule("Chat")
+        local lay = chat and chat.enabled and type(chat.ns) == "table" and chat.ns.Chat and fn(chat.ns.Chat, "Layout")
+        if lay then table.insert(steps, listeners(), { f = lay, n = 0 }) end
         run(core)
     end
 
@@ -10972,8 +11426,16 @@ function Daylight.SpreadRedraws()
             original()
             asked = was
         end)
+        -- The game's own scale goes on at once, before the redraw.
+        if fn(DUI.Pixel, "SetUIScale") then
+            quietly(me.Wrap, DUI.Pixel, "SetUIScale", function(original, v)
+                local was = asked
+                original(v)
+                told = told + asked - was
+            end)
+        end
         me.On("SettingChanged", function(scope, path)
-            if scope == "general" and Daylight.Spreads(path) and not DUI.NoRepaint(path) then told = told + 1 end
+            if scope == "general" and not DUI.NoRepaint(path) then told = told + 1 end
         end)
         local retexture = S.RetextureBars
         S.RetextureBars = function()

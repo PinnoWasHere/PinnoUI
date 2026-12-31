@@ -1,10 +1,10 @@
 local W = require("import_world")
 local stub = require("stub")
+local R = require("redraw_steps")
+local finish = R.finish
 
 -- After frames change their size or their scale, a General setting's redraw (Daylight.lua, "A redraw that leaves standing shapes
 -- alone") leaves every slanted end, shadow and glow it asks for where placing all of them again puts them.
-
-local function settle() for _ = 1, 4 do stub.RunTimers() end end
 
 local function points(t)
     local out = { tostring(t:IsShown()), ("%.3f %.3f"):format(t:GetWidth() or 0, t:GetHeight() or 0) }
@@ -30,18 +30,18 @@ local function world()
         rings[set] = s
         return layRing(s, set, ...)
     end
-    settle()
+    finish(ns)
     DUI:Set("general", "shadowAlpha", 0.31)
-    settle()
-    return DUI, slants, rings
+    finish(ns)
+    return DUI, slants, rings, ns
 end
 
 -- A redraw, with slants and rings what it asked to be placed.
-local function redraw(DUI, slants, rings)
+local function redraw(DUI, slants, rings, ns)
     wipe(slants)
     wipe(rings)
     DUI:Set("general", "shadowAlpha", 0.44)
-    settle()
+    finish(ns)
     local n = 0
     for _ in pairs(slants) do n = n + 1 end
     for _ in pairs(rings) do n = n + 1 end
@@ -87,7 +87,7 @@ local CHANGES = {
 
 for _, change in ipairs(CHANGES) do
     T.test("after " .. change[1] .. " a redraw leaves each slant, shadow and glow where it belongs", function()
-        local DUI, slants, rings = world()
+        local DUI, slants, rings, ns = world()
         local frames = {}
         for f in pairs(slants) do frames[f] = true end
         for _, s in pairs(rings) do if s.opts then frames[s:GetParent()] = true end end
@@ -97,16 +97,41 @@ for _, change in ipairs(CHANGES) do
             many = many + 1
         end
         T.truthy(many > 40, "fixture: " .. many .. " frames")
-        redraw(DUI, slants, rings)
+        redraw(DUI, slants, rings, ns)
         local n, first = moved(DUI, slants, rings)
         T.eq(n, 0, "moved when placed again, the first " .. tostring(first))
     end)
 end
 
+-- Daylight UI's own redraw puts the scale on some frames after their borders.
+for _, scale in ipairs({ 0.8, 1.2 }) do
+    for _, whole in ipairs({ true, false }) do
+        T.test(("Daylight UI's scale at %.1f leaves each shape where it belongs, %s"):format(scale, whole and "in one redraw" or "spread over frames"), function()
+            local DUI, slants, rings, ns = world()
+            wipe(slants)
+            wipe(rings)
+            DUI:Set("general", "scale", scale)
+            if whole then DUI.NotifyStyleChanged() end          -- asked for by more than the setting, so it is not spread
+            finish(ns)
+            local off = 0
+            for set, s in pairs(rings) do
+                if s.dirty then rings[set], off = nil, off + 1 end          -- laid out when next shown
+            end
+            for f in pairs(slants) do
+                local s = DUI.Style.GetShell(f)
+                if s and s.dirty then slants[f] = nil end
+            end
+            T.truthy(off > 0 and next(rings), "fixture: hidden and shown shapes")
+            local n, first = moved(DUI, slants, rings)
+            T.eq(n, 0, "moved when placed again, the first " .. tostring(first))
+        end)
+    end
+end
+
 T.test("after a new scale of the whole screen a redraw leaves each slant, shadow and glow where it belongs", function()
-    local DUI, slants, rings = world()
+    local DUI, slants, rings, ns = world()
     UIParent:SetScale(0.9)
-    redraw(DUI, slants, rings)
+    redraw(DUI, slants, rings, ns)
     local n, first = moved(DUI, slants, rings)
     T.eq(n, 0, "moved when placed again, the first " .. tostring(first))
 end)

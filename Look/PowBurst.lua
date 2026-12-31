@@ -1,0 +1,220 @@
+-- The beating burst: words or a number on a jagged comic burst, which lands, beats once a second for as long as it stays, and snaps shut (Study
+-- 101). One builder for every place that has one.
+--
+--     local p = Pow.New(frame)                 one on a frame of its own, which it sizes and moves about its middle
+--     Pow.Show(p, { words = "Boom!", z = 46, text = Style.POW.letters, fill = Style.POW.blue, wide = true, lasts = 3, gone = fn })
+--     Pow.Leave(p)                             has it snap shut before its time
+--
+-- Text of another's, such as a line of combat text, takes the parts below on its own (Popups/CombatText.lua, Popups/ShortMessages.lua). It may be
+-- hidden from addons, so nothing here reads or measures it. The uneven letters are in fonts of their own (the private tools/pow_fonts.py), and the
+-- burst hangs on a copy of the text that no one sees, as much wider as the burst grows with its words.
+
+local _, ns = ...
+if not ns.ready then return end
+
+local Style, Render, Media, Passage = ns.Style, ns.Render, ns.Media, ns.Passage
+local S, ART = Style.POW, Media.COMIC.pow
+
+local Pow = {}
+ns.Pow = Pow
+
+-- Whether its letters can write the client's language.
+function Pow.Speaks() return Render.Speaks("Bangers400") end
+
+-- A burst whose letters are on frame front and whose picture is on frame back, else on front. fs is the text it goes round, else one of its own.
+function Pow.New(front, back, fs)
+    if not fs then
+        fs = Render.Text(front)
+        fs:SetWordWrap(false)
+        fs:SetPoint("CENTER")
+    end
+    return { front = front, back = back or front, fs = fs, copies = {}, art = {}, moves = {} }
+end
+
+-- Its copies of the text: { key, layer, sublevel, font }.
+local COPIES = { { "span", "BACKGROUND", 0, "face" }, { "ink", "ARTWORK", 0, "ink" }, { "shine", "OVERLAY", 1, "shine" } }
+
+local function letters(p, key) return key == "span" and p.fs or p.copies[key] end
+
+-- Dresses p for letters z units high in color text, on a burst in color fill. wide: it is drawn for words.
+function Pow.Paint(p, z, text, fill, wide)
+    p.on = true
+    Render.FontFace(p.fs, Media.POW.face, z, "")
+    p.fs:SetShadowOffset(0, 0)
+    p.fs:SetRotation(S.tilt)
+    Render.TextColor(p.fs, text)
+    for _, c in ipairs(COPIES) do
+        local t = p.copies[c[1]]
+        if not t then
+            t = Render.Text(p.front, nil, nil, c[2])
+            t:SetDrawLayer(c[2], c[3])
+            t:SetWordWrap(false)
+            p.copies[c[1]] = t
+        end
+        local span = c[1] == "span"
+        Render.FontFace(t, Media.POW[c[4]], span and z * S.box or z, "")
+        t:ClearAllPoints()
+        t:SetPoint("CENTER", p.fs, "CENTER")
+        t:SetRotation(span and 0 or S.tilt)
+        t:SetAlpha(span and 0 or 1)
+        t:Show()
+    end
+    Render.TextColor(letters(p, "ink"), Style.COMIC.ink)
+    Render.TextColor(letters(p, "shine"), Style.Mix(text, Style.COMIC.white, S.shine))
+
+    local sheet, span = wide and ART.wide or ART.near, p.copies.span
+    local colors = { Style.COMIC.white, fill, Style.Shade(fill, S.dots) }
+    for i = 1, 3 do
+        local t = p.art[i]
+        if not t then
+            t = Render.Unsnapped(Render.Solid(p.back, "BACKGROUND", i))
+            p.art[i] = t
+        end
+        t:SetTexture(sheet.file)
+        local col, row = (i - 1) % sheet.cols, math.floor((i - 1) / sheet.cols)
+        t:SetTexCoord(col / sheet.cols, (col + 1) / sheet.cols, row / sheet.rows, (row + 1) / sheet.rows)
+        t:ClearAllPoints()
+        t:SetPoint("LEFT", span, "LEFT", -S.half * S.box * z, 0)
+        t:SetPoint("RIGHT", span, "RIGHT", S.half * S.box * z, 0)
+        t:SetHeight(2 * S.high * S.box * z)
+        Render.Paint(t, colors[i])
+        t:Show()
+    end
+end
+
+-- Has its copies say what form and the rest do, as SetFormattedText takes them.
+function Pow.Say(p, form, ...)
+    for _, t in pairs(p.copies) do t:SetFormattedText(form, ...) end
+end
+
+-- Takes it off the text, which keeps its font until it is given another.
+function Pow.Off(p)
+    if not p.on then return end
+    p.on = false
+    p.fs:SetRotation(0)
+    for _, t in pairs(p.copies) do
+        t:SetText("")
+        t:Hide()
+    end
+    for _, t in ipairs(p.art) do t:Hide() end
+end
+
+-- How far it reaches from the text's middle to a side and up or down, for letters z high and words wide.
+function Pow.Reach(z, wide) return S.box * (wide / 2 + S.half * z), S.box * S.high * z end
+
+-- == How it moves ==
+--
+-- The client's own animations do it, so it costs no work of ours while it is up. One frame has one set of them.
+
+-- An animation of frame's size through steps { from, to, seconds, smoothing }, speed times as fast, kept as moves[key].
+local function sized(moves, frame, key, steps, speed)
+    local g = moves[key]
+    if not g then
+        g = frame:CreateAnimationGroup()
+        for i, st in ipairs(steps) do
+            local a = g:CreateAnimation("Scale")
+            a:SetOrder(i)
+            a:SetScaleFrom(st[1], st[1])
+            a:SetScaleTo(st[2], st[2])
+            a:SetSmoothing(st[4])
+            g[i] = a
+        end
+        moves[key] = g
+    end
+    for i, st in ipairs(steps) do g[i]:SetDuration(st[3] / speed) end
+    return g
+end
+Pow.Sized = sized
+
+function Pow.Still(moves)
+    for _, g in pairs(moves) do g:Stop() end
+end
+
+local beating = setmetatable({}, { __mode = "k" })      -- the beats that were started
+
+local function busy()
+    local n = 0
+    for g in pairs(beating) do if g:IsPlaying() then n = n + 1 end end
+    return n
+end
+
+-- Starts its beat on frame, for as long as left() leaves it a whole beat more. No more than a few beat at once.
+function Pow.Beat(moves, frame, left)
+    local g, whole = sized(moves, frame, "beat", S.beat, 1), 0
+    for _, st in ipairs(S.beat) do whole = whole + st[3] end
+    if left() < whole or busy() >= S.most then return end
+    beating[g] = true
+    g:SetLooping("REPEAT")
+    g:SetScript("OnLoop", function() if left() < whole then g:Stop() end end)
+    g:Play()
+end
+
+-- Has frame land, and beat after it. left(): the seconds until it goes.
+function Pow.Land(moves, frame, left)
+    Pow.Still(moves)
+    local g = sized(moves, frame, "land", S.steps, Pow.Pace())
+    g:SetScript("OnFinished", function() Pow.Beat(moves, frame, left) end)
+    g:Play()
+end
+
+-- Has frame snap shut.
+function Pow.Go(moves, frame)
+    Pow.Still(moves)
+    sized(moves, frame, "go", S.go, Pow.Pace()):Play()
+end
+
+-- How much faster than drawn it lands and goes, by Daylight UI's speed, and the seconds it goes in.
+function Pow.Pace() return S.normal / Passage.Seconds() end
+function Pow.Leaves() return S.go[1][3] / Pow.Pace() end
+
+-- Has p, whose text says its words and which goes in lasts s, land, beat and snap shut on frame. lasts nil: it stays.
+function Pow.Play(p, frame, lasts)
+    local turn = {}
+    p.turn = turn
+    if not Passage.Moves() then return Pow.Still(p.moves) end
+    local ends = lasts and GetTime() + lasts - Pow.Leaves() or math.huge
+    Pow.Land(p.moves, frame, function() return ends - GetTime() end)
+    if not lasts then return end
+    C_Timer.After(math.max(0, lasts - Pow.Leaves()), function()
+        if p.on and p.turn == turn and frame:IsShown() then Pow.Go(p.moves, frame) end
+    end)
+end
+
+-- == One on a frame of its own ==
+
+local function away(p, turn, s)
+    C_Timer.After(s, function()
+        if p.turn ~= turn then return end
+        p.turn = nil
+        p.front:Hide()
+        Pow.Still(p.moves)
+        Pow.Off(p)
+        if p.gone then p.gone() end
+    end)
+end
+
+-- Shows o.words on p, letters o.z px high in color o.text on a burst in color o.fill, for o.lasts s or until Pow.Leave. wide: for words, not a number.
+-- gone() runs once it is away.
+function Pow.Show(p, o)
+    local z = o.z * ns.Geometry.Px(p.front, 1)
+    Pow.Paint(p, z, o.text or S.letters, o.fill or S.red, o.wide)
+    p.fs:SetText(o.words)
+    Pow.Say(p, "%s", o.words)
+    local x, y = Pow.Reach(z, p.fs:GetStringWidth())
+    p.front:SetSize(2 * x, 2 * y)
+    p.gone = o.gone
+    p.front:SetAlpha(1)
+    p.front:Show()
+    Pow.Play(p, p.front, o.lasts)
+    if o.lasts then away(p, p.turn, o.lasts) end
+end
+
+-- Has it snap shut now.
+function Pow.Leave(p)
+    if not p.turn then return end
+    local turn = {}
+    p.turn = turn
+    if not Passage.Moves() then return away(p, turn, 0) end
+    Pow.Go(p.moves, p.front)
+    away(p, turn, Pow.Leaves())
+end

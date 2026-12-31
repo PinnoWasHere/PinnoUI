@@ -4,8 +4,8 @@ if not ns.ready then return end
 local Style, Media, Geometry, Construct, Render, Daylight = ns.Style, ns.Media, ns.Geometry, ns.Construct, ns.Render, ns.Daylight
 
 -- The aura icons' Paper tags look (Study 071 B): a square icon in ink, its time on a paper tag that starts at the art's foot and
--- covers the frame there, and its stacks on a gold plate at the top right. A debuff's tag and rim take its type's color. A
--- buff's are plain, unless P.purge colors those you can purge. Ink comes down over the art as the time runs out.
+-- covers the frame there, and its stacks on a gold plate at the top right, as wide as the number. A debuff's tag and rim take its type's color. A
+-- buff's are paper, with a time or without, unless P.purge colors those you can purge. Ink comes down over the art as the time runs out.
 --
 -- The client owns a live icon and locks it while auras are secret, so every size here is worked out from the icon's set
 -- size. What depends on the aura is the client's to draw: the type's color (AddDispelTypeTexture), the ink (SetDurationBar)
@@ -93,7 +93,6 @@ local function build(btn, o, tagged)
     m.plate:EnableMouse(false)
     if at then m.plate:SetFrameLevel(at) end
     m.plateInk, m.plateFill = Render.Solid(m.plate, "ARTWORK", 1), Render.Solid(m.plate, "ARTWORK", 2)
-    m.plateInk:SetAllPoints(m.plate)
     return m
 end
 
@@ -188,7 +187,21 @@ local function drawFrame(btn, m, o, P, z)
     inset(m.inner, btn, z.rim, px)
     Render.Paint(m.inner, P.ink)
     m.inner:SetShown(z.rim > 0 and z.line > 0)
-    if P.colors and z.edge > 0 and (P.purge or not o.buff) then
+    if o.buff then
+        Render.Paint(m.rim, P.edge or P.color)
+        m.rim:SetShown(z.rim > 0)
+
+        -- The client hides a type's color on a buff you cannot purge, so that color has a piece of its own over the paper.
+
+        if P.purge and P.colors and z.edge > 0 then
+            m.purge = m.purge or Render.Solid(btn, "BACKGROUND", 4)
+            inset(m.purge, btn, 0, px)
+            typed(btn, m.purge, o, P)
+        elseif m.purge then
+            takeBack(btn, m.purge)
+            m.purge:Hide()
+        end
+    elseif P.colors and z.edge > 0 then
         typed(btn, m.rim, o, P)
     else
         takeBack(btn, m.rim)
@@ -222,13 +235,34 @@ local function drawTag(btn, m, o, P, z)
     end
 end
 
+-- The stacks' digits on a plate C px high with ink out px thick: the size of their font, whole so the client draws them sharp, and
+-- the room round them, in px.
+local function digits(C, out)
+    local S = Style.AURA.paper
+    local inner = C - 2 * out
+    local room = math.max(1, whole(inner * S.countRoom))
+    return math.max(1, whole((inner - 2 * room) / S.digits)), room
+end
+
+-- Texture t on the plate, d px inside its top, right and foot, and past px left of the number. The client keeps a number's width to
+-- itself in a fight, so the left side hangs on the text. Without one the plate is a square.
+local function across(t, m, count, d, past, px)
+    if not count then return inset(t, m.plate, d, px) end
+    t:ClearAllPoints()
+    t:SetPoint("TOPRIGHT", m.plate, "TOPRIGHT", (HAIR - d) * px, -(d + HAIR) * px)
+    t:SetPoint("BOTTOMRIGHT", m.plate, "BOTTOMRIGHT", (HAIR - d) * px, (d - HAIR) * px)
+    t:SetPoint("LEFT", count, "LEFT", (HAIR - past) * px, 0)
+end
+
 -- The stacks' plate fills the frame's corner and stands one px over its top.
 local function drawPlate(btn, m, o, P, z)
     local px, out = z.px, z.out
+    local _, room = digits(z.C, out)
     m.plate:ClearAllPoints()
     m.plate:SetPoint("TOPRIGHT", btn, "TOPRIGHT", (out + HAIR) * px, (out + 1 - HAIR) * px)
     m.plate:SetSize(z.C * px, z.C * px)
-    inset(m.plateFill, m.plate, out, px)
+    across(m.plateInk, m, o.count, 0, room + out, px)
+    across(m.plateFill, m, o.count, out, room, px)
     Render.Paint(m.plateInk, P.ink)
     Render.Paint(m.plateFill, P.countColor)
     if o.sample then return end
@@ -317,13 +351,13 @@ end
 
 -- The look's own parts, each with the fields of the look it is drawn from. The fields in none of them are the texts' and the ease's.
 local PARTS = {
-    { draw = drawFrame, from = { "ink", "line", "rim", "edge", "none", "colors", "purge" } },
+    { draw = drawFrame, from = { "ink", "line", "rim", "edge", "none", "colors", "purge", "color" } },
     { draw = drawTag, from = { "ink", "line", "rim", "edge", "none", "colors", "purge", "tag", "color", "alpha" } },
     { draw = drawPlate, from = { "ink", "line", "count", "countColor" } },
     { draw = drawDrain, from = { "drain", "drainAlpha" } },
 }
 
-local PLACED = { "w", "h", "px", "tagged", "buff", "time", "sample", "dispel" }
+local PLACED = { "w", "h", "px", "tagged", "buff", "time", "count", "sample", "dispel" }
 
 -- Whether every part is to be drawn: the icon was not drawn yet, or stands otherwise.
 local function moved(was, now)
@@ -363,7 +397,7 @@ function AuraPaper.Dress(btn, q, o, P)
     m.at, m.hair = (edge + HAIR) * px, HAIR * px
     if o.shade then o.shade:SetAlpha(0) end
 
-    local now = { P = P, w = o.w, h = o.h, px = px, tagged = tagged, buff = o.buff, time = o.time, sample = o.sample ~= nil,
+    local now = { P = P, w = o.w, h = o.h, px = px, tagged = tagged, buff = o.buff, time = o.time, count = o.count, sample = o.sample ~= nil,
         dispel = o.sample and o.sample.dispel }
     local was, z = m.drawn, nil
     local all = moved(was, now)
@@ -395,10 +429,15 @@ function AuraPaper.Dress(btn, q, o, P)
     local shown = P.count > 0
     if o.sample then m.plate:SetShown(shown and o.sample.count ~= nil) end
     if o.count then
+        local size, room = digits(C, out)
+
+        -- The digits stand room px over the plate's ink. The plate's foot is C px under its top, which is out + 1 over the icon's.
+
+        local foot = 2 * out + 1 - C + room
         o.count:ClearAllPoints()
-        o.count:SetPoint("CENTER", m.plate, "CENTER", 0, 0)
-        o.count:SetJustifyH("CENTER")
-        face(btn, m, o.count, P, C * S.countText)
+        o.count:SetPoint("TOPRIGHT", btn, "TOPRIGHT", -room * px, (foot + Style.UNIT.ascent * size) * px)
+        o.count:SetJustifyH("RIGHT")
+        face(btn, m, o.count, P, size)
         Render.TextColor(o.count, P.text, shown and 1 or 0)
     end
 
@@ -426,12 +465,14 @@ function AuraPaper.Away(btn, q, o)
     if not o.sample then
         takeBack(btn, m.rim)
         if m.typed then takeBack(btn, m.typed) end
+        if m.purge then takeBack(btn, m.purge) end
         if btn.ClearApplicationBar then btn:ClearApplicationBar() end
         if btn.ClearDurationBar then btn:ClearDurationBar() end
         ease(btn, m, 0, 0)
     end
     for _, t in ipairs({ m.ink, m.rim, m.inner, m.plate }) do t:Hide() end
     if m.tag then m.tag:Hide() end
+    if m.purge then m.purge:Hide() end
     if m.drain then m.drain:Hide() end
     if o.shade then o.shade:SetAlpha(1) end
     if o.time then

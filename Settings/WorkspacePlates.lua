@@ -346,43 +346,67 @@ local rail = B.rows({
     { swatch("Crest box color", "crestWellColor"), pct("Crest box opacity (%)", "crestWellAlpha") },
 })
 
--- The debuffs' look, one for both sets, so its settings stand beside them (plates.aura<Name>).
+-- The debuffs' look and the cast bar's, one for both sets, so their settings stand beside Daylight UI's (plates.aura<Name>, plates.cast<Name>).
 local flat = Workspace.Binder({ store = function() return ns.mod and ns.mod.db.plates or Plates.Defaults() end, missing = missing,
     changed = changed, defaults = Plates.Defaults(), set = function(key, v) Daylight.SetOwn("plates." .. key, v) end,
-    redraw = function() ns.PlateAuras.Apply() end })
+    redraw = function()
+        ns.PlateAuras.Apply()
+        Plates.Repaint()
+    end })
 
 local AURA_LOOKS = { { "paper", "Paper tags" }, { "daylight", "Daylight UI" } }
 
 local function notPaper() return missing() or ns.Get("plates.auraLook") ~= "paper" end
 
-local function auraColor(label, key)
+local function flatColor(label, key, off)
     local get, set = flat.bind(key)
     return function(parent)
         return Controls.Swatch(parent, { label = label, get = get, set = function(v) set({ v[1], v[2], v[3] }) end,
-            keep = flat.keep(key), hold = flat.hold(key), disabled = notPaper, reset = flat.reset(key) })
+            keep = flat.keep(key), hold = flat.hold(key), disabled = off, reset = flat.reset(key) })
     end
 end
 
-local function auraAmount(label, key, lo, hi, step, unit)
+local function flatAmount(label, key, lo, hi, step, unit, off)
     local k = unit == "ms" and 1 or 100
     local get, set = flat.bind(key, k)
     return function(parent)
         return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step, unit = unit or "%", get = get, set = set,
-            keep = flat.keep(key), disabled = notPaper, reset = flat.reset(key) })
+            keep = flat.keep(key), disabled = off, reset = flat.reset(key) })
     end
 end
 
+local function auraColor(label, key) return flatColor(label, key, notPaper) end
+local function auraAmount(label, key, lo, hi, step, unit) return flatAmount(label, key, lo, hi, step, unit, notPaper) end
+
 local debuffs = flat.rows({
-    "Debuffs and crowd control (on every enemy plate)",
-    { flat.dropdown("Debuff look", "auraLook", function() return AURA_LOOKS end),
+    "Buffs, debuffs and crowd control (on every enemy plate)",
+    { flat.check("Crowd control beside your debuffs", "ccBeside") },
+    { flat.dropdown("Icon look", "auraLook", function() return AURA_LOOKS end),
       auraAmount("Drop in time (ms)", "auraEase", 0, 600, 10, "ms") },
     { auraAmount("Tag height (% of the icon)", "auraTag", 20, 100, 1), auraAmount("Tag opacity (%)", "auraAlpha", 0, 100, 5),
       auraColor("Tag text color", "auraText") },
     { auraColor("Icon ink color", "auraInk"), auraAmount("Icon ink (% of the icon)", "auraLine", 0, 15, 0.5),
-      auraAmount("Debuff rim (% of the icon)", "auraRim", 0, 20, 0.5) },
-    { auraColor("Color without a type", "auraNone"), auraColor("Stack plate color", "auraCountColor"),
+      auraAmount("Icon rim (% of the icon)", "auraRim", 0, 20, 0.5) },
+    { auraColor("Buff paper color", "auraColor"), auraColor("Color without a type", "auraNone") },
+    { auraColor("Stack plate color", "auraCountColor"),
       auraAmount("Stack plate (% of the icon)", "auraCount", 0, 100, 1) },
     { auraColor("Closing ink color", "auraDrain"), auraAmount("Closing ink opacity (%)", "auraDrainAlpha", 0, 100, 5) },
+})
+
+-- The cast bar's look, one for both sets. Its colors are the cast bars' of Global appearance.
+local CAST_LOOKS = { { "comic", "Slanted" }, { "daylight", "Daylight UI" } }
+
+local function notSlanted() return missing() or ns.Get("plates.castLook") ~= "comic" end
+
+local function castColor(label, key) return flatColor(label, key, notSlanted) end
+local function castAmount(label, key, hi) return flatAmount(label, key, 0, hi, 5, "%", notSlanted) end
+
+local castBar = flat.rows({
+    "Cast bar (on every enemy plate)",
+    { flat.dropdown("Cast bar look", "castLook", function() return CAST_LOOKS end) },
+    { castColor("Cast dots color", "castDotsColor"), castAmount("Cast dots opacity (%)", "castDots", 100) },
+    { castColor("Burst color", "castBurstColor"), castAmount("Burst opacity (%)", "castBurst", 100),
+      castAmount("Burst size (% of the bar)", "castBurstSize", 400) },
 })
 
 local draw = ns.WorkspacePlatePreview.Draw
@@ -420,7 +444,7 @@ Workspace.AddModule({
         section("mobs", "Special mobs", { "Nameplates.bars", "Special mobs", "Execute range", "Execute icon", "Health bar", "Power bar", "Bar animation", Theirs.REST,
             labels = { questColor = "Daylight UI's quest color" }, note = "plateKinds" }),
         section("threat", "Threat", { "Nameplates.threat", Theirs.REST, note = "plateKinds" }),
-        section("cast", "Cast bar", { "Nameplates.cast", Theirs.REST }),
+        section("cast", "Cast bar", { "Nameplates.cast", Theirs.REST, own = castBar }),
         section("auras", "Auras", { "Nameplates.auras", Theirs.REST, own = debuffs }),
         section("friendly", "Friendly plates", { "Nameplates.friendly", Theirs.REST }),
     },

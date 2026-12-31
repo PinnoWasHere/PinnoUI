@@ -160,7 +160,8 @@ for _, who in ipairs({ "player", "target" }) do
         follow(w, "buff")
         T.near(over(w, "buff") - over(w, "debuff"), apart, 0.01, "in the fight")
         w.Auras({ BUFF })
-        T.near(over(w, "buff"), over(w, "debuff"), 3, "the debuff ran out in the fight")
+        local lower = (w.set.plan.debuff.drop - w.set.plan.buff.drop) / w.ns.Geometry.Px(w.f.frame, 1)
+        T.near(over(w, "buff"), over(w, "debuff") - lower, 0.01, "the debuff ran out in the fight: the tags end where its own did")
         fight(w, false)
         follow(w, "buff")
         w.Auras({ BUFF, DEBUFF })
@@ -323,13 +324,15 @@ T.test("party line: with no debuff the buffs stand where the first would, and pa
 
                 local L = g.layout
                 local wide = math.max(n * L.elementWidth + math.max(n - 1, 0) * L.elementSpacing, 1)
-                local want = n > 0 and n * r.w + (n - 1) * r.gap + GAP or 0
+                local drawn = L.elementWidth + L.elementSpacing - r.w
+                T.near(drawn, r.gap, 0.51 * ns.Geometry.Px(s.debuff, 1), "the gap to the nearest px")
+                local want = n > 0 and n * r.w + (n - 1) * drawn + GAP or 0
                 T.near(wide + way * plain(select(4, s.buff.container:GetPoint(1))), want, 1e-6, ("%s, %s, %d icons"):format(side, key, n))
             end
         end
     end
     ns.Party.Set("auras.join", "stack")
-    for _, g in pairs(s.debuff.container.__groups) do T.near(g.layout.elementSpacing, s.plan.debuff.gap, 1e-6, "two lines") end
+    for _, g in pairs(s.debuff.container.__groups) do T.near(g.layout.elementSpacing, s.plan.debuff.gap, 0.51 * ns.Geometry.Px(s.debuff, 1), "two lines") end
     P.Clean()
 end)
 

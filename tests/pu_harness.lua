@@ -404,6 +404,7 @@ local function loadPlugin(opts)
         if back then back() end
         _G.GetMouseButtonClicked = _G.GetMouseButtonClicked or function() return "" end
         _G.GetMouseFoci = _G.GetMouseFoci or function() return {} end
+        _G.C_NamePlate = _G.C_NamePlate or { GetNamePlateForUnit = function() end }
 
         -- A fade ends at once unless the test times animations.
         if ns.Passage then
@@ -411,7 +412,7 @@ local function loadPlugin(opts)
             ns.Passage.Seconds = function() return stub.timeAnimations and seconds() or 0 end
         end
         -- A General setting's redraw is done in one frame unless the test sets a slice.
-        if ns.Daylight and ns.Daylight.REDRAW_SLICE then ns.Daylight.REDRAW_SLICE = math.huge end
+        if ns.Daylight and ns.Daylight.REDRAW_SLICE then ns.Daylight.REDRAW_SLICE, ns.Daylight.HIDDEN_SLICE, ns.Daylight.FIRST_SLICE = math.huge, math.huge, math.huge end
         if stub.pluginLoaded then stub.pluginLoaded(ns) end
         stub.FireEvent("ADDON_LOADED", addon)
     end

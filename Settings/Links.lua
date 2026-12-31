@@ -252,7 +252,7 @@ do
     local TEXT = { lo = 5, hi = 40 }
     open("castText", "Texts")
     global("cast.spellColor", "castSpell.custom", CA.text.ink, "color", "Spell name color",
-        { takes = "text.color", desc = "Until you pick it, a Text color picked on Typography colors the spell names too." })
+        { takes = "text.color", desc = "Until you pick it, a Text color picked on Fonts colors the spell names too." })
     CAST["castSpell.source"] = { global = "cast.spellColor", to = CUSTOM, color = "castSpell.custom", shows = "custom" }
     layer("spell", "castSpell", "Spell name", 1)
     global("cast.spellSize", "castSpell.size", CA.text.label / 1.2, TEXT, "Spell name size")
@@ -1320,6 +1320,7 @@ function Links.Changed(g)
     end
     if TAG[g] or BARS[g] then ns.FlightLook.Apply() end     -- it has no settings store
     if g:find("^burst%.") then ns.Burst.Refresh() end
+    if g:find("^cast%.") then ns.Plates.Repaint() end       -- a plate's cast bar takes them all, with no key of its own
 end
 
 -- Removes the stored global values of a Global appearance section (its id) and nothing else.

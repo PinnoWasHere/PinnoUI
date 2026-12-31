@@ -186,6 +186,12 @@ function GroupHeader.New(o)
     end
 
     local stood     -- where and how large the holder stood at the last layout (Layout.Stand)
+    local moved = false     -- apply runs for a new spot or size
+
+    -- A tile that was hidden, laid out with the hidden parts of a redraw.
+    local function layTile(i)
+        if g.running then g.tiles[i].SetUnit(o.unit(attribute(g.buttons[i], "unit")), true) end
+    end
 
     local function apply()
         if not ns.IsOn("enabled") then return stop(R.master or R.off, true) end
@@ -208,7 +214,13 @@ function GroupHeader.New(o)
         end
         g.running, g.why = true, why
         registerFade()
-        for i, tile in ipairs(g.tiles) do tile.SetUnit(o.unit(attribute(g.buttons[i], "unit")), true) end
+        for i, tile in ipairs(g.tiles) do
+            if moved and Daylight.Unseen(g.buttons[i]) then
+                Daylight.Late(layTile, i)
+            else
+                tile.SetUnit(o.unit(attribute(g.buttons[i], "unit")), true)
+            end
+        end
         partShown = partShown or Daylight.RegisterTestPart(o.key, o.label, g.Available)
         syncTest()
         stood = Layout.Stand(o.holder())
@@ -218,7 +230,9 @@ function GroupHeader.New(o)
     -- again at every General setting, so a group that stands as it was laid out is left as it is.
     function g.Placed(key)
         if key and g.running and stood and Layout.Stand(o.holder()) == stood then return end
+        moved = g.running
         g.Apply()
+        moved = false
     end
 
     -- A fight queues a single new read of all preferences, including a late switch
@@ -816,10 +830,24 @@ end
 -- A container with no painted button owes nothing: Daylight UI paints it later.
 -- A Settings Preview's row is of plain frames, so it is dressed at once.
 local owed = setmetatable({}, { __mode = "k" })
+local owe
+
+-- A button of a row that was hidden, dressed with the hidden parts of a redraw.
+local function dressLate(box, btn)
+    local entry, q = rows[box], made[box] and made[box][btn]
+    if not (entry and q) then return end
+    if ns.PlayerAuras.Restricted() then return owe(box) end
+    Daylight.Guarded(dress, entry, btn, q, Daylight.GroupAuras.TextBase())
+end
+
 local function redress(box)
     local entry = rows[box]
     if not entry then return end
     entry.scale = scaleOf(box)
+    if not entry.set.fx and Daylight.Unseen(box) then
+        for btn in pairs(made[box]) do Daylight.Late(dressLate, box, btn) end
+        return
+    end
     local base = Daylight.GroupAuras.TextBase()
     for btn, q in pairs(made[box]) do Daylight.Guarded(dress, entry, btn, q, base) end
 end
@@ -829,7 +857,7 @@ local function settle()
         redress(box)
     end
 end
-local function owe(box)
+function owe(box)
     if not next(made[box]) then return end
     if rows[box].set.fx then return redress(box) end
     owed[box] = true

@@ -209,6 +209,12 @@ function Sheet.Splash(host, layer, sub)
         dots = tiled(host, layer, sub + 2, Media.COMIC.rise.file), ink = Render.Ink(host, layer, sub + 3) }
 end
 
+-- Takes splash o away, or lets the next paint show it.
+function Sheet.SplashShown(o, on)
+    for _, t in ipairs({ o.fill, o.left, o.right, o.dots }) do t:SetAlpha(on and 1 or 0) end
+    if not on then Render.InkAway(o.ink) end
+end
+
 -- The colors of a splash in scene "mid", "dark" or "bright": its ground, its rays and its dots.
 function Sheet.SplashColors(scene)
     local deep, scenes = Style.AccentDeep(), Style.SHEET.splash.scenes

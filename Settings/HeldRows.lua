@@ -30,6 +30,13 @@ local function keys(...)
     return t
 end
 
+-- == The boxes ==
+
+-- The rows of a box PinnoUI's shared look is drawn in place of (Shells.lua), whose settings start with at. Its glow stays Daylight UI's.
+local function box(key, at)
+    if starts(key, at) and not starts(key, at .. "glow") and ns.Shells.State() == "on" then return set("General > Global appearance > Panels") end
+end
+
 -- == Class icons ==
 
 local ART = "Their Art style is in /pui: " .. UNITS .. "Portraits > General."
@@ -122,8 +129,15 @@ end
 
 -- == Experience bar ==
 
+-- What the reputation bar in the experience bar's look (RepBar.lua) takes from that bar.
+local REP = keys("rep.gradient", "rep.textSize")
+
 local function xp(key)
     if not Daylight.Holds("xpbar") then return nil end
+    if ns.RepBar.On() and (REP[key] or starts(key, "rep.shell.")) then return set(XP .. " > Appearance") end
+    if (key == "media.xp" or key == "media.xpBack") and (ns.RepBar.On() or Daylight.Setting("InfoPanel", "rep.enabled") ~= true) then
+        return set(XP .. " > Appearance")
+    end
     if key == "xp.gameBar" then return "hidden" end
     if key == "xpGain" or key == "xp.tipSide" then return "live" end
     if starts(key, "orbs.") then
@@ -189,6 +203,7 @@ local function casts(key)
     if OWN_COLORS[key] or starts(key, "casts.customGradient.") then return said(OWN) end
     if starts(key, "targetCasts.") or key == "casts.kickStyle" then return said(OTHERS) end
     if key == "casts.kickMark" then return said(ENEMY, "PinnoUI's cast bars have no such mark.") end
+    if key == "casts.kickColor" then return said(ENEMY, "PinnoUI's cast bars do not change color with your interrupt.") end
     if key == "casts.kickedByPos" then return said(OTHERS, "PinnoUI's cast bars say who interrupted on the bar itself.") end
     if starts(key, "focusCastbar.barFx.") then return said({ "focus" }) end
     if starts(key, "partyCastbar.barFx.") then return said({ "party" }) end
@@ -229,6 +244,21 @@ local function opt(key, value)
     return both(function(name) return ns.Plates.Opt(key, name) ~= value end)
 end
 
+-- The cast bar's colors, which Friendly plates still take from Daylight UI.
+local function plateCasts(key)
+    if not ns.Plates.On() or ns.Plates.Opt("castLook") ~= "comic" then return nil end
+    if key == "castFill" or key == "castColor" or starts(key, "castGradient.") or starts(key, "barFx.cast.") or key == "media.cast" then
+        return "partly", "Enemy plates have PinnoUI's in /pui: General > Global appearance > Cast bars." .. OTHERS_TOO, nil, "other plates"
+    end
+end
+
+local CC_SPOT = keys("ccSpot", "ccX", "ccY")
+local function plateAuras(key)
+    if CC_SPOT[key] and ns.Plates.On() and ns.Plates.Opt("ccBeside") == true and Daylight.Plates.Setting("debuffs") == true then
+        return "gone", "PinnoUI has crowd control beside your debuffs. Switch that off to place it here, in /pui: " .. PLATES .. " > Auras."
+    end
+end
+
 local function plates(key)
     if not ns.Plates.On() then return nil end
     local rail = opt("rail", false)
@@ -262,6 +292,7 @@ end
 
 local function minimap(key)
     if starts(key, "map.frameStyle.") and Daylight.Minimap.Held() then return set(MINIMAP) end
+    return box(key, "map.frameStyle.")
 end
 
 -- == Action bars ==
@@ -273,15 +304,51 @@ local function bars(key)
     if field and Daylight.ActionBars.Rules(field) then return set(BARS) end
 end
 
+-- == Buffs ==
+
+local BUFFS = "Buffs & Auras > Buffs > General"
+
+-- The texts of both bars, which PinnoUI sizes and outlines itself.
+local AURA_TEXT = keys("settings.timeSize", "settings.countSize", "settings.textOutline")
+
+local function buffs(key)
+    if AURA_TEXT[key] and ns.Buffs.State() == "on" then return set(BUFFS) end
+    if (key == "settings.borderPx" or key == "settings.debuff.borderPx") and ns.Buffs.Paper() then return set(BUFFS) end
+    if key == "settings.categoryGap" and ns.Buffs.Paper() and Daylight.Buffs.CategoryGapUnset() then
+        return "live", "With PinnoUI's paper tags every gap is the same until you set another value here."
+    end
+end
+
 -- == Zone title ==
 
 local ZONE = "Info & Chat > Text banners > Zone title"
 
+-- The line, the diamond on it, and the glow and light behind the name, which the cards stand in for.
+local ZONE_LINE = keys("zoneTitleLineColor", "zoneTitleLineColorCustom", "zoneTitleGem", "zoneTitleHaze", "zoneTitleShine")
+
 local function zone(key)
     if ns.Banners.State("zone") ~= "on" then return nil end
-    if key == "zoneTitleSubSize" then return set(ZONE) end
-    if key == "zoneTitleNameSize" then
-        return "partly", "PinnoUI's zone name has its size in /pui: " .. ZONE .. ". This one sizes the glow and the light behind it.", nil, "glow and light"
+    if key == "zoneTitleSubSize" or key == "zoneTitleNameSize" then return set(ZONE) end
+    if ZONE_LINE[key] then return "gone", "PinnoUI's zone title stands on cards, with no line or light. Their colors are in /pui: " .. ZONE .. "." end
+end
+
+-- == Flight timer ==
+
+local LANDING = "Info & Chat > Text banners > Flight landing"
+
+local function flight(key)
+    if key == "flightAccentLine" and ns.FlightLook.On() then return "gone", "PinnoUI's flight timer has no such line." end
+    if key == "flightWelcomeSize" and ns.Banners.Wanted("flight") then return set(LANDING) end
+    return box(key, "flightFrame.")
+end
+
+-- == Loot feed ==
+
+local RIBBON = keys("lootFeedBack", "lootFeedLeft", "lootFeedRight", "lootFeedFlipLeft", "lootFeedFlipRight", "lootFeedAngle")
+
+local function loot(key)
+    if (RIBBON[key] or starts(key, "lootFeedFrame.")) and ns.LootFeed.On() then
+        return "gone", "PinnoUI's loot feed is placards of one shape, with a stripe in the item's quality."
     end
 end
 
@@ -296,8 +363,10 @@ local function rolls(key)
 end
 
 Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.data"] = data, ["UnitFrames.castbars"] = casts, ["Chat.chat"] = chat, ["Skins.rolls"] = rolls,
-    ["Nameplates.plates"] = plates, ["Nameplates.target"] = plates, ["Nameplates.bars"] = plates,
-    ["ActionBars.bars"] = bars, ["QoL.zone"] = zone, ["InfoPanel.map"] = minimap, ["Nameplates.friendly"] = plateIcons, ["Tooltip.tooltip"] = tips }
+    ["Nameplates.plates"] = plates, ["Nameplates.target"] = plates, ["Nameplates.bars"] = plates, ["Nameplates.cast"] = plateCasts, ["Nameplates.auras"] = plateAuras,
+    ["ActionBars.bars"] = bars, ["Buffs.buffs"] = buffs, ["Buffs.debuffs"] = buffs, ["QoL.zone"] = zone, ["QoL.flight"] = flight, ["QoL.loot"] = loot,
+    ["QoL.qol"] = function(key) return box(key, "bgFrame.") end, ["InfoPanel.panel"] = function(key) return box(key, "frameStyle.") end,
+    ["InfoPanel.map"] = minimap, ["Nameplates.friendly"] = plateIcons, ["Tooltip.tooltip"] = tips }
 
 -- Puts the answers on the pages there are now. Again after a page comes. Portrait Icons is one gallery with no row to say it on.
 function Rows.Install()

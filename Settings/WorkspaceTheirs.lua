@@ -121,7 +121,7 @@ local function named(id, name, tab)
     return out
 end
 
-local function add(rows, parent, card, entry)
+local function add(rows, parent, card, entry, apart)
     local controls = {}
     for _, row in ipairs(card.rows) do
         local make, scope, path = Theirs.KINDS[row.item.type], Daylight.Rows.Setting(row)
@@ -129,22 +129,34 @@ local function add(rows, parent, card, entry)
             or entry.only and not entry.only[row.item.key]
         row.shown, row.as, row.done, row.label = entry.shown, entry.as, entry.done, entry.labels and entry.labels[row.item.key]
         if make and not out then
-            for _, c in ipairs({ make(row, card)(parent) }) do controls[#controls + 1] = c end
+            local after = entry.apart and entry.apart[row.item.label]
+            if after then
+                local own = { title = (Daylight.Rows.Read(row) or {}).label, rows = { row } }
+                apart[#apart + 1] = { after = after, { section = Controls.Section(parent, { title = own.title }) }, { controls = { make(row, own)(parent) } } }
+            else
+                for _, c in ipairs({ make(row, card)(parent) }) do controls[#controls + 1] = c end
+            end
         end
         for _, own in ipairs(entry.after and entry.after(row) or {}) do controls[#controls + 1] = own(parent) end
     end
-    if not controls[1] then return end
-    local note = entry.notes and entry.notes[card.name] or card.note
-    rows[#rows + 1] = { section = Controls.Section(parent, { title = card.title, note = note }) }
-    rows[#rows + 1] = { controls = controls }
+    if controls[1] then
+        local note = entry.notes and entry.notes[card.name] or card.note
+        rows[#rows + 1] = { section = Controls.Section(parent, { title = entry.titles and entry.titles[card.name] or card.title, note = note }) }
+        rows[#rows + 1] = { controls = controls }
+    end
+    for i = #apart, 1, -1 do
+        if apart[i].after == card.name then
+            for _, row in ipairs(table.remove(apart, i)) do rows[#rows + 1] = row end
+        end
+    end
 end
 
 -- A section's rows (Workspace.AddModule): own(page), PinnoUI's own rows or nil for none, then cards, a list of { page id,
 -- the names of its cards in English }. An entry's shown(row) false hides that row, without has the labels of the rows it leaves out,
 -- only the keys of the ones it takes, the rest of their cards staying free for another section, notes, by a card's name, the note it has here
--- in place of Daylight UI's, quiet that a page Daylight UI hides now is not named, and labels, by key, a row's name here where PinnoUI has a row of the same name.
--- With tab an entry takes only the cards Daylight UI has on that tab of its page. after(row) gives the makers of PinnoUI's own
--- controls that come after that row, or nil. as(row) gives settings that decide whether a row shows and rests (Daylight.Rows). done() runs
+-- in place of Daylight UI's, titles, by a card's name too, its title here (a text or a function), quiet that a page Daylight UI hides now is not named, and labels, by key, a row's name here where PinnoUI has a row of the same name.
+-- apart has, by a row's label, the name of the card after which that row stands in a card of its own. With tab an entry takes only the
+-- cards Daylight UI has on that tab of its page. after(row) gives the makers of PinnoUI's own controls that come after that row, or nil. as(row) gives settings that decide whether a row shows and rests (Daylight.Rows). done() runs
 -- once a row of it saved a change.
 function Theirs.Rows(own, cards)
     for _, entry in ipairs(cards) do
@@ -157,8 +169,9 @@ function Theirs.Rows(own, cards)
         for _, entry in ipairs(cards) do
             local why = not own and not entry.quiet and Daylight.PageMissing(entry[1])
             if why then rows[#rows + 1] = { note = Controls.Note(parent, { text = why }) } end
+            local apart = {}
             for i = 2, #entry do
-                for _, card in ipairs(named(entry[1], entry[i], entry.tab)) do add(rows, parent, card, entry) end
+                for _, card in ipairs(named(entry[1], entry[i], entry.tab)) do add(rows, parent, card, entry, apart) end
             end
         end
         return rows

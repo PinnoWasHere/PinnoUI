@@ -328,6 +328,8 @@ R.minimap = {
 
 -- == Tooltips ==
 
+local GLOBAL = { "PinnoUI's border", "set in Global appearance; the page has no row for it" }
+
 for _, style in ipairs({ "rich", "simple", "verysimple" }) do
     R[style] = {
         name = "tooltips, " .. style, files_as = "tips_" .. style, shares = 1,
@@ -342,6 +344,8 @@ for _, style in ipairs({ "rich", "simple", "verysimple" }) do
             ["PinnoUI:tooltips.schema"] = { "a setting", "the number of the saved settings' own form" },
             ["PinnoUI:tooltips.enabled"] = { "PinnoUI's border", "the page's own switch: off, the preview is dimmed and draws what on would" },
             ["PinnoUI:windows.enabled"] = { "PinnoUI's border", "the switch of all its windows: off, the page says so" },
+            ["PinnoUI:tooltips.borderSource"] = GLOBAL, ["PinnoUI:tooltips.borderColor"] = GLOBAL,
+            ["PinnoUI:tooltips.borderAlpha"] = GLOBAL, ["PinnoUI:tooltips.borderSize"] = GLOBAL,
         }),
         setters = setters({ { "^Tooltip:layout%.item$", { "stats|numbers,effects|foot", "foot,quote|numbers|stats,effects" } },
             { "^Tooltip:layout%.%l+$", { "effects|foot" } } }),
@@ -370,9 +374,9 @@ local function follow(w, marks, size, color)
     ns.Workspace.Refresh()
 end
 
--- The settings of the paper round a debuff (WorkspacePlates.lua, the Auras tab).
+-- The settings of the paper round a debuff and of where crowd control stands (WorkspacePlates.lua, the Auras tab).
 local AURAS = { "auraAlpha", "auraColor", "auraCount", "auraCountColor", "auraDrain", "auraDrainAlpha", "auraEase", "auraInk", "auraLine",
-    "auraLook", "auraNone", "auraRim", "auraTag", "auraText" }
+    "auraLook", "auraNone", "auraRim", "auraTag", "auraText", "ccBeside" }
 
 local plates = {
     id = "plates", files = { "DaylightUI_Nameplates", "PinnoUI[/\\]Nameplates[/\\]Plates%.lua", "PinnoUI[/\\]UnitFrames[/\\]Combo%.lua" },

@@ -6742,8 +6742,8 @@ function Render.TintedIconPaint(t, key, n, c, a, exact, bare)
     t.lines:SetVertexColor(1, 1, 1, a)    -- look-ok: the art's own colors
 end
 
--- Draws a Settings Preview's frame to its own buffer while on, so it fades as one picture (DUI.Fade.Whole as
--- behavior, for a frame Daylight UI must not keep). Its layers are flattened first, or the client draws nothing.
+-- Draws frame to its own buffer while on, so it fades as one picture (DUI.Fade.Whole as behavior, for a frame Daylight UI must not
+-- keep). Its layers are flattened first, or the client draws nothing. Such a frame shows at its own opacity, whatever holds it has.
 function Render.Whole(frame, on)
     if on then
         frame:SetFlattensRenderLayers(true)
@@ -7464,6 +7464,20 @@ function Render.PlateShade(t, damage)
     return d
 end
 
+-- A flat band drawn from the fill of source, one of Daylight UI's bars past the health fill, in that bar's color: its two
+-- ends lean as the printed fill's end does, cut to the body's ends. It hangs on source, so it shows with it.
+function Render.PlateBand(t, source)
+    local f = CreateFrame("Frame", nil, source)
+    f:SetAllPoints(t.bar)
+    f:SetClipsChildren(true)
+    f:EnableMouse(false)
+    local d = { frame = f, fill = Render.Solid(f, "ARTWORK", 1) }
+    d.fill:SetAllPoints(source:GetStatusBarTexture())
+    d.fill:SetVertexColor(source:GetStatusBarColor())
+    Render.MaterialClip(t, f, { d.fill }, true)
+    return d
+end
+
 -- Colors shade d. The channels may be secret.
 function Render.PlateShadeColor(d, r, g, b, a) d.fill:SetVertexColor(r, g, b, a) end
 
@@ -7510,6 +7524,11 @@ function Render.PlateShadePaint(t, d, h, reverse, line)
     local half = thick / 2 * math.sqrt(1 + lean * lean)
     Render.Angled(d.line, d.damage, thick, lean, -1, "BOTTOM" .. side, bottom + half, 0, false, "TOP" .. side, top + half, 0, false)
     d.line:SetVertexColor(line.color[1], line.color[2], line.color[3], line.alpha)
+end
+
+-- Lays band d on pieces t, painted before it. unit: a px in the bar's units.
+function Render.PlateBandPaint(t, d, reverse, unit)
+    leanEnds(t, d.fill, reverse, unit)
 end
 
 -- The room past the fill's free end, which holds the printed layers there.

@@ -75,7 +75,9 @@ WPv.NOTE = {
     databar = "Sample texts. Its place, fade and hover light are not shown.",
     databarOff = "The data bar is off: changes apply when you turn it on.",
     afk = "A still with sample texts and your class.",
-    combattext = "Made-up numbers, over and over. Short messages stand still.",
+    combattext = "Made-up numbers on a sample enemy and on you, as your class's figure.",
+    combatmessages = "Sample messages where they come: over you and beside you, as your class's figure.",
+    combatgame = "The game's own numbers on a sample enemy, as in a group or an instance.",
     bar = "Bar 1 and sample icons, at rest, no spell costs. Touching bars share a panel.",
     buffs = "Sample buffs. Times stand still; the bars' places are not shown.",
     totems = "Sample totems. Times stand still. Place and fading are not shown.",
@@ -189,6 +191,22 @@ WPv.ClassName = nameOf
 -- The player's own class, read as this file loads, so drawing a preview asks the game nothing.
 local ownClass = ns.Player and ns.Player.OwnClass()
 function WPv.OwnClass() return ownClass end
+
+-- The character being played, for a sample's own row or line: first, last (nil without one), name (the two), level, race, class (its word),
+-- token, and health and most, which may be secret: for a text's setter only. What the game does not say has a stand-in.
+function WPv.Me()
+    local D = ns.Daylight
+    local first, last = D.FullName("player")
+    local function read(name, fallback, i)
+        local v = select(i or 1, D.Read(name, "player"))
+        if type(v) == "nil" or issecretvalue and issecretvalue(v) then return fallback end
+        return v
+    end
+    first = first or "Pinno"
+    local token = ownClass or "SHAMAN"
+    return { first = first, last = last, name = last and first .. " " .. last or first, level = read("UnitLevel", 60), race = read("UnitRace", "Orc"),
+        class = read("UnitClass", nameOf(token)), token = token, health = D.Read("UnitHealth", "player"), most = D.Read("UnitHealthMax", "player") }
+end
 
 local listeners = {}
 
@@ -673,6 +691,7 @@ function WPv.NewStage(movers, applied)
             s.frame = CreateFrame("Frame", nil, s.host)
             s.frame:SetPoint("TOPLEFT", s.host, "TOPLEFT", 0, 0)
             s.frame:SetSize(1, 1)
+            ns.Daylight.Fits(s.frame)
         elseif s.host:GetParent() ~= world then
             s.host:SetParent(world)
         end
@@ -1059,15 +1078,15 @@ end
 -- == Global appearance specimens ==
 
 -- Typography: a window sample in the shared text (059-J globalSpecimen Typography): a title in the accent, a
--- name, a line of body text, a muted one and a value. Each line: its text, its font, its shared size and color, and
--- the section a click on it opens.
+-- name, a line of body text, a muted one and a value. Each line: its text (nil: the character's own, typoMe), its font, its shared
+-- size and color, and the section a click on it opens.
 local typo
 local TYPO = {
     { "title", "Character", Media.GENERAL_HEADING, "text.heading", nil, "heading" },
-    { "name", "Pinno Briscol", Media.GENERAL, "text.name", "text.color", "numbers" },
+    { "name", nil, Media.GENERAL, "text.name", "text.color", "numbers" },
     { "body", "Your equipment and stats", Media.GENERAL, "text.body", "text.color", "body" },
-    { "muted", "Level 60 · Orc Shaman", Media.GENERAL, "text.body", "text.muted", "body" },
-    { "value", "4,315 / 4,315", Media.GENERAL_NUMBERS, "text.number", "text.value", "numbers" },
+    { "muted", nil, Media.GENERAL, "text.body", "text.muted", "body" },
+    { "value", nil, Media.GENERAL_NUMBERS, "text.number", "text.value", "numbers" },
 }
 
 local function typoLines(frame)
@@ -1076,9 +1095,17 @@ local function typoLines(frame)
     typo = { parent = frame, host = host, view = Render.NewView(host, { id = "typo", on = host }) }
     for i, l in ipairs(TYPO) do
         typo[l[1]] = Render.Text(host, i == 1 and "GameFontHighlightLarge" or "GameFontHighlightSmall", Style.PANEL.text)
-        typo[l[1]]:SetText(l[2])
+        if l[2] then typo[l[1]]:SetText(l[2]) end
     end
     return typo
+end
+
+local function typoMe(t)
+    local me = WPv.Me()
+    t.name:SetText(me.name)
+    t.muted:SetText(ns.Daylight.Text("Level %d"):format(me.level) .. " · " .. me.race .. " " .. me.class)
+    if type(me.health) == "nil" or type(me.most) == "nil" then return t.value:SetText("4,315 / 4,315") end
+    t.value:SetFormattedText("%s / %s", BreakUpLargeNumbers(me.health), BreakUpLargeNumbers(me.most))
 end
 
 -- Adds the sample's lines that show section's settings ("body", "heading" or "numbers").
@@ -1099,6 +1126,7 @@ end
 
 function WPv.Typography(frame, w, h, s)
     local t = typoLines(frame)
+    typoMe(t)
     local T = WPv.TYPE
     local P = function(n) return Layout.Px(n, s) end
     local bw = max(1, floor(w * 0.9))

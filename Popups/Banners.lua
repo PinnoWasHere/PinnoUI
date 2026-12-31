@@ -625,6 +625,9 @@ local quests, flights, alerting, landing            -- the hooks
 
 local function wanted(id) return ns.ModuleOn("banners") and get(id .. "On") and DB.Available(id) end
 
+-- Whether PinnoUI draws banner id once Daylight UI makes it.
+Banners.Wanted = wanted
+
 local function dressAll(id)
     parts[id] = parts[id] or DB.Parts(id)
     if id == "cc" then for _, p in ipairs(parts.cc or {}) do alerts[p.frame] = p end end

@@ -803,7 +803,7 @@ end
 
 -- A group of rows on the comic page: a panel with an ink line round it and a head with the group's name in the class color. o.title
 -- is the name, or a function whose answer it shows at each layout and refresh (its note under the
--- head, Controls.SplitTitle, or o.note); none draws no head.
+-- head, Controls.SplitTitle, or o.note, a function too); none draws no head.
 --
 -- Layout places the card's top and returns the height of its head and note; its rows go from there, in from
 -- Controls.CardInset at each side. Close gives it the height its rows took and draws it.
@@ -822,7 +822,10 @@ function Controls.Section(parent, o)
         local text = o.title
         if type(text) == "function" then text = text() end
         local head, note = Controls.SplitTitle(text or "")
-        return head, note or o.note
+        if note then return head, note end
+        note = o.note
+        if type(note) == "function" then note = note() end
+        return head, note
     end
 
     -- Shows the title as it is now; true when it changed.
@@ -3060,107 +3063,171 @@ local function emptied(rows, i)
     return any
 end
 
--- The panel that fills a column under its last card, its dots in the lower right corner.
-local function ending(parent, i)
-    parent.pinnoEnds = parent.pinnoEnds or {}
-    local e = parent.pinnoEnds[i]
+-- The strip of rays under the cards of a page with room left: x, y, w and h px in parent, h nil for none.
+-- live (a grip step): one that shows keeps its colors.
+local function paintStrip(parent, x, y, w, h, s, live)
+    local e = parent.pinnoStrip
+    if not (e or h) then return end
     if not e then
-        e = { frame = CreateFrame("Frame", nil, parent), panel = ns.Sheet.Panel(parent, "BACKGROUND", -7), dots = Render.Solid(parent, "BACKGROUND", -5) }
-        e.dots:SetTexture(Media.COMIC.corner)
-        parent.pinnoEnds[i] = e
+        e = { frame = CreateFrame("Frame", nil, parent), splash = ns.Sheet.Splash(parent, "BACKGROUND", -7) }
+        parent.pinnoStrip = e
     end
-    return e
-end
-
--- live (a grip step): its panel and dots hang from its sides, so one that shows is only sized.
-local function paintEnding(parent, i, x, y, w, h, s, live)
-    local e, D = ending(parent, i), Style.SHEET.dots
-    local n = Layout.Px(D.size, s)
-    local whole = min(w, h) > 2 * n
-    local shown = h > Layout.Px(Style.SHELL.card.pad, s)
-    ns.Sheet.PanelShown(e.panel, shown)
-    e.dots:SetAlpha(shown and 1 or 0)
-    if not shown then
-        e.whole = nil
+    if not h then
+        ns.Sheet.SplashShown(e.splash, false)
+        e.shown = false
         return
     end
     e.frame:ClearAllPoints()
     Geometry.At(e.frame, parent, x, y, w, h)
-    if live and whole and e.whole then return end
-    e.whole = whole
-    ns.Sheet.PanelPaint(e.panel, e.frame, w, h, ns.Sheet.Square(0, 0, w, h), Style.SHEET.side, s)
-    local dw, dh = min(n, w), min(n, h)
-    Render.Patch(e.dots, parent, e.frame, w, h, ns.Sheet.Square(w - dw, h - dh, dw, dh), { w - n, h - n, n, n })
-    Render.Paint(e.dots, Style.Accent(), D.alpha)
+    if not e.shown then ns.Sheet.SplashShown(e.splash, true) end
+    ns.Sheet.SplashPaint(e.splash, e.frame, w, h, { 0, 0, w, h }, { rise = 0, x = 0.5, y = 1 }, s, live and e.shown)
+    e.shown = true
 end
 
--- Lays a list of rows out down parent from y, one control to a row: label left, control right.
--- A section is a card that holds the rows after it, up to the next one. Rows
--- before the first section lie in a card with no heading. A hidden control takes no row, and a card
--- whose controls are all hidden is not drawn. A row of
--- controls lays them out in turn, so the order stays. Every second row has a darker ground, parent's own texture. items: { section = control },
--- { note = control } or { controls = { control or false, ... } }.
+-- How a page's cards stand in two columns. most: the least heights of rows that may stay empty at the foot of a column.
+-- weigh: what a px of page height costs beside a px left empty. ahead: the most cards in one group. block: from this many least
+-- heights a drawn list (Controls.Host) takes the whole width of a wide card. strip: the least height of the strip of rays, px at scale 1.
+Controls.PAGE = { most = 2.5, weigh = 0.3, ahead = 7, block = 4, strip = 28 }
+
+local function isNote(c) return c.kind == "note" end
+
+-- The cards rows make: { section, items }, an item being a note or a control. What comes before the first section is in a card
+-- with no heading. A card with nothing to show is put away and left out.
+local function cardsOf(parent, rows)
+    local cards, loose, card = {}, { items = {} }, nil
+    card = loose
+    for i, row in ipairs(rows) do
+        if row.section then
+            card = { section = row.section, items = {} }
+            if emptied(rows, i) then row.section:Away() else cards[#cards + 1] = card end
+        elseif row.note then
+            card.items[#card.items + 1] = row.note
+        else
+            for _, c in ipairs(row.controls) do
+                if c then
+                    local shown = shownOf(c)
+                    if c.shown == nil then c.frame:SetShown(shown) else ns.Passage.Frame(c.frame, shown) end
+                    c.shown = shown
+                    card.items[#card.items + 1] = c
+                end
+            end
+        end
+    end
+    for _, c in ipairs(loose.items) do
+        if isNote(c) or c.shown then
+            parent.pinnoLoose = parent.pinnoLoose or Controls.Section(parent, {})
+            loose.section = parent.pinnoLoose
+            table.insert(cards, 1, loose)
+            break
+        end
+    end
+    return cards
+end
+
+-- The height of item c as last laid out, or the least one before that.
+local function tallOf(c, least)
+    if not isNote(c) and not c.shown then return 0 end
+    return c.rowH or least
+end
+
+-- How card's items stand in a wide card: a list of each item's side, 1 or 2, or 0 for the whole width. Also the height they take
+-- and how much of it is empty.
+local function sidesOf(card, least)
+    local sides, tall, blank, from, n = {}, 0, 0, 1, #card.items
+    for i = 1, n + 1 do
+        local c = card.items[i]
+        local whole = c and (isNote(c) or c.kind == "host" and tallOf(c, least) >= Controls.PAGE.block * least)
+        if whole or not c then
+            local all, left = 0, 0
+            for q = from, i - 1 do all = all + tallOf(card.items[q], least) end
+            local best, last = all, i - 1
+            for q = from, i - 1 do
+                left = left + tallOf(card.items[q], least)
+                if max(left, all - left) < best then best, last = max(left, all - left), q end
+            end
+            for q = from, i - 1 do sides[q] = q <= last and 1 or 2 end
+            tall, blank, from = tall + best, blank + 2 * best - all, i + 1
+            if c then
+                sides[i] = 0
+                tall = tall + tallOf(c, least)
+            end
+        end
+    end
+    return sides, tall, blank
+end
+
+-- The groups of cards that leave the least empty, in the cards' own order: { from, to, last } with cards from to last in the
+-- left column and the others in the right one, or { from, to, sides } for one wide card. plan.key tells two plans apart.
+local function planOf(cards, least, gap, foot, head)
+    local P, n = Controls.PAGE, #cards
+    local h, wide = {}, {}
+    for i, card in ipairs(cards) do
+        local body = 0
+        for _, c in ipairs(card.items) do body = body + tallOf(c, least) end
+        local top = card.section.top or head
+        local sides, tall, blank = sidesOf(card, least)
+        h[i], wide[i] = top + body + foot, { sides = sides, cost = blank + P.weigh * (top + tall + foot) }
+    end
+    local cost, pick = { [n + 1] = 0 }, {}
+    for i = n, 1, -1 do
+        cost[i], pick[i] = wide[i].cost + cost[i + 1], { from = i, to = i, sides = wide[i].sides }
+        for to = i + 1, min(n, i + P.ahead - 1) do
+            for last = i, to - 1 do
+                local a, b = (last - i) * gap, (to - last - 1) * gap
+                for q = i, to do
+                    if q <= last then a = a + h[q] else b = b + h[q] end
+                end
+                local off = max(a, b) - min(a, b)
+                local all = off + P.weigh * max(a, b) + cost[to + 1]
+                if off <= P.most * least and all < cost[i] then cost[i], pick[i] = all, { from = i, to = to, last = last } end
+            end
+        end
+    end
+    local plan, key, i = {}, {}, 1
+    while i <= n do
+        local g = pick[i]
+        plan[#plan + 1], key[#key + 1] = g, g.from .. "-" .. (g.last or table.concat(g.sides)) .. "-" .. g.to
+        i = g.to + 1
+    end
+    plan.key = table.concat(key, " ")
+    return plan
+end
+
+-- Every card on its own, one under the other.
+local function stackOf(cards)
+    local plan = {}
+    for i in ipairs(cards) do plan[i] = { from = i, to = i, last = i } end
+    return plan
+end
+
+-- Lays a list of rows out down parent from y: label left, control right. A section is a card that holds the rows after it, up
+-- to the next one. A hidden control takes no row. Every second row has a darker ground, parent's own texture.
+-- items: { section = control }, { note = control } or { controls = { control or false, ... } }.
 --
--- o: cols (the columns, nil: 1), gap (px between two cards, nil: Style.SHEET's) and least (the px each column fills). A card goes in the
--- column that ends highest, and stays in it until the number of columns changes or Controls.Regroup.
+-- o: cols (1 or 2 columns, nil: 1), gap (px between two cards, nil: Style.SHEET's) and least (the px the page fills). In two
+-- columns the cards stand in groups whose columns end level, and a card no other one matches is as wide as the page, its rows in
+-- two halves (planOf). A strip of rays fills the room under them. The groups stay as they are until a card comes or goes, a
+-- place leaves more than Controls.PAGE.most empty, the number of columns changes or Controls.Regroup.
 -- live (a grip step) keeps each label where it is when its column, font and text are unchanged; otherwise every label is placed again.
 -- Returns the height used.
 function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
     local R, C = Controls.ROW, Style.SHELL.card
     local cols = o and o.cols or 1
     local gap = o and o.gap or Layout.Px(Style.SHEET.gutter, s) + 2 * Layout.Px(Style.SHEET.line, s)
-    if parent.pinnoCols ~= cols then
-        parent.pinnoCols = cols
-        Controls.Regroup(rows)
-    end
-    w = floor((w - (cols - 1) * gap) / cols)
-    local pad, least = Layout.Px(R.pad, s), Layout.Px(R.min, s)
+    local cw = floor((w - (cols - 1) * gap) / cols)
+    local pad, least, foot = Layout.Px(R.pad, s), Layout.Px(R.min, s), Layout.Px(C.bottom, s)
     local left, right = Controls.CardInset(s)
-    local rw = max(1, w - left - right)
-    local split = Controls.RowSplit(rw, s)
+    local split = Controls.RowSplit(max(1, cw - left - right), s)
     -- The font's file, read once a layout: a new General font places each label again.
     local file = Media.FontFile(font)
     -- A row's control is one control line tall, so its top is known before it lays out.
     local cp = Layout.Px(Style.KIT.control, s)
     local inset = floor((max(least, cp + 2 * pad) - cp) / 2)
-    local stripes = parent.pinnoStripes or {}
+    local stripes, n = parent.pinnoStripes or {}, 0
     parent.pinnoStripes = stripes
-    local ends = {}
-    for i = 1, cols do ends[i] = y end
-    local n, cy, col, cx = 0, y, 1, x
-    local card, top, body, nth
-    local function open(c)
-        if not c.column then
-            c.column = 1
-            for i = 2, cols do
-                if ends[i] < ends[c.column] then c.column = i end
-            end
-        end
-        col = c.column
-        cx, cy = x + (col - 1) * (w + gap), ends[col]
-        card, top, nth = c, cy, 0
-        c.frame:Show()
-        c.font = font
-        cy = cy + c:Layout(cx, cy, w, s)
-        body = cy
-    end
-    -- Ends the open card under its last row.
-    local function close()
-        if not card then return end
-        if cy > body then cy = cy + Layout.Px(C.bottom, s) end
-        card:Close(cy - top, live)
-        ends[col] = cy + gap
-        card = nil
-    end
-    local function loose()
-        if card then return end
-        parent.pinnoLoose = parent.pinnoLoose or Controls.Section(parent, {})
-        open(parent.pinnoLoose)
-    end
-    -- The darker ground of the row now laid, h px tall.
-    local function stripe(h)
-        nth = nth + 1
-        if nth % 2 == 1 then return end
+
+    -- The darker ground of a row.
+    local function stripe(sx, sy, sw, h)
         n = n + 1
         local t = stripes[n]
         if not t then
@@ -3168,69 +3235,162 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
             stripes[n] = t
         end
         local unit = Geometry.Px(parent, 1)
-        local at = table.concat({ cx, cy, w, h, unit }, ":")
+        local at = table.concat({ sx, sy, sw, h, unit }, ":")
         if t.at ~= at then
             t.at = at
             t:ClearAllPoints()
-            Geometry.At(t, parent, cx, cy, w, h)
+            Geometry.At(t, parent, sx, sy, sw, h)
         end
         Render.Paint(t, Style.SHEET.row, 1)
         t:Show()
     end
-    for i, row in ipairs(rows) do
-        if row.section then
-            close()
-            if emptied(rows, i) then row.section:Away() else open(row.section) end
-        elseif row.note then
-            loose()
-            row.note.font = font
-            cy = cy + row.note:Layout(cx + left, cy, rw, s)
-        else
-            for _, c in ipairs(row.controls) do
-                if c then
-                    local shown = shownOf(c)
-                    if c.shown == nil then c.frame:SetShown(shown) else ns.Passage.Frame(c.frame, shown) end
-                    c.shown = shown
-                    if shown then
-                        loose()
-                        c.card = card
-                        c.font, c.fontFile = font, file
-                        if not live then c.labelKey = nil end
-                        c.split = not spans(c) and split or nil
-                        local rx, rt = cx + left, c.split and inset or pad
-                        local h = c:Layout(rx, cy + rt, rw, s)
-                        local rh = max(least, h + 2 * pad)
-                        c.rowTop, c.rowH, c.rowX, c.rowW = cy, rh, cx, w
-                        local want = floor((rh - h) / 2)
-                        if want ~= rt then
-                            c.frame:ClearAllPoints()
-                            Geometry.At(c.frame, parent, rx, cy + want, rw, h)
-                        end
-                        stripe(rh)
-                        cy = cy + rh
-                    end
-                end
+
+    -- Lays item c of card at cx, cy in a row wide px wide. Returns the row's height.
+    local function lay(card, c, cx, cy, wide)
+        local inner = max(1, wide - left - right)
+        c.font = font
+        if isNote(c) then
+            c.rowH = c:Layout(cx + left, cy, inner, s)
+            return c.rowH
+        end
+        c.card, c.fontFile = card.section, file
+        if not live then c.labelKey = nil end
+        c.split = not spans(c) and split or nil
+        local rx, rt = cx + left, c.split and inset or pad
+        local h = c:Layout(rx, cy + rt, inner, s)
+        local rh = max(least, h + 2 * pad)
+        c.rowTop, c.rowH, c.rowX, c.rowW = cy, rh, cx, wide
+        local want = floor((rh - h) / 2)
+        if want ~= rt then
+            c.frame:ClearAllPoints()
+            Geometry.At(c.frame, parent, rx, cy + want, inner, h)
+        end
+        return rh
+    end
+
+    -- Lays card's head at cx, cy. Returns where its rows start.
+    local function open(card, cx, cy, wide)
+        local c = card.section
+        c.frame:Show()
+        c.font = font
+        c.top = c:Layout(cx, cy, wide, s)
+        return cy + c.top
+    end
+    local function ended(body, cy) return cy > body and cy + foot or cy end
+
+    -- One card in a column. Returns where it ends.
+    local function narrow(card, cx, cy)
+        local body, nth = open(card, cx, cy, cw), 0
+        local at = body
+        for _, c in ipairs(card.items) do
+            if isNote(c) then
+                at = at + lay(card, c, cx, at, cw)
+            elseif c.shown then
+                local h = lay(card, c, cx, at, cw)
+                nth = nth + 1
+                if nth % 2 == 0 then stripe(cx, at, cw, h) end
+                at = at + h
             end
         end
+        return ended(body, at)
     end
-    close()
-    for i = n + 1, #stripes do stripes[i]:Hide() end
-    local foot = max(unpack(ends)) - gap
-    if o and o.least then
-        foot = max(foot, y + o.least)
-        for i = 1, max(cols, #(parent.pinnoEnds or {})) do
-            paintEnding(parent, i, x + (i - 1) * (w + gap), ends[i] or foot, w, foot - (ends[i] or foot), s, live)
+
+    -- One card over both columns. Returns where it ends and how much of it is empty.
+    local function wide(card, sides, cy)
+        local body, half, blank = open(card, x, cy, w), floor(w / 2), 0
+        local at, nth = { body, body }, { 0, 0 }
+        local function level()
+            local low = max(at[1], at[2])
+            blank = blank + low - min(at[1], at[2])
+            at[1], at[2], nth[1], nth[2] = low, low, 0, 0
         end
+        for i, c in ipairs(card.items) do
+            local side = sides[i]
+            if side == 0 and (isNote(c) or c.shown) then
+                level()
+                at[1] = at[1] + lay(card, c, x, at[1], w)
+                at[2] = at[1]
+            elseif side ~= 0 and c.shown then
+                local h = lay(card, c, x + (side - 1) * (cw + gap), at[side], cw)
+                nth[side] = nth[side] + 1
+                if nth[side] % 2 == 0 then stripe(x + (side - 1) * half, at[side], side == 1 and half or w - half, h) end
+                at[side] = at[side] + h
+            end
+        end
+        level()
+        return ended(body, at[1]), blank
     end
-    return foot - y
+
+    local cards = cardsOf(parent, rows)
+    local floorAt = o and o.least and y + o.least
+    local enough = gap + Layout.Px(Controls.PAGE.strip, s)
+
+    -- Lays the cards out as plan has them. Returns where they end and the most any group of it leaves empty.
+    local function draw(plan)
+        n = 0
+        local cy, most = y, 0
+        for i, g in ipairs(plan) do
+            local ends, tops, tall, over = { cy, cy }, {}, {}, 0
+            if g.sides then
+                tops[g.from] = cy
+                ends[1], over = wide(cards[g.from], g.sides, cy)
+            else
+                for q = g.from, g.to do
+                    local side = q <= g.last and 1 or 2
+                    if q ~= g.from and q ~= g.last + 1 then ends[side] = ends[side] + gap end
+                    tops[q] = ends[side]
+                    ends[side] = narrow(cards[q], x + (side - 1) * (cw + gap), ends[side])
+                    tall[q] = ends[side] - tops[q]
+                end
+                if g.last < g.to then over = max(ends[1], ends[2]) - min(ends[1], ends[2]) end
+            end
+            most = max(most, over)
+            local low = max(ends[1], ends[2])
+
+            -- The last cards take room too small for the strip.
+            if i == #plan and floorAt and low < floorAt and floorAt - low < enough then low = floorAt end
+            for q = g.from, g.to do
+                local last = g.sides or q == g.last or q == g.to
+                cards[q].section:Close(last and low - tops[q] or tall[q], live)
+            end
+            cy = low + gap
+        end
+        return cy - gap, most
+    end
+
+    local plan, low, most = parent.pinnoPlan, nil, nil
+    if cols == 1 then
+        plan = nil
+        low = draw(stackOf(cards))
+    else
+        local set = {}
+        for i, card in ipairs(cards) do set[i] = tostring(card.section) end
+        set = table.concat(set, " ")
+        local head = Layout.Px(C.head, s)
+        local fresh = not plan or plan.set ~= set or rows.regroup
+        if fresh then plan = planOf(cards, least, gap, foot, head) end
+        low, most = draw(plan)
+
+        -- Every height is known now.
+        if fresh or not live and most > Controls.PAGE.most * least then
+            local new = planOf(cards, least, gap, foot, head)
+            if new.key ~= plan.key then
+                plan = new
+                low = draw(plan)
+            end
+        end
+        plan.set = set
+    end
+    parent.pinnoPlan, rows.regroup = plan, nil
+    for i = n + 1, #stripes do stripes[i]:Hide() end
+    if not floorAt then return max(low, y) - y end
+    local top = cards[1] and low + gap or y
+    paintStrip(parent, x, top, w, floorAt - low >= enough and floorAt - top or nil, s, live)
+    return max(low, floorAt) - y
 end
 
--- Lets each card find its column again at the next layout.
-function Controls.Regroup(rows)
-    for _, row in ipairs(rows) do
-        if row.section then row.section.column = nil end
-    end
-end
+-- Lets the cards find their places again at the next layout.
+function Controls.Regroup(rows) rows.regroup = true end
 
 -- Redraws every control in rows (after a setting changed elsewhere).
 -- Returns true when a control was shown, hidden or grown, so the rows need laying out again (Grid).

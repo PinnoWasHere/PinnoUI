@@ -11,7 +11,7 @@ for keys in ([[
     actionbars.main actionbars.bar2 actionbars.left actionbars.right actionbars.bar5 actionbars.bar6 actionbars.bar7 actionbars.bar8
     actionbars.stance actionbars.pet actionbars.possess actionbars.totembar actionbars.microMenu actionbars.bagBar
     buffs.reminders buffs.buff buffs.debuff tooltip procs.anchor qol.flight qol.bg welcome infopanel.rep
-    combattext.hits combattext.heals combattext.notes game.LossOfControlFrame game.LootFrame game.GroupLootContainer game.AlertFrame
+    game.LossOfControlFrame game.LootFrame game.GroupLootContainer game.AlertFrame
     game.UIErrorsFrame game.MirrorTimerContainer game.UIWidgetTopCenterContainerFrame game.UIWidgetBelowMinimapContainerFrame
     game.TicketStatusFrame game.ChatAlertFrame plugin.FieldKit.reminders
 ]]):gmatch("%S+") do LEFT[keys] = true end
@@ -77,7 +77,8 @@ T.test("unlock: with every module on each piece has one handle: PinnoUI's in bot
         T.truthy(ours[MINE .. key], key .. " has PinnoUI's handle")
         T.isnil(all["unitframes." .. key], key .. "'s other handle")
     end
-    for _, key in ipairs({ "chat", "infopanel", "infopanel.databar", "infopanel.tracker", "qol.loot", "qol.zone", "qol.afk", "unitframes.pull" }) do
+    for _, key in ipairs({ "chat", "infopanel", "infopanel.databar", "infopanel.tracker", "qol.loot", "qol.zone", "qol.afk", "unitframes.pull", "combattext.heals",
+        "combattext.notes" }) do
         T.truthy(ours[key], key .. " moves with /pui unlock")
     end
     for _, key in ipairs({ "unitframes.pettarget", "buffs.reminders", "game.AlertFrame", "actionbars.main",
@@ -105,7 +106,7 @@ T.test("unlock: the bar's button, and either command typed in the other, change 
     T.falsy(W.Shown(DUI, "welcome"))
     T.falsy(DUI.Motion.Shown(M.Editor()), "the hidden piece's editor closes")
     T.truthy(areas(DUI).chat)
-    T.falsy(areas(DUI).combattext, "no Combat Text row in /pui unlock")
+    T.truthy(areas(DUI).combattext, "PinnoUI's messages")
     b:GetScript("OnClick")(b)
     T.truthy(W.Shown(DUI, "welcome"), "the button again")
     pui("unlock")

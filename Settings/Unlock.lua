@@ -58,6 +58,7 @@ local WORN = {
     { on = banner("flight"), movers = { "qol.welcome" } },
     { on = banner("quest"), movers = { "quests.progress" }, tests = { "questprogress" } },
     { on = banner("pull"), movers = { "unitframes.pull" } },
+    { on = function() return ns.ShortMessages.On() end, movers = { "combattext.hits", "combattext.heals", "combattext.notes" } },
 
     -- The rows of the samples PinnoUI draws of its own frames follow this checkbox of Daylight UI's (UnitSamples.lua).
 
@@ -79,6 +80,11 @@ function Unlock.Of(key)
     local id = key:match("^infopanel%.meter%.(.+)$") or key == "infopanel.meter" and "main"
     local piece = id and "meter:" .. id or pieceOf[key]
     if piece and Daylight.Holds(piece) then return "none" end
+
+    -- A place of Daylight UI's combat text where nothing shows while PinnoUI draws the numbers.
+
+    local at = key:match("^combattext%.(%a+)$")
+    if at and ns.ModuleOn("combattext") and not Daylight.CombatText.Says(at) then return "none" end
     local row = wornBy[key]
     return row and row.on() and "pinno" or "daylight"
 end
@@ -161,6 +167,12 @@ local function unlock()
     alone, asked = true, true
     if not Daylight.Mover.Unlock() then alone = false end
     asked = false
+end
+
+-- Shows PinnoUI's handles, or is done moving.
+function Unlock.Toggle()
+    if Daylight.Unlocked() then return Daylight.Mover.Lock() end
+    unlock()
 end
 
 -- == Test mode ==

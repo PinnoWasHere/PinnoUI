@@ -175,7 +175,7 @@ return {
         ["windows / Quest tracker / Tracked quest plate (%)|112600"] = 129200, -- measured 126600, 19% Daylight UI's
         ["windows / Quest tracker / Zone name tag (%)|117000"] = 134700, -- measured 132000, 19% Daylight UI's
         ["allunits grip|54000"] = 60800, -- measured 59600
-        ["xp grip|213000"] = 105900, -- measured 103800
+        ["xp grip|213000"] = 112500, -- measured 110300
     },
 
     -- The sliders only retail has.

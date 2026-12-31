@@ -1,6 +1,6 @@
--- The debuffs over an enemy's nameplate under Paper tags, as the target frame's have them (Study 071 B): yours in their row and the
--- crowd control beside the bar. Daylight UI makes the icons, picks what they show and places them. One look serves both plate sets, since
--- the game locks an icon in a fight and a plate becomes the target there.
+-- The buffs and debuffs round an enemy's nameplate under Paper tags, as the target frame's have them (Study 071 B): your debuffs with the
+-- crowd control at the end of their row, in their types' colors, and the enemy's buffs on plain paper. Daylight UI makes the icons, picks
+-- what they show and places them. One look serves both plate sets, since the game locks an icon in a fight and a plate becomes the target there.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -16,14 +16,19 @@ local samples = setmetatable({}, { __mode = "k" })  -- the same for a sample pla
 
 local function wanted() return Plates.On() and Plates.Opt("auraLook") == "paper" end
 
--- The look from its settings: plates.aura<Name>.
-local function paperOf()
+-- An icon with a buff on it, by its row.
+local function isBuff(what) return what == "buffs" or what == "defensives" end
+
+-- The look from its settings (plates.aura<Name>), a buff's or a debuff's.
+local function paperOf(buff)
     return ns.PlayerAuras.PaperLook(function(key, d)
         local v = Plates.Opt("aura" .. key:sub(1, 1):upper() .. key:sub(2))
         if v == nil then return d end
         return v
-    end, { tagged = true, buff = false, none = Plates.Opt("auraNone") })
+    end, { tagged = true, buff = buff, none = Plates.Opt("auraNone") })
 end
+
+local function papers() return { [true] = paperOf(true), [false] = paperOf(false) } end
 
 -- A crowd control icon has its texts on itself, under the tag. The game lets no text it writes move to another frame, so a live one
 -- gets a layer with texts of ours for it to write (Render.AuraTextLayer).
@@ -44,7 +49,7 @@ end
 local function partsOf(btn, rec, q)
     local L = textsOf(btn, rec, q)
     return { icon = q.icon, shade = q.shade, cd = not rec.sample and q.cd or nil, time = L.time, count = L.count, over = L.over,
-        buff = false, w = rec.w, h = rec.h, sample = rec.sample }
+        buff = isBuff(q.kind), w = rec.w, h = rec.h, sample = rec.sample }
 end
 
 -- The icon's texts to the ones the look wears (on), or back to Daylight UI's own.
@@ -83,7 +88,7 @@ local function dress(btn, rec, P)
         return
     end
     rec.ink = rec.ink or { time = { q.time:GetTextColor() }, count = { q.count:GetTextColor() } }
-    AuraPaper.Dress(btn, rec, partsOf(btn, rec, q), P or paperOf())
+    AuraPaper.Dress(btn, rec, partsOf(btn, rec, q), P and P[isBuff(q.kind)] or paperOf(isBuff(q.kind)))
     hand(btn, rec, q, true)
     if q.cd then q.cd:SetDrawSwipe(false) end
     light(btn, rec, true)
@@ -103,7 +108,7 @@ local function step()
     running = false
     if not next(queue) then return end
     if ns.PlayerAuras.Restricted() then return ns.PlayerAuras.After("plateAuras", step) end
-    local P, n = wanted() and paperOf() or nil, 0
+    local P, n = wanted() and papers() or nil, 0
     for btn in pairs(queue) do
         queue[btn] = nil
         Daylight.Guarded(dress, btn, icons[btn], P)
@@ -137,14 +142,25 @@ local function shown(btn, q, aura, w, h)
     dress(btn, rec)
 end
 
--- How far up a row anchored by point goes: the tags hang under the icons, toward the plate from above it.
-local function lift(what, point)
-    if not wanted() or point:find("^TOP") then return 0 end
-    local drop = AuraPaper.Drop(paperOf(), DP.AuraSize(what))
-    return point:find("^BOTTOM") and drop or drop / 2
+-- How far a row's tags hang under its icons. Asked at every layout of every plate, so it makes no look for it.
+local shape = { tagged = true }
+local function drop(what)
+    shape.rim, shape.line, shape.tag = Plates.Opt("auraRim"), Plates.Opt("auraLine"), Plates.Opt("auraTag")
+    return AuraPaper.Drop(shape, DP.AuraSize(what))
 end
 
-function PlateAuras.Follow() return DP.FollowAuras(lift, shown) end
+-- Where a row anchored by point goes (Daylight.Plates.FollowAuras). The tags hang under the icons, toward the plate from above it. The
+-- crowd control stands after the debuffs, the feet of their tags on one line.
+local function placed(what, point)
+    local paper = wanted()
+    local after = what == "cc" and Plates.On() and Plates.Opt("ccBeside") == true and DP.Setting("debuffs") == true
+    local ink = paper and Plates.Opt("auraLine") * DP.AuraSize(what) or 0
+    if after then return paper and drop("cc") - drop("debuffs") or 0, ink, true end
+    if not paper or point:find("^TOP") then return 0, ink end
+    return point:find("^BOTTOM") and drop(what) or drop(what) / 2, ink
+end
+
+function PlateAuras.Follow() return DP.FollowAuras(placed, shown) end
 
 -- The look and the rows' places follow the settings: at once, the icons once the game lets go of them.
 function PlateAuras.Apply()

@@ -21,7 +21,7 @@ Shortcuts.PLACES = {
     ["qol.loot"] = "loot/feed", ["qol.flight"] = "flight/timer", ["qol.welcome"] = "flight/timer", ["qol.afk"] = "afk/screen",
     ["qol.levelup"] = "banners/level", ["qol.zone"] = "banners/zone", ["qol.rep"] = "banners/rep", ["qol.lastlight"] = "banners/death",
     ["qol.bg"] = "life/battlegrounds", ["qol.bgcount"] = "life/battlegrounds", ["procs.anchor"] = "procs/every",
-    ["combattext.hits"] = "combattext/look", ["combattext.heals"] = "combattext/look", ["combattext.notes"] = "combattext/look",
+    ["combattext.hits"] = "combattext/messages", ["combattext.heals"] = "combattext/messages", ["combattext.notes"] = "combattext/messages",
     ["actionbars.bagBar"] = "actionbars/menus", ["actionbars.microMenu"] = "actionbars/menus", ["actionbars.totemtimers"] = "totems/timers",
     ["unitframes.druidBars"] = "druidbars/layout", ["unitframes.personal"] = "personal/shows", ["unitframes.leader"] = "allunits/leader",
     ["unitframes.raidPets"] = "raid/pets", ["unitframes.combo"] = "target/combo", ["unitframes.pull"] = "banners/pull",

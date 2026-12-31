@@ -1,7 +1,7 @@
 local stub = require("stub")
 local PW = require("plates_world")
 
--- PinnoUI's combat text (CombatText.lua) over the target's nameplate, which nothing may measure, and around the character.
+-- PinnoUI's combat text (CombatText.lua) beside the target's nameplate, which nothing may measure, and around the character.
 
 stub.onReset = stub.onReset or {}
 table.insert(stub.onReset, function() _G.C_CVar = nil end)
@@ -47,6 +47,18 @@ local function lines(L)
     for _, s in ipairs(L.View().streams) do for _, l in ipairs(s.lines) do out[#out + 1] = l end end
     return out
 end
+-- Your hits at the spot of their own.
+local function spotted(L)
+    local n = 0
+    for _, s in pairs(L.Yours("hit").at) do n = n + #s.lines end
+    return n
+end
+-- Where a line stands from what its lane hangs on, in px, then that and its side.
+local function from(line)
+    local _, lane, _, x, y = line.frame:GetPoint(1)
+    local _, bar, side, x1, y1 = lane:GetPoint(1)
+    return (x + x1) / line.unit, (y + y1) / line.unit, bar, side
+end
 local function said(line) return tostring(stub.Plain(stub.Text(line.text))) end
 -- Glowey's Essentials as loaded, with theirs as its settings. Returns what takes it away again.
 local function essentials(ns, theirs)
@@ -74,6 +86,19 @@ T.test("combat text: it is on from the start, for a profile from before too", fu
     clean()
 end)
 
+T.test("combat text: a hit reported for a unit the game gives no nameplate for is left out, and raises no error", function()
+    local _, ns, L = load()
+    for _, foes in ipairs({ "target", "all", "spot" }) do
+        ns.Daylight.SetOwn("combattext.foes", foes)
+        for _, unit in ipairs({ "targettarget", "focustarget", "pettarget", "mouseovertarget", "party1target", "raid12target", "nameplate1target",
+            "targettargettarget", "focus", "pet", "mouseover", "party1", "raid12", "boss1", "arena1" }) do hit(unit, "WOUND", "", 53) end
+        T.eq(#lines(L), 0, foes)
+    end
+    hit("nameplate1", "WOUND", "", 412)
+    T.eq(#lines(L), 1, "the target's own hits still come")
+    clean()
+end)
+
 T.test("combat text: off, nothing shows or is taken", function()
     local _, _, L = load({ on = false })
     hit("nameplate1", "WOUND", "", 412)
@@ -96,7 +121,7 @@ for _, look in ipairs({ "ink", "tags", "bursts" }) do
         for _, l in ipairs(all) do T.eq(l.look, look) end
         for _ = 1, 30 do step(L, 1 / 60) end
         for _, l in ipairs(all) do T.truthy(l.frame:GetAlpha() > 0.9, l.kind .. " can be read") end
-        for _ = 1, 120 do step(L, 1 / 60) end
+        for _ = 1, 140 do step(L, 1 / 60) end
         T.eq(#lines(L), 0)
         T.eq(L.View().bursts, 0)
         T.falsy(L.View().clock:IsShown(), "no timer at rest")
@@ -130,23 +155,35 @@ T.test("combat text: signs, words and what is left out", function()
     clean()
 end)
 
-T.test("combat text: a line fades in, rises, makes room for the next and fades out", function()
+T.test("combat text: a hit fades in, goes up its side, makes room for the next there and fades out", function()
     local _, _, L = load()
     hit("nameplate1", "WOUND", "", 412)
     local first = lines(L)[1]
     T.eq(first.frame:GetAlpha(), 0)
-    local was = 0
+    local _, was = from(first)
     for _ = 1, 20 do
         step(L, 1 / 60)
-        T.truthy(first.y >= was)
-        was = first.y
+        local _, y = from(first)
+        T.truthy(y >= was)
+        was = y
     end
     T.eq(first.frame:GetAlpha(), 1)
     hit("nameplate1", "WOUND", "", 7)
-    T.eq(first.y, was, "it does not jump")
+    hit("nameplate1", "WOUND", "", 8)
+    local _, y = from(first)
+    T.near(y, was, 1e-6, "it does not jump")
     step(L, 0.2)
-    T.truthy(first.y > was + first.room / 2, "it makes room")
-    for _ = 1, 47 do step(L, 1 / 60) end
+    local same
+    for _, l in ipairs(lines(L)) do
+        if l ~= first and select(2, l.frame:GetPoint(1)) == select(2, first.frame:GetPoint(1)) then same = l end
+    end
+    local _, y0 = from(same)
+    local _, y1 = from(first)
+    T.truthy(y1 - y0 >= first.room * 0.95, "it makes room")
+    for _ = 1, 90 do
+        step(L, 1 / 60)
+        if first.frame:GetAlpha() < 1 then break end
+    end
     local a = first.frame:GetAlpha()
     T.truthy(a > 0 and a < 1, "on its way out: " .. a)
     clean()
@@ -159,14 +196,15 @@ T.test("combat text: with motion off a line comes and goes whole", function()
     local l = lines(L)[1]
     T.eq(l.frame:GetAlpha(), 1)
     T.falsy(l.bursting)
-    step(L, 2)
+    for _, g in pairs(l.moves) do T.falsy(g:IsPlaying()) end
+    step(L, 3)
     T.eq(#lines(L), 0)
     clean()
 end)
 
-T.test("combat text: a stream holds six lines and at most six bursts up", function()
+T.test("combat text: a place around you holds six lines and at most six bursts up", function()
     local _, _, L = load()
-    for i = 1, 12 do hit("nameplate1", "WOUND", "CRITICAL", i) end
+    for i = 1, 12 do hit("player", "WOUND", "CRITICAL", i) end
     T.eq(L.View().bursts, 6)
     step(L, 0.3)
     T.eq(#lines(L), 6)
@@ -179,11 +217,13 @@ T.test("combat text: a nameplate that goes lets its numbers fade, and the next e
     step(L, 0.2)
     stub.FireEvent("NAME_PLATE_UNIT_REMOVED", "nameplate1")
     hit("nameplate1", "WOUND", "", 7)
-    T.eq(#L.View().streams, 5, "three around you, the old one and the new")
+    T.eq(#lines(L), 2)
     step(L, 0.1)
     T.truthy(lines(L)[1].frame:GetAlpha() > 0)
     step(L, 0.2)
     T.eq(#lines(L), 1)
+    step(L, 3)
+    T.eq(#L.View().streams, 2, "a lane goes with its last line")
     clean()
 end)
 
@@ -350,13 +390,13 @@ local function at(line)
     return to, x, y
 end
 
-T.test("combat text: your hits come over your target's nameplate, once each", function()
+T.test("combat text: your hits come at your target's nameplate, once each", function()
     local _, ns, L = load()
     hit("nameplate1", "WOUND", "", 412)
     hit("target", "WOUND", "", 412)
     T.eq(#lines(L), 1, "the game tells of it twice")
-    local _, plate = select(1, at(lines(L)[1])):GetPoint(1)
-    T.eq(plate, C_NamePlate.GetNamePlateForUnit("nameplate1"))
+    local _, _, bar = from(lines(L)[1])
+    T.eq(bar, ns.Daylight.Plates.Bar(C_NamePlate.GetNamePlateForUnit("nameplate1")) or C_NamePlate.GetNamePlateForUnit("nameplate1"))
     hit("nameplate2", "WOUND", "", 7)
     T.eq(#lines(L), 1, "not another enemy's")
     ns.Daylight.SetOwn("combattext.foes", "all")
@@ -365,22 +405,106 @@ T.test("combat text: your hits come over your target's nameplate, once each", fu
     clean()
 end)
 
-T.test("combat text: a target with no nameplate has your hits over your character", function()
-    local _, _, L = load()
-    target = "far"
-    hit("target", "WOUND", "CRITICAL", stub.Secret(412))
-    T.eq(#L.Yours("hit").lines, 1)
-    hit("target", "HEAL", "", 412)
-    T.eq(#L.Yours("hit").lines, 1)
+T.test("combat text: your hits go left and right in turn, all to the right, or stand in a list", function()
+    local _, ns, L = load()
+    local function sides(n)
+        local out = {}
+        L.Clear()
+        for _ = 1, n do hit("nameplate1", "WOUND", "", stub.Secret(412)) end
+        for _ = 1, 30 do step(L, 1 / 60) end
+        for _, l in ipairs(lines(L)) do out[#out + 1] = select(4, from(l)) end
+        table.sort(out)
+        return table.concat(out, " ")
+    end
+    local plate = ns.Daylight.Plates.Bar(C_NamePlate.GetNamePlateForUnit("nameplate1"))
+    if plate then
+        T.eq(sides(4), "LEFT LEFT RIGHT RIGHT")
+        ns.Daylight.SetOwn("combattext.beside", "right")
+        T.eq(sides(3), "RIGHT RIGHT RIGHT")
+    end
+    ns.Daylight.SetOwn("combattext.beside", "list")
+    L.Clear()
+    for i = 1, 4 do
+        hit("nameplate1", "WOUND", "", i)
+        step(L, 0.3)
+    end
+    local last
+    for _, l in ipairs(lines(L)) do
+        local _, y = from(l)
+        T.truthy(not last or last - y >= l.room * 0.95, "the newest at the foot, a line apart")
+        last = y
+    end
     clean()
 end)
 
-T.test("combat text: around your character, every hit on your target goes there, and its mover is there to move it", function()
-    local _, ns, L = load({ set = { foes = "around" } })
+T.test("combat text: one critical hit at a time has a place of its own by the nameplate, and the next one knocks it out", function()
+    for _, way in ipairs({ "sides", "right", "list" }) do
+        local _, _, L = load({ set = { beside = way } })
+        hit("nameplate1", "WOUND", "CRITICAL", stub.Secret(1386))
+        local first = lines(L)[1]
+        for _ = 1, 30 do step(L, 1 / 60) end
+        local x, y = from(first)
+        T.eq(first.frame:GetAlpha(), 1)
+        for i = 1, 8 do hit("nameplate1", "WOUND", "", i) end
+        for _ = 1, 30 do step(L, 1 / 60) end
+        local x1, y1 = from(first)
+        T.eq(x1, x, "no hit moves it")
+        T.eq(y1, y)
+        for _, l in ipairs(lines(L)) do
+            if not l.crit then
+                local hx, hy = from(l)
+                T.truthy(math.abs(hx - x) > l.wide / 2 or math.abs(hy - y) > l.room / 2, way .. ": no hit stands on it")
+            end
+        end
+        hit("nameplate1", "WOUND", "CRITICAL", stub.Secret(99))
+        T.eq(first.going, true, "on its way at once")
+        step(L, 0.2)
+        local crits = 0
+        for _, l in ipairs(lines(L)) do crits = crits + (l.crit and 1 or 0) end
+        T.eq(crits, 1)
+        clean()
+    end
+end)
+
+T.test("combat text: a critical hit stays longer than the others, each for the time set", function()
+    local _, ns, L = load()
+    hit("nameplate1", "WOUND", "", 5)
+    hit("nameplate1", "WOUND", "CRITICAL", 5)
+    T.near(lines(L)[1].lasts, 1.8, 1e-6)
+    T.near(lines(L)[2].lasts, 2.6, 1e-6)
+    ns.Daylight.SetOwn("combattext.critTime", 5)
+    hit("nameplate1", "WOUND", "CRITICAL", 5)
+    for _ = 1, 45 do step(L, 0.1) end
+    T.eq(#lines(L), 1)
+    step(L, 0.6)
+    T.eq(#lines(L), 0)
+    clean()
+end)
+
+T.test("combat text: a target with no nameplate has your hits at the spot of their own", function()
+    local _, _, L = load()
+    target = "far"
+    hit("target", "WOUND", "CRITICAL", stub.Secret(412))
+    T.eq(spotted(L), 1)
+    hit("target", "HEAL", "", 412)
+    T.eq(spotted(L), 1)
+    clean()
+end)
+
+T.test("combat text: with your hits at one spot, every hit on your target goes there", function()
+    local _, _, L = load({ set = { foes = "spot" } })
     hit("nameplate1", "WOUND", "", 412)
     hit("target", "WOUND", "", 412)
     hit("nameplate2", "WOUND", "", 412)
-    T.eq(#L.Yours("hit").lines, 1)
+    T.eq(spotted(L), 1)
+    T.eq(#lines(L), 1)
+    clean()
+end)
+
+T.test("combat text: a place that is no longer a choice is the usual one", function()
+    local _, _, L = load({ set = { foes = "around" } })
+    hit("nameplate1", "WOUND", "", 412)
+    T.eq(spotted(L), 0)
     T.eq(#lines(L), 1)
     clean()
 end)
@@ -429,7 +553,7 @@ for _, look in ipairs({ "ink", "tags", "bursts" }) do
                 end
             end
         end
-        for _, where in ipairs({ "target", "all", "around", "off" }) do
+        for _, where in ipairs({ "target", "all", "spot", "off" }) do
             ns.Daylight.SetOwn("combattext.foes", where)
             stub.RunTimers()
             walk(where)
@@ -514,7 +638,7 @@ T.test("combat text: Daylight UI's settings that do nothing meanwhile have no ro
     local function shown()
         local out = {}
         ns.Workspace.Open("combattext")
-        for tab = 3, #ns.Workspace.TabLabels("combattext") do
+        for tab = 3, #ns.Workspace.TabLabels("combattext") do                      -- Messages, Game's numbers
             ns.Workspace.SelectTab(tab)
             stub.RunTimers()
             for _, row in ipairs(ns.Workspace.Window().page.rows) do
@@ -527,41 +651,208 @@ T.test("combat text: Daylight UI's settings that do nothing meanwhile have no ro
         return out
     end
     local on = shown()
-    for _, name in ipairs({ "Procs you can use", "Absorb shields gained", "Combat text font", "Right stream text size", "Top stream text size",
-        "Damage number font" }) do T.truthy(on[name], name) end
-    for _, name in ipairs({ "Melee and ranged hits", "Heals", "Combat text preset", "Crit style", "Left stream text size" }) do T.falsy(on[name], name) end
+    for _, name in ipairs({ "Procs you can use", "Absorb shields gained", "Text size right of you", "Text size above you", "Ready spell size above you",
+        "Message amounts", "Names of who shields you", "Damage number font" }) do T.truthy(on[name], name) end
+    for name in pairs(on) do T.falsy(name:lower():find("stream", 1, true), name) end
+    for _, name in ipairs({ "Melee and ranged hits", "Heals", "Combat text preset", "Crit style", "Text size left of you", "Message font", "Message outline",
+        "Message shadow", "Message slanted mark", "Plus and minus signs", "Ready spell size right of you", "Travel distance above you" }) do T.falsy(on[name], name) end
+    ns.Daylight.SetOwn("combattext.notes", false)
+    local plain = shown()
+    for _, name in ipairs({ "Message font", "Message outline", "Message shadow", "Message slanted mark", "Crit style" }) do T.truthy(plain[name], name) end
+    ns.Daylight.SetOwn("combattext.notes", true)
+    DUI:Set("general", "sct.kinds.shield.on", false)
+    local bare = shown()
+    for _, name in ipairs({ "Text size right of you", "Message amounts", "Names of who shields you" }) do T.falsy(bare[name], name) end
+    DUI:Set("general", "sct.kinds.shield.on", true)
     DUI:Set("general", "sct.kinds.shield.stream", "hits")
-    T.truthy(shown()["Left stream text size"], "a message sent to it brings its rows back")
+    T.truthy(shown()["Text size left of you"], "a message sent to it brings its rows back")
     turn(ns, false)
     local off = shown()
-    for _, name in ipairs({ "Melee and ranged hits", "Heals", "Combat text preset", "Crit style", "Left stream text size" }) do T.truthy(off[name], name) end
+    for _, name in ipairs({ "Melee and ranged hits", "Heals", "Combat text preset", "Crit style", "Text size left of you" }) do T.truthy(off[name], name) end
     clean()
 end)
 
 T.test("combat text: the sample of Daylight UI's messages has no gap for a kind that is off", function()
     local _, ns = load()
     local root = CreateFrame("Frame", nil, UIParent)
-    local frame, lay = ns.Daylight.CombatText.NewSample(root)
-    lay(560, 220)
+    local sample = ns.Daylight.CombatText.NewSample(root)
     local got = {}
     ns.Daylight.CombatText.Paint(function(_, _, info) if info then got[#got + 1] = info.kind end end)
-    local clock
-    for _, f in ipairs({ frame:GetChildren() }) do if f:GetScript("OnUpdate") then clock = f end end
     for i = 1, 12 do
         local before = #got
-        stub.RunOnUpdate(clock, 0.5)
+        sample.Next()
         T.truthy(#got > before, "message " .. i)
         T.falsy(got[#got] == "hit" or got[#got] == "heal", "PinnoUI's own are not in it")
     end
     clean()
 end)
 
--- == The slam of a critical hit ==
+-- The preview of tab, drawn, and its clock.
+local function stage(ns, tab, what)
+    ns.Workspace.Open("combattext")
+    ns.Workspace.SelectTab(tab)
+    stub.RunTimers()
+    return ns.WorkspaceCombatTextPreview.Shown(what)
+end
+
+T.test("combat text: a short message in the previews grows about its own middle", function()
+    local _, ns = load()
+    for tab, what in pairs({ [1] = "numbers", [3] = "messages" }) do
+        local p, sizes = stage(ns, tab, what), {}
+        for _ = 1, 30 * 12 do
+            stub.RunOnUpdate(p.clock, 1 / 30)
+            local root = p.sample and p.sample.anchors.notes:GetParent()
+            if root and root:GetScript("OnUpdate") then stub.RunOnUpdate(root, 1 / 30) end
+            local _, _, _, x, y = p.says[2]:GetPoint(1)
+            sizes[p.says[2]:GetScale()] = true
+
+            -- An offset counts in the message's own scale, so it would carry the message about as it grows.
+
+            T.eq((x or 0) == 0 and (y or 0) == 0, true, what .. ": it stays on its spot")
+        end
+        local n = 0
+        for _ in pairs(sizes) do n = n + 1 end
+        T.truthy(n > 2, what .. ": it grew and shrank")
+    end
+    ns.Workspace.Close()
+end)
+
+T.test("combat text: the messages' preview has them over and beside you, clear of each other, and the warning alone", function()
+    local DUI, ns = load()
+    local p = stage(ns, 3, "messages")
+    T.truthy(p.areas.notes:IsShown() and p.areas.heals:IsShown(), "over you and right of you")
+    T.falsy(p.areas.hits and p.areas.hits:IsShown(), "nothing comes on the left")
+    local warned, most = false, 0
+    for _ = 1, 30 * 20 do
+        stub.RunOnUpdate(p.clock, 1 / 30)
+        for _, id in ipairs({ "notes", "heals" }) do most = math.max(most, p.sample.Up(id)) end
+        if ns.Passage.Shown(p.says[2]) then
+            warned = true
+            T.eq(p.sample.Up("notes"), 0, "no message under the warning")
+        end
+        local root = p.sample.anchors.notes:GetParent()
+        if root:GetScript("OnUpdate") then stub.RunOnUpdate(root, 1 / 30) end
+    end
+    T.truthy(most > 0 and warned, "both came")
+    DUI:Set("general", "sct.kinds.shield.stream", "hits")
+    ns.Workspace.Refresh()
+    stub.RunTimers()
+    T.truthy(p.areas.hits:IsShown() and not p.areas.heals:IsShown(), "a message sent to the left shows there")
+    for _, motion in ipairs({ "slant", "rise", "fall", "arc", "fountain", "stack" }) do
+        for _, align in ipairs({ "LEFT", "CENTER", "RIGHT" }) do
+            for _, id in ipairs({ "notes", "hits" }) do
+                DUI:Set("general", "sct.streams." .. id .. ".motion", motion)
+                DUI:Set("general", "sct.streams." .. id .. ".align", align)
+                DUI:Set("general", "sct.streams." .. id .. ".dist", 200)
+            end
+            ns.Workspace.Refresh()
+            stub.RunTimers()
+        end
+    end
+    ns.Workspace.Close()
+    clean()
+end)
+
+T.test("combat text: the game's numbers have the same enemy and figure in their preview", function()
+    local _, ns = load()
+    local p = stage(ns, 4, "game")
+    T.truthy(p.game and p.enemy:IsShown() and p.figure.frame:IsShown())
+    ns.Workspace.Close()
+    clean()
+end)
+
+T.test("combat text: the pointer on a card has a line round the place it changes", function()
+    local _, ns = load()
+    local p = stage(ns, 1, "numbers")
+    local win = ns.Workspace.Window()
+    local over
+    for _, row in ipairs(win.page.rows) do
+        local c = row.section
+        if c then c.frame.IsMouseOver = function() return c.heading:GetText() == over end end
+    end
+    win.scroll.IsMouseOver = function() return true end
+    local lit = {}
+    local fade = ns.Daylight.Fade
+    ns.Daylight.Fade = function(f, to) lit[f] = to end
+    for title, id in pairs({ ["Your hits"] = "foe", ["Around your character"] = "you" }) do
+        over = title
+        stub.RunOnUpdate(p.clock, 1 / 30)
+        for one, r in pairs(p.rings) do T.eq(lit[r.frame] or 0, one == id and 1 or 0, title .. " " .. one) end
+    end
+    ns.Daylight.Fade = fade
+    ns.Workspace.Close()
+    clean()
+end)
+
+T.test("combat text: a critical hit has a size of its own", function()
+    local _, ns, L = load()
+    hit("nameplate1", "WOUND", "CRITICAL", 1386)
+    local was = lines(L)[1].z
+    ns.Daylight.SetOwn("combattext.critSize", 1.5)
+    hit("nameplate1", "WOUND", "CRITICAL", 1386)
+    hit("nameplate1", "WOUND", "", 412)
+    local now = lines(L)
+    T.near(now[2].z, was * 1.5, 2)
+    T.truthy(now[3].z < was)
+    clean()
+end)
+
+-- == The two looks of a critical hit ==
+
+T.test("combat text: a critical one is on a beating burst, red for a hit and green for a heal, whose words the game may hide", function()
+    local _, ns, L = load()
+    hit("nameplate1", "WOUND", "CRITICAL", stub.Secret(1386))
+    hit("player", "HEAL", "CRITICAL", stub.Secret(1918))
+    local POW = ns.Style.POW
+    for _, l in ipairs(lines(L)) do
+        T.truthy(l.pows)
+        for _, key in ipairs({ "span", "ink", "shine" }) do T.eq(tostring(stub.Plain(stub.Text(l.pow.copies[key]))), said(l), key) end
+        local r, g = l.pow.art[2]:GetVertexColor()
+        local want = l.kind == "heal" and ns.CombatText.Get("HealColor") or POW.red
+        T.near(r, want[1], 1e-3, l.kind)
+        T.near(g, want[2], 1e-3, l.kind)
+        T.truthy(l.moves.land:IsPlaying())
+        T.eq(#l.copies, 0, "no slam")
+    end
+
+    -- A line used again for a plain hit has none of it.
+
+    for _ = 1, 40 do step(L, 0.1) end
+    for i = 1, 3 do hit("nameplate1", "WOUND", "", i) end
+    for _, l in ipairs(lines(L)) do T.falsy(l.pow and (l.pow.on or l.pow.art[1]:IsShown())) end
+    clean()
+end)
+
+T.test("combat text: a beating burst beats while it stays, stops before it goes and snaps shut", function()
+    local _, ns, L = load()
+    hit("nameplate1", "WOUND", "CRITICAL", stub.Secret(1386))
+    local l = lines(L)[1]
+    l.moves.land:Stop()
+    l.moves.land:GetScript("OnFinished")(l.moves.land)
+    T.truthy(l.moves.beat:IsPlaying())
+    for _ = 1, 20 do step(L, 0.1) end
+    l.moves.beat:GetScript("OnLoop")(l.moves.beat)
+    T.falsy(l.moves.beat:IsPlaying(), "no whole beat is left")
+    for _ = 1, 52 do step(L, 0.01) end
+    T.truthy(l.moves.go and l.moves.go:IsPlaying())
+    step(L, 0.2)
+    T.eq(#lines(L), 0)
+    for _, g in pairs(l.moves) do T.falsy(g:IsPlaying(), "nothing moves at rest") end
+    clean()
+end)
+
+T.test("combat text: where the burst's letters cannot write the language, a critical one slams", function()
+    local _, ns, L = load()
+    ns.Pow.Speaks = function() return false end
+    hit("nameplate1", "WOUND", "CRITICAL", 5)
+    T.falsy(lines(L)[1].pows)
+    clean()
+end)
 
 for _, look in ipairs({ "ink", "tags", "bursts" }) do
     T.test("combat text: a critical one slams in " .. look .. ": larger, a burst as it lands, a shake, a hold and then the rise", function()
-        local _, _, L = load({ set = { look = look } })
-        hit("nameplate1", "WOUND", "CRITICAL", stub.Secret(1386))
+        local _, _, L = load({ set = { look = look, crits = "slam" } })
+        hit("player", "WOUND", "CRITICAL", stub.Secret(1386))
         local l = lines(L)[1]
         T.truthy(l.z >= 1.8 * 20 * l.k, "larger")
         T.falsy(l.bits[1], "no burst before it lands")

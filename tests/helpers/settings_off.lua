@@ -211,7 +211,8 @@ function M.walk(id, least, look, setup)
         local ns = M.world(path, true)
         setup(ns)
         local resting = {}
-        M.each(ns, id, function(name, c) resting[name] = rests(c) or hides(c) end)
+        -- A row that rules the plates PinnoUI leaves alone is named for them only while the module is on.
+        M.each(ns, id, function(name, c) resting[name:gsub(" %(other plates%)", "")] = rests(c) or hides(c) end)
         ns.Workspace.Close()
 
         ns = M.world(path, false, path and true)

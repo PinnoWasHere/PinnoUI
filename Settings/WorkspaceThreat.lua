@@ -14,8 +14,8 @@ local Workspace, Controls, Threat, Panel, Style, Layout, Media, Daylight =
 local WT = {}
 ns.WorkspaceThreat = WT
 
--- The specimen's rows: Daylight UI's threat sample (name, class, scaled %), no gameplay calls.
--- Three, yours first (fourth field: yours), your number in the accent as the window draws it.
+-- The specimen's rows: Daylight UI's threat sample (name, class, scaled %).
+-- Three, yours first with your name and class (fourth field: yours), your number in the accent as the window draws it.
 -- The fifth field marks the tank's row.
 WT.FIXTURE = {
     { "Pinno", "SHAMAN", 100, true }, { "Kaladin", "WARRIOR", 84, nil, true }, { "Shallan", "MAGE", 70 },
@@ -309,6 +309,8 @@ local function drawSpecimen(frame, w, h, s)
     Threat.Shell(specimen, S, s, o, g)
     local f = specimen.frame
     ns.WorkspacePreview.Place(f, frame, o.w, o.h, "x")
+    local me = ns.WorkspacePreview.Me()
+    WT.FIXTURE[1][1], WT.FIXTURE[1][2] = me.name, me.token
     local fit = math.min(#WT.FIXTURE, Panel.RowsThatFit(specimen) + 1)
     local ink = Panel.RowTextAlpha(specimen)
     for i = 1, fit do

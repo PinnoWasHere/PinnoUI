@@ -545,6 +545,12 @@ local function icons(t)
     return out
 end
 
+-- Makes specimen s the character being played.
+local function beMe(s)
+    local me = ns.WorkspacePreview.Me()
+    s.UnitName, s.UnitLastName, s.UnitLevel, s.UnitClass = me.first, me.last, me.level, function() return ownClass() end
+end
+
 -- The five specimens of /dui test, everyone alive: a state each on States, a cast each on Cast, icons each on Icons.
 -- Ironfell has aggro and takes the inputs while the page hides yourself.
 local function partyFixtures(g)
@@ -555,7 +561,7 @@ local function partyFixtures(g)
 
     S[1].index, S[1].unit, S[4].index, S[4].unit = 4, "party4", 1, "party1"
     local self_ = S[5]
-    self_.UnitName, self_.UnitLastName, self_.UnitLevel, self_.UnitClass = "Pinno", "Ashford", 60, function() return ownClass() end
+    beMe(self_)
     return {
         fixture(g, S[1], { buffs = { "fortitude" }, debuff = debuff("Curse"),
             lineups = { states = OFFLINE, cast = { cast = "Lightning Bolt", castState = "interrupted" },
@@ -631,7 +637,7 @@ local function raidFixtures(g)
         s.UnitIsDead, s.UnitIsGhost, s.UnitThreatSituation = false, nil, nil
         s.UnitGetIncomingHeals, s.UnitGetTotalAbsorbs = nil, nil
     end
-    S[1].UnitName, S[1].UnitLastName, S[1].UnitLevel, S[1].UnitClass = "Briscol", "Ashford", 60, function() return ownClass() end
+    beMe(S[1])
     S[1].role, S[3].UnitHealth, S[3].UnitHealthPercent, S[3].role = "DAMAGER", 31, 31, "TANK"
     S[8].UnitHealth, S[8].UnitHealthPercent = 44, 44
     local more = {

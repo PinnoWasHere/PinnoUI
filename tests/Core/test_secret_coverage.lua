@@ -167,6 +167,13 @@ local NOTHING_SECRET = {
     { "Daylight.lua", "function Banners.HeldFor()", "tests the alert's data and its time left as secrets before it reads them; test_cc_alert.lua runs it on secret ones" },
     { "Look/Moves.lua", "function Moves.Pressed()", "asks which button was clicked and what is under the mouse: a frame and no value of a unit's" },
     { "Popups/AlertMoves.lua", "function Alert.Leave(p, live)", "asks whether the player is dead, whose return carries no secret flag" },
+    { "Settings/WorkspacePreview.lua", "function WPv.Me()",
+        "asks about the player alone; each word is tested as a secret first, and health goes to a text's setter whole" },
+    { "Popups/ReadyWords.lua", "local function known(id)", "asks about an ability of the list, through plain(), which answers nothing for a hidden value" },
+    { "Popups/ReadyWords.lua", "local function usable(a)", "takes both answers through plain(), which answers nothing for a hidden value" },
+    { "Popups/ReadyWords.lua", "local function cooling(a, now)", "takes isActive and isOnGCD through plain(), and goes by its own clock when they are hidden" },
+    { "Popups/ReadyWords.lua", "local function say(a, now)", "takes the ability's name through plain(), and says nothing when it is hidden" },
+    { "Popups/ReadyWords.lua", 'events:SetScript("OnEvent", function(_, event, _, _, id)', "hands the spell's id to used(), which takes it through plain() first" },
     { "Settings/Profiles.lua", "local function record()",
         "reads UnitGUID of the player alone, and still tests it as a secret before it is compared or saved" },
 }

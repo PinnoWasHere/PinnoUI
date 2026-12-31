@@ -201,7 +201,8 @@ for _, px in ipairs(Media.SHAPES.soft.sizes) do Media.SHAPES.soft[px] = ROOT .. 
 -- leaves, by its cells from the top left: a burst and its heart, an outline at three widths, a dot, a shard and a stroke that point right.
 -- box: from a cell's middle to its side, in radii of its drawing.
 -- slam is the sheet of a critical hit's burst, by its cells: its ink with the spikes, its color and its heart. wide and high: half a cell, in
--- lengths of its longest spike.
+-- lengths of its longest spike. pow is the beating burst's, near behind a number and wide behind words, by their cells: its shadow, lines and rim,
+-- its color with its ink line, and its dots.
 Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8] = 4, [10] = 4 }, fade = ROOT .. "Media\\Comic\\Fade.tga",
     evenDots = { file = ROOT .. "Media\\Comic\\EvenDots.tga", cols = 64, rows = 8 },
     inkDots = { file = ROOT .. "Media\\Comic\\InkDots.tga", rows = 4, across = 8 },
@@ -213,6 +214,7 @@ Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8]
         band = { 0.40625, 0.46875, 0.5, 1 } },
     ending = { file = ROOT .. "Media\\Comic\\Ending.tga", cols = 4, rows = 2, box = 1.3, burst = 1, heart = 2, rings = { 3, 4, 5 }, dot = 6, shard = 7, stroke = 8 },
     slam = { file = ROOT .. "Media\\Comic\\Slam.tga", cols = 2, rows = 2, ink = 1, fill = 2, heart = 3, wide = 1.06, high = 0.68 },
+    pow = { near = { file = ROOT .. "Media\\Comic\\Pow.tga", cols = 4, rows = 1 }, wide = { file = ROOT .. "Media\\Comic\\PowWide.tga", cols = 2, rows = 2 } },
     star = { fill = ROOT .. "Media\\Comic\\StarFill.tga", wide = 1.62, high = 1.25 },
     panel = { left = ROOT .. "Media\\Comic\\Panel-L.tga", right = ROOT .. "Media\\Comic\\Panel-R.tga" },
     corner = ROOT .. "Media\\Comic\\Corner.tga",
@@ -358,6 +360,10 @@ Media.Fonts.AsapCondensed700Italic = ROOT .. "Media\\Fonts\\AsapCondensed-700-It
 -- Bangers (OFL-Bangers.txt), capitals alone.
 Media.Fonts.BalsamiqSans700Italic = ROOT .. "Media\\Fonts\\BalsamiqSans-700-Italic.ttf"
 Media.Fonts.Bangers400 = ROOT .. "Media\\Fonts\\Bangers-400.ttf"
+
+-- The beating burst's letters, made from Bangers by the private tools/pow_fonts.py: a heavy line and shadow, the letters, and their upper halves.
+-- They are for one use, so no menu has them.
+Media.POW = { ink = ROOT .. "Media\\Fonts\\Pow-Ink.ttf", face = ROOT .. "Media\\Fonts\\Pow-Face.ttf", shine = ROOT .. "Media\\Fonts\\Pow-Shine.ttf" }
 
 -- Our files with the Russian alphabet.
 Media.CYRILLIC = { [Media.Fonts.BalsamiqSans700Italic] = true }

@@ -24,6 +24,7 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Player, Render, Style, Daylight, Media, AuraPaper = ns.Player, ns.Render, ns.Style, ns.Daylight, ns.Media, ns.AuraPaper
+local Geometry = ns.Geometry
 
 local PA = {}
 ns.PlayerAuras = PA
@@ -365,7 +366,7 @@ end
 
 -- The Paper tags look of a row from its settings: get(name, default) reads one (Style.AURA.paper's names). o: tagged (its time
 -- stands on a tag; without one, last puts it over the icon's foot), edge (a debuff's color when it does not follow its type), buff
--- (a buff's, which has no colored rim), purge (a buff you can purge takes its type's color).
+-- (a buff's, whose rim is the tag's paper), purge (a buff you can purge takes its type's color).
 function PA.PaperLook(get, o)
     local S = Style.AURA.paper
     local P = { font = S.font, tagged = o.tagged == true, last = o.last == true, edge = o.edge, none = o.none or S.none,
@@ -373,7 +374,7 @@ function PA.PaperLook(get, o)
     for _, key in ipairs({ "ink", "line", "rim", "color", "alpha", "tag", "text", "countColor", "count", "drain", "drainAlpha", "ease" }) do
         P[key] = get(key, S[key])
     end
-    if o.buff then P.rim, P.purge = 0, o.purge == true end
+    if o.buff then P.purge = o.purge == true end
     return P
 end
 
@@ -595,11 +596,18 @@ local function addGroup(c, g)
     return false
 end
 
+-- The space between a row's icons, w wide, on a frame of set S.
+local function gapOf(S, st, kind, w)
+    local gap = opt(st, kind, "Spacing")
+    return S and S.px and Geometry.EvenGap(w, gap, S.px) or gap
+end
+
 -- Reads a row's settings onto its container before any group is added (the client styles a
 -- button only while it builds it, so the settings go first).
 local function prep(c, st)
     local kind = c.kind
-    c.dims, c.gap = dims(opt(st, kind, "Size")), opt(st, kind, "Spacing")
+    c.dims = dims(opt(st, kind, "Size"))
+    c.gap = gapOf(c.set, st, kind, c.dims[1])
     c.timeSize, c.countSize = opt(st, kind, "TimeSize"), opt(st, kind, "CountSize")
     c.timers, c.short = opt(st, kind, "Timers") ~= false, opt(st, kind, "ShortTimers") == true
     c.swipe, c.tips = opt(st, kind, "Swipe") == true, opt(st, kind, "Tips") ~= false
@@ -826,7 +834,7 @@ function PA.Plan(st, fw, fh, head, S)
     local plan = { paired = false }
     for _, kind in ipairs({ "buff", "debuff" }) do
         local s = dims(opt(st, kind, "Size"))
-        local gap = opt(st, kind, "Spacing")
+        local gap = gapOf(S, st, kind, s[1])
         local per = opt(st, kind, "PerRow")
         local rows = opt(st, kind, "Rows")
         local raw = opt(st, kind, "Spot")
@@ -1202,7 +1210,8 @@ function PA.MemberPaper(st, kind)
     end, { tagged = timer and at == "tile", last = timer and at ~= "tile", buff = kind == "buff" })
 end
 
-local function sidePlan(st, kind)
+-- px: one physical px on the member, for the gaps the icons really have (evenGap). Without it the row is as long as with the gap as set.
+local function sidePlan(st, kind, px)
     local s = dims(st[kind .. ".size"] / Player.REF)
     local n = st[kind .. ".count"]
     local which, anchor = st[kind .. ".which"] or nil, st[kind .. ".anchor"] or "center"
@@ -1218,7 +1227,7 @@ local function sidePlan(st, kind)
     return { w = s[1], h = s[2], count = n, grow = st[kind .. ".grow"], side = st[kind .. ".side"],
         name = anchor == "name", center = anchor == "center", corner = anchor == "corner",
         inside = anchor == "center" or anchor == "corner", which = which, timer = timer, swipe = st[kind .. ".swipe"] == true,
-        gap = gap, line = lineFor(s[1], gap, count), time = time, rise = rise, drop = drop, height = s[2] + rise + drop }
+        gap = gap, line = lineFor(s[1], px and Geometry.EvenGap(s[1], gap, px) or gap, count), time = time, rise = rise, drop = drop, height = s[2] + rise + drop }
 end
 
 -- On the tile edge keep the full capacity of intersecting rows clear. On
@@ -1275,8 +1284,8 @@ end
 
 -- Shared immutable layout, in UI units. The frame at the end of the tab
 -- follows the factory's plain or full-width name box, even on a combat swap.
-function PA.MemberPlan(st)
-    local plan = { buff = sidePlan(st, "buff"), debuff = sidePlan(st, "debuff"), cc = sidePlan(st, "cc") }
+function PA.MemberPlan(st, px)
+    local plan = { buff = sidePlan(st, "buff", px), debuff = sidePlan(st, "debuff", px), cc = sidePlan(st, "cc", px) }
     local ref, rail, gap = Player.REF, st.railHeight / Player.REF, Style.AURA.gap
     local body, used = st.h + st.gap + st.powerHeight, 0
     -- Short private rows fit beside the tab. For longer runs let the rail
@@ -1344,6 +1353,17 @@ function PA.MemberPlan(st)
     return plan
 end
 
+-- The plan of st on member frame. Every member drawn at one scale shares it.
+local function planOn(st, frame)
+    local px = Geometry.Px(frame, 1)
+    st.plans = st.plans or {}
+    st.plans[px] = st.plans[px] or PA.MemberPlan(st, px)
+    return st.plans[px]
+end
+
+-- The space between the icons of member row row, laid out by r.
+local function evenGap(row, r) return Geometry.EvenGap(r.w, r.gap, Geometry.Px(row, 1)) end
+
 -- A plain test row (/dui test) never points at a real unit. Reuse the Player icon
 -- parts, including the crop and timer, with text from the fixture only.
 local function sampleRow(S, kind, r)
@@ -1358,6 +1378,7 @@ local function sampleRow(S, kind, r)
         if not (r.which and a.long) then list[#list + 1] = a end
     end
     for i = #list + 1, #row.icons do row.icons[i].frame:Hide() end
+    local gap = evenGap(row, r)
     for i, a in ipairs(list) do
         local p = row.icons[i]
         if not p then
@@ -1367,7 +1388,7 @@ local function sampleRow(S, kind, r)
             p.frame, row.icons[i] = btn, p
         end
         Render.AuraSample(p, a)
-        local x = (i - 1) * (r.w + r.gap)
+        local x = (i - 1) * (r.w + gap)
         p.time:SetShown(r.timer)
         p.frame:SetSize(r.w, r.h)
         p.frame:ClearAllPoints()
@@ -1459,20 +1480,26 @@ end
 
 -- Puts the buffs past the last debuff shown (MemberPlan's join). The client sizes a container to its icons and lets one that
 -- has groups hang off another, so the buffs close up as debuffs come and go, in a fight too, and nothing reads an aura. A
--- container without icons is EMPTY wide, and the buffs then stand where the first debuff would.
+-- container without icons is EMPTY wide, and the buffs then stand where the first debuff would. Every live row's icons stand whole
+-- px apart.
 local EMPTY = 1
 local function joinRows(S)
     local b, d, J = S.buff, S.debuff, S.plan.join
     local right = S.plan.debuff.side == "right"
     local box = d and d.container
-    if box then Daylight.GroupAuras.Trail(box, S.plan.debuff, J and J.gap + EMPTY or 0) end
+    for _, kind in ipairs(kinds) do
+        local row, r = S[kind], S.plan[kind]
+        if row and row.container then
+            Daylight.GroupAuras.Trail(row.container, r, evenGap(row, r), kind == "debuff" and J and J.gap + EMPTY or 0)
+        end
+    end
     if not b then return end
     local near = right and "TOPLEFT" or "TOPRIGHT"
     if S.sampled then
         if not (J and d) then return end
         local n, r = 0, S.plan.debuff
         for _, p in ipairs(d.icons) do n = n + (p.frame:IsShown() and 1 or 0) end
-        local past = n > 0 and n * (r.w + r.gap) - r.gap + J.gap or 0
+        local past = n > 0 and lineFor(r.w, evenGap(d, r), n) + J.gap or 0
         b:SetPoint(near, S.frame, S.plan.buff.edge, r.x + (right and past or -past) + J.x, S.plan.buff.y)
         return
     end
@@ -1611,7 +1638,7 @@ local function memberRows(S)
             S.wells:SetFrameLevel(top + 1)
             S.over:SetFrameLevel(top + 3)
         end
-        S.st, S.fx, S.plan, S.rail = st, fx, st.rows, f.rail.frame
+        S.st, S.fx, S.plan, S.rail = st, fx, planOn(st, f.frame), f.rail.frame
         S.sampled = fx ~= nil and fx.auraRow == nil
         for _, kind in ipairs(kinds) do placeMember(S, kind, unit) end
         joinRows(S)

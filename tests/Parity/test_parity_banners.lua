@@ -1,6 +1,7 @@
 local L = require("banners_parity")
 
 local OFF = "off, the banner never shows, and the preview is dimmed and draws what on would"
+local CARDS = "hidden: PinnoUI's zone title stands on cards, with no line or light"
 
 for _, id in ipairs(require("banner_world").IDS) do
     T.test("parity: text banners, every control, " .. id, function()
@@ -9,7 +10,9 @@ for _, id in ipairs(require("banner_world").IDS) do
         w:whole("banners", L.TAB[id], { { "PinnoUI's look$", "off, the preview is dimmed and draws what on would" },
             { "/ Level%-up animation$", OFF }, { "/ Reputation banner$", OFF }, { "/ Last light$", OFF }, { "/ Pull timer$", OFF },
             { "/ Quest progress pop%-up$", OFF }, { "/ Welcome on landing$", OFF },
-            { "/ Subzone text size$", "hidden: PinnoUI's zone title has its own" }, { "duration$", "how long it stays" }, { "pop%-up time$", "how long it stays" } })
+            { "/ Subzone text size$", "hidden: PinnoUI's zone title has its own" }, { "/ Zone name text size$", "hidden: PinnoUI's zone title has its own" },
+            { "/ Zone title line color$", CARDS }, { "/ Custom zone title line color$", CARDS }, { "/ Light across the zone name$", CARDS },
+            { "/ Glow behind the zone name$", CARDS }, { "/ Diamond on the line$", CARDS }, { "duration$", "how long it stays" }, { "pop%-up time$", "how long it stays" } })
         w:told(L.KNOWN)
         w:clean(id)
     end)

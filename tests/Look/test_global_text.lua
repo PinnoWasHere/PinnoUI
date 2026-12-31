@@ -441,6 +441,9 @@ local function press(b) b.hit:GetScript("OnClick")(b.hit) end
 
 T.test("typography page: its preview draws each shared font, size and color exactly, and follows a held slider", function()
     local _, ns = W.fresh()
+    UnitLevel = function() return 42 end
+    UnitRace = function() return "Tauren", "Tauren" end
+    UnitHealth, UnitHealthMax = function() return 1200 end, function() return 3400 end
     local M, keys, font = ns.Media, {}, ns.Render.Font
     ns.Render.Font = function(fs, key, ...)
         keys[fs] = key
@@ -455,8 +458,13 @@ T.test("typography page: its preview draws each shared font, size and color exac
         return out
     end
     local L = lines()
-    local title, name, body, muted, value = L["Character"], L["Pinno Briscol"], L["Your equipment and stats"],
-        L["Level 60 · Orc Shaman"], L["4,315 / 4,315"]
+    local me = ns.WorkspacePreview.Me()
+    local first, last = UnitFullName("player")
+    if os.getenv("PINNOUI_GAME") == "retail" then last = nil end    -- the realm there
+    T.eq(me.name, last and first .. " " .. last or first, "the character being played")
+    local class = (UnitClass("player")) or ns.WorkspacePreview.ClassName(me.token)
+    local title, name, body, muted, value = L["Character"], L[me.name], L["Your equipment and stats"],
+        L["Level 42 · Tauren " .. class], L[BreakUpLargeNumbers(1200) .. " / " .. BreakUpLargeNumbers(3400)]
     local shipped = ns.Links.Default("text.name")
     local one = px(name) / shipped
     T.near(px(body), ns.Links.Default("text.body") * one, 1e-6)

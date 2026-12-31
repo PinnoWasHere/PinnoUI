@@ -112,7 +112,7 @@ local function plateOf(host, u)
     return d
 end
 
-local views = {}
+local views, singles = {}, {}
 
 -- Whether the player is a tank, whose own threat colors do not pulse, and whether he is in a dungeon, where a mob's
 -- title does not show. Read as Settings opens and as the game tells of a change while it shows, never as a draw goes,
@@ -138,6 +138,7 @@ end, function()
     for _, v in pairs(views) do
         for _, d in ipairs(v.plates) do Daylight.Plates.SampleMotion(d, true) end
     end
+    for _, d in ipairs(singles) do Daylight.Plates.SampleMotion(d, true) end
 end)
 
 -- Whether the live row of points would show on the player's target: a rogue's always, a druid's in
@@ -205,6 +206,18 @@ local function previewOf(id)
         return V.stage.Stack(parts, PP.APART)
     end
     return function(frame) V.stage.Draw(frame, lay) end
+end
+
+-- A plate of mob key as the player's target under host, for another page's preview: draw(), its frame's width and height in px or nil,
+-- and its frame. Nil when it cannot be made.
+local ONE = { target = true }
+function PP.One(host, key)
+    local d = plateOf(host, PP.MOBS[key])
+    if not d then return nil end
+    singles[#singles + 1] = d
+    return function()
+        if drawPlate(d, ONE) then return Geometry.SizePx(d.frame) end
+    end, d.frame
 end
 
 PP.Draw = {}

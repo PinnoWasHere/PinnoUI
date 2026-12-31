@@ -1,5 +1,6 @@
 local stub = require("stub")
 local W = require("profiles_world")
+local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
 
 -- The rows of Daylight UI's options while PinnoUI draws what they rule (PinnoUI/Settings/HeldRows.lua): gray where they do
 -- nothing, with words that name where PinnoUI has the same setting, and as Daylight UI has them where they work.
@@ -93,12 +94,75 @@ T.test("held rows: a window of the player's own has its rows, and what Daylight 
 end)
 
 T.test("held rows: the Experience bar page", function()
-    local DUI = world()
+    local DUI, ns = world()
     local XP = "InfoPanel.xp"
     T.eq(row(DUI, XP, "xp.gameBar"), "hidden", "the bar is on")
     all(DUI, XP, "gray", "Info & Chat > Experience bar > Gains", "orbs.size orbs.flight orbs.color")
     all(DUI, XP, "gray", "Info & Chat > Experience bar > Appearance", "xp.shell.glowPart")
-    all(DUI, XP, "live", nil, "xpGain xp.tipSide rep.enabled rep.shell.glowPart")
+    all(DUI, XP, "live", nil, "xpGain xp.tipSide rep.enabled")
+    all(DUI, XP, "gray", "Info & Chat > Experience bar > Appearance", "media.xp media.xpBack")
+
+    -- The reputation bar in the experience bar's look takes its colors, letters and border from it.
+
+    DUI:Set("InfoPanel", "rep.shell.own", true)
+    _G.C_Reputation = { GetWatchedFactionData = function()
+        return { name = "Argent Dawn", factionID = 529, reaction = 5, currentReactionThreshold = 3000, nextReactionThreshold = 9000, currentStanding = 4500 }
+    end }
+    DUI:Set("InfoPanel", "rep.enabled", true)
+    settle()
+    ns.RepBar.Draw()
+    T.truthy(ns.RepBar.On())
+    all(DUI, XP, "gray", "Info & Chat > Experience bar > Appearance", "rep.gradient rep.textSize rep.shell.own rep.shell.borderPx rep.shell.shadowPx media.xp")
+    all(DUI, XP, "live", nil, "rep.enabled rep.width rep.height rep.showName rep.showText")
+    T.truthy(ns.Daylight.SettingGone("InfoPanel", "rep.textSize"))
+    T.falsy(ns.Daylight.SettingGone("InfoPanel", "rep.height"))
+end)
+
+T.test("held rows: the buff bars' texts, and their border under the paper tags", function()
+    local DUI, ns = world()
+    local AT, TEXT = "Buffs & Auras > Buffs > General", "settings.timeSize settings.countSize settings.textOutline"
+    ns.Daylight.SetOwn("buffs.look", "paper")
+    settle()
+    T.truthy(ns.Buffs.Paper())
+    all(DUI, "Buffs.buffs", "gray", AT, TEXT .. " settings.borderPx")
+    all(DUI, "Buffs.debuffs", "gray", AT, "settings.debuff.borderPx")
+    all(DUI, "Buffs.buffs", "live", nil, "settings.iconSize settings.spacing settings.showTimers")
+
+    ns.Daylight.SetOwn("buffs.look", "plain")
+    settle()
+    all(DUI, "Buffs.buffs", "gray", AT, TEXT)
+    all(DUI, "Buffs.buffs", "live", nil, "settings.borderPx")
+
+    ns.Daylight.SetOwn("buffs.enabled", false)
+    settle()
+    all(DUI, "Buffs.buffs", "live", nil, TEXT .. " settings.borderPx")
+end)
+
+T.test("held rows: the boxes, the loot feed, the flight timer and the zone title in PinnoUI's look", function()
+    local w = require("banner_world").load()
+    local DUI, ns = w.DUI, w.ns
+    ns.Daylight.SetOwn("windows.enabled", true)
+    for _, look in ipairs({ "flightFrame", "bgFrame", "lootFeedFrame" }) do DUI:Set("QoL", look .. ".global", false) end
+    settle()
+    T.eq(ns.Shells.State(), "on")
+    local LOOT = "lootFeedBack lootFeedLeft lootFeedRight lootFeedFrame.global lootFeedFrame.borderPx lootFeedFrame.glowPart"
+    local PANELS, ZONE = "General > Global appearance > Panels", "zoneTitleLineColor zoneTitleGem zoneTitleHaze zoneTitleShine zoneTitleNameSize"
+    all(DUI, "QoL.flight", "gray", PANELS, "flightFrame.global flightFrame.borderPx flightFrame.shadowPx flightFrame.windowAlpha")
+    all(DUI, "QoL.flight", "gray", nil, "flightAccentLine")
+    all(DUI, "QoL.flight", "gray", "Text banners > Flight landing", "flightWelcomeSize")
+    all(DUI, "QoL.flight", "live", nil, "flightFrame.glowPart flightLabel flightStops")
+    if not RETAIL then all(DUI, "QoL.qol", "gray", PANELS, "bgFrame.global bgFrame.borderPx") end
+    all(DUI, "QoL.loot", "gray", nil, LOOT)
+    all(DUI, "QoL.loot", "live", nil, "lootFeed lootFeedShine lootFeedNameColor lootFeedFlip")
+    all(DUI, "QoL.zone", "gray", "Text banners > Zone title", ZONE)
+    all(DUI, "QoL.zone", "live", nil, "zoneTitleSub zoneTitleCaps zoneTitleHold")
+
+    ns.Daylight.SetOwn("windows.otherOn", false)
+    ns.Daylight.SetOwn("banners.enabled", false)
+    settle()
+    all(DUI, "QoL.flight", "live", nil, "flightFrame.global flightFrame.borderPx flightAccentLine flightWelcomeSize")
+    all(DUI, "QoL.loot", "live", nil, LOOT)
+    all(DUI, "QoL.zone", "live", nil, ZONE)
 end)
 
 T.test("held rows: the data texts' page, while PinnoUI's minimap has the strip", function()
@@ -126,6 +190,7 @@ T.test("held rows: the Cast Bars page, by the bars Daylight UI still draws", fun
     all(DUI, CASTS, "gray", "Unit frames > Player frame > Cast bar", "casts.fill casts.classColor")
     all(DUI, CASTS, "gray", "Unit frames > Target frame > Cast bar", "targetCasts.classColor casts.kickStyle")
     all(DUI, CASTS, "gray", "no such mark", "casts.kickMark")
+    all(DUI, CASTS, "gray", "with your interrupt", "casts.kickColor")
     all(DUI, CASTS, "gray", "on the bar itself", "casts.kickedByPos")
     all(DUI, CASTS, "live", nil, "casts.flash casts.channelTicks casts.kickedBy")
 

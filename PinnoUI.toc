@@ -90,11 +90,13 @@ UnitFrames\Eyes.lua
 UnitFrames\CombatEdge.lua
 Look\Passage.lua
 Look\Moves.lua
+Look\PowBurst.lua
 Look\Ending.lua
 Look\Burst.lua
 Windows\ButtonMotion.lua
 Nameplates\Plates.lua
 Nameplates\PlateAuras.lua
+Nameplates\PlateCast.lua
 Buffs\Buffs.lua
 Buffs\Totems.lua
 UnitFrames\Druid.lua
@@ -160,6 +162,7 @@ InfoBars\DataBarLook.lua
 Popups\AfkLook.lua
 Popups\CombatText.lua
 Popups\ShortMessages.lua
+Popups\ReadyWords.lua
 Compat.lua
 Look\ClassSpecs.lua
 Settings\HeldRows.lua

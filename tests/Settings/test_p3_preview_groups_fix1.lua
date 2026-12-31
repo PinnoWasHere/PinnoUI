@@ -168,7 +168,7 @@ T.test("fix1: a preview input draws its one member again and no other", function
         end
     end
     ns.WorkspacePreview.SetHealth("low")
-    T.eq(table.concat(drawn, " "), "Briscol")
+    T.eq(table.concat(drawn, " "), "Livename")
 end)
 
 -- Sets what a color needs to be drawn: custom sources, full opacities, switches on.
@@ -341,7 +341,7 @@ T.test("fix1: a member leaving a preview touches no druid bar watch", function()
     open(ns, "party")
     ns.Party.Set("showPlayer", false)
     ns.Workspace.Refresh()
-    T.isnil(names(group(ns)):find("Pinno"), "gone")
+    T.isnil(names(group(ns)):find("Livename"), "gone")
     open(ns, "raid")
     ns.Raid.Set("groups", 1, ns.Raid.Editing())
     ns.Workspace.Refresh()
@@ -380,7 +380,7 @@ T.test("fix1: a finished cast shows full and an interrupted one where it stopped
     local function share(name) return castOf(tileOf(g, name)).state.drive.v end
     local by = ns.PlayerTiming.SAMPLE_KICKER
     local kicked = "Kicked by " .. ns.Style.TextCode(ns.Style.ClassTextColor(by.token), by.name)
-    for _, c in ipairs({ { "Briscol", kicked, ns.PlayerTiming.SAMPLE_VALUE }, { "Pinno", "Hearthstone", 1 } }) do
+    for _, c in ipairs({ { "Briscol", kicked, ns.PlayerTiming.SAMPLE_VALUE }, { "Livename", "Hearthstone", 1 } }) do
         T.eq(share(c[1]), c[3], c[1] .. ": its fill")
         T.eq(stub.Text(bar(c[1]).time) or "", "", c[1] .. ": no time")
         T.eq(stub.Text(bar(c[1]).label), c[2])

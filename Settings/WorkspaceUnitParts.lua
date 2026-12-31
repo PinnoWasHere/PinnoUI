@@ -240,7 +240,10 @@ local Container = {
         g.cand = cand
         if was.isBossAura ~= cand.isBossAura or was.maxDuration ~= cand.maxDuration then g.shown = nil end
     end,
-    SetAuraGroupLayout = function(self, key, layout) self.byKey[key].layout = layout end,
+    SetAuraGroupLayout = function(self, key, layout)
+        self.byKey[key].layout = layout
+        if self.eager and self.unit then fill(self) end
+    end,
     SetFlowLayoutAnchorPoint = function(self, point) self.point = point end,
     SetFlowLayoutGrowthDirection = function(self, h, v)
         local D = AnchorUtil.FlowDirection

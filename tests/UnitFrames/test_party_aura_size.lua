@@ -14,8 +14,12 @@ local SIZES = { 10, 16, 20, 24, 28, 32 }
 -- (Daylight.GroupAuras.Trail) moves from the gap to the width.
 local function shown(ns, row, kind)
     local L = row.container.__groups[kind == "debuff" and "mine" or "buffs"].layout
-    local gap = ns.Daylight.GroupAuras.Plan(ns.PlayerAuras.ROWS[kind], 10).gap
-    return (L.elementWidth + L.elementSpacing - gap) * row:GetScale() * ns.Player.REF
+    local gap, px = ns.Daylight.GroupAuras.Plan(ns.PlayerAuras.ROWS[kind], 10).gap, ns.Geometry.Px(row, 1)
+    local pitch = L.elementWidth + L.elementSpacing
+    T.near(pitch / px, math.floor(pitch / px + 0.5), 1e-4, kind .. ": whole px from icon to icon, so every gap is as wide")
+    local icon = next(ns.GroupHeader.AuraIcons.Made(row.container))
+    T.near(pitch - icon:GetWidth(), gap, 0.51 * px, kind .. ": the gap")
+    return icon:GetWidth() * row:GetScale() * ns.Player.REF
 end
 
 T.test("party aura size: buffs and debuffs sharing a side draw at the set size at every setting", function()

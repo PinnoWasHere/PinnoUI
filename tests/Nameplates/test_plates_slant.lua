@@ -152,3 +152,36 @@ T.test("slant: a preview whose full size overflows is not grown to it again at e
     T.eq(world().f, 1, "it needs less room: full size again")
     noErrors()
 end)
+
+T.test("slant: heals on their way and a shield are PinnoUI's bands, leaning with the printed end, in Daylight UI's colors", function()
+    local DUI, ns = W.load()
+    local p = W.show("nameplate1", W.mob())
+    local s = skin(ns, p)
+    T.eq(#s.bands, 2)
+    local lean = s.tex.endCut * ns.Geometry.Px(s.tex.bar, 1)
+    T.truthy(lean > 0, "the printed end leans")
+    for i, key in ipairs({ "heals", "absorbs" }) do
+        local bar, d = p[key], s.bands[i].band
+        T.eq(bar:GetStatusBarTexture():GetAlpha(), 0, key .. ": Daylight UI's square one held")
+        local offsets = {}
+        hooksecurefunc(d.fill, "SetVertexOffset", function(_, c, x) offsets[c] = x end)
+        s.tex.leaned[d.fill], s.bands.cut = nil, nil
+        ns.Plates.Repaint()
+        T.eq(offsets[1], lean, key .. ": its back end")
+        T.eq(offsets[3], lean, key .. ": its front end")
+        T.eq(offsets[2], 0, key .. ": its foot stays")
+        T.eq(d.fill:GetNumMaskTextures(), 2, key .. ": cut to the body's two ends")
+        T.eq(select(2, d.fill:GetPoint(1)), bar:GetStatusBarTexture(), key .. ": on Daylight UI's own fill")
+        T.eq(table.concat({ d.fill:GetVertexColor() }, " "), table.concat({ bar:GetStatusBarColor() }, " "), key .. ": its color")
+        T.eq(d.frame:GetParent(), bar, key .. ": shown with it")
+    end
+    DUI:Set("Nameplates", "predictHeals", false)
+    stub.RunTimers()
+    T.falsy(s.bands[1].band.frame:IsVisible(), "off in Daylight UI, off here")
+    W.switch(ns, false)
+    for i, key in ipairs({ "heals", "absorbs" }) do
+        T.eq(p[key]:GetStatusBarTexture():GetAlpha(), 1, key .. ": Daylight UI's own back")
+        T.falsy(s.bands[i].band.frame:IsShown())
+    end
+    noErrors()
+end)

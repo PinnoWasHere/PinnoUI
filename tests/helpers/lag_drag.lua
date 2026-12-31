@@ -259,10 +259,10 @@ local SLIDERS = {
 
     -- Its shared text sizes (docs/tasks/global-text.yaml), measured 2026-12-24. The measure times 1.2.
 
-    ["general / Typography / Body size (px)"] = { "pinno", 158400, "" }, -- 132000
-    ["general / Typography / Heading size (px)"] = { "pinno", 263700, "" }, -- 219700
-    ["general / Typography / Name size (px)"] = { "pinno", 232000, "" }, -- 193300
-    ["general / Typography / Number size (px)"] = { "pinno", 161100, "" }, -- 134200
+    ["general / Fonts / Body size (px)"] = { "pinno", 158400, "" }, -- 132000
+    ["general / Fonts / Heading size (px)"] = { "pinno", 263700, "" }, -- 219700
+    ["general / Fonts / Name size (px)"] = { "pinno", 232000, "" }, -- 193300
+    ["general / Fonts / Number size (px)"] = { "pinno", 161100, "" }, -- 134200
 
     -- Daylight UI's own on its other tabs. The measure times 1.2.
 
@@ -1180,7 +1180,7 @@ for name, budget in pairs({
     ["chat / Messages / Link tooltip delay"] = 488400,
     ["chat / Whispers / Max whisper tiles"] = 490500,
     ["combattext / Look / Crit light"] = 24300,
-    ["combattext / Messages / Low health and mana warning at"] = 25500,
+    ["combattext / Messages / Low health and mana warning at"] = 68200, -- measured 66800: each change draws the messages' preview
     ["combattext / Streams / Left stream text size"] = 26500,
     ["cooldowns / Fading / Opacity"] = 6422000,
     ["cooldowns / Icons / Border thickness"] = 6426000,
@@ -1304,9 +1304,19 @@ for tab, names in pairs({
     for _, name in ipairs(names) do SLIDERS["healermana / " .. tab .. " / " .. name] = { "pinno", 93400, "" } end   -- 69000 to 88900
 end
 
--- The combat text page's sliders, measured 65600 to 67900, plus 5 percent.
-for _, name in ipairs({ "Combat text size", "Combat text opacity", "Combat text time on screen", "Height over the nameplate" }) do
-    SLIDERS["combattext / PinnoUI's text / " .. name] = { "pinno", 71300, "" }
+-- The combat text page's sliders, each at its measure plus 2 percent. Its preview draws a whole nameplate and your figure at every change.
+for name, budget in pairs({ ["Combat text opacity"] = 158700, ["Combat text size"] = 179300, ["Combat text time on screen"] = 168100,
+    ["Critical hit size"] = 164400, ["Critical hit time on screen"] = 169700, ["Height of your hits"] = 172400 }) do
+    SLIDERS["combattext / Numbers / " .. name] = { "pinno", budget, "" }
+end
+
+-- The looks of an enemy plate's icons and cast bar, measured 13200 to 15400, plus 2 percent.
+for tab, names in pairs({
+    Auras = { "Closing ink opacity (%)", "Drop in time (ms)", "Icon ink (% of the icon)", "Icon rim (% of the icon)", "Stack plate (% of the icon)",
+        "Tag height (% of the icon)", "Tag opacity (%)" },
+    ["Cast bar"] = { "Burst opacity (%)", "Burst size (% of the bar)", "Cast dots opacity (%)" },
+}) do
+    for _, name in ipairs(names) do SLIDERS["plates / " .. tab .. " / " .. name] = { "pinno", 15800, "" } end
 end
 
 -- The Windows page's sliders: the windows' one opacity and the quest tracker's own rows. Each change saves, refreshes its row,
@@ -1472,11 +1482,13 @@ for name, budget in pairs({
 -- Lowered where a grip step came under half: a step draws again only what the new size changes. Target, Enemy nameplates, Totems, Portraits,
 -- Windows, Tooltips, AFK screen, Combat text and Character, each to its measure plus 5 percent. All frames, Arena, Focus, Party, Raid and Threat,
 -- each to its measure plus 2 percent.
-local GRIP_BUDGET = { general = 433200, actionbars = 491500, profiles = 183300, meters = 285100, threat = 36100, chat = 622000, xp = 213000, player = 74000, target = 59700,
-    targettarget = 235000, focus = 68800, focustarget = 255400, pet = 125700, arena = 100700, boss = 125100, party = 147300, raid = 225700, plates = 208200, minimap = 2108400,
-    buffs = 522000, totems = 219500, portraits = 242900, windows = 155700, tooltips = 29200, banners = 182000, afk = 48000, healermana = 188100, datatexts = 615900, loot = 616200,
+-- Raised with the cards that fill the page, which a step lays out by the new height too: Threat (43800), Focus (73300), Arena (101400) and
+-- Tooltips (33300), and with the nameplate and the figure in its preview Combat text (219900), each to its measure plus 2 percent.
+local GRIP_BUDGET = { general = 433200, actionbars = 491500, profiles = 183300, meters = 285100, threat = 44700, chat = 622000, xp = 213000, player = 74000, target = 59700,
+    targettarget = 235000, focus = 74800, focustarget = 255400, pet = 125700, arena = 103500, boss = 125100, party = 147300, raid = 225700, plates = 208200, minimap = 2108400,
+    buffs = 522000, totems = 219500, portraits = 242900, windows = 155700, tooltips = 34000, banners = 182000, afk = 48000, healermana = 188100, datatexts = 615900, loot = 616200,
     flight = 402000, databar = 1203300, druidbars = 2903000,
-    allunits = 54000, personal = 301000, combattext = 179200, cooldowns = 207100, procs = 402700,
+    allunits = 54000, personal = 301000, combattext = 224300, cooldowns = 207100, procs = 402700,
     questtracker = 36200, questjournal = 39600, character = 191300, bags = 39700, npc = 366500, auction = 39600, life = 36800 }
 
 -- A budget check: problems when ticks is over budget, or under half of it.

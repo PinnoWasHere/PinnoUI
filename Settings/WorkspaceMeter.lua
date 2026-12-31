@@ -15,13 +15,18 @@ ns.WorkspaceMeter = WM
 
 WM.selected = "main"
 
--- Fixture rows for the specimen: three, yours (a plain isMine) first, so the Personal Readout
--- shows an amount and a share. No gameplay data, no calls into the backend.
+-- Fixture rows for the specimen: three, yours (a plain isMine) first with your name and class (mine), so the Personal Readout
+-- shows an amount and a share. No fight data, no calls into the backend.
 WM.FIXTURE = {
     { rank = 1, name = "Pinno", class = "DRUID", amount = 1420000, perSecond = 2350, isMine = true },
     { rank = 2, name = "Kael", class = "MAGE", amount = 1164000, perSecond = 1930 },
     { rank = 3, name = "Mira", class = "PALADIN", amount = 966000, perSecond = 1600 },
 }
+
+local function mine(row)
+    local me = ns.WorkspacePreview.Me()
+    row.name, row.class = me.name, me.token
+end
 
 -- The sample's fight: its label, and the seconds its rows' totals and rates give.
 WM.FIGHT = { label = "CURRENT", seconds = 604 }
@@ -601,6 +606,7 @@ end
 
 -- Draws sample p as meter window id with settings S would look, w x h px at local scale s. Returns its size in px.
 function WM.DrawSample(p, S, s, w, h, id)
+    mine(WM.FIXTURE[1])
     local o = specimenOptions(S, s, w, h, id)
     o.closeSize = p.closeCtl:GlyphPx(s)
     Meter.LayoutHeader(p, S, s, Meter.Shell(p, S, s, o))
@@ -729,6 +735,8 @@ local function drawDetails(frame, _, _, s)
         for _, b in ipairs({ v.closeCtl.frame, v.report.hit, v.close.hit }) do b:EnableMouse(false) end
         detailView = v
     end
+    mine(WM.FIXTURE[1])
+    mine(D.info)
     MD.LayoutView(v, detailSettings(), s)
     MD.FillView(v, { id = WM.selected, st = st(), rows = function() return WM.FIXTURE end,
         spells = function() return D.spells, Daylight.Meter.SpellColors(D.spells) end,

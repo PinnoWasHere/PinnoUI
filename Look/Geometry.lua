@@ -158,6 +158,12 @@ local floor = math.floor
 -- The nearest whole pixel, half up.
 function Geometry.Snap(v) return floor(v + 0.5) end
 
+-- The space between icons w units wide that stands each a whole number of px from the next, so every gap in the row is drawn as
+-- wide: gap to the nearest px, never over the icon. px: one physical px in the same units.
+function Geometry.EvenGap(w, gap, px)
+    return math.max(floor((w + gap) / px + 0.5 + 1e-6), math.ceil(w / px - 1e-6)) * px - w
+end
+
 -- The size, whole and even, that holds v px.
 function Geometry.Even(v) return 2 * floor((floor(v + 0.5) + 1) / 2) end
 

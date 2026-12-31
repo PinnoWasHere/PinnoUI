@@ -577,6 +577,13 @@ local function onShow(r) onShown(r, true) end
 local function onHide(r) onShown(r, false) end
 local function onSetShown(r, v) onShown(r, v and true or false) end
 
+-- The cast bar's part (PlateCast.lua) holds and follows Daylight UI's pieces the same way.
+Plates.Hold, Plates.Let, Plates.Refused = hold, let, refused
+function Plates.Follow(s, r)
+    byRegion[r] = s
+    return DP.HookText(r, "SetAlpha", onAlpha)
+end
+
 -- == A plate's skin ==
 
 local layoutRail, guard, begin, relayout, undo, fitStack
@@ -690,6 +697,35 @@ local function drawShade(s, h, reverse)
     end
     Render.PlateShadePaint(s.tex, sh.shade, h, reverse, S.shadeLine)
     shadeShown(s)
+end
+
+-- == Heals on their way and a shield ==
+--
+-- Daylight UI's two bars past the health fill have upright ends. Each fill is held, and PinnoUI draws the same band with
+-- leaning ends (Render.PlateBand).
+
+local function bandsOf(s, p)
+    local list = DP.Bands(p)
+    for _, b in ipairs(list) do
+        if refused(b.bar) or not follow(s, b.fill) then return {} end
+    end
+    for _, b in ipairs(list) do b.band = Render.PlateBand(s.tex, b.bar) end
+    return list
+end
+
+local function drawBands(s, reverse)
+    local list, cut = s.bands, s.tex.endCut
+    local first = list[1]
+    if not first or s.held[first.fill] ~= nil and list.cut == cut and list.unit == s.u and list.reverse == reverse then return end
+    list.cut, list.unit, list.reverse = cut, s.u, reverse
+    for _, b in ipairs(list) do
+        if s.held[b.fill] == nil then
+            hold(s, b.fill)
+            if s.refused then return end
+            ns.Passage.Frame(b.band.frame, true)
+        end
+        Render.PlateBandPaint(s.tex, b.band, reverse, s.u)
+    end
 end
 
 -- The skin of Daylight UI plate p, made on its first eligible paint and kept with the plate.
@@ -812,6 +848,7 @@ local function build(p, parts, unit, fix)
         if lo then noteGradient(t, DP.GradientWay(), lo, hi) end
     end
     s.shade = shadeOf(s, p)
+    s.bands = bandsOf(s, p)
     return s
 end
 
@@ -883,6 +920,7 @@ local function levels(s)
     s.rail:SetFrameLevel(math.max(0, B - RAIL_DEPTH))
     s.words:SetFrameLevel(L + 8)
     if s.shade then s.shade.shade.frame:SetFrameLevel(B + Render.MATERIAL_LEVELS.overlay) end
+    for _, b in ipairs(s.bands) do b.band.frame:SetFrameLevel(b.bar:GetFrameLevel()) end
 end
 
 -- Daylight UI's guild line and faction crest go back to where it places them, once PinnoUI has
@@ -1093,6 +1131,7 @@ undo = function(s)
     ghostRetire(s)
     s.factionBy = nil
     local left = not giveBack(s)
+    if not ns.PlateCast.Away(s) then left = true end
     for r in pairs(s.held) do
         if not let(s, r) then left = true end
     end
@@ -1107,6 +1146,9 @@ undo = function(s)
         shut(s, s.root)
     end
     if s.glow and not safely(s.glow.frame, "Hide") then left = true end
+    for _, b in ipairs(s.bands) do
+        if not safely(b.band.frame, "Hide") then left = true end
+    end
     for _, key in ipairs(TEX) do
         local t = s.tex[key]
         if t and not safely(t, "Hide") then left = true end
@@ -1183,6 +1225,7 @@ guard = function(frame, f, ...)
     ghostHalt(s)
     if owes(s) and DP.Usable(frame) == true then undo(s) end
 end
+Plates.Guard = guard
 
 -- Every region a draw calls answers: PinnoUI's frames, texts and bar textures, every region
 -- of its three housings (Render.HousingAny), and the Daylight UI pieces it reads or holds,
@@ -1215,6 +1258,9 @@ local function reachable(s)
     if g and (refused(pc.glow) or refusedOwn(g.frame) or Render.HousingAny(g.housing, refusedOwn)) then return false end
     local sh = s.shade
     if sh and (refused(sh.veil) or refused(sh.bar) or refusedOwn(sh.shade.frame)) then return false end
+    for _, b in ipairs(s.bands) do
+        if refused(b.fill) or refusedOwn(b.band.frame) then return false end
+    end
     for _, h in ipairs(s.housings) do
         if Render.HousingAny(h, refusedOwn) then return false end
     end
@@ -2073,8 +2119,11 @@ local function draw(s)
         g.restore = nil
     end
     drawShade(s, body.h, spec.reverse)
+    drawBands(s, spec.reverse)
     if s.refused then return undo(s) end
     layoutRail(s)
+    ns.PlateCast.Draw(s)
+    if s.refused then return undo(s) end
     seenBy(s)
 end
 
@@ -2230,6 +2279,7 @@ local function hookAll()
     railHooks = hooked.UpdateDragon and hooked.PlaceSpots or false
     DP.LayFresh(function(p) return running() and Plates.Drawn(p) end)
     ns.PlateAuras.Follow()
+    ns.PlateCast.Follow()
 end
 
 local function paint(frame, parts)

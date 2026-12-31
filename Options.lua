@@ -117,9 +117,11 @@ local DEFAULTS = {
         ghost = true, ghostColor = PL.ghost.color, ghostAlpha = PL.ghost.alpha, ghostDelay = PL.ghost.delay,
         questSource = "daylight", questColor = PL.quest, questAlpha = PL.face.alpha,
         ghostStyle = "drain", faceSource = "solid", faceLight = PL.face.light, faceDark = PL.face.dark,
-        auraLook = "paper", auraInk = copy(PAPER.ink), auraLine = PAPER.line, auraRim = PAPER.rim, auraNone = copy(PAPER.none),
+        auraLook = "paper", auraInk = copy(PAPER.ink), auraLine = PAPER.line, auraRim = PAPER.rim, auraColor = copy(PAPER.color), ccBeside = true, auraNone = copy(PAPER.none),
         auraAlpha = PAPER.alpha, auraTag = PAPER.tag, auraText = copy(PAPER.text), auraCountColor = copy(PAPER.countColor),
         auraCount = PAPER.count, auraDrain = copy(PAPER.drain), auraDrainAlpha = PAPER.drainAlpha, auraEase = PAPER.ease,
+        castLook = "comic", castDotsColor = Style.CAST.dots.color, castDots = Style.CAST.dots.alpha,
+        castBurstColor = Style.CAST.burst.color, castBurst = Style.CAST.burst.alpha, castBurstSize = PL.cast.burst,
     },
     -- The minimap (Study 035, Minimap.lua): on means PinnoUI holds Daylight UI's map size,
     -- square shape and built-in data strip off, and draws the map's border and its own strip.
@@ -447,7 +449,7 @@ DUI:RegisterModule("PinnoUI", {
             ns.Plates.Apply()
             ns.PlateAuras.Apply()
             ns.Combo.PlateApply()
-        elseif path:find("^plates%.aura") then
+        elseif path:find("^plates%.aura") or path == "plates.ccBeside" then
             ns.PlateAuras.Apply()
         elseif path:find("^plates%.") then
             ns.Plates.Repaint()

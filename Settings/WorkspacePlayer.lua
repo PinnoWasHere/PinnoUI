@@ -1224,7 +1224,7 @@ local function build(Player, WP)
             amount("Tag height (% of the icon)", "auras.paperTag", 20, 100, 1, 100, auraPaper) },
         { color("Tag text color", "auras.paperText", auraPaper), color("Icon ink color", "auras.paperInk", auraPaper),
             amount("Icon ink (% of the icon)", "auras.paperLine", 0, 15, 0.5, 100, auraPaper) },
-        { amount("Debuff rim (% of the icon)", "auras.paperRim", 0, 20, 0.5, 100, auraPaper), color("Stack plate color", "auras.paperCountColor", auraPaper),
+        { amount("Icon rim (% of the icon)", "auras.paperRim", 0, 20, 0.5, 100, auraPaper), color("Stack plate color", "auras.paperCountColor", auraPaper),
             amount("Stack plate (% of the icon)", "auras.paperCount", 0, 100, 1, 100, auraPaper) },
         { color("Closing ink color", "auras.paperDrain", auraPaper), opacity("Closing ink opacity", "auras.paperDrainAlpha", auraPaper),
             amount("Drop in time (ms)", "auras.paperEase", 0, 600, 10, nil, auraPaper) },

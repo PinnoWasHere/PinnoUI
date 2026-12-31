@@ -207,6 +207,8 @@ T.test("meter details preview: each tab in each of the meter's looks is the live
     local ns, _, fx = open()
     local WM, D = ns.WorkspaceMeter, ns.MeterDetails
     local S = WM.DETAILS
+    local me = ns.WorkspacePreview.Me()
+    WM.FIXTURE[1].name, WM.FIXTURE[1].class, S.info.name, S.info.class = me.name, me.token, me.name, me.token
     fx.rows = WM.FIXTURE
     fx.sources = { { id = "s1", name = S.info.name, classFilename = S.info.class, totalAmount = 1420000, guid = "g1", deathRecapID = 7 } }
     fx.view.FightTitle = function() return S.info.fight end

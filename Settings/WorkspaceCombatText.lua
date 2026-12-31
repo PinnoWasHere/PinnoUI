@@ -70,7 +70,7 @@ local function taken(id) return Text.Waits()[id] and ESSENTIALS .. " shows these
 local function switch(parent)
     local set, reset = own("enabled")
     return Controls.Check(parent, { label = "PinnoUI combat text",
-        desc = "Your hits over your target's nameplate, and the damage and healing you take scrolling around your character, in a comic look. Daylight UI's combat text "
+        desc = "Your hits beside your target's nameplate, and the damage and healing you take scrolling around your character, in a comic look. Daylight UI's combat text "
             .. "leaves those out meanwhile and keeps its other messages. Off gives them back at once.",
         get = function() return get("enabled") end, set = function(v) set(v == true) end, reset = reset })
 end
@@ -103,18 +103,26 @@ local function amount(key, label, range, k, step, unit, desc, why)
     end
 end
 
-local function noFoes() return taken("foe") or get("foes") == "off" and "Your hits are off." or get("foes") == "around" and "Your hits come up around your character." or nil end
+local function noFoes() return taken("foe") or get("foes") == "off" and "Your hits are off." or nil end
 
 local function try(parent)
     return Controls.Action(parent, { label = "Show some numbers", run = Text.Try,
-        desc = "Plays made-up numbers where the real ones come. Target an enemy with a nameplate to see your hits over it." })
+        desc = "Plays made-up numbers where the real ones come. Target an enemy with a nameplate to see your hits beside it." })
 end
 
--- A layer's color. It rests in a look that has no such part.
+-- Shows the handles of what PinnoUI draws, those of these texts too.
+local function move(label, desc)
+    return function(parent)
+        return Controls.Action(parent, { label = label, desc = desc .. " Click again when you are done.", run = function() ns.Unlock.Toggle() end })
+    end
+end
+
+-- A layer's color. It rests while nothing drawn has such a part.
 local function layer(l)
     local key = l[1] .. "Color"
     local function idle()
         if l.source then return get(l.source) ~= "custom" and "Short messages are in your class color." or nil end
+        if l.when and get(l.when[1]) ~= l.when[2] then return "Nothing is drawn that way now." end
         return not (" " .. l[4] .. " "):find(" " .. get("look") .. " ", 1, true) and "This look has no such part." or nil
     end
     return function(parent)
@@ -124,26 +132,47 @@ local function layer(l)
     end
 end
 
+-- The cards' names, which the preview marks the places by.
+local CARD = { all = "All numbers", crit = "Critical hits", foe = "Your hits", you = "Around your character", notes = "Warnings, procs and other messages",
+    shields = "Shields and power gained", above = "Look of the messages above you", right = "Look of the messages right of you",
+    left = "Look of the messages left of you" }
+
 local text = {
-    "Look",
+    CARD.all,
     { warning },
-    { pick("look", "Combat text look", S.looks, "Ink letters: outlined letters, and a critical hit lands with a burst of ink. Paper tags: each number on a "
-            .. "leaning paper tag. Bursts: a critical hit bursts and a miss stands in a bubble."),
+    { pick("look", "Combat text look", S.looks, "Ink letters: outlined letters. Paper tags: each number on a leaning paper tag. Bursts: outlined letters, "
+            .. "and a miss stands in a bubble."),
         pick("numbers", "Combat text amounts", S.numbers) },
-    { amount("size", "Combat text size", S.size, 100, 5, "%"), amount("alpha", "Combat text opacity", { 0, 1 }, 100, 1, "%"),
-        amount("time", "Combat text time on screen", S.time, 1, 0.05, "s", "How long a number stays. A critical one stays a little longer.") },
-    "On enemies",
-    { pick("foes", "Your hits", S.foes, "Where they come up. Move those around your character with /pui unlock. The game does not tell addons who dealt a hit. So in a group or an instance its own "
+    { amount("size", "Combat text size", S.size, 100, 5, "%", "Of every number, beside a nameplate and around your character."),
+        amount("time", "Combat text time on screen", S.time, 1, 0.05, "s", "How long a number stays, and so how fast it moves on.") },
+    { amount("alpha", "Combat text opacity", { 0, 1 }, 100, 1, "%"),
+        check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies.") },
+    { try },
+    CARD.crit,
+    { pick("crits", "Critical hit look", S.crits, "Beating burst: the number stands on a jagged comic burst that beats while it stays. Slam: it drops in huge "
+            .. "and shakes, in the look of your other numbers."),
+        amount("critSize", "Critical hit size", S.critSize, 100, 5, "%", "How large a critical hit or heal is, on top of the size of every number.") },
+    { amount("critTime", "Critical hit time on screen", S.critTime, 1, 0.05, "s", "Beside a nameplate one critical hit shows at a time, so the next one "
+            .. "knocks it out sooner.") },
+    CARD.foe,
+    { pick("foes", "Where your hits show", S.foes, "The game does not tell addons who dealt a hit. So in a group or an instance its own "
             .. "numbers show instead, which are only yours. The change waits for the end of a fight.", "foe"),
-        amount("over", "Height over the nameplate", S.over, 1, 1, "px", nil, noFoes) },
-    "On you",
-    { check("hurt", "Show the damage you take", "On the left of your character. Move it with /pui unlock.", "hurt"),
-        check("heal", "Show your healing", "The healing you get, on the right of your character. Move it with /pui unlock.", "heal") },
-    { check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies."), try },
-    "Short messages",
-    { check("notes", "Comic short messages", "Words such as a spell that is ready, an interrupt or low health, in comic letters that pop up. Daylight UI "
-            .. "still says them: pick which under Messages, and their size and time under Message look."),
-        pick("noteSource", "Short messages color", { { "class", "Class color" }, { "custom", "One color" } }, "Warnings have a color of their own.") },
+        pick("beside", "Way your hits go", S.beside, "Left and right in turn: up both sides of the nameplate, and a critical hit over it. Out to the right: they fly "
+            .. "off in a bow. A list at the right: they stand in a column, newest at its foot, and a critical hit at the left.", "foe") },
+    { amount("over", "Height of your hits", S.over, 1, 1, "px", nil, noFoes) },
+    CARD.you,
+    { check("hurt", "Show the damage you take", "On the left of your character.", "hurt"),
+        check("heal", "Show your healing", "The healing you get, on the right of your character.", "heal") },
+    { move("Move the numbers", "Shows a handle for the damage you take and one for your healing. Drag them where you want them, or scale them there.") },
+}
+
+local messages = {
+    "All messages",
+    { check("notes", "Comic short messages", "Words such as a spell that is ready, an interrupt or low health, in comic letters that pop up. Off, they are in "
+            .. "Daylight UI's own letters."),
+        pick("noteSource", "Short messages color", { { "class", "Class color" }, { "custom", "One color" } }, "Warnings and ready abilities have colors of their own.") },
+    { pick("words", "Ready ability look", S.words, "The name of an ability you can use now, such as Overpower. It leaves as you use it, or after a few seconds.") },
+    { move("Move the messages", "Shows a handle for each place messages come at. Drag it where you want them.") },
 }
 
 local colors, row = { "Colors" }, nil
@@ -159,53 +188,102 @@ end
 
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end, changed = changed, set = function() end,
     defaults = {} }).rows
-local Theirs, draw = ns.WorkspaceTheirs, ns.WorkspaceCombatTextPreview.Draw
-local REST = Theirs.REST
+local Theirs, CP = ns.WorkspaceTheirs, ns.WorkspaceCombatTextPreview
+local draw, REST = CP.Draw, Theirs.REST
 
 -- Whether PinnoUI's text is on, so Daylight UI leaves out your hits, the damage you take and your healing.
 local function ours() return ns.ModuleOn("combattext") end
 
--- The rows of Daylight UI's look that do something meanwhile, by key or by label where they have none.
-local IDLE = { ["Combat text preset"] = true, ["sct.schoolColors"] = true }
-local CRITS = { ["sct.crit"] = true, ["sct.glow"] = true, ["sct.underline"] = true, ["sct.critMark"] = true }
+-- == What of Daylight UI's own settings does something meanwhile ==
+
+-- Its places, by its name for each: where that is, and what PinnoUI calls the settings of one there.
+local PLACES = { notes = { card = CARD.above, "above you" }, heals = { card = CARD.right, "right of you" }, hits = { card = CARD.left, "left of you" } }
+local NAMES = { on = "Show messages", motion = "Movement", size = "Text size", critSize = "Ready spell size", align = "Alignment",
+    life = "Time on screen", dist = "Travel distance", lines = "Most at once" }
+local labels = {}
+for id, at in pairs(PLACES) do
+    for key, name in pairs(NAMES) do labels["sct.streams." .. id .. "." .. key] = name .. " " .. at[1] end
+end
+labels["sct.enabled"], labels["sct.numbers"] = "Show messages", "Message amounts"
+labels["damage.sctFont"], labels["sct.outline"], labels["sct.shadow"] = "Message font", "Message outline", "Message shadow"
+labels["sct.tick"], labels["sct.healerNames"] = "Message slanted mark", "Names of who shields you"
+
+local function says(id, kind)
+    for _, one in ipairs(DC.Kinds(id)) do if one == kind then return true end end
+    return false
+end
+local function anywhere(...)
+    for id in pairs(PLACES) do
+        for _, kind in ipairs({ ... }) do if says(id, kind) then return true end end
+    end
+    return false
+end
+
+-- By key, or by label where a row has none: whether it does something while PinnoUI shows the numbers. One not named here does.
+local function never() return false end
+local function plain() return not (get("notes") and ns.Render.Speaks(S.face)) end          -- in Daylight UI's own letters
+local function readied() return not get("notes") and anywhere("proc") end                   -- a ready spell comes as its critical ones do
+local WORKS = {
+    ["Combat text preset"] = never, ["Move the text streams"] = never, ["sct.schoolColors"] = never, ["sct.signs"] = never, ["sct.critMark"] = never,
+    ["damage.sctFont"] = plain, ["sct.outline"] = plain, ["sct.shadow"] = plain, ["sct.tick"] = function() return not get("notes") end,
+    ["sct.crit"] = readied, ["sct.glow"] = readied, ["sct.underline"] = readied,
+    ["sct.numbers"] = function() return anywhere("shield", "power", "powerTick") end,
+    ["sct.healerNames"] = function() return anywhere("shield") end,
+}
 local function works(row)
-    local key = row.item.key or row.item.label
     if not ours() then return true end
-    if CRITS[key] then return not get("notes") end
-    local id = type(key) == "string" and key:match("^sct%.streams%.(%a+)%.")
-    if id then return DC.Says(id) end
-    return not IDLE[key]
+    local key = row.item.key or row.item.label
+    local id, what = tostring(key):match("^sct%.streams%.(%a+)%.(%a+)$")
+    if not id then return not WORKS[key] or WORKS[key]() end
+    if what == "critSize" then return says(id, "proc") end
+    if what == "dist" and Daylight.Setting("general", "sct.streams." .. id .. ".motion") == "stack" then return false end
+    return DC.Says(id)
+end
+
+-- What comes at place id now, under its card's name.
+local function comes(id)
+    return function()
+        local _, names = DC.Kinds(id)
+        return names[1] and "Now: " .. table.concat(names, ". ") .. "." or nil
+    end
 end
 
 -- The game's switches for what you hit are PinnoUI's while it shows that, or has the game show it in a group.
 local GAMES = { ["Damage you deal"] = true, ["Your pet's damage"] = true }
 local function free(row) return not (GAMES[row.item.label] and ours() and get("foes") ~= "off" and not taken("foe")) end
 
--- A section of Daylight UI's cards.
-local function theirs(id, label, specimen, height, entry)
-    return { id = id, label = label, rows = Theirs.Rows(nil, { entry }), specimen = specimen, specimenHeight = height, preview = { note = "theirs" } }
-end
+-- == The places in the preview ==
 
-local said, saidHeight = Theirs.Preview({}, function() return 1 end, 220, function(root)
-    local frame, lay = DC.NewSample(root)
-    if not frame then return nil end
-    frame:SetPoint("TOPLEFT", root, "TOPLEFT")
-    return function() return lay(560, 220) end
-end)
-local games, gamesHeight = Theirs.Sample("damage", 220, 420)
+CP.Marks(CARD.crit, "foe", "you")
+CP.Marks(CARD.foe, "foe")
+CP.Marks(CARD.you, "you")
+CP.Marks(CARD.notes, "notes")
+CP.Marks(CARD.shields, "heals")
+CP.Marks(CARD.above, "notes")
+CP.Marks(CARD.right, "heals")
+CP.Marks(CARD.left, "hits")
+
+local function part(what, id, section, card) return CP.Part(what, id, { page = "combattext", section = section, row = card }) end
+local numberParts = { part("numbers", "foe", "text", CARD.foe), part("numbers", "you", "text", CARD.you) }
+local messageParts = { part("messages", "notes", "messages", CARD.above), part("messages", "heals", "messages", CARD.right),
+    part("messages", "hits", "messages", CARD.left) }
 
 Workspace.AddModule({
     id = "combattext", label = "Combat text", subtitle = "Your hits, and the damage and healing you take, as numbers that come up and fade",
     enabled = "combattext.enabled", switch = switch,
     tabs = {
-        { id = "text", label = "PinnoUI's text", rows = rows(text), specimen = draw },
-        { id = "colors", label = "Colors", rows = rows(colors), specimen = draw },
-        theirs("messages", "Messages", said, saidHeight, { "combattext", "Notices", "Healing and power", "Hits on you",
-            notes = { Notices = "Daylight UI's other messages. Your hits, damage and healing are under PinnoUI's text." } }),
-        theirs("look", "Message look", said, saidHeight, { "combattext", "Look", "Top stream", "Right stream", "Left stream", "Crits", "Numbers", REST,
-            shown = works, notes = { Look = "How Daylight UI's other messages look, the ones under Messages." } }),
-        theirs("damage", "Game's numbers", games, gamesHeight, { "damage", REST, shown = free,
-            notes = { Style = "The game's own numbers over what you hit. While PinnoUI's text is on, you see them in a group or an instance only." } }),
+        { id = "text", label = "Numbers", rows = rows(text), specimen = draw.numbers },
+        { id = "colors", label = "Colors", rows = rows(colors), specimen = draw.numbers },
+        { id = "messages", label = "Messages", specimen = draw.messages, preview = { note = "combatmessages", parts = messageParts },
+            rows = Theirs.Rows(rows(messages), { { "combattext", "Notices", "Healing and power", "Top stream", "Right stream", "Left stream", "Hits on you",
+                "Look", "Crits", "Numbers", REST, shown = works, labels = labels,
+                titles = { Notices = CARD.notes, ["Healing and power"] = function() return ours() and CARD.shields or "Healing and power" end,
+                    ["Top stream"] = CARD.above, ["Right stream"] = CARD.right, ["Left stream"] = CARD.left, Look = "Letters", Crits = "Ready spells",
+                    Numbers = "Amounts" },
+                notes = { ["Top stream"] = comes("notes"), ["Right stream"] = comes("heals"), ["Left stream"] = comes("hits") } } }) },
+        { id = "damage", label = "Game's numbers", specimen = draw.game, preview = { note = "combatgame" },
+            rows = Theirs.Rows(nil, { { "damage", REST, shown = free, notes = { Style = "The game's own numbers over what you hit. While PinnoUI's text is on, "
+                .. "you see them in a group or an instance only." } } }) },
     },
-    preview = { note = "combattext" },
+    preview = { note = "combattext", parts = numberParts },
 })

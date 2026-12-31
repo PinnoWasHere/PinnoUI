@@ -184,7 +184,7 @@ auras[#auras + 1] = "Paper tags"
 auras[#auras + 1] = { note = "Sizes are shares of the icon, so they follow its size. An icon inside the tile shows its time over its foot." }
 auras[#auras + 1] = { field("auraPaper.color", "Tag color", notPaper), field("auraPaper.alpha", "Tag opacity", notPaper), field("auraPaper.tag", "Tag height", notPaper) }
 auras[#auras + 1] = { field("auraPaper.text", "Tag text color", notPaper), field("auraPaper.ink", "Icon ink color", notPaper), field("auraPaper.line", "Icon ink", notPaper) }
-auras[#auras + 1] = { field("auraPaper.rim", "Debuff rim", notPaper), field("auraPaper.countColor", "Stack plate color", notPaper), field("auraPaper.count", "Stack plate", notPaper) }
+auras[#auras + 1] = { field("auraPaper.rim", "Icon rim", notPaper), field("auraPaper.countColor", "Stack plate color", notPaper), field("auraPaper.count", "Stack plate", notPaper) }
 auras[#auras + 1] = { field("auraPaper.drain", "Closing ink color", notPaper), field("auraPaper.drainAlpha", "Closing ink opacity", notPaper),
     field("auraPaper.ease", "Drop in time (ms)", notPaper) }
 auras[#auras + 1] = "Quiet Helpful"

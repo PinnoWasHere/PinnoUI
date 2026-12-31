@@ -78,7 +78,7 @@ return {
         ["arena / Text / Percent size (px)"] = 1067300, -- measured 1016400
         ["banners / Pull timer / Last seconds: how many"] = 211900, -- measured 201800
         ["buffs / General / Closing ink opacity (%)"] = 18800, -- measured 15800
-        ["buffs / General / Debuff rim (% of the icon)"] = 18200, -- measured 15200
+        ["buffs / General / Icon rim (% of the icon)"] = 18200, -- measured 15200
         ["buffs / General / Icon ink (% of the icon)"] = 19900, -- measured 16900
         ["buffs / General / Stack plate (% of the icon)"] = 18200, -- measured 15200
         ["buffs / General / Tag height (% of the icon)"] = 18200, -- measured 15200
@@ -290,7 +290,7 @@ return {
         ["general / Panels / Panel outer line opacity"] = 414900, -- measured 395100
         ["general / Panels / Panel outer line thickness (px)"] = 413100, -- measured 393400
         ["general / Panels / Title tag opacity"] = 384300, -- measured 366000
-        ["general / Typography / Name size (px)"] = 252800, -- measured 240700
+        ["general / Fonts / Name size (px)"] = 252800, -- measured 240700
         ["general / Unit frames / Bloom opacity"] = 571200, -- measured 544000
         ["general / Unit frames / Health border opacity"] = 456900, -- measured 435100
         ["general / Unit frames / Health border thickness (px)"] = 441900, -- measured 420800
@@ -323,7 +323,7 @@ return {
         ["party / Auras / Buff count"] = 663400, -- measured 631800
         ["party / Auras / Closing ink opacity (%)"] = 416300, -- measured 396400
         ["party / Auras / Debuff count"] = 1387800, -- measured 1360500 with dark letters drawn twice and the color presets
-        ["party / Auras / Debuff rim"] = 500000, -- measured 490100 with dark letters drawn twice and the color presets
+        ["party / Auras / Icon rim"] = 500000, -- measured 490100 with dark letters drawn twice and the color presets
         ["party / Auras / Drop in time (ms)"] = 509400, -- measured 485100
         ["party / Auras / Gap"] = 202600, -- measured 202600 with the color presets
         ["party / Auras / Icon ink"] = 574700, -- measured 547300
@@ -501,7 +501,7 @@ return {
         ["player / Appearance / Combat edge Y (px)"] = 522700, -- measured 522700 with the color presets
         ["player / Appearance / Combat edge glide (seconds)"] = 460200, -- measured 460200 with the color presets
         ["player / Appearance / Combat edge opacity"] = 512300, -- measured 512300 with the color presets
-        ["player / Appearance / Debuff rim (% of the icon)"] = 883000, -- measured 840900
+        ["player / Appearance / Icon rim (% of the icon)"] = 883000, -- measured 840900
         ["player / Appearance / Dots opacity"] = 599200, -- measured 599200 with the color presets
         ["player / Appearance / Dots spacing (px)"] = 521400, -- measured 521400 with the color presets
         ["player / Appearance / Drop in time (ms)"] = 529100, -- measured 518700 with dark letters drawn twice and the color presets
@@ -670,7 +670,7 @@ return {
         ["raid / Auras / Buff count"] = 562000, -- measured 535200
         ["raid / Auras / Closing ink opacity (%)"] = 169700, -- measured 166300 with the close pass and cheaper redraws, plus 2 percent
         ["raid / Auras / Debuff count"] = 389400, -- measured 370800
-        ["raid / Auras / Debuff rim"] = 194500, -- measured 185200
+        ["raid / Auras / Icon rim"] = 194500, -- measured 185200
         ["raid / Auras / Drop in time (ms)"] = 165500, -- measured 157600
         ["raid / Auras / Gap"] = 101500, -- measured 101500 with the color presets
         ["raid / Auras / Gap after rows"] = 100800, -- measured 100800 with the color presets
@@ -767,7 +767,7 @@ return {
         ["target / Appearance / Crest box opacity"] = 453500, -- measured 431900
         ["target / Appearance / Crest opacity"] = 472400, -- measured 449900
         ["target / Appearance / Crest size (px)"] = 495500, -- measured 471900
-        ["target / Appearance / Debuff rim (% of the icon)"] = 1388900, -- measured 1322700
+        ["target / Appearance / Icon rim (% of the icon)"] = 1388900, -- measured 1322700
         ["target / Appearance / Dots opacity"] = 608400, -- measured 579400
         ["target / Appearance / Dots spacing (px)"] = 527300, -- measured 502100
         ["target / Appearance / Drop in time (ms)"] = 661600, -- measured 648600 with dark letters drawn twice and the color presets
@@ -852,7 +852,7 @@ return {
         ["target / Appearance / Shine size (px)"] = 601900, -- measured 573200
         ["target / Appearance / Spent power dots opacity"] = 465000, -- measured 442800
         ["target / Appearance / Spent power dots width (px)"] = 385700, -- measured 367300
-        ["target / Appearance / Stack plate (% of the icon)"] = 763700, -- measured 748700 with dark letters drawn twice and the color presets
+        ["target / Appearance / Stack plate (% of the icon)"] = 780200, -- measured 764900 with dark letters and the even gaps drawn twice and the color presets
         ["target / Appearance / Tag height (% of the icon)"] = 1824100, -- measured 1737200
         ["target / Appearance / Tag opacity"] = 1435100, -- measured 1366700
         ["target / Appearance / Vibrancy %"] = 415700, -- measured 395900

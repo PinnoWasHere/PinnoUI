@@ -125,6 +125,12 @@ return {
         -- placement (PlaceSpots); Daylight.Plates.HOOKS names them with their pin lines.
         [require("stub").PLUGIN_DIR .. "Daylight.lua|P|method"] =
             "Daylight UI's nameplate Plate table; follows its rechecks, layouts, target flag, rank and name placement (p2-plates redesign)",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|C|Painted"] =
+            "Daylight UI's nameplate Cast table; PinnoUI's cast bar on a plate takes each new color and state (study 099)",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|C|Layout"] =
+            "Daylight UI's nameplate Cast table; the texts go in past the slant after it places them (study 099)",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|I|PaintLook"] =
+            "Daylight UI's Interrupt table; the only word that an interrupt came off cooldown in the middle of a cast (study 099)",
         -- The name's and level's font strings on a Daylight UI plate (public Paint parts): SetText
         -- mirrors their text into the rail, a secret name passed whole; the name's SetAlpha records
         -- the alpha Daylight UI gives it (Plate.lua:1678) so release puts it back. A no-op on a
@@ -406,6 +412,8 @@ return {
             "Daylight UI's own Widgets table, not a game object: a button's glow starting or stopping is noted (button-motion)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|w|Close"] =
             "Daylight UI's own Widgets table: each close button it makes gets an X that eases (button-motion)",
+        [require("stub").PLUGIN_DIR .. "Daylight.lua|T|Show"] =
+            "Daylight UI's own CombatText table, not a frame: the line of a spell the game calls out gets the ready ability's burst (CT.OnCast)",
         [require("stub").PLUGIN_DIR .. "Daylight.lua|w|DressClose"] =
             "Daylight UI's own Widgets table: each close button it dresses gets PinnoUI's close X (button-motion)",
         [require("stub").PLUGIN_DIR .. "InfoBars/RepBar.lua|r|SetAlpha"] =

@@ -118,7 +118,7 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
       amount("Tag height (% of the icon)", "paperTag", 20, 100, 1, notPaper, true) },
     { swatch("Tag text color", "paperText", PAPER.text, notPaper), swatch("Icon ink color", "paperInk", PAPER.ink, notPaper),
       amount("Icon ink (% of the icon)", "paperLine", 0, 15, 0.5, notPaper, true) },
-    { amount("Debuff rim (% of the icon)", "paperRim", 0, 20, 0.5, notPaper, true),
+    { amount("Icon rim (% of the icon)", "paperRim", 0, 20, 0.5, notPaper, true),
       swatch("Stack plate color", "paperCountColor", PAPER.countColor, notPaper),
       amount("Stack plate (% of the icon)", "paperCount", 0, 100, 1, notPaper, true) },
     { swatch("Closing ink color", "paperDrain", PAPER.drain, notPaper), percent("Closing ink opacity (%)", "paperDrainAlpha", notPaper) },

@@ -236,7 +236,7 @@ T.test("workspace: the preview strip grows so the three fixture rows fit under a
     T.eq(sp.h, math.floor(win.specH - ns.Layout.Px(16, s) + 0.5), "the specimen panel takes the strip height less its margin")
     T.truthy(ns.Panel.RowsThatFit(sp) >= 3, "three whole rows fit: " .. tostring(ns.Panel.RowsThatFit(sp)))
     T.eq(shownRows(sp), 3, "three rows drawn")
-    T.eq(sp.rows[1].name:GetText(), "1. Pinno", "the player first")
+    T.eq(sp.rows[1].name:GetText(), "1. " .. ns.WorkspacePreview.Me().name, "the player first")
     ns.Workspace.Close()
 end)
 
@@ -263,11 +263,11 @@ T.test("workspace: the specimen draws the real meter rows with the window's sett
     ns.Workspace.Open("meters")
     local sp = ns.WorkspaceMeter.Specimen()
     T.truthy(sp and sp.rows[1], "a meter panel with fixture rows")
-    T.eq(sp.rows[1].name:GetText(), "Pinno")
+    T.eq(sp.rows[1].name:GetText(), ns.WorkspacePreview.Me().name)
     ns.Meter.Set("main", "rank", true)
     ns.Meter.Set("main", "rowHeight", 12)
     ns.Workspace.Refresh()
-    T.eq(sp.rows[1].name:GetText(), "1. Pinno", "follows the window's rank setting")
+    T.eq(sp.rows[1].name:GetText(), "1. " .. ns.WorkspacePreview.Me().name, "follows the window's rank setting")
     T.eq(sp.o.rowHeight, 12, "and its row height")
 end)
 
@@ -805,7 +805,7 @@ T.test("general font: the Global appearance page sits first, with Typography's f
     ns.Workspace.Open()
     local win = ns.Workspace.Window()
     T.eq(win.title:GetText(), "Global appearance")
-    T.eq(T.sections(win)[1].text:GetText(), "Typography")
+    T.eq(T.sections(win)[1].text:GetText(), "Fonts")
     local labels = {}
     for _, row in ipairs(win.page.rows) do
         if row.section then labels[#labels + 1] = "#" .. row.section.heading:GetText() end

@@ -18,7 +18,7 @@ return function(part)
                     for _, row in ipairs(card.rows) do
                         local scope, path = R.Setting(row)
                         local label = tostring(O.Label(row.item))
-                        local own = path and ns.Workspace.Presented[scope .. "." .. path] or OWN[id] and OWN[id][label]
+                        local own = path and (ns.Workspace.Presented[scope .. "." .. path] or ns.WorkspaceTheirs.Left(scope, path)) or OWN[id] and OWN[id][label]
                         local made = times[row.item] or 0
                         if made ~= (own and 0 or 1) then lacks[#lacks + 1] = card.name .. " / " .. label .. ": " .. made end
                         local c = controls[row.item]

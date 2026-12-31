@@ -296,6 +296,39 @@ T.test("immediate: previews are made ahead, one a step, and their pages open who
     end)
 end)
 
+T.test("immediate: nothing in a preview made ahead shows at an opacity of its own", function()
+    local W, own = stub.Widget, {}
+    local keep = {}
+    for _, name in ipairs({ "SetIsFrameBuffer", "SetIgnoreParentAlpha" }) do
+        local real = rawget(W, name)
+        keep[name] = real or false
+        W[name] = function(self, on, ...)
+            own[self] = on or nil
+            if real then return real(self, on, ...) end
+        end
+    end
+    local ok, err = pcall(function()
+        local DUI, ns = load()
+        T.eq(DUI:Get("UnitFrames", "range.enabled"), true, "range fading is on")
+        measured(function()
+            ns.Workspace.Open("player")
+            stub.RunTimers()
+            local win = ns.Workspace.Window()
+            for _ = 1, 200 do
+                ns.Workspace.StepAhead()
+                stub.RunTimers()
+            end
+            for f in pairs(own) do
+                local p = f
+                while p and p ~= win.p.frame do p = p:GetParent() end
+                T.eq(p, nil, "one in the settings window")
+            end
+        end)
+    end)
+    for name, real in pairs(keep) do W[name] = real or nil end
+    if not ok then error(err, 0) end
+end)
+
 T.test("immediate: a preview drawn smaller keeps its scale each time its page opens", function()
     local _, ns = load()
     measured(function()

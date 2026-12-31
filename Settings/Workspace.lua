@@ -2651,7 +2651,7 @@ local function presented(src, o)
     end
     local function hidden()
         local i = info()
-        return i ~= nil and i.hidden == true
+        return i ~= nil and i.hidden == true or src.gone ~= nil and src.gone()
     end
     local reset = src.reset
     local desc, reason = o.desc, o.reason
@@ -2747,6 +2747,7 @@ function Workspace.Consumed(scope, path, o)
         set = function(v) return Daylight.SetSetting(scope, where(), v) end,
         keep = function() return Daylight.KeepSetting(scope, where()) end,
         default = function() return Daylight.DefaultOf(scope, where()) end,
+        gone = function() return Daylight.SettingGone(scope, where()) end,
         reset = Workspace.DaylightReset(scope, path) }, o or {})
 end
 
@@ -3077,7 +3078,7 @@ end
 
 Workspace.AddModule({
     id = "general", label = "Global appearance", subtitle = "Fonts and the look every unit frame, cast bar and panel follows",
-    tabs = { { id = "appearance", label = "Typography", rows = theirs({ { "appearance", "Font", "Names", labels = { windowFont = "Daylight UI's window font" } } }, generalAppearance), specimen = typography,
+    tabs = { { id = "appearance", label = "Fonts", words = "typography text", rows = theirs({ { "appearance", "Font", "Names", labels = { windowFont = "Daylight UI's window font" } } }, generalAppearance), specimen = typography,
             specimenHeight = typographyPx, actions = typographyActions, preview = { note = "shared", parts = {
                 { to = { page = "general", section = "appearance", row = "Body text" }, at = function(add) ns.WorkspacePreview.TypographyParts(add, "body") end },
                 { to = { page = "general", section = "appearance", row = "Headings" }, at = function(add) ns.WorkspacePreview.TypographyParts(add, "heading") end },

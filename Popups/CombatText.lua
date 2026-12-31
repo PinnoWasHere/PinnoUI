@@ -1,5 +1,5 @@
--- The combat text: your hits over your target's nameplate, and what you take and are healed scrolling around your character, in one of three
--- looks (Study 090).
+-- The combat text: your hits beside your target's nameplate, and what you take and are healed scrolling around your character, in one of three
+-- looks (Study 090). A critical hit has a place of its own there, and stays until its time is over or the next one comes (Study 101).
 --
 -- The game reports each hit on a unit it shows (UNIT_COMBAT). It says what happened and whether it was critical. The amount is hidden from
 -- addons, so it goes whole to the game's own number formatting and to the text, and nothing here measures a line that holds one. Tags and
@@ -15,7 +15,7 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Daylight, Style, Render, Geometry, Media, Layout, Passage = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Media, ns.Layout, ns.Passage
-local DC, S, ART = Daylight.CombatText, Style.COMBAT_TEXT, Media.COMIC.slam
+local DC, S, ART, Pow = Daylight.CombatText, Style.COMBAT_TEXT, Media.COMIC.slam, ns.Pow
 local M, SLAM, ARC = S.move, S.slam, S.arc
 
 local Text = {}
@@ -23,9 +23,22 @@ ns.CombatText = Text
 
 local DEFAULTS = Style.CombatTextDefaults()
 
--- A combattext setting, plain, or its default.
-local function get(key) return Style.BannerPlain(ns.Get("combattext." .. key), DEFAULTS[key]) end
+-- A combattext setting, plain, or its default. One of a list that is no longer in it is the default too.
+local LISTS = {}
+for _, key in ipairs({ "looks", "foes", "beside", "crits", "words", "numbers" }) do
+    local has = {}
+    for _, one in ipairs(S[key]) do has[one[1]] = true end
+    LISTS[key == "looks" and "look" or key] = has
+end
+local function get(key)
+    local v = Style.BannerPlain(ns.Get("combattext." .. key), DEFAULTS[key])
+    return LISTS[key] and not LISTS[key][v] and DEFAULTS[key] or v
+end
 Text.Get = get
+
+-- Whether a critical hit is a beating burst, and a ready ability's name.
+function Text.Pow() return get("crits") == "pow" and Pow.Speaks() end
+function Text.PowWords() return get("words") == "pow" and Pow.Speaks() end
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 
@@ -55,11 +68,11 @@ local function hang(line, r, past, high)
     r:Show()
 end
 
--- A picture of line's, made once.
-local function picture(line, key, sub, file)
+-- A picture of line's, made once. under: it lies behind every other line, as a burst does.
+local function picture(line, key, sub, file, under)
     local t = line.art[key]
     if not t then
-        t = Render.Solid(line.frame, "ARTWORK", sub)
+        t = Render.Solid(under and line.back or line.frame, "ARTWORK", sub)
         t:SetTexture(file)
         line.art[key] = t
     end
@@ -90,6 +103,7 @@ function LOOKS.tags(line)
         line.card = card
     end
     local past = add[1] * k + lean / 2
+    line.pad = past
     hang(line, card.box, past, high)
 
     -- Its corners hang on the box's near sides, so any width far over the lean lays them right.
@@ -103,6 +117,7 @@ function LOOKS.bursts(line)
     if line.kind == "miss" then
         local b, k = d.bubble, line.k
         face(line, "plain", line.z, color("Ink"))
+        line.pad = (b[1] + b.ink) * k
         local ink, fill = picture(line, "bubbleInk", 0, Media.DISC[64]), picture(line, "bubble", 1, Media.DISC[64])
         hang(line, ink, (b[1] + b.ink) * k, 2 * (b[2] + b.ink) * k)
         hang(line, fill, b[1] * k, 2 * b[2] * k)
@@ -113,7 +128,7 @@ function LOOKS.bursts(line)
     if not line.crit then return letters(line) end
     face(line, "plain", line.z, color("Ink"))
     local star = Media.COMIC.star
-    local edge, fill, heart = picture(line, "starInk", 0, star.fill), picture(line, "star", 1, star.fill), picture(line, "heart", 2, star.fill)
+    local edge, fill, heart = picture(line, "starInk", 0, star.fill, true), picture(line, "star", 1, star.fill, true), picture(line, "heart", 2, star.fill, true)
     hang(line, edge, (d.star[1] + d.star.ink * star.wide) * line.z, 2 * (d.star[2] + d.star.ink * star.high) * line.z)
     hang(line, fill, d.star[1] * line.z, 2 * d.star[2] * line.z)
     hang(line, heart, d.heart[1] * line.z, 2 * d.heart[2] * line.z)
@@ -122,16 +137,30 @@ function LOOKS.bursts(line)
     Render.Paint(heart, color("Heart"))
 end
 
+-- A critical one as a beating burst: red for your hit and one on you, green for a heal.
+local function pow(line)
+    local p = line.pow or Pow.New(line.frame, line.back, line.text)
+    line.pow = p
+    Pow.Paint(p, line.z * line.unit, color("Crit"), color(line.kind == "heal" and "Heal" or line.kind == "hurt" and "HurtTag" or "PowBurst"))
+end
+
 -- == The burst a critical hit knocks out as it lands ==
 
 -- Its three drawings, back to front: { cell, the color of a hit's, a heal's and a hit on you }. Ink is the tags' own line color.
 local BURST = { { ART.ink }, { ART.fill, "CritBurst", "Heal", "HurtTag" }, { ART.heart, "CritHeart", "Heart", "Heart" } }
 
+-- bursting: the line has one of the view's few bursts, which moves.
 local function unburst(line)
     if not line.bursting then return end
     line.bursting = false
     line.view.bursts = line.view.bursts - 1
     for _, t in ipairs(line.bits) do t:Hide() end
+end
+
+-- How far its longest spikes reach from its middle in a look, for letters wide px wide and z px high.
+local function reach(look, wide, z)
+    local d = S.drawn[look].burst
+    return 2 * (wide * d[1] + z * d[2])
 end
 
 -- Draws it t s after the line came, t by the drawing's pace.
@@ -140,12 +169,11 @@ local function burst(line, t)
     if t < 0 then return end
     local g, away = out(span(t, 0, SLAM.opens)), span(t, SLAM.goes[1], SLAM.goes[2])
     if away >= 1 then return unburst(line) end
-    local d = S.drawn[line.look].burst
-    local r = 2 * (line.wide * d[1] + line.z * d[2]) * (SLAM.from + (1 - SLAM.from) * g + SLAM.swell * away) * line.unit
+    local r = reach(line.look, line.wide, line.z) * (SLAM.from + (1 - SLAM.from) * g + SLAM.swell * away) * line.unit
     for i, b in ipairs(BURST) do
         local tx = line.bits[i]
         if not tx then
-            tx = Render.Unsnapped(Render.Solid(line.frame, "BACKGROUND", i))
+            tx = Render.Unsnapped(Render.Solid(line.back, "BACKGROUND", i))
             tx:SetTexture(ART.file)
             local col, row = (b[1] - 1) % ART.cols, math.floor((b[1] - 1) / ART.cols)
             tx:SetTexCoord(col / ART.cols, (col + 1) / ART.cols, row / ART.rows, (row + 1) / ART.rows)
@@ -167,7 +195,7 @@ end
 local COPIES = 8
 
 local function heavy(line, form, ...)
-    local share = line.crit and S.drawn[line.look].heavy
+    local share = line.crit and not line.pows and S.drawn[line.look].heavy
     if not share then return end
     local far = share * line.z * line.unit
     for i = 1, COPIES do
@@ -193,23 +221,13 @@ View.__index = View
 
 local LEVELS = 40                   -- the frame levels lines take in turn, so a newer one stands over the older, and a critical one over both
 
--- Slams line down: it drops in huge, hits, goes flat, springs back and settles. The client's own animation does it.
+-- Slams line down: a slam drops in huge, hits, goes flat, springs back and settles, and a beating burst beats on after it. The client's own
+-- animation does it.
 local function land(line)
-    local g = line.pop
-    if not g then
-        g = line.frame:CreateAnimationGroup()
-        for i, st in ipairs(SLAM.steps) do
-            local a = g:CreateAnimation("Scale")
-            a:SetOrder(i)
-            a:SetScaleFrom(st[1], st[1])
-            a:SetScaleTo(st[2], st[2])
-            a:SetSmoothing(st[4])
-            g[i] = a
-        end
-        line.pop = g
+    if line.pows then
+        return Pow.Land(line.moves, line.frame, function() return line.lasts - line.t - Pow.Leaves() end)
     end
-    for i, st in ipairs(SLAM.steps) do g[i]:SetDuration(st[3] / pace()) end
-    g:Play()
+    Pow.Sized(line.moves, line.frame, "slam", SLAM.steps, pace()):Play()
 end
 
 -- How far line shakes right and up t s after it came.
@@ -223,7 +241,8 @@ end
 
 local function rest(view, line)
     unburst(line)
-    if line.pop then line.pop:Stop() end
+    Pow.Still(line.moves)
+    if line.pow then Pow.Off(line.pow) end
     line.frame:Hide()
     line.text:SetText("")
 
@@ -238,57 +257,164 @@ local function rest(view, line)
 end
 
 local function newLine(view)
-    local line = { view = view, frame = CreateFrame("Frame", nil, view.host), art = {}, bits = {}, copies = {} }
+    local line = { view = view, frame = CreateFrame("Frame", nil, view.host), art = {}, bits = {}, copies = {}, moves = {} }
     line.frame:EnableMouse(false)
+
+    -- A burst stands on a frame of its own, so it is behind every line and hides none.
+
+    line.back = CreateFrame("Frame", nil, line.frame)
+    line.back:EnableMouse(false)
+    line.back:SetAllPoints()
     line.text = Render.Text(line.frame)
     line.text:SetWordWrap(false)
     return line
 end
 
--- How far right of its stream's middle, and how far over it, a line stands that has come y px up, k times as large as drawn. A stream on
--- one side of the character bows out around it, half its way under its middle and half over.
+-- How far right of its stream's middle, and how far over it, a line around the character stands that has come y px up, k times as large as
+-- drawn. It bows out around the character, half its way under its middle and half over.
 local function path(s, y, k)
-    local side = s.side
-    if not side then return y * s.lean, y end
-    return side * ARC.bow * k * math.sin(math.pi * math.min(1, y / (ARC.high * k))), y - ARC.high * k / 2
+    return s.side * ARC.bow * k * math.sin(math.pi * math.min(1, y / (ARC.high * k))), y - ARC.high * k / 2
 end
 
--- Places and fades every line of stream s, newest at its foot. Drops those whose time is over.
-local function lay(view, s)
-    local moves, u = Passage.Moves(), nil
-    local speed = moves and pace() or 1
+-- How high the letters of a line of kind are, and how high a line, in px as drawn. side: it is around the character.
+local function sizes(look, kind, crit, side)
+    local d = S.drawn[look]
+    if crit and Text.Pow() then
+        local z = S.pow.z * (side and S.pow.beside or 1)
+        return z, 2 * Style.POW.high * z
+    end
+    local at = crit and d.crit or kind == "miss" and d.miss or d.hit
+    return at[1], at[2]
+end
+
+-- How tall a line of kind stands in a look, px for letters z px high and wide px wide: a critical one as tall as its burst's color. Without
+-- those, of letters as drawn. Then how far a burst's spikes reach to the side, and down.
+local function tall(look, kind, crit, side, wide, z)
+    local size, room = sizes(look, kind, crit, side)
+    z, room = z or size * (crit and get("critSize") or 1), room / size
+    room = room * z
+    if not crit then return room, 0, 0 end
+    if Text.Pow() then
+        local far, down = Pow.Reach(z, wide or S.fits * z)
+        return room, far, down
+    end
+    local far = reach(look, wide or S.fits * z, z)
+    return math.max(room, SLAM.body * far), far, SLAM.flat * far
+end
+Text.Tall = tall
+
+-- The share of itself a line shows t s after it came, by how fast it goes.
+local function shown(line, speed)
+    return math.min(1, span(line.t * speed, 0, line.pows and Style.POW.come or line.crit and SLAM.come or M.come), (line.lasts - line.t) * speed / M.fade)
+end
+
+local function drop(view, list, i) rest(view, table.remove(list, i)) end
+
+-- Places and fades every line of stream s around the character, newest at its foot. Drops those whose time is over.
+local function around(view, s, moves, speed)
     local foot, list = 0, s.lines           -- the least height the next older line has under it
     for i = #list, 1, -1 do
         local line = list[i]
-        u = u or Geometry.Px(line.frame, 1)
-        local t = line.t
+        local t, later = line.t, list[i + M.most]
         local a, come, rise = 1, 1, 0
         if moves then
-            local later = list[i + M.most]
             come = out(span(t * speed, 0, M.push))
-            local on = math.max(0, t - line.holds)
-            rise = (s.side and ARC.high * on / (line.lasts - line.holds) or M.rise * out(span(on, 0, M.risen)) + M.climb * on) * line.k
-            a = math.min(1, span(t * speed, 0, line.crit and SLAM.come or M.come), (line.lasts - t) * speed / M.fade)
+            rise = ARC.high * math.max(0, t - line.holds) / (line.lasts - line.holds) * line.k
+            a = shown(line, speed)
             if later then a = math.min(a, 1 - later.t * speed / M.fade) end
-        elseif list[i + M.most] then
+        elseif later then
             a = 0
         end
         if t >= line.lasts or a <= 0 and t > 0 then
-            table.remove(list, i)
-            rest(view, line)
+            drop(view, list, i)
         else
-            local y = math.max(line.y, line.room / 2 + math.max(foot, rise))      -- one under it that goes first leaves it where it is
+            local room = line.room
+            if line.crit and (line.pows or line.bursting) then
+                local _, down
+                room, _, down = tall(line.look, line.kind, true, true, line.wide, line.z)
+                if foot == 0 then line.stands = down end        -- no spike goes under the stream's foot
+            end
+
+            -- One under it that goes first leaves it where it is.
+
+            local y = math.max(line.y, (line.stands or room / 2) + rise, room / 2 + foot)
             local x, over = path(s, y, line.k)
-            line.y, foot = y, y + line.room * (come - 0.5)
-            if moves and line.crit then
+            line.y, foot = y, y + room * (come - 0.5)
+            if moves and line.crit and not line.pows then
                 local dx, dy = shaken(line, t * speed)
                 x, over = x + dx, over + dy
             end
-            line.frame:SetPoint("CENTER", s.frame, "CENTER", x * u, over * u)
+            line.frame:SetPoint("CENTER", s.frame, "CENTER", x * line.unit, over * line.unit)
             line.frame:SetAlpha(math.max(0, a) * view.alpha)
-            if line.bursting then burst(line, t * speed) end
+            if line.bursting and not line.pows then burst(line, t * speed) end
         end
     end
+end
+
+-- Where share p of way w is, px as drawn from its start to the outside and up.
+local function way(w, p) return w.out[1] * p + w.out[2] * p * p, w.up[1] * p + w.up[2] * p * p end
+Text.Way = way
+
+-- Places your hits in lane s beside a nameplate. Each goes its lane's way in its time. One that comes too near the next is pushed on, so none
+-- covers another, and goes sooner.
+local function beside(view, s, moves, speed)
+    local list, w, after = s.lines, S.ways[s.lane.way], nil
+    for i = #list, 1, -1 do
+        local line = list[i]
+        local t, k = line.t, line.k
+        local p = moves and not w.still and t / line.lasts or 0
+        if after then
+            local far, ax, ay = after.p, way(w, after.p)
+            local room, high = (line.wide + after.wide) / 2 / k, (line.room + after.room) / 2 / k
+            repeat
+                far = far + 0.02
+                local x, y = way(w, far)
+            until far >= 2 or math.abs(x - ax) >= room or math.abs(y - ay) >= high
+            p = math.max(p, p + (far - p) * (moves and out(span(after.t * speed, 0, M.push)) or 1))
+        end
+        p = math.max(line.p or 0, p)
+        line.p = p
+        if t >= line.lasts or p >= 1 or i <= #list - M.most then
+            drop(view, list, i)
+        else
+            local x, y = way(w, p)
+            line.frame:SetPoint("CENTER", s.frame, "CENTER", s.lane.dir * x * k * line.unit, y * k * line.unit)
+            line.frame:SetAlpha((moves and math.max(0, math.min(shown(line, speed), (1 - p) * line.lasts * speed / M.fade)) or 1) * view.alpha)
+            after = line
+        end
+    end
+end
+
+-- A critical hit's own place: it stays there until its time is over or the next one knocks it out.
+local function spot(view, s, moves, speed)
+    local list = s.lines
+    for i = #list, 1, -1 do
+        local line = list[i]
+        local goes = Style.POW.go[1][3] / speed
+        if i < #list and not line.gone then
+            line.gone, line.lasts = true, moves and math.min(line.lasts, line.t + goes) or 0
+        end
+        if line.t >= line.lasts then
+            drop(view, list, i)
+        else
+            local q, x, y = 1 - (line.lasts - line.t) / goes, 0, 0
+            if moves and q > 0 and not line.going then
+                line.going = true
+                Pow.Go(line.moves, line.frame)
+            end
+            if moves and not line.pows then x, y = shaken(line, line.t * speed) end
+            line.frame:SetPoint("CENTER", s.frame, "CENTER", x * line.unit, y * line.unit)
+            q = math.max(0, q)
+            line.frame:SetAlpha((moves and span(line.t * speed, 0, line.pows and Style.POW.come or SLAM.come) * (1 - q * q) or 1) * view.alpha)
+            if line.bursting and not line.pows then burst(line, line.t * speed) end
+        end
+    end
+end
+
+local function lay(view, s)
+    local moves = Passage.Moves()
+    local how = s.side and around or s.lane.way and beside or spot
+    how(view, s, moves, moves and pace() or 1)
 end
 
 local function step(view, dt)
@@ -309,7 +435,7 @@ end
 
 -- A view on frame host. bursts: the critical hits whose burst is up now.
 function Text.New(host)
-    local view = setmetatable({ host = host, streams = {}, free = {}, bursts = 0, said = 0, alpha = 1 }, View)
+    local view = setmetatable({ host = host, streams = {}, free = {}, spare = {}, bursts = 0, said = 0, alpha = 1 }, View)
     view.clock = CreateFrame("Frame", nil, host)
     view.clock:Hide()
     view.clock:SetScript("OnUpdate", function(clock, dt)
@@ -319,12 +445,51 @@ function Text.New(host)
     return view
 end
 
--- A stream of lines that rise at the middle of frame, as Style.COMBAT_TEXT.streams.<id> says. scale: what its frame is scaled by.
--- once(s) runs as its last line goes, and the view forgets it then.
-function View:Stream(id, frame, scale, once)
-    local d = S.streams[id]
-    local s = { id = id, frame = frame, lines = {}, lean = d.lean, side = d.side, scale = scale, once = once }
+-- A stream of lines around the character at the middle of frame, as Style.COMBAT_TEXT.streams.<id> says. scale: what its frame is scaled by.
+function View:Stream(id, frame, scale)
+    local s = { id = id, frame = frame, lines = {}, side = S.streams[id].side, scale = scale }
     self.streams[#self.streams + 1] = s
+    return s
+end
+
+-- Your hits at one nameplate, or at one spot. Their lanes and the critical ones' place come and go with their lines. bar: what they stand beside,
+-- the drawn nameplate, or the middle of a place of that size where whole is false. marked: whether a quest's count stands left of it.
+function View:Hits(bar, whole, scale, marked)
+    return { id = "foe", view = self, bar = bar, whole = whole, scale = scale, marked = marked, at = {}, turn = 0 }
+end
+
+local function emptied(s)
+    if s.hits.at[s.key] == s then s.hits.at[s.key] = nil end
+    s.view.spare[#s.view.spare + 1] = s.frame
+end
+
+-- The stream a line of hits goes to: the critical ones' place, or the lanes in turn.
+local function streamOf(hits, crit)
+    local place = S.places[get("beside")]
+    if not crit then hits.turn = hits.turn % #place + 1 end
+    local key = crit and "spot" or hits.turn
+    local s = hits.at[key]
+    if s then return s end
+    local view, d = hits.view, place[key]
+    local f = table.remove(view.spare) or CreateFrame("Frame", nil, view.host)
+    local px, k = Geometry.Px(f, 1), Geometry.ScreenPx(1000) / 1000
+    local side = d.from == "LEFT" and -1 or d.from == "RIGHT" and 1 or 0
+    local x = d.out + (not hits.whole and side ~= 0 and S.places.half or 0) + (hits.marked and side < 0 and S.places.mark or 0)
+    local up = d.up
+
+    -- A larger burst stands higher, so its foot stays where it was.
+
+    if crit then
+        local z = sizes(get("look"), "hit", true)
+        local _, _, now = tall(get("look"), "hit", true, false, nil, z * get("critSize") * get("size"))
+        local _, _, was = tall(get("look"), "hit", true, false, nil, z)
+        up = up + math.max(0, now - was)
+    end
+    f:SetSize(px, px)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", hits.bar, hits.whole and d.from or "CENTER", side * x * k * px, (up + get("over")) * k * px)
+    s = { id = "foe", frame = f, lines = {}, lane = d, scale = hits.scale, once = emptied, hits = hits, key = key, view = view }
+    hits.at[key], view.streams[#view.streams + 1] = s, s
     return s
 end
 
@@ -332,65 +497,108 @@ end
 local function share() return Geometry.ScreenPx(1000) / 1000 * get("size") end
 Text.Share = share
 
--- Writes a line at the foot of stream s. kind: "hit", "heal", "hurt" or "miss". crit: whether it was critical. The rest goes to the text as
+-- Writes a line at the foot of stream s, or beside the nameplate of hits s. kind: "hit", "heal", "hurt" or "miss". crit: whether it was
+-- critical. The rest goes to the text as
 -- SetFormattedText takes it, hidden amounts too. word: the whole text when it is not hidden, for its width.
 function View:Say(s, kind, crit, word, form, ...)
+    if s.at then s = streamOf(s, crit) end
     local line = table.remove(self.free) or newLine(self)
     local f = line.frame
     line.kind, line.crit, line.look, line.t, line.y = kind, crit == true, self.look or get("look"), 0, 0
+    line.stands, line.p, line.gone, line.going, line.pad, line.pows = nil, nil, nil, nil, 0, line.crit and Text.Pow()
     line.k = share() * (s.scale and s.scale() or 1)
     line.unit = Geometry.Px(f, 1)
     f:SetSize(line.unit, line.unit)
     self.said = (self.said + 1) % LEVELS
     f:SetFrameLevel(self.host:GetFrameLevel() + 1 + self.said + (line.crit and LEVELS or 0))
-    local d = S.drawn[line.look]
-    local at = line.crit and d.crit or kind == "miss" and d.miss or d.hit
-    line.z, line.room = Geometry.Even(at[1] * line.k), at[2] * line.k
+    line.back:SetFrameLevel(self.host:GetFrameLevel())
+    local z, room = sizes(line.look, kind, line.crit, s.side)
+    local big = line.k * (line.crit and get("critSize") or 1)
+    line.z, line.room = Geometry.Even(z * big), room * big
     line.holds = line.crit and Passage.Moves() and SLAM.holds or 0
-    line.lasts = get("time") * (line.crit and M.late or 1) + line.holds
+    line.lasts = get(line.crit and "critTime" or "time")
     self.alpha = get("alpha")
-    LOOKS[line.look](line)
+    if line.pows then pow(line) else LOOKS[line.look](line) end
     line.text:SetFormattedText(form, ...)
+    if line.pows then Pow.Say(line.pow, form, ...) end
     heavy(line, form, ...)
     line.wide = S.fits * line.z
     if word then
         local w = line.text:GetStringWidth()
         if not secret(w) then line.wide = w / line.unit end
     end
+    line.wide = line.wide + 2 * line.pad
+
+    -- Beside a nameplate the words run away from it, so none reaches over it however long they are.
+
+    local dir = s.lane and s.lane.dir or 0
     line.text:ClearAllPoints()
-    line.text:SetPoint("CENTER", f, "CENTER", 0, 0)
+    line.text:SetPoint(dir > 0 and "LEFT" or dir < 0 and "RIGHT" or "CENTER", f, "CENTER", dir * line.pad * line.unit, 0)
     s.lines[#s.lines + 1] = line
     f:ClearAllPoints()
     f:Show()
     if Passage.Moves() and line.crit then
-        land(line)
         if self.bursts < M.bursts then
             line.bursting, self.bursts = true, self.bursts + 1
         end
+        land(line)
     end
     lay(self, s)
     if not self.still then self.clock:Show() end
     return line
 end
 
--- Takes every line of stream s away at once: what it hung on is gone, or its settings changed.
-function View:Clear(s)
-    for i = #s.lines, 1, -1 do rest(self, table.remove(s.lines, i)) end
+-- Calls fn(stream) for stream s, or for each of hits s.
+local function each(s, fn)
+    if not s.at then return fn(s) end
+    local now = {}
+    for _, one in pairs(s.at) do now[#now + 1] = one end
+    for _, one in ipairs(now) do fn(one) end
 end
 
--- Has every line of stream s fade out from now.
+-- Takes every line of s away at once: what it hung on is gone, or its settings changed.
+function View:Clear(s)
+    each(s, function(one)
+        for i = #one.lines, 1, -1 do drop(self, one.lines, i) end
+        if one.once then
+            for i, other in ipairs(self.streams) do
+                if other == one then table.remove(self.streams, i) break end
+            end
+            one.once(one)
+        end
+    end)
+end
+
+-- Has every line of s fade out from now.
 function View:Leave(s)
     local out = M.fade / pace()
-    for _, line in ipairs(s.lines) do line.lasts = math.min(line.lasts, line.t + out) end
+    each(s, function(one)
+        for _, line in ipairs(one.lines) do line.lasts = math.min(line.lasts, line.t + out) end
+    end)
 end
 
--- Stands stream s still with its lines ages s old, oldest first (the settings' preview).
+-- Has the lines of s stand as they are ages[i] s after they came (a picture of a look: its view has that look, and still, so it has no timer).
 function View:Pose(s, ages)
     for i, line in ipairs(s.lines) do
         line.t = ages[i]
-        if line.pop then line.pop:Stop() end
+        Pow.Still(line.moves)
     end
     lay(self, s)
+end
+
+-- Goes on by dt s at once, as its timer would.
+function View:Step(dt) step(self, dt) end
+
+-- Has the lines that landed a while ago stand as they do after it (the settings' preview, which starts in the middle).
+function View:Landed()
+    for _, s in ipairs(self.streams) do
+        for _, line in ipairs(s.lines) do
+            if line.crit and line.t > 0.3 and not line.going then
+                Pow.Still(line.moves)
+                if line.pows then Pow.Beat(line.moves, line.frame, function() return line.lasts - line.t - Pow.Leaves() end) end
+            end
+        end
+    end
 end
 
 -- == What a report says ==
@@ -437,8 +645,8 @@ end
 -- == The live text ==
 
 local view, watcher
-local yours = {}                    -- "hit", "hurt" and "heal" -> their stream around the character
-local plates, spare = {}, {}        -- nameplate -> its stream; the frames of streams that ended
+local yours = {}                    -- "hurt" and "heal" -> their stream around the character, "hit" -> your hits at the spot of their own
+local plates = {}                   -- nameplate -> your hits beside it
 local waits = {}                    -- what another addon shows in its place: foe, hurt and heal
 local handed = false                -- whether the game's own numbers stand on enemies now
 
@@ -451,38 +659,30 @@ function Text.Handed() return handed end
 -- What waits for Glowey's Essentials now: { foe, hurt, heal }.
 function Text.Waits() return waits end
 
+-- unit: "target" or a nameplate's own. The game raises an error for a unit named through another, such as "targettarget".
 local function plateOf(unit)
     local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if type(plate) ~= "table" or plate:IsForbidden() then return nil end
     return plate
 end
 
-local function ended(s)
-    if plates[s.plate] == s then plates[s.plate] = nil end
-    spare[#spare + 1] = s.frame
-end
-
--- The stream over plate.
+-- Your hits beside plate, a nameplate of the game's. They hang on the bar Daylight UI drew there, whatever its size, or else on the plate.
 local function over(plate)
-    local s = plates[plate]
-    if s then return s end
-    local f = table.remove(spare) or CreateFrame("Frame", nil, view.host)
-    local px = Geometry.Px(f, 1)
-    f:SetSize(px, px)
-    f:ClearAllPoints()
-    f:SetPoint("BOTTOM", plate, "CENTER", 0, get("over") * Geometry.ScreenPx(1000) / 1000 * px)
-    s = view:Stream("foe", f, nil, ended)
-    s.plate, plates[plate] = plate, s
-    return s
+    local hits = plates[plate]
+    if hits then return hits end
+    local bar, marked = Daylight.Plates.Bar(plate)
+    hits = view:Hits(bar or plate, bar ~= nil, nil, marked)
+    plates[plate] = hits
+    return hits
 end
 
 -- The game takes the plate and gives it to the next enemy, and nothing hung on a plate can be measured. So its last numbers fade out now.
 local function gone(unit)
     local plate = not secret(unit) and plateOf(unit)
-    local s = plate and plates[plate]
-    if not s then return end
+    local hits = plate and plates[plate]
+    if not hits then return end
     plates[plate] = nil
-    view:Leave(s)
+    view:Leave(hits)
 end
 
 local function heard(unit, action, flag, amount)
@@ -497,17 +697,18 @@ local function heard(unit, action, flag, amount)
     if secret(action) or action == "HEAL" then return end
 
     -- A hit on the target comes for its nameplate, and once more as the target. The second one counts only while it has no nameplate, and
-    -- then stands over the character.
+    -- then stands at the spot.
 
+    if unit ~= "target" and not unit:find("^nameplate%d+$") then return end
     local plate = plateOf(unit)
     if unit == "target" then
         if plate then return end
-    elseif unit:sub(1, 9) ~= "nameplate" or not plate or where ~= "all" and plateOf("target") ~= plate then
+    elseif not plate or where ~= "all" and plateOf("target") ~= plate then
         return
     end
     local can = UnitCanAttack("player", unit)
     if not secret(can) and not can then return end
-    report(view, plate and where ~= "around" and over(plate) or yours.hit, "hit", action, flag, amount)
+    report(view, plate and where ~= "spot" and over(plate) or yours.hit, "hit", action, flag, amount)
 end
 
 -- The game's numbers show on enemies in a group or an instance, and stay out of sight while these do. Its switches change out of a fight only,
@@ -558,7 +759,8 @@ local function build()
         local home = S.streams[id].home
         f:SetPoint("CENTER", UIParent, "CENTER", home.x, home.y)
         Layout.Mover(f, key, label, home)
-        yours[id] = view:Stream(id, f, function() return Layout.MoverScale(key) end)
+        local function scale() return Layout.MoverScale(key) end
+        yours[id] = id == "hit" and view:Hits(f, false, scale) or view:Stream(id, f, scale)
     end
     watcher = CreateFrame("Frame")
     watcher:SetScript("OnEvent", onEvent)
@@ -574,29 +776,35 @@ function Text.Apply()
         if on then watcher:RegisterEvent(e) else watcher:UnregisterEvent(e) end
     end
     for _, id in ipairs({ "hurt", "heal" }) do Layout.Active("combattext." .. id, on and get(id)) end
-    Layout.Active("combattext.hit", on and get("foes") == "around")
+    Layout.Active("combattext.hit", on and get("foes") == "spot")
     DC.Hold(on)
     hand()
-    if not on then
-        for _, s in ipairs(view.streams) do view:Clear(s) end
-    end
+    if not on then Text.Clear() end
+end
+
+-- Takes every number away. The next ones come where the settings have them by then.
+function Text.Clear()
+    for _, s in ipairs({ unpack(view and view.streams or {}) }) do view:Clear(s) end
+    wipe(plates)
 end
 
 -- == Trying it out ==
 
 -- Made-up reports, every kind of line, in the order they come over EVERY s: { at, stream, action, amount, critical }.
-local SHOW = { { 0, "foe", "WOUND", 412 }, { 0.15, "hurt", "WOUND", 298 }, { 0.5, "heal", "HEAL", 240 }, { 0.7, "foe", "WOUND", 13860, true },
-    { 1, "hurt", "DODGE" }, { 1.2, "foe", "PARRY" }, { 1.4, "heal", "HEAL", 19180, true }, { 1.6, "hurt", "WOUND", 11200, true },
-    { 1.8, "foe", "WOUND", 388 } }
-Text.SHOW, Text.EVERY = SHOW, 2.2
+local SHOW = { { 0, "foe", "WOUND", 412 }, { 0.3, "hurt", "WOUND", 298 }, { 0.6, "heal", "HEAL", 240 }, { 0.8, "foe", "WOUND", 1386, true },
+    { 1.1, "foe", "WOUND", 57 }, { 1.5, "foe", "PARRY" }, { 1.9, "heal", "HEAL", 1918, true }, { 2.1, "foe", "WOUND", 388 },
+    { 2.6, "foe", "WOUND", 73 }, { 3, "hurt", "DODGE" }, { 3.4, "foe", "WOUND", 429 }, { 3.7, "foe", "WOUND", 1204, true },
+    { 4, "hurt", "WOUND", 1120, true }, { 4.3, "foe", "WOUND", 64 } }
+Text.SHOW, Text.EVERY = SHOW, 5.2
 
--- The stream the player's settings send e to, one of those: "foe" over a nameplate, "hit", "hurt" or "heal" around the character. Nil when
+-- The stream the player's settings send e to, one of those: "foe" beside a nameplate, "hit" at the spot, "hurt" or "heal" around the
+-- character. Nil when
 -- they leave it out.
 function Text.Where(e)
     local id = e[2]
     if id ~= "foe" then return get(id) == true and id or nil end
     local where = get("foes")
-    return where == "around" and "hit" or where ~= "off" and "foe" or nil
+    return where == "spot" and "hit" or where ~= "off" and "foe" or nil
 end
 
 -- Writes e into stream s as its report would be. Nothing for a miss while those are off.
@@ -619,7 +827,10 @@ function Text.Try()
 end
 
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("^combattext%.")) then Text.Apply() end
+    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("^combattext%.")) then
+        if path == "combattext.beside" or path == "combattext.over" then Text.Clear() end
+        Text.Apply()
+    end
 end)
 DC.OnEssentials(function() Text.Apply() end)
 ns.me.On("Login", Text.Apply)

@@ -64,6 +64,9 @@ local function wanted() return ns.ModuleOn("buffs") end
 
 function B.State() return on and handle ~= nil and "on" or "off" end
 
+-- Whether the bars wear the Paper tags now.
+function B.Paper() return B.State() == "on" and source == "paper" end
+
 -- The buttons painted so far (button -> record). Read only.
 function B.Painted() return painted end
 
@@ -383,12 +386,15 @@ local function restore()
 end
 
 -- Daylight UI restyles its icons before its movers give the bars a new General scale (Core.lua RepaintStyle, Movers.lua
--- StyleChanged), and not at all when a bar takes a scale of its own, so their edges would stay rounded for the old
--- one. Once the bars have it they are restyled again.
+-- StyleChanged), and not at all when a bar takes a scale of its own, so their edges and places would stay rounded for the old
+-- one. Once the bars have it they are laid out and styled again.
 local BARS = { "buffs.buff", "buffs.debuff" }
 local following
 
-local function scales() return Daylight.Mover.Scale(BARS[1]), Daylight.Mover.Scale(BARS[2]) end
+local function scales()
+    local px = Geometry.Px(UIParent, 1)
+    return Daylight.Mover.Scale(BARS[1]) / px, Daylight.Mover.Scale(BARS[2]) / px
+end
 
 local function follow()
     if following then return end
@@ -397,7 +403,7 @@ local function follow()
         local a, b = scales()
         if a == buff and b == debuff then return end
         buff, debuff = a, b
-        C_Timer.After(0, function() if on then Daylight.Buffs.Restyle() end end)
+        C_Timer.After(0, function() if on then Daylight.Buffs.Relay() end end)
     end)
 end
 

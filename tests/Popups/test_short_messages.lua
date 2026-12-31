@@ -5,12 +5,16 @@ local PW = require("plates_world")
 
 local said                          -- what the game reports next: { words, amount }
 
+-- The words stand in letters unless a test asks for the burst, so what every message has is read on all of them.
 local function load(set)
+    set = set or {}
+    set.words = set.words or "plain"
     local DUI, ns = PW.load({ on = false, module = true })
     _G.C_CombatText = _G.C_CombatText or {}
+    _G.COMBAT_TEXT_INTERRUPT = "Interrupt"
     C_CombatText.GetCurrentEventInfo = function() return said[1], said[2] end
     ns.Passage.Seconds = function() return 0.2 end
-    for k, v in pairs(set or {}) do ns.Daylight.SetOwn("combattext." .. k, v) end
+    for k, v in pairs(set) do ns.Daylight.SetOwn("combattext." .. k, v) end
     stub.RunTimers()
     return DUI, ns, DUI.CombatText.Stage()
 end
@@ -141,5 +145,42 @@ T.test("short messages: the settings preview shows them, and not while they are 
     stub.RunTimers()
     T.falsy(notes[1]:IsShown())
     ns.Workspace.Close()
+    clean()
+end)
+
+T.test("short messages: a ready ability and a spell called out stand on a blue beating burst, and an interrupt does not", function()
+    local _, ns, stage = load({ words = "pow" })
+    local POW = ns.Style.POW
+    for _, m in ipairs({ { "SPELL_ACTIVE", stub.Secret("Overpower") }, { "SPELL_CAST", stub.Secret("Maelstrom Ready!") } }) do
+        local line = say(stage, m[1], m[2])
+        T.eq((face(line.fs)), ns.Media.POW.face, m[1])
+        near(line.fs, ns.Style.CombatTextDefaults().CritColor, m[1])
+        T.truthy(line.room > 2 * line.size, "it has room for its burst")
+        T.falsy(select(2, ns.Passage.Share(line.frame)), "no other movement")
+        local blue
+        for _, r in ipairs({ line.frame:GetRegions() }) do
+            if r:GetObjectType() == "Texture" and r:IsShown() then
+                local c = { r:GetVertexColor() }
+                blue = blue or math.abs(c[1] - POW.blue[1]) < 1e-3 and math.abs(c[3] - POW.blue[3]) < 1e-3
+            end
+        end
+        T.truthy(blue, m[1])
+    end
+    T.eq((face(say(stage, "INTERRUPT", "Interrupted").fs)), letters(ns))
+    clean()
+end)
+
+T.test("short messages: a line that had a burst has none for its next message, or with the messages off", function()
+    local _, ns, stage = load({ words = "pow" })
+    local line = say(stage, "SPELL_ACTIVE", "Overpower")
+    ns.Daylight.SetOwn("combattext.words", "plain")
+    for _, r in ipairs({ line.frame:GetRegions() }) do
+        if r:GetObjectType() == "Texture" and r ~= line.tick and r ~= line.rule and r ~= line.flare then T.falsy(r:IsShown()) end
+    end
+    T.truthy(face(line.fs) ~= ns.Media.POW.face)
+    T.eq((face(say(stage, "SPELL_ACTIVE", "Overpower").fs)), letters(ns))
+    ns.Daylight.SetOwn("combattext.words", "pow")
+    ns.Daylight.SetOwn("combattext.notes", false)
+    T.truthy(face(say(stage, "SPELL_ACTIVE", "Overpower").fs) ~= ns.Media.POW.face)
     clean()
 end)
