@@ -152,7 +152,7 @@ T.test("controls fuse: an unedited entry writes nothing; a click, a key or a ges
     g.done()
 end)
 
-T.test("controls fuse: the ember glides 320 ms to a value set by a key, follows a drag at once, and turns hot while held", function()
+T.test("controls fuse: the handle glides 320 ms to a value set by a key, follows a drag at once, and lights while held", function()
     local ns, parent = load()
     local b = bound(0)
     local g = fuse(ns, parent, { label = "Size", min = 0, max = 100, step = 1, get = b.get, set = b.set })
@@ -174,21 +174,14 @@ T.test("controls fuse: the ember glides 320 ms to a value set by a key, follows 
     g.at(0.5)
     c.hit:GetScript("OnMouseDown")(c.hit, "LeftButton")
     T.eq(c.drawn.frac, 0.5, "a held drag draws where it is, no glide")
-    local hot = c.emberView.jk.disc
-    local r, gg, bb = hot:GetVertexColor()
-    local want = ns.Style.FUSE_HOT
-    T.truthy(math.abs(r - want[1]) < 0.01 and math.abs(gg - want[2]) < 0.01 and math.abs(bb - want[3]) < 0.01,
-        "the ember is hot while held")
+    T.truthy(c.gripView.jk.litT:IsShown(), "the handle is lit while held")
     g.button = false
     c.hit:GetScript("OnMouseUp")(c.hit, "LeftButton")
-    r, gg, bb = c.emberView.jk.disc:GetVertexColor()
+    T.isnil(c.gripView.jk.litT, "and not at rest")
     local acc = ns.Style.Accent()
-    T.truthy(math.abs(r - acc[1]) < 0.01 and math.abs(gg - acc[2]) < 0.01, "and in the class accent at rest")
     local lr, lg, lb = c.view.jk.lit:GetVertexColor()
     T.truthy(math.abs(lr - acc[1]) < 0.01 and math.abs(lg - acc[2]) < 0.01 and math.abs(lb - acc[3]) < 0.01,
         "the lit line is the class accent (Style.Accent)")
-    T.eq(c.ashFrame.dashes.shown, math.ceil(c.track.w / ns.Style.KIT.ashPeriod),
-        "one dash every ashPeriod px of the track")
     g.done()
 end)
 
@@ -585,9 +578,9 @@ end
 
 -- A control's worst glide frame and a held Fuse's drag frame (its own drawing, no page), at scale
 -- 1 in the fake game, whose widget calls count too. Measured 2026-12-19: Fuse glide 5230, Fuse
--- drag 6080, switch 3760, Seal 6570 (the spine's glide frame is 5360). Each budget is its measure
+-- drag 6080, Seal 6570, and 2026-12-30 the switch with its tick 5270. Each budget is its measure
 -- plus about a fifth.
-local BUDGET = { fuseGlide = 6300, fuseDrag = 7300, switch = 4500, seal = 7900 }
+local BUDGET = { fuseGlide = 6300, fuseDrag = 7300, switch = 6300, seal = 7900 }
 
 T.test("controls costs: a glide frame and a held drag frame stay in budget; drivers stop on arrival", function()
     local ns, parent = load()

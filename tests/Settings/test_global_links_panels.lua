@@ -46,8 +46,7 @@ local GLOBALS = { "panel.ground", "panel.groundOpacity", "panel.borderSource", "
 
 -- The tab's other globals: a line, tags, buttons and bar ends that no panel but the windows' outer line has a setting of its own for.
 local SHARED = { "panel.keylineColor", "panel.keylineOpacity", "panel.keylineSize", "panel.tag", "panel.tagColor", "panel.tagOpacity",
-    "panel.tagText", "panel.slant", "panel.buttonMotion", "panel.buttonGlow", "panel.buttonGlowColor", "panel.buttonGlowOpacity", "panel.buttonGlowSize", "panel.buttonGlowSpeed", "panel.buttonHoverColor", "panel.buttonDots", "panel.buttonShadowColor", "panel.buttonShadowOpacity", "panel.buttonShadowSize", "panel.buttonPressColor", "panel.buttonPress",
-    "panel.barEnd", "panel.barDots" }
+    "panel.tagText", "panel.slant", "panel.buttonMotion", "panel.barEnd", "panel.barDots" }
 local BLUE, GREEN = { 0.1, 0.2, 0.9 }, { 0.1, 0.8, 0.3 }
 
 local function setAll(ns)
@@ -184,7 +183,7 @@ T.test("panel links: a global value reaches what every panel draws; a calibrated
 
     for _, id in ipairs(IDS) do
         for _, section in ipairs({ "ground", "border", "shadow" }) do
-            if ns.Links.SECTIONS[id][section] then
+            if ns.Links.SECTIONS[id] and ns.Links.SECTIONS[id][section] then
                 local _, ok = ns.Links.FollowSection(id, read(ns, id), section, function(k) return put(ns, id, k, nil) end)
                 T.truthy(ok, id .. " " .. section)
             end
@@ -309,24 +308,24 @@ local function row(win, label)
 end
 
 local PAGES = { chat = { "chat", "appearance", 11 }, meter = { "meters", "appearance", 22 }, threat = { "threat", "appearance", 12 },
-    xp = { "xp", "appearance", 15 }, minimap = { "minimap", "general", 14 }, tooltips = { "tooltips", "general", 4 },
+    xp = { "xp", "appearance", 15 }, minimap = { "minimap", "general", 14 },
 
-    -- A window's color and opacity are one control.
+    -- The windows have their opacity alone, and the tooltips none (D42).
 
-    windows = { "windows", "general", 7 } }
+    windows = { "windows", "general", 1 } }
 
 T.test("panel links: each page tags every linked setting, and its Follow global and Reset section work", function()
     local _, ns = W.fresh()
     setAll(ns)
-    for _, id in ipairs(IDS) do
-        local win, n = tab(ns, PAGES[id][1], PAGES[id][2]), 0
+    for id, page in pairs(PAGES) do
+        local win, n = tab(ns, page[1], page[2]), 0
         for _, c in ipairs(controls(win)) do
             if c.o.source then
                 n = n + 1
                 T.truthy(c.o.source.state() == "global" or c.o.source.state() == "local", id .. " " .. c.o.label)
             end
         end
-        T.eq(n, PAGES[id][3], id .. ": a tag for each link")
+        T.eq(n, page[3], id .. ": a tag for each link")
         local function press(b) b.hit:GetScript("OnClick")(b.hit) end
         press(win.actions.follow)
         for k in pairs(ns.Links.MAP[id]) do T.eq(ns.Links.Source(id, read(ns, id), k), "global", id .. " " .. k) end
@@ -354,8 +353,7 @@ T.test("panel links: a color picked on a page that follows a global color shows,
         { "meter", "Custom border color", "border.color", "meter" },
         { "threat", "Custom border color", "border.color", "threat" },
         { "xp", "Custom border color", "borderCustom", "xp" },
-        { "minimap", "Map border custom color", "mapBorderCustom", "map" },
-        { "tooltips", "Border custom color", "borderColor", "tooltips" } }
+        { "minimap", "Map border custom color", "mapBorderCustom", "map" } }
     for _, r in ipairs(rows) do
         local id = r[1]
         local c = row(tab(ns, PAGES[id][1], PAGES[id][2]), r[2])
@@ -367,35 +365,30 @@ T.test("panel links: a color picked on a page that follows a global color shows,
         near(drawn(ns)[r[4]].border.color, BLUE, id)
         ns.Workspace.Close()
     end
-    local c = row(tab(ns, "windows", "general"), "Border (%)")
-    local kept = c.o.tint.keep()
-    c.o.tint.set({ 0.9, 0.5, 0.1 })
-    near(drawn(ns).windows.border.color, { 0.9, 0.5, 0.1 })
-    T.eq(c.o.source.state(), "local")
-    T.eq(kept.undo(), true)
-    T.eq(c.o.source.state(), "global")
-    near(drawn(ns).windows.border.color, BLUE)
+    local c = row(tab(ns, "windows", "general"), "Window opacity (%)")
     c.o.set(20)
-    T.eq(c.o.source.state(), "local", "its opacity alone")
+    T.eq(c.o.source.state(), "local")
+    T.near(drawn(ns).windows.ground.alpha, 0.2, 1e-9)
     c.o.source.use()
-    T.near(drawn(ns).windows.border.alpha, 0.44, 1e-9)
+    T.eq(c.o.source.state(), "global")
+    T.near(drawn(ns).windows.ground.alpha, 0.33, 1e-9)
     ns.Workspace.Close()
     clean()
 end)
 
 T.test("panel links: a reset mark on a module's page shows on a stored default too, and clears it", function()
     local _, ns = W.fresh()
-    local win = tab(ns, "tooltips", "general")
-    local c = row(win, "Border opacity (%)")
+    local win = tab(ns, "minimap", "general")
+    local c = row(win, "Map border opacity (%)")
     T.eq(c.o.reset.isDefault(), true)
     c.o.set(100)
-    T.eq(rawget(ns.mod.db.tooltips, "borderAlpha"), 1)
+    T.eq(rawget(ns.mod.db.minimap, "mapBorderAlpha"), 1)
     T.eq(c.o.reset.isDefault(), false)
     setGlobal(ns, "panel.borderOpacity", 0.4)
-    T.eq(ns.Get("tooltips.borderAlpha"), 1, "the player's 100% stays")
+    T.eq(ns.Get("minimap.mapBorderAlpha"), 1, "the player's 100% stays")
     c.o.reset.run()
-    T.isnil(rawget(ns.mod.db.tooltips, "borderAlpha"))
-    T.near(ns.Get("tooltips.borderAlpha"), 0.4, 1e-9)
+    T.isnil(rawget(ns.mod.db.minimap, "mapBorderAlpha"))
+    T.near(ns.Get("minimap.mapBorderAlpha"), 0.4, 1e-9)
     ns.Workspace.Close()
 end)
 

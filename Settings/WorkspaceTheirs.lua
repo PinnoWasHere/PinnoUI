@@ -14,6 +14,28 @@ ns.WorkspaceTheirs = Theirs
 Theirs.placed = {}
 Theirs.REST = "*"
 
+-- The switches of an item's icon in the bags that the bank and the bank and alts window have too, by path under each of those.
+Theirs.ICONS = { "greyPoor", "redUnusable", "showBind", "showSet", "showLevel", "showJunk" }
+Theirs.BANKS = { "bank", "viewer" }
+
+-- What PinnoUI's pages leave to Daylight UI's own options (DECISIONS D42), by scope: patterns of the setting's path. A window takes its look
+-- from Global appearance and its switch from the Windows page, and the bank and the alts' items take the bags' icon switches.
+local LEFT = { Character = { "^colors%.", "^glow$", "^gradient$", "^zebra$", "^footColors$" }, Skins = { "^windows%." }, Bags = {} }
+for _, scope in ipairs({ "Achievements", "AuctionHouse", "Bags", "Book", "Character", "GroupFinder", "Guild", "Inspect", "Legacy", "Mailbox", "NPC",
+    "Professions", "Skins", "Social", "Tooltip" }) do
+    LEFT[scope] = LEFT[scope] or {}
+    table.insert(LEFT[scope], "^frameStyle%.")
+end
+for _, key in ipairs(Theirs.ICONS) do
+    for _, window in ipairs(Theirs.BANKS) do table.insert(LEFT.Bags, "^" .. window .. "%." .. key .. "$") end
+end
+
+-- Whether no page of PinnoUI's has the setting at path of scope.
+function Theirs.Left(scope, path)
+    for _, pattern in ipairs(LEFT[scope] or {}) do if path:find(pattern) then return true end end
+    return false
+end
+
 local function button(row)
     local Rows = Daylight.Rows
     local function info() return Rows.Read(row) or {} end
@@ -103,9 +125,9 @@ local function add(rows, parent, card, entry)
     local controls = {}
     for _, row in ipairs(card.rows) do
         local make, scope, path = Theirs.KINDS[row.item.type], Daylight.Rows.Setting(row)
-        local out = path and Workspace.Presented[scope .. "." .. path] or entry.without and entry.without[row.item.label]
+        local out = path and (Workspace.Presented[scope .. "." .. path] or Theirs.Left(scope, path)) or entry.without and entry.without[row.item.label]
             or entry.only and not entry.only[row.item.key]
-        row.shown, row.as, row.label = entry.shown, entry.as, entry.labels and entry.labels[row.item.key]
+        row.shown, row.as, row.done, row.label = entry.shown, entry.as, entry.done, entry.labels and entry.labels[row.item.key]
         if make and not out then
             for _, c in ipairs({ make(row, card)(parent) }) do controls[#controls + 1] = c end
         end
@@ -122,7 +144,8 @@ end
 -- only the keys of the ones it takes, the rest of their cards staying free for another section, notes, by a card's name, the note it has here
 -- in place of Daylight UI's, quiet that a page Daylight UI hides now is not named, and labels, by key, a row's name here where PinnoUI has a row of the same name.
 -- With tab an entry takes only the cards Daylight UI has on that tab of its page. after(row) gives the makers of PinnoUI's own
--- controls that come after that row, or nil. as(row) gives settings that decide whether a row shows and rests (Daylight.Rows).
+-- controls that come after that row, or nil. as(row) gives settings that decide whether a row shows and rests (Daylight.Rows). done() runs
+-- once a row of it saved a change.
 function Theirs.Rows(own, cards)
     for _, entry in ipairs(cards) do
         local at = Theirs.placed[entry[1]] or {}

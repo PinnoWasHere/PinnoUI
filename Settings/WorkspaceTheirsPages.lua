@@ -41,7 +41,7 @@ Workspace.AddModule({
 })
 Workspace.AddModule({
     id = "flight", label = "Flight timer", subtitle = "The time left on a flight path, and the welcome on landing",
-    available = function() return not ns.Daylight.Retail() end,   -- Daylight UI has no flight timer there
+    available = function() return ns.Daylight.Flight.Here() end,
     preview = { note = "banner" },
     tabs = { { id = "timer", label = "Flight timer", rows = Theirs.Rows(nil, { { "QoL.flight", REST } }), specimen = flightDraw, specimenHeight = flightHeight } },
 })
@@ -136,12 +136,22 @@ Workspace.AddModule({
     id = "character", label = "Character", subtitle = "The character window",
     tabs = { windowed("window", "Window", { { "Character.window", REST } }) },
 })
+-- The bank and the bank and alts window, where they do not have the bags' look, take the bags' switches for an item's icon.
+local function shareIcons()
+    for _, window in ipairs(Theirs.BANKS) do
+        for _, key in ipairs(Daylight.Setting("Bags", window .. ".ownLook") == true and Theirs.ICONS or {}) do
+            local path, on = window .. "." .. key, Daylight.Setting("Bags", key)
+            if Daylight.SettingInfo("Bags", path) and Daylight.Setting("Bags", path) ~= on then Daylight.SetSetting("Bags", path, on) end
+        end
+    end
+end
+
 Workspace.AddModule({
     id = "bags", label = "Bags and bank", subtitle = "Your bags, the bank and your other characters' things",
     tabs = {
-        windowed("bags", "Bags", { { "Bags.bags", REST } }),
-        windowed("bank", "Bank", { { "Bags.bags_bank", REST } }),
-        windowed("alts", "Alts", { { "Bags.bags_viewer", REST } }),
+        windowed("bags", "Bags", { { "Bags.bags", REST, done = shareIcons } }),
+        windowed("bank", "Bank", { { "Bags.bags_bank", REST, done = shareIcons } }),
+        windowed("alts", "Alts", { { "Bags.bags_viewer", REST, done = shareIcons } }),
         windowed("groups", "Groups", { { "Bags.bags_categories", REST } }),
     },
 })

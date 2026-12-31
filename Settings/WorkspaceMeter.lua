@@ -520,8 +520,8 @@ local appearance = rows(joined({
 
 -- == The details window's page (M14, D23) ==
 --
--- One details window serves every meter window. Its controls read the saved value, the selected
--- meter window's or the default, without making a store; a write makes it.
+-- One details window serves every meter window and takes the look of the one that opened it. Its
+-- controls read the saved size or the default without making a store; a write makes it.
 
 local MD = ns.MeterDetails
 local function detailSettings() return MD.Settings(st()) end
@@ -529,73 +529,22 @@ local DB = Workspace.Binder({
     store = detailSettings, missing = function() return false end, changed = changed, defaults = MD.DEFAULTS,
     set = MD.Set, stored = function() return Layout.Peek(MD.KEY) end, redraw = MD.Redraw, track = MD.Track,
 })
-local DL = lookRows(DB, MD.DEFAULTS)
-local function ownLook()
-    local s = Layout.Peek(MD.KEY)
-    return s ~= nil and s.look == "own"
-end
-local function own(list) return shownRows(ownLook, list) end
-local function both(a, b) return function() return a() and b() end end
-
 local function detailsSize(label, key)
     local r = MD.RANGES[key]
     return DB.slider(label, key, r[1], r[2])
 end
 
-local LOOKS = function() return { { "meter", "Same as the meter" }, { "own", "Its own" } } end
-local SPELL_BARS = function() return { { "spell", "A color for each spell" }, { "bar", "Bar color" } } end
-local NAMES = function() return { { "class", "Class color" }, { "custom", "Custom" } } end
-
-local details = rows(joined({
-    "Look",
-    { note = "The window a click on a meter row opens: spells, targets, death, and Report. Same as the meter is the look of the meter you click; this page and its sample show it for the one picked under Windows." },
-    { DB.dropdown("Details look", "look", LOOKS) },
-}, own({
-    { DB.dropdown("Window style", "windowStyle", WM.WINDOW_STYLES) },
-}), {
+local details = rows({
     "Size",
+    { note = "The window a click on a meter row opens: spells, targets, death and Report. It takes the look of the meter you click. This sample shows the one picked under Windows." },
     { detailsSize("Details width", "w"), detailsSize("Details height", "h"), detailsSize("Player list width", "side") },
     { detailsSize("Details header height", "title"), detailsSize("Details name size", "nameSize"),
         detailsSize("Details footer height", "footer") },
     { detailsSize("Details tab height", "tabs"), detailsSize("Details tab width", "tabW"),
         detailsSize("Details section gap", "gap") },
-    "Fonts",
-}, own({
-    { DB.dropdown("Row font", "font", FONTS), DB.dropdown("Numbers font", "numberFont", NUMBER_FONTS),
-        DB.dropdown("Text outline", "outline", function() return Style.OUTLINES end) },
-    { DB.slider("Row text size", "textSize", 8, 32), DB.slider("Value text size", "valueSize", 8, 32),
-        DB.check("Text shadow", "shadow") },
-    { DB.dropdown("Header font", "titleFont", HEADING_FONTS), DB.slider("Label text size", "labels.size", 8, 32),
-        DB.dropdown("Header capitals", "titleCase", function() return Style.CASES end) },
-}), {
-    "Colors",
-}, own(joined({
-    { DB.dropdown("Spell bars", "spellBars", SPELL_BARS) },
-}, DL.bars, {
-    { DL.color("Row text color", "text.color") },
-    { Workspace.Untagged(DB.dropdown("Player name color", "name.source", NAMES), DL.outlined),
-        Workspace.Untagged(DL.custom("Custom player name color", "name.color", "name.source"), DL.outlined),
-        DL.opacity("Player name opacity", "name.alpha") },
-    { DL.color("Label color", "labels.color"), DL.opacity("Label opacity", "labels.alpha") },
-    { DB.dropdown("Open tab and mark color", "accent.source", NAMES),
-        DL.custom("Custom tab and mark color", "accent.color", "accent.source"), DL.opacity("Tab and mark opacity", "accent.alpha") },
-})), {
-    "Rows",
-}, own(joined({
-    { DB.dropdown("Bar texture", "material", Media.BarChoices) },
-    { DB.slider("Row height", "rowHeight", 8, 60), DB.slider("Row spacing", "rowGap", 0, 12) },
-}, DL.fill)), {
-    "Outlined window",
-}, shownRows(both(ownLook, DL.outlined), DL.body), {
-    "Header line",
-}, shownRows(both(ownLook, DL.outlined), DL.headLine), {
-    "Accents",
-}, shownRows(both(ownLook, DL.panel), DL.accents), {
-    "Opacity",
-}, own(DL.opacities()), {
     "Reset",
     { DB.action("Reset details window sizes", MD.ResetSizes) },
-}, own({ { DB.action("Reset details window look", MD.ResetLook) } })))
+})
 
 local visibility = rows({
     "Show",

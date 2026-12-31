@@ -223,7 +223,7 @@ return {
         ["token.ICON"] = "{rest={1=0.89803921568627454,2=0.83921568627450982,3=0.72549019607843135}}",
         ["token.JUNCTION_CREAM"] = "{1=0.89803921568627454,2=0.83921568627450982,3=0.72549019607843135}",
         ["token.JUNCTION_NEUTRAL"] = "{1=0.85098039215686272,2=0.81176470588235294,3=0.72941176470588232}",
-        ["token.KIT"] = "{ash=2,ashOn=2,ashPeriod=6,check=19,checkInner=10,chevron=8,columnGap=31,control=31,edgeRest=0.22,ember=12,emberCore=5,emberGlow=32,emberHotGlow=36,emberHover=1.1799999999999999,entry=55,entryGap=11,entryText=17,fill=0.59999999999999998,focus=1,fuseFocus=5,gap=14,handle=10,heading=18,seal=14,sealCore=7,sealGap=7,small=14,stepMix=0.34999999999999998,switchEdge=2,text=16,track=5,trackBox=17,trackInset=8,unit=12,unitGap=8,unitRoom=20}",
+        ["token.KIT"] = "{ash=2,ashOn=2,ashPeriod=6,bar=13,box=26,check=19,checkInner=10,chevron=8,columnGap=31,control=32,edge=3,edgeRest=0.22,ember=12,emberCore=5,emberGlow=32,emberHotGlow=36,emberHover=1.1799999999999999,entry=55,entryGap=11,entryText=17,fill=0.59999999999999998,focus=1,frame=2,fuseFocus=5,gap=14,gripH=25,gripW=15,handle=10,heading=18,lit=2,number=62,patch=64,patchLean=8,picked=5,seal=14,sealCore=7,sealGap=7,small=14,stepMix=0.34999999999999998,switchEdge=2,text=16,track=5,trackBox=17,trackInset=8,unit=12,unitGap=8,unitRoom=20}",
         ["token.MATERIAL_CEILING"] = "0.71999999999999997",
         ["token.MATERIAL_DARK"] = "{1=0.11764705882352941,2=0.11764705882352941,3=0.11764705882352941}",
         ["token.MATERIAL_DARK_ALT"] = "{1=0.14117647058823529,2=0.14117647058823529,3=0.14117647058823529}",

@@ -10,19 +10,10 @@ local QW = require("questworld")
 -- refresh and the surfaces' repaint. A release repaints only the pieces its layer draws that show
 -- now; a hidden piece takes the look at Daylight UI's next fill of it, or as it shows.
 --
--- Budgets, for the populated surfaces: POPULATED_RELEASE (199000) at Settings 100%, the General
--- window layers' release budget in lag_drag.lua (WINDOW_RELEASE); POPULATED_SCALED (360000) at a
+-- Budgets, for the populated surfaces: POPULATED_RELEASE (199000) at Settings 100%, the windows' release budget in lag_drag.lua (WINDOW_RELEASE); POPULATED_SCALED (360000) at a
 -- larger Settings scale, where the page's own refresh costs more (about 67000 more at 200% with no
 -- quest piece shown). lag_drag.lua holds the same sliders to CLOSED_SURFACE_RELEASE (119000) in its
 -- world, where no quest surface shows; that budget does not apply here.
---
--- Before the fix (mouse-up, Lua instructions): the details button border 1 to 3 px after a visit
--- 383000 at 100% and 450200 at 200%, page shown, back on the list or the map closed alike (every
--- footer button and the whole page repainted); the journal border with 40 quests 226600 and 293800,
--- the tracker border 192900 and 260100; the worst Quests slider with the page shown 383000. After:
--- the details button border with the page shown 114600 and 181800, on the list or closed 112900 and
--- 164800; the journal border with 40 quests 134200 and 201400, the tracker border 104200 and
--- 171500; the worst Quests slider with the page shown 148600 (the details border size).
 
 local POPULATED_RELEASE, POPULATED_SCALED = 199000, 360000
 
@@ -82,12 +73,8 @@ end
 
 -- Every slider that draws on a quest surface: { label, value to release at }.
 local function sliders(ns)
-    local out = {}
+    local out = { { "Window opacity (%)", 30 } }
     local W = ns.Style.WINDOW
-    for _, l in ipairs(W.layers) do
-        out[#out + 1] = { l[2] .. " (%)", l[3] >= 0.5 and 30 or 70 }
-        if l[5] then out[#out + 1] = { (l.sizeLabel or l[2] .. " size") .. " (px)", l[4] == 1 and 3 or 1 } end
-    end
     for _, l in ipairs(W.tracker) do
         out[#out + 1] = { l[2] .. (l[7] and " (%)" or " opacity (%)"), l[3] >= 0.5 and 30 or 70 }
         if l[5] then out[#out + 1] = { l[2] .. " size (px)", 1 } end
@@ -152,32 +139,12 @@ local function over()
     T.eq(#list, 0, table.concat(list, "; "))
 end
 
-T.test("windows quests perf: the details button border after a quest visit, at Settings 100% and 200%", function()
+T.test("windows quests perf: the window opacity after a quest visit, at Settings 100% and 200%", function()
     for _, scale in ipairs({ 1, 2 }) do
         for _, where in ipairs({ "page", "list", "closed" }) do
-            local ns = visited(where, scale)
-            measured(ns, "Button, field and tile border size (px)", 3,
-                ("details button border 1 to 3, %s, Settings %d%%"):format(where, scale * 100), scale)
+            measured(visited(where, scale), "Window opacity (%)", 30,
+                ("window opacity to 30, %s, Settings %d%%"):format(where, scale * 100), scale)
         end
-    end
-    over()
-end)
-
-T.test("windows quests perf: the journal and tracker borders with 40 quests", function()
-    for _, scale in ipairs({ 1, 2 }) do
-        local _, ns, qns = Q.load({ quests = forty() })
-        Q.set(ns, "enabled", true)
-        Q.open(qns)
-        T.truthy(#qns.Journal.frame.list.stack.pieces >= 40, "fixture: 40 rows in the journal")
-        scaled(ns, scale)
-        measured(ns, "Border size (px)", 3, ("journal border 1 to 3, 40 quests, Settings %d%%"):format(
-            scale * 100), scale)
-        local _, ns2 = Q.load({ quests = forty() })
-        Q.set(ns2, "enabled", true)
-        Q.settle()
-        scaled(ns2, scale)
-        measured(ns2, "Border size (px)", 3,
-            ("tracker border 1 to 3, 40 quests, Settings %d%%"):format(scale * 100), scale)
     end
     over()
 end)

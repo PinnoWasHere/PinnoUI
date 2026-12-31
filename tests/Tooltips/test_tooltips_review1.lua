@@ -359,7 +359,8 @@ end)
 -- for them all. The first card 24006 with a plain tooltip's name in comic letters (TipTitle.lua), which asks whether the tooltip is a plain one,
 -- and the start 39216 and 40583, with two hooks more.
 -- The first card 24261 with the level tag that keeps its heavy letters (Render.lua) as well.
-local FIRST_BUDGET, START_BUDGET = 24800, 40900
+-- The first card 24845 now that each line piece keeps the place it hangs from, so a frame that grows leaves it alone (Render.lua, inkQuad).
+local FIRST_BUDGET, START_BUDGET = 25300, 40900
 
 T.test("tooltips review 1: the first dressing of a Rich card and the pill costs PinnoUI at most " .. FIRST_BUDGET
     .. ", the start " .. START_BUDGET, function()
@@ -407,10 +408,9 @@ T.test("tooltips review 1: an opacity commit with every shell kind dressed adds 
     stub.LeaveCombat()
     local dressed = ns.Tooltips.Dressed()
     T.truthy(dressed >= 6, "fixture: six shells dressed: " .. dressed)
-    local alpha = W.page(ns)["Border opacity (%)"]
     local function commit(v)
         local _, ours = W.cost(function()
-            alpha.o.set(v)
+            ns.Daylight.SetOwn("tooltips.borderAlpha", v / 100)
             stub.RunTimers()
         end)
         return ours

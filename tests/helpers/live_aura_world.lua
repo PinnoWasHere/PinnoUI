@@ -20,11 +20,18 @@ local function num(v)
     return type(v) == "number" and ("%.3f"):format(v) or tostring(v)
 end
 
--- What frame f and all in it show, as lines. A mask is made as a border first needs it.
+-- Whether o is seen: shown, and not at opacity 0 (Paper tags hides Daylight UI's border that way).
+local function seen(o)
+    if not stub.Plain(o:IsShown()) then return false end
+    local a = stub.Plain(o:GetAlpha())
+    return type(a) ~= "number" or a > 0
+end
+
+-- What of frame f and all in it is seen, as lines. A mask is made as a border first needs it.
 local function drawn(f, out)
     local regions = {}
     for _, t in ipairs({ f:GetRegions() }) do
-        if stub.Plain(t:IsShown()) and t:GetObjectType() ~= "MaskTexture" then regions[#regions + 1] = t end
+        if seen(t) and t:GetObjectType() ~= "MaskTexture" then regions[#regions + 1] = t end
     end
     for _, t in ipairs(regions) do
         local line = { t:GetObjectType(), num(t:GetAlpha()), num((t:GetWidth())), num((t:GetHeight())) }
@@ -39,7 +46,7 @@ local function drawn(f, out)
         out[#out + 1] = table.concat(line, " ")
     end
     for _, c in ipairs({ f:GetChildren() }) do
-        if stub.Plain(c:IsShown()) then drawn(c, out) end
+        if seen(c) then drawn(c, out) end
     end
     return out
 end
@@ -116,10 +123,25 @@ local STYLES = {
     { "a theme's debuff border", { palette = { ["unit.debuffBorder"] = { 0.1, 0.9, 0.1 } } } },
 }
 
+local function same(live, made, words, bad)
+    T.eq(#live, #made, "the same icons")
+    local compared = 0
+    for i, x in ipairs(live) do
+        T.eq(#x[2], #made[i][2], words .. ", " .. x[1] .. ": as many pieces")
+        for n, line in ipairs(made[i][2]) do
+            compared = compared + 1
+            if x[2][n] ~= line then
+                bad[#bad + 1] = ("%s, %s: live %s; made with it %s"):format(words, x[1], tostring(x[2][n]), line)
+            end
+        end
+    end
+    return compared
+end
+
 -- The test that each of those reaches kind's live icons as it does new ones. quiet: as world's; words: its look.
 local function styles(kind, quiet, words)
     T.test(("live aura style: Daylight UI's General style on the %s's icons, %s"):format(kind, words), function() answering(function()
-        local bad, seen = {}, 0
+        local bad, compared = {}, 0
         for _, style in ipairs(STYLES) do
             local DUI, ns = world(kind, quiet, {})
             general(DUI, style[2])
@@ -127,20 +149,30 @@ local function styles(kind, quiet, words)
             local live = snapshot(ns, kind)
             local _, other = world(kind, quiet, style[2])
             local made = snapshot(other, kind)
-            T.eq(#live, #made, "the same icons")
-            for i, x in ipairs(live) do
-                T.eq(#x[2], #made[i][2], style[1] .. ", " .. x[1] .. ": as many pieces")
-                for n, line in ipairs(made[i][2]) do
-                    seen = seen + 1
-                    if x[2][n] ~= line then
-                        bad[#bad + 1] = ("%s, %s: live %s; made with it %s"):format(style[1], x[1], tostring(x[2][n]), line)
-                    end
-                end
-            end
+            compared = compared + same(live, made, style[1], bad)
         end
-        T.truthy(seen > 500, "it compared something: " .. seen)
+        T.truthy(compared > 500, "it compared something: " .. compared)
         T.eq(#bad, 0, table.concat(bad, "\n", 1, math.min(#bad, 6)))
     end) end)
 end
 
-return { styles = styles, answering = answering, settle = settle, num = num, general = general, rowsOf = rowsOf, snapshot = snapshot, world = world }
+-- The test that kind's live icons, given each of those in Paper tags and then another look, are drawn as icons made with
+-- it in that look. off: { the look's key, its value } of kind's settings.
+local function leaves(kind, off)
+    T.test(("live aura style: the %s's icons out of Paper tags wear Daylight UI's General style of now, %s %s"):format(kind, off[1], tostring(off[2])), function() answering(function()
+        local bad = {}
+        for _, style in ipairs(STYLES) do
+            local DUI, ns = world(kind, "paper", {})
+            general(DUI, style[2])
+            local function leave(n) (kind == "raid" and n.Raid or n.Party).Set(off[1], off[2]) settle() end
+            leave(ns)
+            local live = snapshot(ns, kind)
+            local _, other = world(kind, "paper", style[2])
+            leave(other)
+            same(live, snapshot(other, kind), style[1], bad)
+        end
+        T.eq(#bad, 0, table.concat(bad, "\n", 1, math.min(#bad, 6)))
+    end) end)
+end
+
+return { styles = styles, leaves = leaves, answering = answering, settle = settle, num = num, general = general, rowsOf = rowsOf, snapshot = snapshot, world = world }

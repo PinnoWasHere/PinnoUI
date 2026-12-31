@@ -3,8 +3,8 @@
 -- (Daylight.Meter.SpellList, TargetList, DeathList) and finds the player again as the list changes
 -- (Who, Find). When the lists cannot be read, Daylight UI's own window opens.
 --
--- It takes the look of the meter window that opened it (Details.Settings), or one of its own, and
--- keeps its own size, scale and place. Its settings page draws the same view on sample data
+-- It takes the look of the meter window that opened it (Details.Settings) and keeps its own size,
+-- scale and place. Its settings page draws the same view on sample data
 -- (Details.NewView, LayoutView, FillView).
 --
 -- Names and amounts may be secret in a fight. They go to bars and font strings only; shares
@@ -20,9 +20,8 @@ local Details = {}
 ns.MeterDetails = Details
 
 -- Px at local scale 1. Daylight UI's 640 x 440 window and 170 player list at 1.2 px per unit.
--- look: "meter" (the look of the meter window that opened it) or "own" (Details.LOOK).
 Details.DEFAULTS = { w = 768, h = 528, side = 204, tabs = 24, footer = 40, gap = 8, title = 60, nameSize = 22,
-    tabW = 84, look = "meter" }
+    tabW = 84 }
 Details.KEY = "meterDetails"
 Details.MIN_W, Details.MIN_H = 520, 320
 Details.REFILL = 0.5      -- seconds between refills while the meter redraws (Daylight UI's)
@@ -99,65 +98,30 @@ Details.RANGES = {
     tabW = { 48, 160 }, footer = { 24, 80 }, gap = { 0, 24 }, title = { 40, 120 }, nameSize = { 12, 40 },
 }
 
--- What a look of its own may set, stored only once set. The keys are the meter's, but for the
--- parts only this window has (HERE).
-Details.LOOK = { "windowStyle", "font", "numberFont", "titleFont", "textSize", "valueSize", "outline", "shadow", "titleCase",
-    "rowHeight", "rowGap", "material", "barColor", "barCustom", "barStops", "well.on", "well.color", "well.alpha",
-    "fill.on", "fill.alpha", "rowText.alpha", "edge", "reach", "secondaryReach", "primaryV", "secondaryV",
-    "cornerWeight", "cornerWeight2", "overall", "background", "support", "architecture",
-    "headRule.on", "headRule.color", "headRule.alpha", "headRule.size",
-    "spellBars", "text.color", "labels.color", "labels.alpha", "labels.size",
-    "name.source", "name.color", "name.alpha", "accent.source", "accent.color", "accent.alpha" }
-for _, k in ipairs(Meter.BODY_KEYS) do Details.LOOK[#Details.LOOK + 1] = k end
-local LOOK = {}
-for _, k in ipairs(Details.LOOK) do LOOK[k] = true end
-
--- What a look of a profile may carry (Profiles.lua), by its values: these keys have no default of their own.
-Details.SETTINGS = { barStops = "stops", barColor = "list", spellBars = "list", shadow = "switch" }
-for _, k in ipairs(Details.LOOK) do
-    local word = k:match("%a+$") or ""
-    if word == "color" or k == "barCustom" then Details.SETTINGS[k] = "color"
-    elseif word == "source" or word == "material" or word == "outline" or word:find("[fF]ont$") then Details.SETTINGS[k] = "list" end
-end
-
--- What a part takes from meter settings m when no meter setting is named like it. t is this
--- window's settings: a number's size follows a text size of its own, as the meter's does.
--- outline is the rows' text, labels.outline the text off the bars.
+-- What a part takes from meter settings m when no meter setting is named like it. outline is the rows'
+-- text, labels.outline the text off the bars.
 local HERE = {
     outline = function(m) return Meter.BarOutline(m) end,
-    ["labels.outline"] = function(m, t) return rawget(t, "outline") or m.outline end,
-    valueSize = function(m, t) return rawget(t, "textSize") or m.valueSize end,
-    spellBars = function() return "spell" end,
+    ["labels.outline"] = function(m) return m.outline end,
     ["text.color"] = function() return Style.PANEL.text end,
     ["labels.color"] = function(m) return m["fight.color"] end,
     ["labels.alpha"] = function(m) return m["fight.alpha"] end,
     ["labels.size"] = function(m) return m.titleSize end,
-    ["name.source"] = function() return "class" end,
-    ["name.color"] = function(m) return m["title.color"] end,
     ["name.alpha"] = function(m) return m["title.alpha"] end,
-    ["accent.source"] = function() return "class" end,
-    ["accent.color"] = function() return Style.WINDOW_RAIL.graphite end,
-    ["accent.alpha"] = function() return 1 end,
 }
 
--- This window's settings beside meter settings m: its sizes, the look keys its own look holds,
--- and m's for all the rest, read when asked. A new table each time; reading makes no store.
+-- This window's settings beside meter settings m: its sizes, and m's for all the rest, read when
+-- asked. A new table each time; reading makes no store.
 function Details.Settings(m)
     local own, S = Layout.Peek(Details.KEY) or Details.DEFAULTS, {}
     for k, v in pairs(Details.DEFAULTS) do
         S[k] = own[k]
         if type(S[k]) == "nil" then S[k] = v end
     end
-    if S.look == "own" then
-        for _, k in ipairs(Details.LOOK) do
-            local v = rawget(own, k)
-            if not isSecret(v) then S[k] = v end
-        end
-    end
     S.header = S.title
-    return setmetatable(S, { follows = LOOK, __index = function(t, k)
+    return setmetatable(S, { __index = function(_, k)
         local here = HERE[k]
-        if here then return here(m, t) end
+        if here then return here(m) end
         return m[k]
     end })
 end
@@ -175,8 +139,7 @@ local function relayout()
     if win and ns.Passage.Shown(win.p.frame) then Details.Layout() end
 end
 
--- Sets one setting (the first write makes the store; nil gives a look key back to the meter) and
--- lays the open window out at once.
+-- Sets one size (the first write makes the store) and lays the open window out at once.
 function Details.Set(key, value)
     local s = store()
     if spare[s] then return end
@@ -212,20 +175,6 @@ function Details.ResetSizes()
     if not s then return end
     Layout.Reset(s, Details.DEFAULTS, Details.SIZE_KEYS)
     relayout()
-end
-
--- Gives every look key back to the meter. The window keeps its look choice.
-function Details.ResetLook()
-    local s = Layout.Peek(Details.KEY)
-    if not s then return end
-    for _, k in ipairs(Details.LOOK) do s[k] = nil end
-    relayout()
-end
-
--- The color of the open tab, the sorted column and the picked player's mark.
-local function accentOf(S)
-    if S["accent.source"] == "custom" then return S["accent.color"] end
-    return Style.Accent()
 end
 
 -- text in the header's case (Header capitals), as Panel.SetTitle writes a meter's title.
@@ -344,7 +293,7 @@ end
 local function inkHead(v, b)
     local S, sort = v.S, v.state.sort[Details.TABS[v.state.tab]]
     if sort and sort.id == b.col then
-        Render.TextColor(b.text, S["accent.source"] == "custom" and S["accent.color"] or Style.AccentInk(), S["accent.alpha"])
+        Render.TextColor(b.text, Style.AccentInk())
     elseif sort and b.over then Render.TextColor(b.text, S["text.color"])
     else Render.TextColor(b.text, S["labels.color"], S["labels.alpha"]) end
 end
@@ -375,7 +324,7 @@ local function layoutTabs(v, x, bottom)
     local w, h = 3 * Layout.Px(S.tabW, s), Layout.Px(S.tabs, s)
     local to = { style = "rail", x = x - w, y = bottom - h, w = w, thick = h, font = S.titleFont,
         textPx = math.max(4, Layout.Px(S["labels.size"], s)), textColor = S["text.color"], dimColor = S["labels.color"], dimAlpha = S["labels.alpha"],
-        colors = { underline = accentOf(S) }, underline = { size = Details.LINE_PX, alpha = S["accent.alpha"] } }
+        colors = { underline = Style.Accent() }, underline = { size = Details.LINE_PX } }
     if v.tabs then
         for k, val in pairs(to) do v.tabs.o[k] = val end
         v.tabs.active = v.state.tab
@@ -584,7 +533,6 @@ local function fillSpells(v, D, rank, info)
         for _, e in ipairs(entries) do if e.d.amount > top then top = e.d.amount end end
     end
     local bar, stops = Meter.RowColors(v.S, info.class)
-    local each = v.S.spellBars == "spell"
     local cs = colsOf(v)
     local fit = Panel.ListFits(v.table)
     v.state.offset = math.max(0, math.min(v.state.offset, #entries - fit))
@@ -595,7 +543,7 @@ local function fillSpells(v, D, rank, info)
         local r = tableRow(v, n)
         Panel.RowIcon(v.table, n, true, d.icon)
         Panel.RowCells(v.table, n, cs)
-        local c = each and e.color or nil
+        local c = e.color
         Panel.SetRow(v.table, n, d.amount, top, nil, nil, c or bar, not c and stops or nil, v.S["text.color"])
         r.name:SetText(d.name)
         r.bar.spellId = d.id
@@ -702,11 +650,11 @@ local function fillSide(v, D, rank)
     end
     Panel.HideRowsFrom(v.side, n)
     local o = v.side.o
-    local list = Style.PanelContext(nil, accentOf(v.S))
+    local list = Style.PanelContext(nil, Style.Accent())
     if mark then
         list[#list + 1] = { key = "pick", host = "marks", role = "accent", layer = "OVERLAY", sub = 1, x = 0,
             y = (mark - 1) * (o.rowHeight + o.rowGap), w = Details.MARK_PX, h = o.rowHeight,
-            alpha = v.S["accent.alpha"] * o.overall, tint = { a = "accent" } }
+            alpha = o.overall, tint = { a = "accent" } }
     end
     Render.Execute(v.marks, list)
 end
@@ -722,7 +670,7 @@ function Details.FillView(v, D, rank, info)
     local name = info.name
     if type(name) == "nil" then name = "" end
     v.name:SetText(name)
-    Panel.TitleTag(v.p, v.name, v.s, S["name.source"] == "custom" and S["name.color"] or Style.ClassTextColor(info.class), S["name.alpha"],
+    Panel.TitleTag(v.p, v.name, v.s, Style.ClassTextColor(info.class), S["name.alpha"],
         v.nameRoom, v.p.o.pad + 2, v.nameFoot)
     local fight = info.fight
     if type(fight) == "nil" then fight = "" end

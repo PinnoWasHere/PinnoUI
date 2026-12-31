@@ -25,8 +25,6 @@ T.test("afk page: going away shows the splash page, and none of Daylight UI's pi
     T.falsy(L.Live(), "nothing is made before it shows")
     away(w, true)
     local form = L.Live().form
-    T.eq(L.Live().id, "splash")
-    T.eq(L.Live().forms.strip, nil, "the other form's art is not loaded")
     T.truthy(form.root:IsVisible())
     T.truthy(form.art.figure.file:find("PALADIN"))
     for _, k in ipairs(THEIRS) do T.falsy(screen()[k]:IsVisible(), k) end
@@ -106,20 +104,6 @@ T.test("afk page: the times count on", function()
     noErrors()
 end)
 
-T.test("afk page: the strip is the player's choice, live too", function()
-    local w, L = load({ class = "ROGUE" })
-    w.ns.Daylight.SetOwn("afk.form", "strip")
-    away(w, true)
-    local v = L.Live()
-    T.eq(v.id, "strip")
-    T.eq(v.forms.splash, nil)
-    T.truthy(v.form.art.eyes.file:find("ROGUE"))
-    w.ns.Daylight.SetOwn("afk.form", "splash")
-    T.eq(v.id, "splash")
-    T.falsy(v.forms.strip.root:IsShown())
-    noErrors()
-end)
-
 T.test("afk page: off gives Daylight UI's screen back as it was", function()
     local w, L = load()
     w.ns.Daylight.SetOwn("afk.enabled", false)
@@ -167,18 +151,15 @@ T.test("afk page: moved in unlock mode, its words follow", function()
     noErrors()
 end)
 
-T.test("afk page: the strip's picture has a leaning line at each end that is not the screen's side", function()
-    local w, L = load({ class = "ROGUE" })
+T.test("afk page: its switch is its one setting, and values from before are left out", function()
+    local w, L = load()
+    T.eq(next(w.ns.DEFAULTS.afk), "enabled")
+    T.eq(next(w.ns.DEFAULTS.afk, "enabled"), nil)
     w.ns.Daylight.SetOwn("afk.form", "strip")
-    local v = L.New(CreateFrame("Frame", nil, UIParent))
-    local said = { name = "Pinno", sub = "", rows = {}, hint = "", away = "0:00", clock = "1:00", shown = 1 }
-    for _, c in ipairs({ { 2560, false }, { 5120, true }, { 3440, false }, { 5120, true } }) do
-        v:Draw(said, "ROGUE", c[1], 1440, 0, 0)
-        local art = v.form.art
-        T.truthy(art.bar:IsShown() and art.barEdge:IsShown())
-        for _, key in ipairs({ "start", "startEdge" }) do
-            T.eq(art[key] ~= nil and art[key]:IsShown(), c[2], key .. " at " .. c[1])
-        end
-    end
+    w.ns.Daylight.SetOwn("afk.PanelColor", { 0, 1, 0 })
+    away(w, true)
+    T.truthy(L.Live().form.art.figure:IsVisible(), "the splash page's figure")
+    local color = L.Live():color("Panel")
+    T.falsy(color[1] == 0 and color[2] == 1 and color[3] == 0, "the class's color")
     noErrors()
 end)

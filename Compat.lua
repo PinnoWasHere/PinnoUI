@@ -14,13 +14,13 @@ ns.Compat = Compat
 -- The settings window's store, which no profile holds, and its key for what was said: "3.1.0 slots buttons".
 local SAID = "fitSaid"
 
--- The windows whose switches (windows.<id>On) turn a part on. Any other part of the windows' follows Everything else.
+-- The windows whose switches (Style.WindowSwitch) turn a part on. Any other part of the windows' follows the one named Windows.
 local WINDOWS = {
     character = { "character" }, quests = { "journal", "tracker", "details", "card" }, npc = { "npc" }, craft = { "craft" }, book = { "book" },
     guild = { "guild" }, social = { "social" }, bags = { "bags", "bank", "viewer" }, slots = { "bags", "bank", "viewer" }, map = { "map" },
     windows = {}, lines = {},
 }
-for i, w in ipairs(Style.WINDOW.windows) do WINDOWS.windows[i], WINDOWS.lines[i] = w[1], w[1] end
+for i, w in ipairs(Style.WINDOW.switches) do WINDOWS.windows[i], WINDOWS.lines[i] = w[1], w[1] end
 local OTHER = { "other" }
 
 -- Whether the player's settings ask for part id.
@@ -102,14 +102,15 @@ function Compat.Why(...)
     return ("This PinnoUI was not made for Daylight UI %s. Daylight UI draws this until an update of PinnoUI brings it back."):format(Fit.Version())
 end
 
--- What the tooltip of window id's switch adds while some of the parts it turns on do not work, or "".
+-- What the tooltip of switch id (Style.WINDOW.switches) adds while some of the parts it turns on do not work, or "".
 function Compat.But(id)
     local words = {}
+    local function turns(part)
+        for _, w in ipairs(WINDOWS[part] or OTHER) do if Style.WindowSwitch(w) == Style.WindowSwitch(id) then return true end end
+        return false
+    end
     for _, p in ipairs(Fit.PARTS) do
-        local part = p[1]
-        if p.of and part ~= "lines" then
-            for _, w in ipairs(WINDOWS[part] or OTHER) do if w == id then words[#words + 1] = missing(part) end end
-        end
+        if p.of and p[1] ~= "lines" and turns(p[1]) then words[#words + 1] = missing(p[1]) end
     end
     if #words == 0 then return "" end
     return (" This PinnoUI was not made for Daylight UI %s, which draws %s itself until an update."):format(Fit.Version(), joined(words))

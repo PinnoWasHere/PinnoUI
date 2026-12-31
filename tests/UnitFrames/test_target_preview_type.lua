@@ -33,7 +33,7 @@ local function inputs(ns)
     for _, name in ipairs({ "type", "class", "reaction", "rank" }) do
         if b[name].frame:IsShown() then
             out[#out + 1] = name
-            T.truthy(b[name .. "Label"]:IsShown(), name .. " has its label")
+            T.truthy(b.labels[name]:IsShown(), name .. " has its label")
         end
     end
     return table.concat(out, " ")
@@ -113,19 +113,15 @@ T.test("target type: the column fits the smallest window at every UI scale, no i
         local b, pv = open(ns, "target")
         local win = ns.Workspace.Window()
         local s = ns.Layout.Scale(win.p.frame)
-        local _, least = ns.Workspace.Required({ w = 1, h = 1 }, s)
-        local room = least - Px(ns.Workspace.FRAME.title, s) - Px(ns.Workspace.FRAME.footer, s)
-        local need = WPv.ColumnPx(s, Px(WPv.COLUMN.world, s), pv)
-        T.truthy(need <= room, ("scale %s: %d of %d"):format(sc[3], need, room))
-        T.eq(win.columnH, need, "the column is as tall as it says")
-        local u = ns.Geometry.Px(win.column, 1)
-        local function left(c) return select(4, c.frame:GetPoint(1)) / u end
-        T.truthy(left(b.reaction) + b.reaction.frame:GetWidth() / u < left(b.rank), "Reaction ends before Rank")
-        local bottom = Px(ns.Style.KIT.control, s) - select(5, b.rank.frame:GetPoint(1)) / u
-        T.truthy(bottom <= need - Px(WPv.COLUMN.padY, s), "the card holds its row")
-        local title = ns.Geometry.Px(b.heading.frame, 1)
-        T.truthy(select(4, b.heading.heading:GetPoint(1)) / title + b.heading.heading:GetStringWidth() / title
-            < select(4, b.typeLabel:GetPoint(1)) / title, "the card's title ends before Target type")
+        T.truthy(win.columnH <= win.pl.aside.h, ("scale %s: %d of %d"):format(sc[3], win.columnH, win.pl.aside.h))
+        local u, last = ns.Geometry.Px(b.frame, 1), -1
+        for _, name in ipairs({ "type", "reaction", "rank", "scene" }) do
+            local _, _, _, x, y = b[name].frame:GetPoint(1)
+            T.truthy(-y / u >= last, name .. " under the one before it")
+            last = -y / u + Px(ns.Style.KIT.control, s)
+            T.truthy(x / u > select(4, b.labels[name]:GetPoint(1)) / u, name .. " after its label")
+        end
+        T.truthy(last <= win.columnH, "the panel holds them")
         T.falsy(b.rank.cut or b.reaction.cut, "their values are whole")
         ns.Controls.Set(b.rank, "rareelite")
         T.falsy(b.rank.cut, "Rare elite too")

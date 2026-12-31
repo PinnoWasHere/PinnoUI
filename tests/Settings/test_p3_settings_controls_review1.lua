@@ -296,10 +296,8 @@ T.test("review1 seal rows: exactly the rows plan 2.4 names are Seals", function(
         "general / Colors / Box headers",
         "general / Colors / Title bars",
         "general / Endings / Style",
-        "general / Panels / Main button highlight",
         "general / Panels / Panel border color",
         "meters / Appearance / Border color",
-        "meters / Details window / Border color",
         "minimap / General / Map border color",
         "minimap / General / Strip border color",
         "party / Health / Color source",
@@ -346,15 +344,15 @@ end)
 
 -- == 10. A stationary press takes the drawing over ==
 
-T.test("review1 fuse: a press on the held value turns the ember hot and stops a running glide", function()
+T.test("review1 fuse: a press on the held value lights the handle and stops a running glide", function()
     local ns, parent = load()
     local b = bound(50)
     local g = fuse(ns, parent, { label = "Size", min = 0, max = 100, step = 1, get = b.get, set = b.set })
     local c = g.c
     g.down(0.5)
-    T.truthy(near3(colorOf(c.emberView.jk.disc), ns.Style.FUSE_HOT), "pressed on its value: the ember is hot")
+    T.truthy(c.gripView.jk.litT:IsShown(), "pressed on its value: the handle is lit")
     g.up()
-    T.falsy(near3(colorOf(c.emberView.jk.disc), ns.Style.FUSE_HOT), "released: back to the accent")
+    T.isnil(c.gripView.jk.litT, "released: at rest again")
     b.v = 100
     c:Refresh()
     key(ns, "HOME")
@@ -400,7 +398,7 @@ T.test("review1 menu: a narrow header menu widens to its longest label, and a ro
         choices = function() return { { "yes", label }, { "no", "Cancel" } } end, set = function() end })
     local l = _G.PinnoUIDropdownList
     local K = function(name) return ns.Layout.Px(ns.Style.KIT[name], s) end
-    local textX, pad = K("gap") + K("seal") + K("sealGap"), K("gap")
+    local textX, pad = K("gap"), K("gap")
     local fs = l.buttons[1].text
     local need = math.floor(fs:GetUnboundedStringWidth() / ns.Geometry.Px(l, 1) + 0.5)
     T.truthy(l.w >= textX + need + pad, ("the list is %d px, the label needs %d"):format(l.w, textX + need + pad))
@@ -421,7 +419,7 @@ T.test("review1 accent: a framed card's line and the reset mark's hover take the
     sec.font = "general"
     sec:Layout(0, 0, 300, 1)
     sec:Close(100)
-    T.truthy(near3(colorOf(sec.view.jk.line), acc), "the card's line")
+    T.truthy(near3(colorOf(sec.mark), acc), "the card's line")
     local b = bound(5)
     local c = make(ns, parent, "Slider", { label = "Size", min = 0, max = 10, step = 1, get = b.get, set = b.set,
         reset = { isDefault = function() return b.v == 0 end, run = function() b.set(0) end } })

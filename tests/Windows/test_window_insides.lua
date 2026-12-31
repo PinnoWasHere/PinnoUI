@@ -130,7 +130,7 @@ T.test("insides: a pick moves, a refill and a table's rows reused leave no look 
     R.noErrors()
 end)
 
-T.test("insides: Everything else off gives each piece back exactly, in a fight too, and on takes it again", function()
+T.test("insides: Windows off gives each piece back exactly, in a fight too, and on takes it again", function()
     local DUI, ns = load(false)
     local o = window(DUI)
     local was = R.snap(o.f)

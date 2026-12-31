@@ -76,7 +76,6 @@ for _, sc in ipairs({ { 5120, 1440, 0.64 }, { 5120, 1440, 0.5333 } }) do
     T.test(("preview fit: every default preview draws whole across the world at UI scale %s"):format(sc[3]), function()
         local _, ns = load(sc)
         T.truthy(ns.Layout.PxPerUnit() <= 1.2 + 1e-9, "at most the settings scale's px per unit")
-        T.eq(ns.Workspace.FRAME.preview, 507, "the widest default preview, its inset and the column's padding")
         for _, page in ipairs(PAGES) do
             drawn.measured(function()
                 ns.Workspace.Open(page[1])

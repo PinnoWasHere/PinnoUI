@@ -338,7 +338,7 @@ local function newGroup(o)
         g.host, g.stage = stage.host, stage.frame
         local pv = Workspace.PreviewOf()
         g.lineup = pv and pv.group == g and pv.lineup or "all"
-        read()
+        if not (g.look and WPv.Refit()) then read() end
         g.subject = o.subject(g)
         local k, plan = stage.At(function()
             local k = Layout.PxPerUnit() * Layout.Scale(stage.frame)

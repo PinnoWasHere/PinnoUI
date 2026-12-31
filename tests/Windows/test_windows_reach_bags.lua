@@ -36,7 +36,7 @@ end)
 
 T.test("windows reach: the bank wears the shared look, gives itself back alone and on a lost version", function()
     local DUI, ns = loadBags()
-    R.round(DUI, ns, "bank", openBank, R.MAJOR, function() return DaylightUIBag end)
+    R.round(DUI, ns, "bank", openBank, R.MAJOR, function() return DaylightUINpc end)
 end)
 
 T.test("windows reach: bags and bank keep the look in all three modes, and each mode goes back as found", function()
@@ -73,20 +73,18 @@ T.test("windows reach: bags and bank keep the look in all three modes, and each 
     end
 end)
 
-T.test("windows reach: the bank matches the bags, and follows the same controls", function()
+T.test("windows reach: the bank matches the bags, and follows the same control and switch", function()
     local DUI, ns = loadBags()
     R.set(ns, "enabled", true)
     local bags, bank = openBags(), openBank()
     R.set(ns, "bodyAlpha", 0.6)
-    R.set(ns, "ruleAlpha", 0.2)
     for _, f in ipairs({ bags, bank }) do
         local b = ns.Windows.Body(f)
         T.near(R.vc(b.housing.well)[4], 0.6, 1e-6, f:GetName() .. " background")
-        T.near(R.vc(f.rule)[4], 0.2, 1e-6, f:GetName() .. " rule")
     end
-    R.set(ns, "bankOn", false)
+    R.set(ns, "bagsOn", false)
     R.native(DUI, ns, bank, "bank off")
-    T.eq(R.shell(DUI, bags):IsShown(), false, "the bags stay dressed")
+    R.native(DUI, ns, bags, "bags off")
     R.noErrors()
 end)
 
@@ -133,7 +131,7 @@ T.test("windows reach: the bank-and-alts viewer takes the shared look and its ow
     local before = R.snapOf(ns, f)
     R.set(ns, "enabled", true)
     R.dressedAs(DUI, ns, f, R.MAJOR, "viewer")
-    R.set(ns, "viewerOn", false)
+    R.set(ns, "bagsOn", false)
     R.native(DUI, ns, f, "viewer off")
     R.sameSnap(before, R.snapOf(ns, f), "viewer off")
     T.truthy(V, "fixture: the viewer module")

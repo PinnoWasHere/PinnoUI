@@ -4148,8 +4148,7 @@ LX.HasTab = function(b)
 end
 
 -- The builders the Settings Preview draws its own pieces with (WorkspaceWindowPreview.lua).
-LX.MakeButton, LX.PaintButton, LX.MakeTile, LX.PaintHousing = makeButton, paintButton, makeTile, paintHousing
-LX.BottomRule, LX.OBJ_BAR = bottomRule, OBJ_BAR
+LX.BottomRule = bottomRule
 
 -- The public paints a list window runs as routes: route -> its Paint kind.
 LX.paints = {}
@@ -4863,22 +4862,22 @@ end
 
 do
 
--- What a windows setting reaches: a window's switch ({ id }), or the layers it changes ({ layers }, a set:
+-- What a windows setting reaches: the windows of a switch ({ ids }, a set), or the layers it changes ({ layers }, a set:
 -- Style.WindowReach) with the hook roles (CALLBACKS) of the Character window's that draw them (roles):
 -- only those roles' pieces are dressed again, so a later painter's other pieces stay as it left them.
 -- Anything else reaches every window.
-local BODY = { body = true, border = true, shadow = true, header = true, strip = true, stroke = true }
-local LINES = { topLine = "topLine", rule = "rule" }
-local ROLES = { tab = { "tab", "draw" }, section = { "line", "page" }, track = { "bar", "pet" },
-    fill = { "bar", "pet" }, rarity = { "slot" }, emptySlot = { "slot" }, buttonEdge = { "slot" }, footer = { "page" }, side = { "page", "stats" },
-    strip = { "page", "stats" }, stripHead = { "stats" }, stroke = { "page", "stats", "line" }, stage = { "page" }, controlText = { "stats", "slot" },
-    quietText = { "slot" } }
+local BODY = { body = true, border = true }
+local ROLES = { buttonEdge = { "slot" }, controlText = { "stats", "slot" } }
 local reach
 
 -- Built as the file loads, so no setting's first change pays for it.
 local function build()
     reach = {}
-    for _, w in ipairs(Style.WINDOW.windows) do reach[Style.WindowSwitch(w[1])] = { id = w[1] } end
+    for _, w in ipairs(Style.WINDOW.windows) do
+        local key = Style.WindowSwitch(w[1])
+        reach[key] = reach[key] or { ids = {} }
+        reach[key].ids[w[1]] = true
+    end
     reach.dataBarBorder = { none = true }           -- Shells.lua's alone
     for key in pairs(Style.WindowDefaults()) do
         local layers = Style.WindowReach(key)
@@ -4897,8 +4896,8 @@ local function build()
 end
 build()
 
--- Layers painted again on every dressed window: the body's on its body (a closed window's as it shows), a
--- header line on that line, and the rest by the hooks that draw them.
+-- Layers painted again on every dressed window: the body's on its body (a closed window's as it shows), the
+-- top line under its border, and the rest by the hooks that draw them.
 local function repaintLayers(r)
     for f, parts in pairs(partsOf) do
         if dressed[f] and hostOn(f) then
@@ -4912,9 +4911,7 @@ local function repaintLayers(r)
                     again(dressBody, f, parts)
                 end
             end
-            for layer, part in pairs(LINES) do
-                if r.layers[layer] or (layer == "topLine" and r.layers.border) then again(headerLine, f, parts[part], part, valuesFor(f)[layer]) end
-            end
+            if r.layers.border then again(headerLine, f, parts.topLine, "topLine", valuesFor(f).topLine) end
         end
     end
     LX.Redress(r.layers)
@@ -4922,6 +4919,29 @@ local function repaintLayers(r)
     if not r.roles then return settle() end
     for role in pairs(r.roles) do redo[role] = true end
     internals()
+end
+
+-- The windows of a switch, ids, dressed or given back.
+local function switched(ids)
+    local quests, lists = false, false
+    for id in pairs(ids) do
+        quests, lists = quests or QX.ids[id] or id == "npc", lists or LX.ids[id]
+        if Style.WindowKind(id) ~= "window" then MX.Sync() end
+    end
+    for f, parts in pairs(partsOf) do
+        local id = idOf[f]
+        if id and ids[id] and not QX.ids[id] then again(dress, f, parts) end
+    end
+    if ids.character then return internals() end
+    if lists then
+        LX.Dirty()
+        LX.Sync()
+    end
+    if quests then
+        QX.Dirty()
+        QX.Internals()
+    end
+    settle()
 end
 
 -- The pieces a windows setting reaches painted again, by PinnoUI alone: nothing of Daylight
@@ -4939,27 +4959,7 @@ function Windows.Repaint(path)
         return repaintLayers(r)
     end
     resolve()
-    if r and r.id and QX.ids[r.id] then
-        QX.Dirty()
-        QX.Internals()
-        return settle()
-    end
-    if r and r.id then
-        if Style.WindowKind(r.id) ~= "window" then MX.Sync() end
-        for f, parts in pairs(partsOf) do
-            if idOf[f] == r.id then again(dress, f, parts) end
-        end
-        if r.id == "character" then return internals() end
-        if LX.ids[r.id] then
-            LX.Dirty()
-            LX.Sync()
-        end
-        if r.id == "npc" then
-            QX.Dirty()
-            QX.Internals()
-        end
-        return settle()
-    end
+    if r and r.ids then return switched(r.ids) end
     gen = gen + 1
     QX.Dirty()
     LX.Dirty()
@@ -4970,75 +4970,39 @@ end
 
 end
 
-ns.Links.Section("windows", "ground", { "bodyColor", "bodyAlpha" })
-ns.Links.Section("windows", "border", { "borderSource", "borderColor", "borderAlpha", "borderSize",
-    "keylineColor", "keylineAlpha", "keylineSize" })
-ns.Links.Section("windows", "shadow", { "dropColor", "dropAlpha" })
-ns.Links.Section("windows", "text", { "controlTextColor", "controlTextAlpha" })
+ns.Links.Section("windows", "ground", { "bodyAlpha" })
 
 -- The windows settings' schema, stored as windows.schema. 2: each window has its own switch. 3:
 -- the quest surfaces' switches. 4: the world map's switch. 5: one shared look (D18). 6: the settings Global
 -- appearance has are PinnoUI's to default (Links.Settle). 7: the control text's color too. 8: a new player's
--- windows a test version turned off are on again (rouse). Daylight UI saves only
+-- windows a test version turned off are on again (rouse). 9: few settings (D42): one switch for the ordinary windows and one for each big
+-- one, which keeps the value its main window's had, and one opacity. Daylight UI saves only
 -- what differs from the defaults (DB.lua 1191-1204), and the mark has no default, so it stays saved.
-Windows.SCHEMA = 8
+Windows.SCHEMA = 9
 
 do
 
 local secret = Windows.Secret
 
-local whole = ns.Links.Whole
-
--- Brings the settings of a table saved before schema 5 to the one shared look. What the Shared parts tab saved
--- (kitHoverAlpha) goes to the shared layer it feeds (hoverAlpha), the selected row's edge size to washSize, and
--- then the size of a layer that shares another's now (ruleSize, kitTileEdgeSize) to that one (sectionSize,
--- buttonEdgeSize), General's first. A key that holds a value of the player's keeps it. Then every key with no
--- setting now is removed: a look of one kind of window alone (D18). A secret is dropped unread.
-LX.OneLook = function(w)
-    local defaults, gone = ns.DEFAULTS.windows, {}
-    for k in pairs(w) do
-        if k ~= "enabled" and k ~= "schema" and defaults[k] == nil then gone[#gone + 1] = k end
-    end
-    local function hand(k, new)
-        local default = defaults[new]
-        local v, now = rawget(w, k), rawget(w, new)
-        if v == nil or default == nil then return end
-        v = whole(v, default)
-        if v == nil or secret(now) then return end
-        if now ~= nil then
-            now = whole(now, default)
-            if now == nil or not ns.Layout.Alike(now, default) then return end
-        end
-        rawset(w, new, v)
-    end
-    for _, k in ipairs(gone) do
-        local kit = type(k) == "string" and k:match("^kit(%u.*)$")
-        if kit then hand(k, kit:sub(1, 1):lower() .. kit:sub(2)) end
-    end
-    hand("edgeSize", "washSize")
-    for _, from in ipairs({ "", "kit" }) do
-        for _, l in ipairs(Style.WINDOW.layers) do
-            if l.sizeOf then
-                local key = from == "" and l[1] or from .. l[1]:sub(1, 1):upper() .. l[1]:sub(2)
-                hand(key .. "Size", l.sizeOf .. "Size")
-            end
-        end
-    end
-    for _, k in ipairs(gone) do rawset(w, k, nil) end
-end
-
 -- Test versions 2 and 3 stored every switch from schema 2 on as off for a new player. Exactly those off, and no
 -- other, are turned on again.
 local function rouse(w)
-    for _, win in ipairs(Style.WINDOW.windows) do
-        local off = rawget(w, Style.WindowSwitch(win[1]))
-        if secret(off) or (off == false) ~= (Style.WindowSince(win[1]) > 1) then return end
+    for _, s in ipairs(Style.WINDOW.switches) do
+        local off = rawget(w, s[1] .. "On")
+        if secret(off) or (off == false) ~= (s[3] > 1) then return end
     end
-    for _, win in ipairs(Style.WINDOW.windows) do rawset(w, Style.WindowSwitch(win[1]), true) end
+    for _, s in ipairs(Style.WINDOW.switches) do rawset(w, s[1] .. "On", true) end
+end
+
+-- Removes every look setting that has no control now: it goes back to the shared look.
+local function plain(w)
+    for k in pairs(w) do
+        if k ~= "schema" and k ~= "bodyAlpha" and (ns.DEFAULTS.windows[k] == nil or ns.Links.Of("windows", k)) then rawset(w, k, nil) end
+    end
 end
 
 -- Marks one profile's windows table w. A table saved by an older schema, with the windows on,
--- keeps the windows it had: every switch a later schema brought (Style.WindowSince) is stored
+-- keeps the windows it had: every switch a later schema brought (Style.WINDOW.switches) is stored
 -- off, so nothing changes on the player by itself (D13). A table with no mark was saved before
 -- the per-window switches (schema 1: the Character window alone), or is a new player's (new), whose windows
 -- are on by default. Off or fresh, it takes the shipped switches. Reads w as it was saved, so it runs before
@@ -5050,13 +5014,13 @@ local function markSchema(w, new)
     if had >= Windows.SCHEMA then return ns.Links.Settle("windows", w) end
     local was = rawget(w, "enabled")
     if not (new and v == nil) and not secret(was) and was == true then
-        for _, win in ipairs(Style.WINDOW.windows) do
-            if Style.WindowSince(win[1]) > had then rawset(w, Style.WindowSwitch(win[1]), false) end
+        for _, s in ipairs(Style.WINDOW.switches) do
+            if s[3] > had then rawset(w, s[1] .. "On", false) end
         end
     end
-    if had < 5 then LX.OneLook(w) end
     ns.Links.Settle("windows", w, had < 7, had == 6 and { controlTextColor = true } or nil)
     if new and had == 7 then rouse(w) end
+    plain(w)
     rawset(w, "schema", Windows.SCHEMA)
 end
 

@@ -32,23 +32,15 @@ local function controls(ns, tab)
     return out, n
 end
 
-T.test("one look: 89 controls at most, 93 on retail, a color in reach on every shared layer, and every setting has a control", function()
+T.test("one look: the page has its switches, one opacity and the quest tracker's rows, and every setting has a control", function()
     local _, ns = load()
     local shared, n = controls(ns, 1)
-    local own, m = controls(ns, 2)
-    print(("    %d shared controls, %d for the quest tracker"):format(n, m))
-    T.eq(n + m, ns.DUI.IS_RETAIL and 93 or 89, "controls")
+    local own = controls(ns, 2)
+    T.eq(n, 1, "one opacity, no color, size or border")
     local W = ns.Style.WINDOW
     local reached = { enabled = true, dataBarBorder = true,        -- on the Data bar page (test_databar.lua)
-        trackerLevels = own["Quest titles by level"] ~= nil }
-    for _, w in ipairs(W.windows) do reached[w[1] .. "On"] = shared[w[2]] ~= nil end
-    for _, l in ipairs(W.layers) do
-        local c = shared[l[2] .. " (%)"]
-        T.truthy(c and c.tint, l[2] .. " has its color and opacity in one control")
-        for _, what in ipairs({ "Alpha", "Color", "Source" }) do reached[l[1] .. what] = true end
-        reached[l[1] .. "Size"] = shared[(l.sizeLabel or l[2] .. " size") .. " (px)"] ~= nil
-    end
-    for _, l in ipairs(W.opacities) do reached[l[1] .. "Alpha"] = shared[l[2] .. " opacity (%)"] ~= nil end
+        bodyAlpha = shared["Window opacity (%)"] ~= nil }
+    for _, s in ipairs(W.switches) do reached[s[1] .. "On"] = shared[s[2]] ~= nil end
     for _, l in ipairs(W.tracker) do
         reached[l[1] .. "Alpha"] = own[l[2] .. (l[7] and " (%)" or " opacity (%)")] ~= nil
         reached[l[1] .. "Color"] = l[7] and own[l[2] .. " (%)"].tint ~= nil
@@ -56,18 +48,31 @@ T.test("one look: 89 controls at most, 93 on retail, a color in reach on every s
     end
     reached.trackerLevels, reached.trackerTight = own["Quest titles by level"] ~= nil, own["Tighter list"] ~= nil
     reached.trackerTracked = own["Tracked quest"] ~= nil
-    for key in pairs(ns.DEFAULTS.windows) do T.truthy(reached[key], key .. " has a control") end
+    for key in pairs(ns.DEFAULTS.windows) do
+        T.truthy(reached[key] or key ~= "bodyAlpha" and ns.Links.Of("windows", key), key .. " has a control here or on Global appearance")
+    end
     R.noErrors()
+end)
+
+T.test("one look: the words beside the sample window say the windows are off only while they are", function()
+    local _, ns = load()
+    ns.Workspace.Open("windows")
+    stub.RunTimers()
+    local note, switch = ns.Workspace.Window().inputs.note, ns.Workspace.Window().switch
+    switch.o.set(false)
+    stub.RunTimers()
+    T.eq(note:GetText(), "Off: changes apply when you turn it on.")
+    switch.o.set(true)
+    stub.RunTimers()
+    T.eq(note:GetText(), "A sample window. Its colors and borders are set in Global appearance.")
 end)
 
 T.test("one look: the shipped numbers", function()
     local _, ns = load()
-    local d = ns.DEFAULTS.windows
-    for key, want in pairs({ bodyAlpha = 0.97, sectionAlpha = 0.40, buttonEdgeAlpha = 1, hoverAlpha = 0.12, washAlpha = 0.21,
-        washSize = 3, raritySize = 2, trackerBodyAlpha = ns.Style.COMIC.panelAlpha }) do
-        T.near(d[key], want, 1e-9, key)
-    end
     local v = ns.Style.WindowValues(function() end, "WARRIOR")
+    for key, want in pairs({ body = 0.97, section = 0.40, buttonEdge = 1, hover = 0.12, wash = 0.21 }) do T.near(v[key].alpha, want, 1e-9, key) end
+    T.eq(v.edge.size, 3, "the selected row's edge")
+    T.eq(v.rarity.size, 2)
     T.near(v.tracker.body.alpha, ns.Style.COMIC.panelAlpha, 1e-9)
     T.eq(v.tracker.section, v.section, "the tracker's other pieces are the shared ones")
     T.deq(v.tracker.chip.color, ns.Style.Hex("6a9de5"), "but its tags stay blue")
@@ -76,60 +81,50 @@ T.test("one look: the shipped numbers", function()
 end)
 
 -- A profile saved with the settings of before.
-local OLD = { enabled = true, schema = 4, bagsOn = false, bodyAlpha = 0.5, kitHoverAlpha = 0.3, kitButtonEdgeSize = 3,
-    kitLitSource = "custom", kitLitColor = { 1, 0, 0 }, kitRaritySize = 4, raritySize = 1, edgeSize = 5, trackerBodyAlpha = 0.6,
-    npcBodyAlpha = 0.9, journalZoneColor = { 1, 1, 1 }, detailsFillSize = 9, kitChipSealSize = 12, sideEdgeAlpha = 0.9,
-    cardBodyAlpha = 0.2, shadowSize = 30 }
+local OLD = { enabled = true, schema = 8, bagsOn = false, bankOn = true, npcOn = false, bodyAlpha = 0.5, hoverAlpha = 0.3, buttonEdgeSize = 3,
+    litSource = "custom", litColor = { 1, 0, 0 }, raritySize = 1, borderColor = { 0, 1, 0 }, kitLitSource = "custom", trackerBodyAlpha = 0.6,
+    trackerTagColor = { 1, 0, 0 } }
 
 local function carried(w, what)
-    T.eq(w.schema, 8, what .. ": marked")
-    T.eq(w.bagsOn, false, what .. ": a window's switch")
-    T.near(w.bodyAlpha, 0.5, 1e-9, what .. ": General's background")
-    T.near(w.hoverAlpha, 0.3, 1e-9, what .. ": the Shared parts' hover")
-    T.eq(w.buttonEdgeSize, 3, what .. ": and button border")
-    T.eq(w.litSource, "custom")
-    T.deq(w.litColor, { 1, 0, 0 }, what .. ": and highlight")
-    T.eq(w.raritySize, 1, what .. ": General's own rarity size stays over the Shared parts'")
-    T.eq(w.washSize, 5, what .. ": the selected row's edge")
+    T.eq(w.schema, 9, what .. ": marked")
+    T.eq(w.bagsOn, false, what .. ": a big window's switch")
+    T.near(w.bodyAlpha, 0.5, 1e-9, what .. ": the opacity")
     T.near(w.trackerBodyAlpha, 0.6, 1e-9, what .. ": the tracker's own background")
+    T.deq(w.trackerTagColor, { 1, 0, 0 }, what .. ": and its tags' color")
+    for _, k in ipairs({ "bankOn", "npcOn", "hoverAlpha", "buttonEdgeSize", "litSource", "litColor", "raritySize", "kitLitSource" }) do
+        T.isnil(rawget(w, k), what .. ": gone: " .. k)
+    end
+    T.truthy(w.borderColor == nil or w.borderColor[2] ~= 1, what .. ": the border is Global appearance's")
 end
 
-T.test("one look: an older profile carries General's and the Shared parts' values, loses the rest once, and loads without an error", function()
-    local saved = {}
-    for k, v in pairs(OLD) do saved[k] = v end
-    local _, ns = load(saved)
-    local w = ns.mod.db.windows
-    carried(w, "loaded")
-    for k in pairs(w) do T.truthy(k == "schema" or ns.DEFAULTS.windows[k] ~= nil, "gone: " .. k) end
+T.test("one look: an older profile keeps its switches, opacity and tracker, loses every other look, and loads without an error", function()
+    local function old()
+        local t = {}
+        for k, v in pairs(OLD) do t[k] = v end
+        return t
+    end
+    local _, ns = load(old())
+    carried(ns.mod.db.windows, "loaded")
     T.eq(ns.Windows.State(), "on")
     R.noErrors()
 
-    -- A key of a later build is let be: the change runs once.
-
-    w.kitHoverAlpha = 0.9
-    ns.Windows.Migrate()
-    T.near(w.hoverAlpha, 0.3, 1e-9, "not a second time")
-    T.eq(w.kitHoverAlpha, 0.9)
-
     -- A profile built from elsewhere, and one with secrets.
 
-    local p = { modules = { PinnoUI = { windows = {} } } }
-    for k, v in pairs(OLD) do p.modules.PinnoUI.windows[k] = v end
+    local p = { modules = { PinnoUI = { windows = old() } } }
     ns.Windows.Upgrade(p)
     carried(p.modules.PinnoUI.windows, "built")
-    p.modules.PinnoUI.windows = { schema = 4, kitHoverAlpha = stub.Secret(0.3), npcBodyAlpha = stub.Secret(1) }
+    p.modules.PinnoUI.windows = { schema = 4, hoverAlpha = stub.Secret(0.3), litColor = { stub.Secret(1), 0, 0 } }
     ns.Windows.Upgrade(p)
     T.isnil(p.modules.PinnoUI.windows.hoverAlpha, "a secret is dropped unread")
-    T.isnil(p.modules.PinnoUI.windows.npcBodyAlpha)
+    T.isnil(p.modules.PinnoUI.windows.litColor)
     R.noErrors()
 end)
 
-T.test("one look: a layer's color is the class's until one is picked; Cancel and the reset mark put it back", function()
+T.test("one look: Cancel and the reset mark put a tracker layer's color back", function()
     local _, ns = load()
-    local c = controls(ns, 1)["Header rule (%)"]
-    local w = ns.mod.db.windows
-    local pigment = ns.Style.WindowPigment()
-    T.deq(c.tint.o.get(), { pigment[1], pigment[2], pigment[3] })
+    local c = controls(ns, 2)["Tag background (%)"]
+    local w, own = ns.mod.db.windows, ns.DEFAULTS.windows.trackerTagColor
+    T.deq(c.tint.o.get(), own)
     local pick
     ns.Daylight.OpenColorPicker = function(start, onChange, onClose)
         pick = { start = start, set = onChange, close = onClose }
@@ -138,45 +133,20 @@ T.test("one look: a layer's color is the class's until one is picked; Cancel and
     local click = c.tint.hit:GetScript("OnClick")
     click(c.tint.hit)
     pick.set({ 0, 1, 0 })
-    T.eq(w.ruleSource, "custom", "live while it is picked")
-    T.deq(w.ruleColor, { 0, 1, 0 })
+    T.deq(w.trackerTagColor, { 0, 1, 0 }, "live while it is picked")
     pick.set(pick.start)
     pick.close()
-    T.eq(w.ruleSource, "class", "Cancel")
-    T.deq(w.ruleColor, ns.DEFAULTS.windows.ruleColor)
+    T.deq(w.trackerTagColor, own, "Cancel")
     T.falsy(c.mark:Wanted(), "nothing to reset")
     click(c.tint.hit)
     pick.set({ 0, 1, 0 })
     pick.close()
-    ns.Daylight.SetOwn("windows.ruleAlpha", 0.2)
+    ns.Daylight.SetOwn("windows.trackerTagAlpha", 0.2)
     c:Refresh()
     T.truthy(c.mark:Wanted())
     c.o.reset.run()
-    T.eq(w.ruleSource, "class")
-    T.near(w.ruleAlpha, ns.DEFAULTS.windows.ruleAlpha, 1e-9)
-
-    -- A layer with a color of its own from the start.
-
-    local e = controls(ns, 1)["Border (%)"]
-    local own = ns.DEFAULTS.windows.borderColor
-    T.deq(e.tint.o.get(), { own[1], own[2], own[3] })
-    e.tint.hit:GetScript("OnClick")(e.tint.hit)
-    pick.set({ 0, 1, 0 })
-    T.deq(w.borderColor, { 0, 1, 0 })
-    pick.set(pick.start)
-    pick.close()
-    T.eq(w.borderSource, "custom")
-    T.deq(w.borderColor, own, "Cancel")
-    T.falsy(e.mark:Wanted(), "nothing to reset")
-
-    -- A color with no class behind it.
-
-    local b = controls(ns, 1)["Background (%)"]
-    b.tint.hit:GetScript("OnClick")(b.tint.hit)
-    pick.set({ 1, 0, 0 })
-    pick.close()
-    T.deq(w.bodyColor, { 1, 0, 0 })
-    T.isnil(w.bodySource)
+    T.deq(w.trackerTagColor, own)
+    T.near(w.trackerTagAlpha, ns.DEFAULTS.windows.trackerTagAlpha, 1e-9)
     R.noErrors()
 end)
 
@@ -198,32 +168,29 @@ local function changes(ns, id, key, v)
     return n
 end
 
-T.test("one look: every shared control changes the sample window, and every tracker control the tracker's", function()
+T.test("one look: the opacity and Global appearance's look change the sample window, and every tracker control the tracker's", function()
     stub.AlphaRule = true
     local util = rawget(_G, "QuestUtil")
     local ok, err = pcall(function()
         local _, ns = load()
         local W = ns.Style.WINDOW
         rawset(_G, "QuestUtil", { GetQuestIconOffer = function() return "icon" end, GetQuestIconActive = function() return "icon" end })
-        for tab, at in ipairs({ { "window", W.layers }, { "tracker", W.tracker } }) do
-            controls(ns, tab)
-            T.truthy(ns.WindowPreview.Sample(at[1]).root:IsVisible(), at[1] .. ": drawn with the windows off")
-            for _, l in ipairs(at[2]) do
-                T.truthy(changes(ns, at[1], l[1] .. "Alpha", l[3] > 0.5 and 0.2 or 0.9) > 0, l[2] .. ": its opacity shows")
+        controls(ns, 1)
+        T.truthy(ns.WindowPreview.Sample("window").root:IsVisible(), "window: drawn with the windows off")
+        for key, v in pairs({ bodyAlpha = 0.2, bodyColor = { 0.1, 0.9, 0.1 }, borderColor = { 0.1, 0.9, 0.1 }, borderSize = 6 }) do
+            T.truthy(changes(ns, "window", key, v) > 0, key .. " shows")
+        end
+        controls(ns, 2)
+        T.truthy(ns.WindowPreview.Sample("tracker").root:IsVisible(), "tracker: drawn with the windows off")
+        for _, l in ipairs(W.tracker) do
+            T.truthy(changes(ns, "tracker", l[1] .. "Alpha", l[3] > 0.5 and 0.2 or 0.9) > 0, l[2] .. ": its opacity shows")
 
-                -- A layer that ships at 0 shows its size and color once it has an opacity.
+            -- A layer that ships at 0 shows its size and color once it has an opacity.
 
-                if l[3] == 0 then ns.Daylight.SetOwn("windows." .. l[1] .. "Alpha", 1) end
-                if l[5] then T.truthy(changes(ns, at[1], l[1] .. "Size", l[4] + 1) > 0, l[2] .. ": its size shows") end
-                if l[7] then
-                    T.truthy(changes(ns, at[1], l[1] .. "Color", { 0.1, 0.9, 0.1 }) > 0, l[2] .. ": its color shows")
-                elseif l[6] == "accent" then
-                    ns.Daylight.SetOwn("windows." .. l[1] .. "Color", { 0.1, 0.9, 0.1 })
-                    ns.Workspace.Refresh()
-                    T.truthy(changes(ns, at[1], l[1] .. "Source", "custom") > 0, l[2] .. ": its color shows")
-                end
-                ns.Daylight.SetOwn("windows." .. l[1] .. "Alpha", l[3])
-            end
+            if l[3] == 0 then ns.Daylight.SetOwn("windows." .. l[1] .. "Alpha", 1) end
+            if l[5] then T.truthy(changes(ns, "tracker", l[1] .. "Size", l[4] + 2) > 0, l[2] .. ": its size shows") end
+            if l[7] then T.truthy(changes(ns, "tracker", l[1] .. "Color", { 0.1, 0.9, 0.1 }) > 0, l[2] .. ": its color shows") end
+            ns.Daylight.SetOwn("windows." .. l[1] .. "Alpha", l[3])
         end
         R.noErrors()
     end)

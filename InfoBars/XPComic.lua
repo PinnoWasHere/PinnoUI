@@ -17,7 +17,7 @@ ns.XPComic = XPComic
 local max, min = math.max, math.min
 
 local function floats(b) return { b[1] / 255, b[2] / 255, b[3] / 255 } end
-local function px(v, k) return type(v) == "number" and math.floor(v * k + 0.5) or 0 end
+local function px(v, k) return type(v) == "number" and Layout.Px(v, k) or 0 end
 
 function XPComic.On(st) return st.look == "comic" end
 

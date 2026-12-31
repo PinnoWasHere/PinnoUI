@@ -1031,7 +1031,7 @@ T.test("meter: every architectural window takes the shared header rule and inter
     T.eq(ns.Panel.Header(dp), math.max(dp.o.header, ns.Construct.HeaderNeed(dp.o.preset, dp.o)), "details: its 60 or more")
     ns.Workspace.Open("meters")
     local wp = ns.Workspace.Window().p
-    T.eq(ns.Panel.Header(wp), ns.Workspace.FRAME.title, "Settings window: its title bar (059-J, D16)")
+    T.eq(ns.Panel.Header(wp), ns.Style.SHEET.head, "Settings window: its head")
     for _, q in ipairs({ hp, dp, ns.Meter.Panel("main") }) do
         for _, it in pairs(q.art.last) do
             T.truthy(it.x >= 0 and it.y >= 0 and it.x + it.w <= q.w and it.y + it.h <= q.h, "corners inside the window")

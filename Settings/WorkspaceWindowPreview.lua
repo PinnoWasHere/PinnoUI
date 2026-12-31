@@ -1,5 +1,5 @@
--- The Windows page's two previews (docs/tasks/windows-one-look.yaml; exact by D17, D18): a sample window that
--- shows every shared control, and the quest tracker with its card. Each part is made and painted by the
+-- The Windows page's two previews (exact by D17): a bag, for the look every window shares, and the quest tracker
+-- with its card. Each part is made and painted by the
 -- builder that dresses the live one (Windows.Kit), on frames of the preview's own, in the look the saved
 -- settings give now. Words, icons and places are the sample's: Daylight UI's windows keep their own. Nothing
 -- here reads a live window, hears an event or takes a click.
@@ -8,15 +8,15 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Render, Style, Layout, Geometry, Media, Passage = ns.Render, ns.Style, ns.Layout, ns.Geometry, ns.Media, ns.Passage
-local Daylight, ChatField, WPv = ns.Daylight, ns.ChatField, ns.WorkspacePreview
-local K, WC, Art = ns.Windows.Kit, ns.WindowControls, ns.ControlArt
+local Daylight, WPv = ns.Daylight, ns.WorkspacePreview
+local K = ns.Windows.Kit
 
 local WP = {}
 ns.WindowPreview = WP
 
 -- The sample window, px at scale 1, and the tracker sample, UI units at the tracker's scale. The tracker's height follows its
 -- text (trackerPlaces).
-WP.WINDOW = { w = 414, h = 572 }
+WP.WINDOW = { w = 370, h = 250 }
 WP.TRACKER = { w = 250, gap = 12, card = 220 }
 
 -- The look the saved settings give now, on or off.
@@ -52,7 +52,7 @@ local function inset(f, state, v)
     return K.Inset(f, v, Geometry.Px(f, state.x or 0)), K.Inset(f, v, Geometry.Px(f, state.y or 0))
 end
 
--- A line across f, at its top, bottom or left, in layer key. state.under: it lies under its body's border.
+-- A line across f, at its top or bottom, in layer key. state.under: it lies under its body's border.
 local function line(place)
     return function(f, state)
         local t = Render.Solid(f, state.layer or "ARTWORK", state.sub or 0)
@@ -76,19 +76,6 @@ P.bottom = line(function(t, f, d)
     t:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     t:SetHeight(d)
 end)
-P.left = line(function(t, f, d)
-    t:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-    t:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-    t:SetWidth(d)
-end)
-
--- The whole of f in layer key.
-function P.fill(f, state)
-    local t = Render.Solid(f, "BACKGROUND", state.sub or 0)
-    t:SetAllPoints(f)
-    return function(v) K.OwnPaint(t, v[state.key]) end
-end
-
 -- The tracker header's tint: the whole of f inside the body's border.
 function P.tint(f, state)
     local t = Render.Solid(f, "BACKGROUND", 0)
@@ -115,17 +102,20 @@ function P.zoneTag(f, state)
     end
 end
 
--- The block in the corner of body state.body down to under the heading state.fs, in layer state.key, as Windows.lua's LX.PaintTitle draws it.
+-- The block in the corner of body state.body down to under the words state.fs, as Windows.lua's LX.PaintTitle draws it. state.key: the
+-- tracker's layer it is in. With none it is a window's title, in the look every title tag has.
 function P.titleTag(f, state)
     local cell = Render.Cell(f, "BACKGROUND", 1)
     return function(v)
-        local look, fs, body, C = v.tracker[state.key], state.fs, state.body, Style.COMIC
-        local on = look.alpha > 0
+        local fs, body, C = state.fs, state.body, Style.COMIC
+        local shell = state.key and v.tracker or v
+        local look = state.key and shell[state.key] or ns.Links.TitleTag()
+        local on = look ~= nil and look.alpha > 0
         local down = Geometry.Px(f, Layout.Px(2, state.scale))
-        Render.TextColor(fs, on and Style.Letters(look.color) or state.plain())
+        Render.TextColor(fs, on and (look.text or Style.Letters(look.color)) or state.plain())
         fs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -down)
         if not on then return Render.CellAway(cell) end
-        local px, edge = Geometry.Px(f, 1), K.Inset(body, v.tracker, 0)
+        local px, edge = Geometry.Px(f, 1), K.Inset(body, shell, 0)
         local pad = C.tag.pad * px
         local foot = Geometry.Px(f, state.y) + down + fs:GetHeight()
         local H = foot + pad / 2 - edge
@@ -181,51 +171,6 @@ function P.tracked(f, state)
     end
 end
 
--- state: main (the primary action), hot (under the pointer).
-function P.button(f, state)
-    f.main, f.IsEnabled = state.main, function() return true end
-    local o = K.MakeButton(f)
-    o.over = state.hot
-    return function(v) K.PaintButton(f, o, v) end
-end
-
-function P.search(f, state)
-    local o = K.Ground(f, function() end)
-    o:SetAllPoints(f)
-    if state.icon then
-        o.icon = state.icon
-        o.icon:SetTexture(Daylight.SearchIcon())
-        Render.Paint(o.icon, DIM, 1)
-    end
-    K.MakeSearch(f, o)
-    o.light = state.hot and 1 or 0
-    ChatField.Turn(o.m, state.focus == true, false)
-    return function(v) K.PaintSearch(o, v) end
-end
-
--- state: text, its word; picked; sealed, for one that switches something.
-function P.chip(f, state)
-    f.fill, f.glow, f.text = state.picked and 1 or 0, 0, state.text
-    local o = K.MakeChip(f)
-    o.sealed = state.sealed
-    local function word(b, _, shift)
-        b.text:ClearAllPoints()
-        b.text:SetPoint("CENTER", b, "CENTER", shift, 0)
-    end
-    return function(v) K.PaintChip(f, o, v, word) end
-end
-
--- An item tile and the rarity edge round its icon. state: icon, quality, hot.
-function P.tile(f, state)
-    local o, ring = K.MakeTile(f), Render.Outline(f, "OVERLAY", 1)
-    o.hot = state.hot
-    return function(v)
-        K.PaintHousing(f, o, v)
-        local r = v.rarity
-        Render.OutlinePaint(ring, state.icon, WP.Quality(state.quality) or r.color, r.alpha, r.size)
-    end
-end
-
 -- A bag slot. state: quality (nil: empty), hot.
 function P.slot(f, state)
     local rec = K.MakeSlot(f, { lit = state.hot })
@@ -234,12 +179,6 @@ function P.slot(f, state)
         K.LaySlot(rec, f, v)
         K.PaintSlot(rec, v)
     end
-end
-
--- A spell icon's background. state: icon.
-function P.spell(f, state)
-    local t = Render.Solid(f, "BACKGROUND", 0)
-    return function(v) K.PaintIcon(t, f, state.icon, v) end
 end
 
 -- A list row. state: picked, hot.
@@ -258,66 +197,6 @@ function P.row(f, state)
             K.OwnPaint(edge, v.edge)
         end
         if edge or state.hot then K.OwnPaint(t, edge and v.wash or v.hover) end
-    end
-end
-
--- A progress bar as Daylight UI makes its windows' (Daylight.Windows.BarArt): a pill, or the bar textures picked on
--- General, cut to its round ends. state: share, how full.
-function P.bar(f, state)
-    local art = Daylight.Windows.BarArt()
-    local over = CreateFrame("Frame", nil, f)       -- the filled part's place
-    over:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-    over:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-
-    local function pill(layer, at)
-        local t = Render.Solid(f, layer, 0)
-        t:SetAllPoints(at)
-        if art then Render.Slice(t, art.round, art.slice) end
-        return t
-    end
-    local function capped(layer, at)
-        local t = Render.Solid(f, layer, 1)
-        t:SetAllPoints(at)
-        t.caps = Render.Caps(f, t, at, art.left, art.right)
-        t:Hide()
-        return t
-    end
-    local track, fill = pill("BACKGROUND", f), pill("ARTWORK", over)
-    local back, grain
-    return function(v)
-        art = Daylight.Windows.BarArt()
-        over:SetWidth(math.max(0.01, f:GetWidth() * state.share))
-        if art and art.back and not back then back = capped("BACKGROUND", f) end
-        if art and art.fill and not grain then grain = capped("ARTWORK", over) end
-
-        -- Daylight UI sizes the caps in a walk that ends at a missing fill texture (capSize, Widgets.lua
-        -- 2965-2972), so a background picked alone has caps of no size.
-
-        for _, t in ipairs(grain and { grain, back } or {}) do
-            for _, m in ipairs(t.caps) do m:SetSize(f:GetHeight(), f:GetHeight()) end
-        end
-
-        local textured = art and art.back
-        if textured then
-            back:SetTexture(art.back)
-            K.OwnPaint(back, v.track)
-            track:Hide()
-        else
-            if back then back:Hide() end
-            K.OwnPaint(track, v.track)
-        end
-
-        local a = v.fill.alpha
-        Render.PaintPair(fill, v.fill.pair[2], v.fill.pair[1], a)
-        if grain then
-            grain:SetTexture(art and (art.shade or art.fill) or nil)
-            grain:SetBlendMode(art and art.shade and "BLEND" or "MOD")
-
-            -- The client draws a MOD texture at full strength whatever its alpha, so at 0 it is hidden.
-
-            grain:SetAlpha(art and art.shade and a or 1)
-            grain:SetShown(art ~= nil and art.fill ~= nil and a > 0)
-        end
     end
 end
 
@@ -362,123 +241,6 @@ function P.tag(f, state)
                 t:Hide()
             end
         end
-    end
-end
-
--- One of Daylight UI's controls in PinnoUI's art (WindowControls.lua), at the sample's scale, where a px is a UI unit.
--- state: what its record holds (on, held, over, open, picked, align), and text, its word.
-local seen = {}                                     -- the look last asked for, its WC.Look and each kind's stamp
-
-local function stampOf(v, kind)
-    if seen.v ~= v then seen.v, seen.look, seen.stamps = v, WC.Look(v), {} end
-    seen.stamps[kind] = seen.stamps[kind] or WC.Stamp(v, kind)
-    return seen.stamps[kind]
-end
-
-local function control(kind, before)
-    return function(f, state)
-        local r = WC.Record(f, before and Render.Solid(f, "BACKGROUND", 0) or f)
-        r.align = state.align
-        r.live, r.value, r.held, r.over, r.open, r.picked = true, state.on, state.held, state.over, state.open, state.picked
-        r.seals, r.from, r.till = true, 12, 30      -- a list to pick from; Daylight UI's places for a row's words (makeRow)
-        r.drawn.core, r.drawn.grow = state.on and 1 or 0, (state.over or state.held) and 1 or 0
-        local drawn, at
-        return function(v)
-            local stamp = stampOf(v, kind)
-            local w, h = f:GetSize()
-            local place = table.concat({ state.scale, w, h, Geometry.Px(f, 1) }, ":")
-            if drawn == stamp and at == place then return end
-            drawn, at = stamp, place
-            r.scale, r.text = state.scale / Art.PX, state.text
-            if before then before(f, state, r) end
-            WC.Paint(kind, r, seen.look)
-        end
-    end
-end
-
-P.switch, P.entry, P.dropdown, P.listRow, P.iconTab = control("switch"), control("entry"), control("dropdown"), control("row"), control("icon")
-
--- state: share, how far along the handle is. The region it lies on stands in for the client's knob.
-P.slider = control("slider", function(f, state, r)
-    local side = Geometry.Px(f, 2 * Layout.Px(Style.KIT.trackInset, r.scale))
-    r.wide, r.high = f:GetSize()
-    r.at:SetAlpha(0)
-    r.at:SetSize(side, side)
-    r.at:ClearAllPoints()
-    r.at:SetPoint("LEFT", f, "LEFT", (r.wide - side) * state.share, 0)
-end)
-
--- A stat box of the Character window, its title's foot state.head down (WindowCharacter.lua).
-function P.statBox(f, state)
-    local function piece(sub) return Render.Solid(f, "BACKGROUND", sub) end
-    local edge, fill, title, rule = piece(0), piece(1), piece(2), piece(3)
-    edge:SetAllPoints(f)
-    return function(v)
-        local d = Geometry.Px(f, v.boxEdge.size)
-        local foot = Geometry.Px(f, Layout.Px(state.head, state.scale))
-        for _, t in ipairs({ fill, title, rule }) do t:ClearAllPoints() end
-        fill:SetPoint("TOPLEFT", f, "TOPLEFT", d, -d)
-        fill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -d, d)
-        title:SetPoint("TOPLEFT", fill, "TOPLEFT", 0, 0)
-        title:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -d, -foot)
-        rule:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, 0)
-        rule:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, 0)
-        rule:SetHeight(math.max(d, Geometry.Px(f, 0.01)))
-        K.OwnPaint(edge, v.boxEdge)
-        K.OwnPaint(fill, v.strip)
-        K.OwnPaint(title, v.boxHead)
-        K.OwnPaint(rule, v.boxEdge)
-    end
-end
-
--- An empty gear slot: its picture under the well.
-function P.emptySlot(f)
-    local t = Render.Solid(f, "OVERLAY", 0)
-    t:SetAllPoints(f)
-    return function(v) K.OwnPaint(t, v.emptySlot) end
-end
-
-function P.quietText(fs)
-    return function(v) Render.TextColor(fs, v.quietText.color, K.Shown(v.quietText)) end
-end
-
-function P.dots(f)
-    local t = Render.Solid(f, "BACKGROUND", 0)
-    t:SetAllPoints(f)
-    t:SetTexture(Media.COMIC.corner)
-    return function(v) K.OwnPaint(t, v.stage) end
-end
-
--- A scrollbar at its top, its handle state.share of it.
-function P.scrollbar(f, state)
-    local track, handle = Render.Solid(f, "BACKGROUND", 0), Render.Solid(f, "ARTWORK", 0)
-    track:SetPoint("TOP", f, "TOP", 0, 0)
-    track:SetPoint("BOTTOM", f, "BOTTOM", 0, 0)
-    return function(v)
-        local wide = Layout.Px(v.scroll.size, state.scale)
-        local inset = math.min(WC.SCROLL.inset, math.floor(wide / 3))
-        track:SetWidth(Geometry.Px(f, math.max(1, wide)))
-        handle:ClearAllPoints()
-        handle:SetPoint("TOP", f, "TOP", 0, -Geometry.Px(f, inset))
-        handle:SetSize(Geometry.Px(f, math.max(1, wide - 2 * inset)), f:GetHeight() * state.share)
-        K.OwnPaint(track, v.scrollTrack)
-        K.OwnPaint(handle, v.scroll)
-    end
-end
-
--- An open list's box, as Shells.lua draws the live one.
-local SQUARE = { border = true, back = true, corner = 0 }
-
-function P.list(f)
-    local box, drawn = Render.Box(f), nil
-    return function(v)
-        local stamp = stampOf(v, "row") .. Geometry.Px(f, 1)
-        if drawn == stamp then return end
-        drawn = stamp
-        local l = WC.ListLook(v)
-        Render.BoxLay(box, SQUARE, l.border)
-        Render.BoxFill(box, SQUARE, l.body.color, l.body.alpha, l.shadow, l.border)
-        Render.BoxEdge(box, l.border.color, l.border.alpha)
     end
 end
 
@@ -587,110 +349,26 @@ end
 
 -- == The sample window ==
 
+-- What lies in the bag, slot by slot: { icon, quality }.
+local BAG = {}
+for i = 1, 11 do BAG[i] = { Media.BAR_SAMPLE[i], i % 4 == 2 and 3 or i % 5 == 4 and 4 or 1 } end
+
+local SLOT = { across = 6, down = 3, size = 50, pitch = 56, x = 20, y = 54, inset = 2 }
+
 local function makeWindow(world)
     local S = newSample(world)
     local W, H = WP.WINDOW.w, WP.WINDOW.h
-    local sword, dagger, bow = Media.WEAPON_SAMPLE.main, Media.WEAPON_SAMPLE.off, Media.WEAPON_SAMPLE.ranged
-    local aura = Media.AURA_SAMPLE
-
-    -- The header's tint ends at its rule (down).
-
-    local win = S.Part("shell", 0, 0, W, H, { down = 34 })
-    S.Word(win, "Professions", 14, 10, 15)
-    S.Part("top", 6, 2, W - 12, 32, { key = "topLine", sub = 1, under = true }, win)
-    S.Part("top", 10, 34, W - 20, 6, { key = "rule" }, win)
-
-    for i, name in ipairs({ "Recipes", "Items", "Skills" }) do
-        local t = S.Part(i == 1 and "bottom" or nil, 12 + (i - 1) * 80, 40, 74, 24, { key = "tab" }, win)
-        S.Word(t, name, 0, 0, 12, i == 1 and TEXT or DIM, "CENTER")
+    local bag = S.Part("shell", 0, 0, W, H, { down = 40 })       -- a preset's title bar, that high
+    local title = S.Part("titleTag", 18, 8, W - 36, 20, { body = bag.frame, plain = function() return TEXT end }, bag)
+    local name = S.Word(title, "Backpack", 0, 2, Style.TYPE.title.size)
+    name.face, title.state.fs = Style.TYPE.title.font, name.fs
+    for i = 1, SLOT.across * SLOT.down do
+        local it, col, row = BAG[i] or {}, (i - 1) % SLOT.across, math.floor((i - 1) / SLOT.across)
+        S.Part("slot", SLOT.x + col * SLOT.pitch, SLOT.y + row * SLOT.pitch, SLOT.size, SLOT.size,
+            { pic = it[1], quality = it[2], inset = it[1] and SLOT.inset }, bag)
     end
-    for i, pic in ipairs({ sword, dagger }) do
-        S.Part("iconTab", 274 + (i - 1) * 32, 38, 26, 26, { pic = pic, inset = 3, picked = i == 1, over = i == 2 }, win)
-    end
-
-    -- A typing box at rest, under the pointer and typed in.
-
-    for i, it in ipairs({ { "Search", {} }, { "Search", { hot = true } }, { "Linen", { focus = true } } }) do
-        it[2].pic, it[2].inset = 134400, 6
-        S.Word(S.Part("search", 12 + (i - 1) * 86, 74, 78, 24, it[2], win), it[1], 23, 0, 12, i == 3 and TEXT or DIM, "LEFT")
-    end
-
-    -- Two of a set to pick from, and one that switches something.
-
-    for i, it in ipairs({ { "Weapons", 60, true }, { "Armor", 48 }, { "Usable", 64, true, true } }) do
-        local c = S.Part(nil, ({ 12, 76, 130 })[i], 104, it[2], 20, nil, win)
-        c.state = { picked = it[3], sealed = it[4], text = S.Word(c, it[1], 0, 0, 11, it[3] and TEXT or DIM, "CHIP").fs }
-        c.name, c.paint = "chip", P.chip(c.frame, c.state)
-    end
-
-    local function section(name, y)
-        S.Word(S.Part("bottom", 12, y, 250, 18, { key = "section" }, win), name, 0, 1, 12, DIM)
-    end
-    section("Reagents", 130)
-    for i, it in ipairs({ { "Iron Sword", sword, 2 }, { "Fine Dagger", dagger, 3, true } }) do
-        local t = S.Part("tile", 12 + (i - 1) * 129, 154, 121, 34, { pic = it[2], inset = 5, quality = it[3], hot = it[4] }, win)
-        S.Word(t, it[1], 37, 0, 11, TEXT, "LEFT")
-    end
-    section("Recipes", 192)
-    for i, name in ipairs({ "Selected recipe", "Recipe under the pointer", "Another recipe" }) do
-        local r = S.Part("row", 12, 214 + (i - 1) * 21, 250, 20, { picked = i == 1, hot = i == 2 }, win)
-        S.Word(r, name, 10, 0, 12, i == 3 and DIM or TEXT, "LEFT")
-    end
-    S.Word(S.Part(nil, 12, 282, 250, 14, nil, win), "Blacksmithing 195 / 300", 0, 0, 11, DIM)
-    S.Part("bar", 12, 302, 250, K.OBJ_BAR, { share = 0.65 }, win)
-
-    local pane = S.Part("fill", 274, 74, 128, 236, { key = "side" }, win)
-    S.Part("left", 0, 0, 128, 236, { key = "section", layer = "BORDER" }, pane)
-    local function category(name, y, color)
-        S.Word(S.Part("bottom", 10, y, 108, 18, { key = "groupRule", color = color }, pane), name, 0, 1, 11, DIM)
-    end
-    category("Recent", 6, Style.Accent)
-    for i, it in ipairs({ { sword, 2 }, { dagger, 3 }, { bow, 4 }, { dagger, 2, true }, {}, {}, {}, {} }) do
-        S.Part("slot", 10 + ((i - 1) % 4) * 28, 30 + math.floor((i - 1) / 4) * 28, 24, 24,
-            { pic = it[1], quality = it[2], hot = it[3], inset = it[1] and 2 }, pane)
-    end
-    category("Quest items (folded)", 90)
-    S.Word(S.Part("bottom", 10, 122, 108, 18, { key = "section" }, pane), "Spells", 0, 1, 11, DIM)
-    for i, pic in ipairs({ aura.fortitude, aura.renew, aura.frost }) do
-        S.Part("spell", 13 + (i - 1) * 36, 150, 26, 26, { pic = pic }, pane)
-    end
-
-    section("Settings", 320)
-    for i, it in ipairs({ { 0.6, "60" }, { 0.35, "35", true } }) do
-        local y = 344 + (i - 1) * 26
-        S.Part("slider", 12, y, 196, 22, { share = it[1], held = it[3] }, win)
-        local number = S.Part("entry", 216, y, 46, 22, {}, win)
-        number.state.text = S.Word(number, it[2], 0, 0, 14, nil, "RIGHT").fs
-    end
-    S.Word(S.Part("dropdown", 12, 400, 150, 26, { open = true }, win), "Picked choice", 12, 0, 12, TEXT, "LEFT")
-    S.Part("switch", 184, 405, 16, 16, { on = true }, win)
-    S.Part("switch", 214, 405, 16, 16, {}, win)
-    S.Part("switch", 244, 405, 16, 16, { over = true }, win)
-    local list = S.Part("list", 274, 344, 128, 86, {}, win)
-    for i, name in ipairs({ "Picked choice", "Under the pointer", "Another choice" }) do
-        local r = S.Part("listRow", 0, 4 + (i - 1) * 26, 128, 26, { picked = i == 1, over = i == 2 }, list)
-        r.state.text = S.Word(r, name, 0, 0, 11, nil, "CHIP").fs
-        r.state.text:SetWordWrap(false)
-        r.state.text:SetJustifyH("LEFT")
-    end
-
-    section("Character", 438)
-    local box = S.Part("statBox", 12, 462, 170, 54, { head = 24 }, win)
-    S.Word(box, "Attributes", 10, 5, 12)
-    S.Word(box, "Strength", 10, 32, 11)
-    S.Word(box, "300", -10, 32, 11, nil, "TOPRIGHT")
-    S.Part("emptySlot", 198, 462, 34, 34, { pic = bow }, win)
-    local missing = S.Part(nil, 198, 500, 60, 14, nil, win)
-    missing.paint = P.quietText(S.Word(missing, "Empty", 0, 0, 11).fs)
-    S.Part("dots", 274, 462, 84, 54, nil, win)
-    S.Part("left", 360, 462, 8, 54, { key = "stroke" }, win)
-    S.Part("scrollbar", 382, 462, 20, 54, { share = 0.5 }, win)
-
-    S.Part("top", 10, 522, W - 20, 6, { key = "footer" }, win)
-    for _, b in ipairs({ { "Create", 12, 104, true }, { "Create all", 124, 104, false, true }, { "Close", 312, 90 } }) do
-        local p = S.Part("button", b[2], 534, b[3], 26, { main = b[4], hot = b[5] }, win)
-        S.Word(p, b[1], 0, 0, 12, TEXT, "CENTER")
-    end
+    S.Word(bag, "7 free", 20, 226, 14, DIM)
+    S.Word(bag, "412g 18s", -20, 226, 14, TEXT, "TOPRIGHT")
     return S
 end
 
@@ -968,23 +646,3 @@ end)
 
 -- The sample drawn as id ("window", "tracker"), or nil. Read only.
 function WP.Sample(id) return samples[id] end
-
--- The card of the Shared look section that holds the settings of each kind of part the sample window draws.
-local CARDS = {
-    Window = { "shell" },
-    ["Buttons and fields"] = { "search", "chip", "slider", "entry", "dropdown", "switch", "list", "button", "iconTab" },
-    ["Items and rows"] = { "tile", "row", "slot", "spell" },
-    Progress = { "bar" },
-}
-
--- What a click on each part of the sample window opens (WorkspaceReveal.lua).
-WP.PARTS = {}
-for card, kinds in pairs(CARDS) do
-    local on = {}
-    for _, kind in ipairs(kinds) do on[kind] = true end
-    WP.PARTS[#WP.PARTS + 1] = { to = { page = "windows", section = "general", row = card }, at = function(add)
-        for _, p in ipairs(samples.window and samples.window.parts or {}) do
-            if on[p.name] then add(p.frame) end
-        end
-    end }
-end

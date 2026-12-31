@@ -82,7 +82,7 @@ local SOURCES = { { "auto", "Automatic" }, { "class", "Class color" }, { "custom
 local function source(parent)
     local set, reset = own("lineSource")
     return Controls.Dropdown(parent, { label = "Data bar line color", choices = function() return SOURCES end, disabled = held, reason = whyLine,
-        desc = "Automatic gives Daylight UI's line the windows' border color, or Daylight UI's accent while Everything else on the Windows page is off, "
+        desc = "Automatic gives Daylight UI's line the windows' border color, or Daylight UI's accent while Windows on the Windows page is off, "
             .. "and the slanted line your class color.",
         get = function() return get("lineSource") end, set = set, reset = reset })
 end
@@ -206,7 +206,7 @@ local function border(parent)
     return Controls.Check(parent, { label = "Data bar border",
         desc = "The windows' border all round the bar and along its angled ends, in the color, opacity and size the Windows page gives it.",
         disabled = function() return comic() or not (ns.ModuleOn("windows") and ns.Switch("windows.otherOn", true)) end,
-        reason = function() return comic() and "For the look Daylight UI's." or "Turn on the Windows page and its Everything else first." end,
+        reason = function() return comic() and "For the look Daylight UI's." or "Turn on Windows on the Windows page first." end,
         get = read, set = set, reset = { isDefault = function() return read() == default end, run = function() set(default) end } })
 end
 
@@ -247,7 +247,7 @@ local slots = {
 
 local LOOK = "frameStyle."
 local box = {
-    "Daylight UI's box (seen in the look Daylight UI's, while Everything else on the Windows page is off)",
+    "Daylight UI's box (seen in the look Daylight UI's, while Windows on the Windows page is off)",
     { plain(LOOK .. "global", "Use Daylight UI global style", "toggle"), plain(LOOK .. "heavyBorder", "Heavy border", "toggle"),
         plain(LOOK .. "gradientBorder", "Accent gradient border", "toggle") },
     { plain(LOOK .. "borderPx", "Border thickness"), plain(LOOK .. "cornerPx", "Corner rounding"), plain(LOOK .. "borderAlpha", "Border opacity") },

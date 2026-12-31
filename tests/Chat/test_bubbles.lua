@@ -34,6 +34,11 @@ local function tag(o) return o.tag and o.tag.host:IsShown() and o.name:GetText()
 -- The color the balloon is filled with.
 local function ground(o) return R.vc(o.fill.parts[1]) end
 
+-- The color of the shape's part key as the art has it.
+local function art(ns, key)
+    for _, l in ipairs(ns.Style.BUBBLE.layers) do if l[1] == key then return l[2] end end
+end
+
 T.test("speech bubble: a line heard has its speaker's name on a tag in their class's color, in place of Daylight UI's line and tail", function()
     local ns, CH, DUI = load()
     say("CHAT_MSG_SAY", "lol", "Secky-Realm", "Player-MAGE")
@@ -50,17 +55,16 @@ end)
 
 T.test("speech bubble: the kind of talk is the event's, or else the color the game gives it", function()
     local ns, CH, DUI = load()
-    local get = ns.Bubble.Get
     local cases = {
-        { "CHAT_MSG_YELL", { 1, 0.25, 0.25 }, "YellColor" }, { "CHAT_MSG_MONSTER_SAY", { 1, 1, 0.62 }, "NpcColor" },
-        { "CHAT_MSG_PARTY_LEADER", { 0.67, 0.67, 1 }, "PaperColor", true }, { "CHAT_MSG_EMOTE", { 1, 0.5, 0.25 }, "PaperColor" },
+        { "CHAT_MSG_YELL", { 1, 0.25, 0.25 }, "Yell" }, { "CHAT_MSG_MONSTER_SAY", { 1, 1, 0.62 }, "Npc" },
+        { "CHAT_MSG_PARTY_LEADER", { 0.67, 0.67, 1 }, "Paper", true }, { "CHAT_MSG_EMOTE", { 1, 0.5, 0.25 }, "Paper" },
     }
     for i, c in ipairs(cases) do
         for _, heard in ipairs({ true, false }) do
             local text = c[1] .. i .. tostring(heard)
             if heard then say(c[1], text, "Walfrey", "Player-WARRIOR") end
             local o = drawn(ns, DUI, (bubble(CH, text, not heard and c[2] or nil)))
-            R.near(ground(o), get(c[3]), text)
+            R.near(ground(o), art(ns, c[3]), text)
             T.eq(tag(o), heard and "Walfrey" or nil, text .. ": a name only when it is known")
             T.eq(o.lines[2].on == true, c[4] == true, text .. ": the party's line")
         end
@@ -138,27 +142,24 @@ T.test("bubble shapes: one closed run round the words, down to the tip over the 
     end
 end)
 
-T.test("speech bubble: a picked look is drawn at once on the bubbles there are, each with its own parts", function()
+T.test("speech bubble: a picked look is drawn at once on the bubbles there are, each with its own parts, and a color of the words", function()
     local ns, CH, DUI = load()
-    local want = { names = { "PaperColor", 1, true }, shapes = { "PaperColor", 1 }, balloon = { "PaperColor", 1 }, lean = { "DarkColor", 2 }, dark = { "DarkColor", 2 } }
+    local want = { names = { "Paper", 1, true }, shapes = { "Paper", 1 }, balloon = { "Paper", 1 }, lean = { "Dark", 2 }, dark = { "Dark", 2 } }
     say("CHAT_MSG_SAY", LONG, "Ladd", "Player-PALADIN")
     local f = bubble(CH, LONG)
     for look, w in pairs(want) do
         ns.Daylight.SetOwn("bubbles.look", look)
         stub.RunTimers()
         local o = drawn(ns, DUI, f)
-        R.near(ground(o), ns.Bubble.Get(w[1]), look)
+        R.near(ground(o), art(ns, w[1]), look)
         T.eq((o.lines[1].on and 1 or 0) + (o.lines[2].on and 1 or 0), w[2], look .. ": its lines")
         T.eq(tag(o), w[3] and "Ladd" or nil, look)
         T.eq(o.shade.parts[1] ~= nil and o.shade.parts[1]:IsShown(), look == "lean", look .. ": a shadow on the leaning panel alone")
     end
     ns.Daylight.SetOwn("bubbles.look", "names")
-    ns.Daylight.SetOwn("bubbles.PaperColor", { 0.1, 0.2, 0.3 })
-    ns.Daylight.SetOwn("bubbles.PaperAlpha", 0.5)
+    ns.Daylight.SetOwn("bubbles.TextSayColor", { 0.1, 0.2, 0.3 })
     stub.RunTimers()
-    local c = ground(drawn(ns, DUI, f))
-    R.near(c, { 0.1, 0.2, 0.3 }, "another paper")
-    T.near(c[4], 0.5, 1e-6)
+    R.near({ f.text:GetTextColor() }, { 0.1, 0.2, 0.3 }, "other words")
     R.noErrors()
 end)
 

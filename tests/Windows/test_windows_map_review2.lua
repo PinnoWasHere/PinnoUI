@@ -103,14 +103,13 @@ end
 
 -- == 2. Skins' layout reaches the journal ==
 
-T.test("map review2 2: Skins' Quest list beside the map resizes the journal on a maximized map, the map's switch on or off, either input mode", function()
+T.test("map review2 2: Skins' Quest list beside the map resizes the journal on a maximized map, either input mode", function()
     for _, padOn in ipairs({ false, true }) do
-        for _, mapOn in ipairs({ true, false }) do
-            local what = (padOn and "controller" or "mouse") .. ", map switch " .. tostring(mapOn)
+        do
+            local what = padOn and "controller" or "mouse"
             local DUI, ns, qns = load()
             M.pad(padOn)
             R.set(ns, "enabled", true)
-            R.set(ns, "mapOn", mapOn)
             local j = open(qns)
             inherits(j)
             local f = WorldMapFrame
@@ -123,7 +122,7 @@ T.test("map review2 2: Skins' Quest list beside the map resizes the journal on a
             T.truthy(math.abs(j:GetHeight() - h0) > 1, what .. ": fixture: the journal's height moved with the map")
             Q.settle()
             journalFits(ns, j, what .. ": Quest list beside the map off")
-            if mapOn then fits(ns, what .. ": the map") end
+            fits(ns, what .. ": the map")
             T.eq(ns.Windows.Pending(), 0, what .. ": nothing owed")
             M.pad(false)
             R.noErrors()
@@ -179,9 +178,9 @@ end)
 T.test("map review2 4: a late claim repaints in the painters' order, so a later painter's color on the top line stays", function()
     local DUI, ns, qns = load()
     open(qns)
-    R.set(ns, "enabled", true)
     R.set(ns, "topLineSize", 4)
     R.set(ns, "topLineAlpha", 1)
+    R.set(ns, "enabled", true)
     Q.settle()
     local line = topLine()
     local v = Q.values(ns, nil)
@@ -239,9 +238,9 @@ T.test("map review2 5: MapMove's right-click reset brings the map, journal and f
         local what = padOn and "controller" or "mouse"
         local DUI, ns, qns = load()
         M.pad(padOn)
-        R.set(ns, "enabled", true)
         R.set(ns, "topLineSize", 4)
         R.set(ns, "topLineAlpha", 1)
+        R.set(ns, "enabled", true)
         local MM = stub.skins.MapMove
         DaylightUI:GetModule("Skins").db.mapScale = 0.6
         DaylightUI:GetModule("Skins").db.mapSpot = { 100, 700 }
@@ -380,7 +379,11 @@ T.test("map review2 7: a refused journal, footer, SettingChanged or PluginsChang
         end
         return don0(event, ...)
     end
-    R.set(ns, "otherOn", false)     -- WindowButtons.lua follows a button it draws before a footer takes it, so it stays out
+
+    -- WindowButtons.lua follows a button it draws before a footer takes it, so it stays out.
+
+    local left = ns.WindowButtons.LEFT_OUT
+    left[#left + 1] = { id = "test", test = function() return true end }
     R.set(ns, "enabled", true)
     local j = open(qns)
     qns.Journal.ShowQuest(3)
@@ -391,7 +394,9 @@ T.test("map review2 7: a refused journal, footer, SettingChanged or PluginsChang
     Q.settle()
 
     -- Each listener made once, none twice.
-    for k, n in pairs(made) do T.eq(n, 1, "made once: " .. k) end
+    -- WindowButtons.lua follows every button's SetEnabled for itself.
+
+    for k, n in pairs(made) do T.eq(n, k:find("SetEnabled$") and math.min(n, 2) or 1, "made once: " .. k) end
 
     -- The journal follows a SetSize.
     j:SetSize(j:GetWidth() + 7, j:GetHeight())

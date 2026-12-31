@@ -375,6 +375,7 @@ function AuraPaper.Dress(btn, q, o, P)
     if tagged and not m.tag then addTag(btn, m, o) end
 
     inset(o.icon, btn, edge, px)
+    m.at, m.hair = (edge + HAIR) * px, HAIR * px
     if o.shade then o.shade:SetAlpha(0) end
 
     local now = { P = P, w = o.w, h = o.h, px = px, tagged = tagged, buff = o.buff, time = o.time, sample = o.sample ~= nil,
@@ -421,6 +422,15 @@ function AuraPaper.Dress(btn, q, o, P)
     local under = o.over and levelOf(o.cd or btn)
     if under then o.over:SetFrameLevel(under + 3) end
     ease(btn, m, o.h, P.ease)
+end
+
+-- Whether icon still stands where the last Dress put it. Daylight UI's border puts it on a whole px each time it is
+-- drawn, a hair from there, so an icon in its place had no border drawn over the look.
+function AuraPaper.Stands(q, icon)
+    local m = q.paper
+    if not (m and m.at) then return false end
+    local ok, _, _, _, x = Daylight.Guarded(icon.GetPoint, icon, 1)
+    return ok and not secret(x) and type(x) == "number" and math.abs(x - m.at) < m.hair / 2
 end
 
 -- Takes the look off btn: its parts hide, and its texts and shade go back as they were made. The caller draws the border.

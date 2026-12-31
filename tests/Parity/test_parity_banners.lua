@@ -17,7 +17,7 @@ end
 
 T.test("text banners: a banner off in Daylight UI has a dimmed preview", function()
     local w = L.load()
-    for id, s in pairs({ pull = { "UnitFrames", "pull.enabled" }, flight = not w.DUI.IS_RETAIL and { "QoL", "flightWelcome" } or nil }) do
+    for id, s in pairs({ pull = { "UnitFrames", "pull.enabled" }, flight = { "QoL", "flightWelcome" } }) do
         w:on(id)
         local root = w.ns.WorkspaceBannersPreview.Last(id)[1].frame:GetParent()
         T.eq(root:GetAlpha(), 1)

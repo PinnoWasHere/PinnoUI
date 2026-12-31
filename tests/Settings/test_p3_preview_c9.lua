@@ -228,13 +228,13 @@ T.test("C9: every module with a switch shows it in the header, reading its store
             seen = seen + 1
             T.truthy(win.switch and win.switch.frame:IsShown(), id .. ": its switch")
             T.eq(win.switch.value == true, ns.IsOn(d.enabled), id .. ": reads " .. d.enabled)
-            -- At the center's right, hung from the preview column's left edge, on the page title's line.
-            local c = win.switch.frame
-            local _, rel, _, x, y = c:GetPoint(1)
-            T.truthy(rel == win.column and x < 0, id .. ": left of the preview column")
-            local unit = ns.Geometry.Px(win.p.frame, 1)
-            local mid = ns.Layout.Px(ns.Style.SHELL.head.top, ns.Layout.Scale(win.p.frame)) + win.head.titleMid
-            T.near(-(y - c:GetHeight() / 2) / unit, mid, 1, id .. ": centered on the title")
+            -- After the page's tags, on their line, inside the splash.
+            local unit, pl = ns.Geometry.Px(win.p.frame, 1), win.pl
+            local _, _, _, x, y = win.switch.frame:GetPoint(1)
+            local _, _, _, x1, y1 = win.switch.frame:GetPoint(2)
+            T.truthy(x / unit >= pl.splash.x + win.sheet:TagsPx(pl.s), id .. ": after the tags")
+            T.truthy(x1 / unit <= pl.aside.x, id .. ": left of the inputs")
+            T.near(-(y + y1) / 2 / unit - pl.splash.y, ns.Layout.Px(ns.Style.SHEET.name.high, pl.s) / 2, 1, id .. ": centered on the title")
         elseif id ~= "databar" then                 -- its switch is Daylight UI's own (test_databar.lua)
             T.isnil(win.switch, id .. ": no switch")
         end
@@ -351,12 +351,11 @@ T.test("header switch: at the smallest window the title and switch keep the gap"
     st.w, st.h = 100, 100
     W.Layout()
     local unit = ns.Geometry.Px(f, 1)
-    local cw = win.p.w - ns.Layout.Px(W.FRAME.spine, s) - ns.Layout.Px(W.FRAME.preview, s)
-        - 2 * ns.Layout.Px(W.FRAME.pad, s)
-    local swW = win.switch.frame:GetWidth() / unit
-    local gap = ns.Layout.Px(W.HEADER.gap, s)
-    T.truthy(win.headerNeed.title >= gap, "the gap is part of the title's need")
-    T.truthy(win.headerNeed.title + swW <= cw + 1e-6, "title, gap and switch fit the center")
+    local _, _, _, x0 = win.switch.frame:GetPoint(1)
+    local _, _, _, x1 = win.switch.frame:GetPoint(2)
+    local swW, gap = (x1 - x0) / unit, ns.Layout.Px(W.HEADER.gap, s)
+    T.truthy(x0 / unit >= win.pl.splash.x + win.sheet:TagsPx(s) + gap - 1e-6, "the tags, a gap and the switch")
+    T.truthy(x1 / unit <= win.pl.splash.x + win.pl.splash.w, "inside the splash")
     T.truthy(swW < ns.Layout.Px(W.HEADER.switch, s), "the switch is only as wide as it needs")
     W.Close()
 end)

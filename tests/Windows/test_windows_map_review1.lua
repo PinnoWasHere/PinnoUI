@@ -90,9 +90,9 @@ end)
 
 T.test("map review1 3: a 4 px top line stays 4 px at a saved 60% scale, opened, maximized and minimized", function()
     local DUI, ns, qns = load()
-    R.set(ns, "enabled", true)
     R.set(ns, "topLineSize", 4)
     R.set(ns, "topLineAlpha", 1)
+    R.set(ns, "enabled", true)
     local line = topLine()
     local f = WorldMapFrame
     T.eq(f:IsShown(), false, "fixture: dressed while closed")
@@ -134,9 +134,9 @@ end)
 T.test("map review1 4: a peer's late claim on the title or the top line leaves the header as it should, with no setting after", function()
     local DUI, ns, qns = load()
     open(qns)
-    R.set(ns, "enabled", true)
     R.set(ns, "topLineSize", 4)
     R.set(ns, "topLineAlpha", 1)
+    R.set(ns, "enabled", true)
     Q.settle()
     local line = topLine()
     local v = Q.values(ns, nil)
@@ -195,8 +195,8 @@ T.test("map review1 5: a closed map, its switch on or off, asks for nothing on t
 
     -- Open with its switch off: still nothing of the map's.
     open(qns)
-    Q.set(ns, "journalOn", false)
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "mapOn", false)
+    Q.set(ns, "otherOn", false)
     paints.n = 0
     local timers = countTimers()
     for _ = 1, 10 do UpdateUIPanelPositions(UIParent) end

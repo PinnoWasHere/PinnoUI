@@ -392,21 +392,20 @@ local function repaint()
     end
 end
 
-ns.Links.Section("tooltips", "border", { "borderSource", "borderColor", "borderAlpha", "borderSize" })
-
 -- == Settings schema ==
 
 -- The tooltips settings' schema, stored as tooltips.schema. 1: the switch, off for every profile,
--- and the border's tokens. 2: the border's settings are PinnoUI's to default (Links.Settle).
+-- and the border's tokens. 2: the border's settings are PinnoUI's to default (Links.Settle). 3: the border is Global
+-- appearance's alone (D42), so what a tooltip's own had is removed.
 -- A later step that changes a shipped value stores the earlier one on
 -- each table marked before it, as Windows.SCHEMA does, so nothing changes on a player by itself
 -- (D13). Daylight UI saves only what differs from the defaults, and the mark has no default.
-Tooltips.SCHEMA = 2
+Tooltips.SCHEMA = 3
 
 local function markSchema(t)
     local v = rawget(t, "schema")
     if type(v) == "number" and not secret(v) and v >= Tooltips.SCHEMA then return ns.Links.Settle("tooltips", t) end
-    ns.Links.Settle("tooltips", t, true)
+    for k in pairs(ns.Links.MAP.tooltips) do rawset(t, k, nil) end
     rawset(t, "schema", Tooltips.SCHEMA)
 end
 

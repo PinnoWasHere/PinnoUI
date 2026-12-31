@@ -21,19 +21,6 @@ local function open()
     return stub.craft.Window.frame.pages.recipes, stub.craft
 end
 
-T.test("parts lists: the shared parts' layers and their shipped values", function()
-    local _, ns = load()
-    local d = ns.DEFAULTS.windows
-    T.near(d.hoverAlpha, 0.12, 1e-9)
-    T.eq(d.hoverSource, "class")
-    T.near(d.buttonAlpha, 0.85, 1e-9)
-    T.near(d.buttonEdgeAlpha, 0.45, 1e-9)
-    T.near(d.tileAlpha, 0.10, 1e-9)
-    T.eq(d.raritySize, 2)
-    T.eq(d.searchFocusSource, "class")
-    T.near(d.slotWellAlpha, 0.85, 1e-9)
-end)
-
 T.test("parts lists: the recipe list's headings, rows, hover and pick; a pick crafts nothing", function()
     local _, ns = load(true)
     local page, n = open()
@@ -460,7 +447,7 @@ T.test("parts lists: the vendor's search takes the same field in the NPC window'
     page.tabBack:GetScript("OnClick")(page.tabBack)
     L.frame(30)
     T.eq(page.search:IsShown(), false, "Buy back has no search")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     T.eq(page.search.bg:IsShown(), true, "given back")
     T.falsy(ns.Windows.Field(page.search):IsShown())
     R.noErrors()

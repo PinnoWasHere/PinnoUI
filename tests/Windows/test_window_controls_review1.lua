@@ -176,28 +176,7 @@ T.test("controls review 1: mark size 0 draws no mark at all, and the words are w
     R.noErrors()
 end)
 
-T.test("controls review 1: the sample lays and colors a row's words as the live row does, at every mark size", function()
-    local DUI, ns = load()
-    local row = open(DUI, room(ns), "a")
-    local f = CreateFrame("Frame", nil, UIParent)
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    f:SetScale(row:GetEffectiveScale() / UIParent:GetEffectiveScale())
-    f:SetSize(200, 26)
-    row:SetSize(200, 26)
-    local text = f:CreateFontString()
-    local paint = ns.WindowPreview.Parts.listRow(f, { picked = true, text = text, scale = ns.ControlArt.Scale(row) * ns.ControlArt.PX })
-    for _, size in ipairs({ 14, 24, 0, 7 }) do
-        R.set(ns, "markSize", size)
-        paint(ns.WindowPreview.Values())
-        local from, till = words(row)
-        T.near(select(4, text:GetPoint(1)), from, 1e-6, "where they start at " .. size)
-        T.near(-select(4, text:GetPoint(2)), till, 1e-6, "and end")
-        R.near({ text:GetTextColor() }, { row.text:GetTextColor() }, "their color")
-    end
-    R.noErrors()
-end)
-
-T.test("controls review 1: under the pointer a control is lit over what it has at rest, whoever tells of the pointer, and in the sample", function()
+T.test("controls review 1: under the pointer a control is lit over what it has at rest, whoever tells of the pointer", function()
     local DUI, ns = load(false)
     local row = CreateFrame("Button", nil, room(ns))
     row:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
@@ -208,10 +187,6 @@ T.test("controls review 1: under the pointer a control is lit over what it has a
     R.set(ns, "switchAlpha", 0.5)
     row:GetScript("OnEnter")(row)
     own:GetScript("OnEnter")(own)
-    local f = CreateFrame("Frame", nil, UIParent)
-    f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    f:SetSize(own:GetSize())
-    ns.WindowPreview.Parts.switch(f, { over = true, scale = 1 })(ns.WindowPreview.Values())
     local function look(v)
         local rim, hot = drawn(v, "rimT"), drawn(v, "hotT")
         T.truthy(rim and hot, "both edges are drawn")
@@ -220,9 +195,6 @@ T.test("controls review 1: under the pointer a control is lit over what it has a
     local a, b = ns.WindowControls.Of(own).view, ns.WindowControls.Of(told).view
     T.eq(look(b), look(a), "lit from its row as from its own frame")
     T.truthy(lit(b, "hotT"), "now")
-    local n = 0
-    for _, t in ipairs({ f:GetRegions() }) do if t:IsShown() and t:GetDrawLayer() == "OVERLAY" then n = n + 1 end end
-    T.eq(n, 4, "the sample has the lit edge over its own")
     row:Hide()
     T.falsy(lit(b, "hotT"), "hidden with its row, it is at rest")
     R.noErrors()

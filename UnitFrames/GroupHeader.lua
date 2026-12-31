@@ -832,7 +832,7 @@ end
 local function take(box, btn, parts)
     local entry, q = rows[box], entryOf(made[box], btn)
     if q.parts == parts then
-        if not (q.paper and q.paper.on) then return end
+        if not (q.paper and q.paper.on) or q.paper.drawn and ns.AuraPaper.Stands(q, parts.icon) then return end
 
         lost(q)
 
@@ -889,12 +889,14 @@ local function follow(box)
     local sig, stamp, at = signature(S.st and S.st.auraLook), stampOf(S, entry.kind), scaleOf(box)
     local paper = sig:find("^paper") ~= nil
 
-    -- Leaving Paper tags, the icons take Daylight UI's own border and halo back before the other look.
+    -- Leaving Paper tags, the icons take Daylight UI's own border and halo back before the other look. A live row that
+    -- stays in them hides that border, so it is not drawn again.
 
+    local stays = entry.paper == true and paper and not S.fx
     local restyled = entry.stamp ~= stamp or entry.paper == true and not paper
     entry.paper = paper
     if not restyled and entry.sig == sig and not rescaled(at, entry.scale) then return end
-    if restyled or entry.edge and rescaled(at, entry.edge) then
+    if not stays and (restyled or entry.edge and rescaled(at, entry.edge)) then
         (S.fx and box.Reborder or Daylight.GroupAuras.Reborder)(box)
         if S.fx then for _, q in pairs(made[box]) do lost(q) end end
     end

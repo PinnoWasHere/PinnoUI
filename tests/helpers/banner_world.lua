@@ -21,6 +21,14 @@ local function families()
     table.insert(stub.onReset, function() _G.CreateFontFamily = nil end)
 end
 
+-- The client reads a text's shadow back, which PinnoUI's dark letters do (Render.TextColor).
+local function shadows()
+    local Widget = stub.Widget
+    function Widget:GetShadowOffset() return unpack(rawget(self, "__shadowOffset") or { 0, 0 }) end
+    function Widget:GetShadowColor() return unpack(rawget(self, "__shadowColor") or { 0, 0, 0, 0 }) end
+    table.insert(stub.onReset, function() Widget.GetShadowOffset, Widget.GetShadowColor = nil, nil end)
+end
+
 function W.load(o)
     o = o or {}
     local game = QW.world({ quests = {} })
@@ -28,6 +36,7 @@ function W.load(o)
     local DUI, ns, UF = stub.LoadPlugin({ module = true, qol = true, quests = true, skins = true, before = function()
         game()
         families()
+        shadows()
         _G.FACTION_STANDING_LABEL6 = "Honored"
         stub.addonMeta.DaylightUI = { Version = o.version or "3.4" }
         stub.units.player = { name = "Pinno", class = o.class or "PALADIN", isPlayer = true }

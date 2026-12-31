@@ -46,7 +46,7 @@ end
 
 T.test("parts bags: the bags' layers and their shipped values", function()
     local _, ns = load()
-    local d = ns.DEFAULTS.windows
+    local d = ns.Style.WindowDefaults()
     T.near(d.slotWellAlpha, 0.85, 1e-9)
     T.near(d.groupRuleAlpha, 0.40, 1e-9)
     T.eq(d.sectionSize, 1)

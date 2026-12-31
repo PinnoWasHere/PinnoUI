@@ -7,7 +7,7 @@ local W = require("profiles_world")
 
 local BLUE, RED = { 0.1, 0.2, 0.9 }, { 0.9, 0.1, 0.2 }
 
--- Each border: its settings id, source key, color key, and its color row on page, tab.
+-- Each border: its settings id, source key, color key, and its color row on page, tab, where it has one (D42).
 local BORDERS = {
     { "chat", "window.border.source", "window.border.color", "chat", "appearance", "Custom border color" },
     { "meter", "border.source", "border.color", "meters", "appearance", "Custom border color" },
@@ -15,8 +15,8 @@ local BORDERS = {
     { "xp", "borderColor", "borderCustom", "xp", "appearance", "Custom border color" },
     { "minimap", "mapBorderColor", "mapBorderCustom", "minimap", "general", "Map border custom color" },
     { "minimap", "stripBorderColor", "stripBorderCustom", "minimap", "general", "Strip border custom color" },
-    { "tooltips", "borderSource", "borderColor", "tooltips", "general", "Border custom color" },
-    { "windows", "borderSource", "borderColor", "windows", "general", "Border (%)" },
+    { "tooltips", "borderSource", "borderColor" },
+    { "windows", "borderSource", "borderColor" },
 }
 
 local function read(ns, id)
@@ -71,16 +71,18 @@ T.test("panel pairs: a color picked while the source follows the global stays on
         local what = b[1] .. " " .. b[3]
         setGlobal(ns, "custom", RED)
         T.eq(drawn(ns, b), W.text(RED), what .. " follows")
-        local c = control(ns, b)
-        local kept = c.keep()
-        c.set(BLUE)
-        T.eq(drawn(ns, b), W.text(BLUE), what .. " shows the pick")
-        setGlobal(ns)
-        T.eq(drawn(ns, b), W.text(BLUE), what .. " after the global is reset")
-        T.eq(kept.undo(), true, what)
-        T.isnil(rawget(read(ns, b[1]), b[2]), what .. ": Cancel clears the source")
-        T.isnil(rawget(read(ns, b[1]), b[3]), what .. ": and the color")
-        ns.Workspace.Close()
+        if b[4] then
+            local c = control(ns, b)
+            local kept = c.keep()
+            c.set(BLUE)
+            T.eq(drawn(ns, b), W.text(BLUE), what .. " shows the pick")
+            setGlobal(ns)
+            T.eq(drawn(ns, b), W.text(BLUE), what .. " after the global is reset")
+            T.eq(kept.undo(), true, what)
+            T.isnil(rawget(read(ns, b[1]), b[2]), what .. ": Cancel clears the source")
+            T.isnil(rawget(read(ns, b[1]), b[3]), what .. ": and the color")
+            ns.Workspace.Close()
+        end
     end
     T.eq(table.concat(stub.errors, "\n"), "", "no Lua error")
 end)

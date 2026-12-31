@@ -308,8 +308,12 @@ end
 -- == --par: each file in its own process ==
 
 local jobs = {}
-for _, name in ipairs(order) do
-    if chosen(name) then jobs[#jobs + 1] = name end
+local taken = {}
+-- --only runs the files in the order given: tools/shares.py gives the slowest first, so none is left for the end.
+for _, name in ipairs(mode.only and picks or order) do
+    if chosen(name) and not taken[name] then
+        jobs[#jobs + 1], taken[name] = name, true
+    end
 end
 -- The most files one process runs.
 local FEW = 4

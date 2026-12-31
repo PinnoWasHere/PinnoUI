@@ -1,6 +1,6 @@
 -- How a button of the windows moves (Global appearance, Button animations): under the pointer dots sweep over it and a flat shadow grows
 -- below it, pressed it darkens and the shadow closes, let go an outline snaps off it, and a main action calls for its click with a slash of
--- light over its face or with lines popping off its edge.
+-- light over its face. One switch turns it all on or off (D42).
 --
 -- Windows.lua's drawButton lays each button out here and says how far the pointer lights it. All of it is textures of the button's own, drawn
 -- by one driver that runs only while something moves or a main action calls: no script or frame sits on a button. Whether a main action
@@ -22,14 +22,12 @@ local records = setmetatable({}, WEAK)              -- a housing's pieces -> its
 local byButton = setmetatable({}, WEAK)             -- a button -> the record laid on it last
 local active = {}                                   -- record -> true while the driver draws it
 
-local function global(key) return ns.Links.Global("panel." .. key) end
-
 -- Whether the buttons move this way, and not Daylight UI's.
-function Motion.On() return global("buttonMotion") end
+function Motion.On() return ns.Links.Global("panel.buttonMotion") end
 
 -- The windows' hover tint and edge in the color a button that moves this way lights in.
 function Motion.Hover(tint, edge)
-    local color = global("buttonHoverColor")
+    local color = Style.COMIC.gold
     return { color = color, alpha = tint.alpha, size = tint.size }, { color = color, alpha = edge.alpha, size = edge.size }
 end
 
@@ -123,8 +121,7 @@ end
 
 -- The part of the button's shape, moved by px right and down, that the button leaves free.
 local function shadow(m, by)
-    local a = m.look.shadowAlpha
-    if by <= 0.05 or a <= 0 then
+    if by <= 0.05 then
         hide(m, "right")
         return hide(m, "below")
     end
@@ -134,19 +131,9 @@ local function shadow(m, by)
     Render.Quad(right, m.at, { { w - slip, by }, { w - l, h }, { w + by, by }, { w - l + by, h + by } }, m.unit)
     Render.Quad(below, m.at, { { by + slip, h }, { by, h + by }, { w - l, h }, { w - l + by, h + by } }, m.unit)
     for _, t in ipairs({ right, below }) do
-        Render.Paint(t, m.look.shadow, a)
+        Render.Paint(t, Style.COMIC.drop.color)
         t:Show()
     end
-end
-
--- The settings record m is drawn with, read once it first moves after it was laid out: a button at rest needs none.
-local function read(m)
-    if m.look then return end
-    local color = global("buttonGlowColor")
-    m.look = { kind = global("buttonGlow"), color = color, pale = Style.Mix(color, Style.COMIC.white, S.pale), alpha = global("buttonGlowOpacity"),
-        size = global("buttonGlowSize"), speed = global("buttonGlowSpeed"), dots = global("buttonDots") * m.dim, dim = m.dim,
-        shadow = global("buttonShadowColor"), shadowAlpha = global("buttonShadowOpacity"), shadowSize = global("buttonShadowSize"),
-        press = global("buttonPressColor"), pressAlpha = global("buttonPress") }
 end
 
 local function drawPointer(m)
@@ -154,11 +141,10 @@ local function drawPointer(m)
     local moved = heat > 0 or press > 0
     if not (moved or m.drawn) then return end
     m.drawn = moved
-    read(m)
     local face = m.w - m.lean
-    shadow(m, m.look.shadowSize * (m.lean > 0 and 1 or S.square) * m.k * heat * (1 - press))
-    band(m, "shade", -5, nil, 0, face, m.edge, m.h - m.edge, m.look.press, m.look.pressAlpha * press)
-    local a = m.lean > 0 and m.look.dots * math.min(1, heat * 2) * (1 - S.dots.press * press) or 0
+    shadow(m, S.shadow * (m.lean > 0 and 1 or S.square) * m.k * heat * (1 - press))
+    band(m, "shade", -5, nil, 0, face, m.edge, m.h - m.edge, S.pressed, S.press.alpha * press)
+    local a = m.lean > 0 and S.dots.alpha * m.dim * math.min(1, heat * 2) * (1 - S.dots.press * press) or 0
     dots(m, "dots", ART.hover, (S.dots.from + (m.w / m.k + S.dots.past) * heat) * m.k, m.lit, a)
 end
 
@@ -169,59 +155,26 @@ local function drawSnap(m)
         return outline(m, "snap", 0, 0, m.lit, 0)
     end
     local q = out(v)
-    outline(m, "snap", S.snap.from + S.snap.reach * q, S.snap.wide * (1 - q) + S.snap.least, m.lit, m.look.dim * clamp(v / S.snap.rise) * (1 - v))
+    outline(m, "snap", S.snap.from + S.snap.reach * q, S.snap.wide * (1 - q) + S.snap.least, m.lit, m.dim * clamp(v / S.snap.rise) * (1 - v))
 end
 
 -- == A main action's call ==
 
-local CALLS = {}
-
--- A pale band and a thin one cross the face along its slant, dots fading out behind.
-CALLS.slash = function(m, a)
-    local C, z = S.slash, m.look.size
+-- A slash of light: a pale band and a thin one cross the face along its slant, dots fading out behind.
+local function drawCall(m)
+    local C, a, color = S.slash, m.call.at, Style.COMIC.gold
     local u = (m.clock - C.wait) % C.every / C.time
     if a <= 0 or u < 0 or u >= 1 then
         for _, key in ipairs({ "trail", "bright", "thin" }) do hide(m, key) end
         return
     end
-    local at = C.from + (m.w / m.k - C.from + C.past * z) * (1 - (1 - u) ^ C.slow)
-    dots(m, "trail", ART.trail, (at - C.trail * z) * m.k, m.look.color, a * C.dots)
+    local at = C.from + (m.w / m.k - C.from + C.past) * (1 - (1 - u) ^ C.slow)
+    dots(m, "trail", ART.trail, (at - C.trail) * m.k, color, a * C.dots)
     for _, key in ipairs({ "bright", "thin" }) do
         local d = C[key]
-        band(m, key, -3, ART.band, (at + d.x * z) * m.k, (at + (d.x + d.wide) * z) * m.k, m.edge, m.h - m.edge, key == "thin" and m.look.color or m.look.pale, a)
+        band(m, key, -3, ART.band, (at + d.x) * m.k, (at + d.x + d.wide) * m.k, m.edge, m.h - m.edge,
+            key == "thin" and color or Style.Mix(color, Style.COMIC.white, S.pale), a)
     end
-end
-
--- An outline pops off the edge, and three ticks out of the top right corner and the bottom left one.
-CALLS.pop = function(m, a)
-    local C, z = S.pop, m.look.size
-    local u = m.clock % C.every / C.every
-    local v = clamp(u / C.ring)
-    outline(m, "ring", C.from + C.reach * z * out(v), C.wide * z * (1 - out(v)) + S.snap.least, m.look.color, a * (1 - v) ^ 0.8 * clamp(u / C.rise))
-    local far, long = out(u / C.tick), math.sin(math.pi * clamp(u / C.grow))
-    for i, corner in ipairs({ { m.w, 0, -math.pi / 4 }, { 0, m.h, math.pi * 3 / 4 } }) do
-        for j, d in ipairs(C.ticks) do
-            local key = "tick" .. i .. j
-            if a <= 0 or long <= 0.02 then
-                hide(m, key)
-            else
-                local t = texture(m, key, -2, ART.tick)
-                local cos, sin = math.cos(corner[3] + d.turn), math.sin(corner[3] + d.turn)
-                local from = (C.off + C.fly * far) * z * m.k
-                local to, half = from + d.long * long * z * m.k, C.half * long * z * m.k
-                local function spot(along, side) return { corner[1] + cos * along - sin * side, corner[2] + sin * along + cos * side } end
-                Render.Quad(t, m.at, { spot(from, -half), spot(from, half), spot(to, -half), spot(to, half) }, m.unit)
-                local cell = ART.tick
-                t:SetTexCoord(cell[1], cell[2], cell[3], cell[4])
-                Render.Paint(t, m.look.color, a)
-                t:Show()
-            end
-        end
-    end
-end
-
-local function drawCall(m)
-    for kind, draw in pairs(CALLS) do draw(m, kind == m.look.kind and m.look.alpha * m.call.at or 0) end
 end
 
 local function draw(m)
@@ -242,7 +195,6 @@ local function calls(m) return m.live and Daylight.Buttons.Calls(m.b) end
 
 -- One step of record m. False once nothing of it moves.
 local function stepButton(m, dt)
-    read(m)
     if not m.b:IsVisible() then
         m.snap, m.clock = nil, 0
         m.press.at, m.press.to, m.call.at, m.call.to = 0, 0, 0, 0
@@ -260,7 +212,7 @@ local function stepButton(m, dt)
     toward(m, "call", calling and 1 or 0, calling and S.call.back or S.call.away, m.was and S.call.wait)
     m.was = m.hot
     move(m.call, dt)
-    m.clock = (m.call.at > 0 or calling) and m.clock + dt * m.look.speed or 0
+    m.clock = (m.call.at > 0 or calling) and m.clock + dt or 0
     draw(m)
     return m.hot or wanted and moves or m.snap ~= nil or not still(m.press) or not still(m.call)
 end
@@ -297,7 +249,7 @@ function Motion.Lay(b, o, at, w, h, lean, edge, live, hot, lit)
     byButton[b] = m
     m.at, m.w, m.h, m.lean, m.edge, m.live, m.hot = at, w, h, lean, edge, live, hot
     m.k, m.unit = h / S.height, Geometry.Px(b, 1)
-    m.look, m.lit, m.dim = nil, lit.color, lit.alpha
+    m.lit, m.dim = lit.color, lit.alpha
     if hot or calls(m) or not still(m.press) or not still(m.call) or m.snap then wake(m) end
 end
 

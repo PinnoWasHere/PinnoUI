@@ -295,9 +295,9 @@ end)
 
 T.test("shared media: a PinnoUI page showing a texture setting of Daylight UI's offers ours over their files and writes Daylight UI's", function()
     with({}, function(DUI, ns)
-        DUI:Set("general", "windowBar", "lsm:Pinline.Glass")
+        DUI:Set("UnitFrames", "combo.media.bar", "lsm:Pinline.Glass")
         local WS, found = ns.Workspace, {}
-        for page, tab in pairs({ windows = "Shared look", target = "Combo points" }) do
+        for page, tab in pairs({ target = "Combo points" }) do
             WS.Open(page)
             local win = WS.Window()
             for _, b in ipairs(T.sections(win)) do
@@ -309,15 +309,15 @@ T.test("shared media: a PinnoUI page showing a texture setting of Daylight UI's 
                 end
             end
         end
-        for page, c in pairs({ windows = found.windows or false, target = found.target or false }) do
+        for page, c in pairs({ target = found.target or false }) do
             T.truthy(c, page .. " has the row")
             local file
             for _, ch in ipairs(c.o.choices()) do if ch[2] == "Comic Inlay" then file = ch[3] end end
             T.eq(file, ns.Media.Bars.Inlay, page)
         end
-        T.eq(found.windows.value:GetText(), "Comic Glass", "an old pick of Daylight UI's by its new name")
-        found.windows.o.set("lsm:Comic Inlay")
-        T.eq(DUI:Get("general", "windowBar"), "lsm:Comic Inlay")
+        T.eq(found.target.value:GetText(), "Comic Glass", "an old pick of Daylight UI's by its new name")
+        found.target.o.set("lsm:Comic Inlay")
+        T.eq(DUI:Get("UnitFrames", "combo.media.bar"), "lsm:Comic Inlay")
         WS.Close()
     end)
 end)

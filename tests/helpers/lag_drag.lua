@@ -109,7 +109,7 @@ local SLIDERS = {
 
     ["threat / Layout / Docked width"] = { "pinno", 73400, "" }, -- measured 70700
     ["threat / Layout / Header height"] = { "pinno", 74200, "" }, -- measured 72000
-    ["threat / Layout / Width"] = { "pinno", 261400, "" }, -- measured 253800
+    ["threat / Layout / Width"] = { "pinno", 86100, "" }, -- measured 82000
     ["threat / Layout / Scale %"] = { "pinno", 14000, "" },
     ["threat / Layout / Slide time (ms)"] = { "pinno", 92000, "" },
     ["threat / Layout / Tab opacity"] = { "pinno", 93000, "" },
@@ -1224,12 +1224,6 @@ for name, budget in pairs({ ["Timers / Size"] = 6165000, ["Timers / Spacing"] = 
     SLIDERS["totems / " .. name] = { "daylight", budget, "" }
 end
 
--- The Tooltips page's sliders (docs/tasks/p3-tooltips.yaml). Each change saves, paints the
--- tooltips' border again (none dressed in this world; test_tooltips_review1 measures what dressed
--- shells add) and refreshes the page.
-for _, name in ipairs({ "Border opacity (%)", "Border size (px)" }) do
-    SLIDERS["tooltips / General / " .. name] = { "pinno", 15000, "" }
-end
 -- The Druid bars page's sliders (docs/tasks/druid-bars-finish.yaml), a druid's two rows live. Each change saves, lays them
 -- out and draws the preview's three stacks. A step of one of Daylight UI's lays every unit frame out, which is most of
 -- it, as on the Target's Combo points tab. Each budget is its measure plus a fifth; druid-bars-fix1 added about a fifth to the
@@ -1292,19 +1286,14 @@ end
 -- The Text banners page's sliders (docs/tasks/text-banners.yaml). Each change saves, draws the banner's preview and refreshes the page. This
 -- world has no Quality of Life or Quests module, so of the banners only the pull timer is there; test_p3_preview_surfaces measures a drawn preview.
 for tab, names in pairs({
-    ["All banners"] = { "Shadow (%)" },
-    ["Level up"] = { "Star (%)", "Level number (%)", "Level number text size", "Tag (%)", '"Level up" (%)', '"Level up" text size', "Gains card (%)", "Stat gains (%)", "Stat gains text size", "Talent points (%)", "Talent points text size", "Glow and flash (%)" },
-    ["Zone title"] = { "Card (%)", "Zone name (%)", "Zone name text size", "Tag (%)", '"Entering" (%)', '"Entering" text size', "Subzone card (%)", "Subzone (%)", "Subzone text size", "PvP status (%)", "PvP status text size", "Glow and flash (%)" },
-    ["Quest progress"] = { "Card (%)", "Objective (%)", "Objective text size", "Count (%)", "Count text size", "Bar (%)" },
-    ["Pull timer"] = { "Star (%)", "Number (%)", "Number text size", "Last seconds: how many", "Tag (%)", '"Pull" (%)', '"Pull" text size' },
-    ["Reputation"] = { "Card (%)", "Faction (%)", "Faction text size", "Bar (%)", "Tag (%)", "Standing (%)", "Standing text size", "Glow and flash (%)" },
-    ["Death"] = { "Card (%)", "Main words (%)", "Main words text size", "Tag (%)", "Small words (%)", "Small words text size" },
-    ["Flight landing"] = { "Card (%)", "Place (%)", "Place text size", "Tag (%)", '"Welcome to" (%)', '"Welcome to" text size', "Glow and flash (%)" },
+    ["All banners"] = { "Size", "Shadow (%)" },
+    ["Pull timer"] = { "Last seconds: how many" },
     ["Crowd control alert"] = { "Card (%)", "Effect (%)", "Effect text size", "Time left (%)", "Time left text size", "Bar (%)", "Icon size", "Bar height", "Bar width" },
 }) do
     for _, name in ipairs(names) do SLIDERS["banners / " .. tab .. " / " .. name] = { "pinno", tab == "Pull timer" and 94000 or 40000, "" } end   -- 89300 on the live pull timer, 36100
 end
 SLIDERS["banners / Pull timer / Last seconds: how many"][2] = 147400 -- measured 140300
+SLIDERS["banners / All banners / Size"][2] = 19400 -- measured 18400: a hidden banner takes the size as it next shows
 
 -- The Healer mana page's sliders (docs/tasks/healer-mana-settings-coverage.md). Each change saves, draws the page's preview and refreshes the page.
 for tab, names in pairs({
@@ -1315,43 +1304,14 @@ for tab, names in pairs({
     for _, name in ipairs(names) do SLIDERS["healermana / " .. tab .. " / " .. name] = { "pinno", 93400, "" } end   -- 69000 to 88900
 end
 
--- The AFK screen page's sliders (docs/tasks/afk-screen.yaml). Each change saves, draws the page's preview and refreshes the page.
-for tab, names in pairs({
-    Screen = { "Slide in time", "Figure size", "Name size", "Clock size", "Text size" },
-    Colors = { "World dimming (%)", "Panel (%)", "Figure and eyes (%)", "Name card (%)", "Name (%)", "Level card (%)", "Level and class (%)", "Away tag (%)",
-        "Time away (%)", "Clock (%)", "Details card (%)", "Detail names (%)", "Details (%)", "Fact card (%)", "Fact heading (%)", "Fact (%)",
-        "How to come back (%)" },
-}) do
-    for _, name in ipairs(names) do SLIDERS["afk / " .. tab .. " / " .. name] = { "pinno", 147300, "" } end   -- 138400 to 140200
-end
-
 -- The combat text page's sliders, measured 65600 to 67900, plus 5 percent.
 for _, name in ipairs({ "Combat text size", "Combat text opacity", "Combat text time on screen", "Height over the nameplate" }) do
     SLIDERS["combattext / PinnoUI's text / " .. name] = { "pinno", 71300, "" }
 end
-SLIDERS["afk / Screen / Name size"][2] = 161700 -- measured 154000
-SLIDERS["afk / Screen / Text size"][2] = 210700 -- measured 200600
 
--- The Windows page's sliders (docs/tasks/windows-one-look.yaml): each layer of the shared look with its color
--- and opacity in one control, the sizes, and the quest tracker's own rows. Each change saves, refreshes its row,
+-- The Windows page's sliders: the windows' one opacity and the quest tracker's own rows. Each change saves, refreshes its row,
 -- draws the preview and repaints the dressed Character window (windowsOn). No quest surface is shown in the lag world.
-local WINDOW_SLIDERS = {}
-for _, name in ipairs({ "Background (%)", "Border (%)", "Border size (px)", "Inner shadow (%)", "Header tint (%)", "Top line (%)",
-    "Top line size (px)", "Header rule (%)", "Active tab line (%)", "Active tab line size (px)", "Section rules (%)", "Rule size (px)",
-    "Side panes (%)", "Footer rule (%)", "Button background (%)", "Button border (%)", "Button, field and tile border size (px)",
-    "Search background (%)", "Chip border and control lines (%)", "Typing line and chip mark (%)", "Typing box border (%)", "Typing box under the pointer (%)",
-    "Typing box line under the pointer (%)", "Typing box while you type (%)", "Typing line size (px)",
-    "Chip and tag background (%)", "Item tile background (%)", "Item tile border (%)", "Rarity edge (%)", "Rarity edge size (px)",
-    "Slot and icon background (%)", "Hover tint (%)", "Hover edge and icons (%)", "Selected row (%)", "Selected row edge size (px)",
-    "Bag category rules (%)", "Progress track (%)", "Progress fill (%)",
-    "Dropdown arrow and list mark size (px)", "Dropdown arrow and picked row (%)", "Dropdown background (%)", "Open list background (%)",
-    "Open list row under the pointer (%)", "Slider handle center (%)", "Slider handle glow (%)", "Slider handle size (px)",
-    "Picked chip wash opacity (%)", "Slider handle while dragged (%)", "Slider handle glow while dragged opacity (%)", "Slider line and handle (%)", "Switch and list mark while off (%)", "Switch size (px)",
-    "Switch while on (%)", "Control text (%)", "Dividing lines (%)", "Dividing lines size (px)", "Dots beside your character (%)", "Empty gear slots (%)",
-    "Empty slots' and missing enchants' text (%)",
-    "Scrollbar (%)", "Scrollbar size (px)", "Scrollbar track (%)", "Stat box titles (%)", "Title strip, foot strip and stat boxes (%)" }) do
-    WINDOW_SLIDERS[#WINDOW_SLIDERS + 1] = "windows / Shared look / " .. name
-end
+local WINDOW_SLIDERS = { "windows / Windows / Window opacity (%)" }
 for _, name in ipairs({ "Background opacity (%)", "Border opacity (%)", "Shadow opacity (%)", "Header rule opacity (%)", "Header rule size (px)",
     "Zone name tag (%)", "Tag background (%)", "Quests badge (%)", "Tracked quest plate (%)", "Tracked quest edge and pointer opacity (%)",
     "Tracked quest edge and pointer size (px)", "Other headings badge (%)" }) do
@@ -1361,8 +1321,8 @@ end
 -- The release only ends the gesture: a slider stores each value as it draws it (D15), so the repaint is in the
 -- held frames. test_windows_quests_perf and test_windows_reach_perf hold the populated windows' repaints.
 local RELEASE = {}
-for _, name in ipairs(WINDOW_SLIDERS) do SLIDERS[name], RELEASE[name] = { "pinno", 15000, "" }, 16000 end
-SLIDERS["windows / Spellbook and more / Spellbook scale"] = { "pinno", 200800, "" } -- Daylight UI's own. 167300, times 1.2.
+for _, name in ipairs(WINDOW_SLIDERS) do SLIDERS[name], RELEASE[name] = { "pinno", 15000, "" }, 6900 end   -- released, measured 6000 to 6700
+SLIDERS["windows / Window options / Spellbook scale"] = { "pinno", 200800, "" } -- Daylight UI's own. 167300, times 1.2.
 
 -- The Data bar page's sliders (docs/tasks/databar-page.yaml) in the comic look, at their measures plus 2 percent; its own are in
 -- lag_budgets_comic.lua. Each change saves and draws the bar's preview.
@@ -1509,12 +1469,15 @@ for name, budget in pairs({
 -- Added or measured again with Daylight UI's settings on PinnoUI's pages (docs/tasks/all-settings.yaml), their measures plus 5 percent:
 -- those pages, Damage meters, Player and Global appearance.
 -- Lowered with one read of the pixel a placed piece (Geometry.At): Profiles (174500), to its measure plus 5 percent.
-local GRIP_BUDGET = { general = 433200, actionbars = 491500, profiles = 183300, meters = 285100, threat = 73000, chat = 622000, xp = 213000, player = 74000, target = 119000,
-    targettarget = 235000, focus = 139000, focustarget = 255400, pet = 125700, arena = 204800, boss = 125100, party = 304600, raid = 485000, plates = 412300, minimap = 2108400,
-    buffs = 522000, totems = 482000, portraits = 463500, windows = 2586700, tooltips = 217000, banners = 182000, afk = 214100, healermana = 188100, datatexts = 615900, loot = 616200,
+-- Lowered where a grip step came under half: a step draws again only what the new size changes. Target, Enemy nameplates, Totems, Portraits,
+-- Windows, Tooltips, AFK screen, Combat text and Character, each to its measure plus 5 percent. All frames, Arena, Focus, Party, Raid and Threat,
+-- each to its measure plus 2 percent.
+local GRIP_BUDGET = { general = 433200, actionbars = 491500, profiles = 183300, meters = 285100, threat = 36100, chat = 622000, xp = 213000, player = 74000, target = 59700,
+    targettarget = 235000, focus = 68800, focustarget = 255400, pet = 125700, arena = 100700, boss = 125100, party = 147300, raid = 225700, plates = 208200, minimap = 2108400,
+    buffs = 522000, totems = 219500, portraits = 242900, windows = 155700, tooltips = 29200, banners = 182000, afk = 48000, healermana = 188100, datatexts = 615900, loot = 616200,
     flight = 402000, databar = 1203300, druidbars = 2903000,
-    allunits = 112800, personal = 301000, combattext = 413800, cooldowns = 207100, procs = 402700,
-    questtracker = 36200, questjournal = 39600, character = 534800, bags = 39700, npc = 366500, auction = 39600, life = 36800 }
+    allunits = 54000, personal = 301000, combattext = 179200, cooldowns = 207100, procs = 402700,
+    questtracker = 36200, questjournal = 39600, character = 191300, bags = 39700, npc = 366500, auction = 39600, life = 36800 }
 
 -- A budget check: problems when ticks is over budget, or under half of it.
 -- Lowered 2026-12-19 (p3-settings-controls). The Fuse draws its ash as one tiled texture and its
@@ -1794,8 +1757,6 @@ local FUSE_BUDGET = {
     ["threat / Appearance / Secondary corner weight|104000"] = 61000,
     ["threat / Layout / Scale %|14000"] = 9500,
     ["threat / Layout / Track height|98000"] = 57400,
-    ["tooltips / General / Border opacity (%)|15000"] = 9900, -- measured 6900 with p3-tooltips merged
-    ["tooltips / General / Border size (px)|15000"] = 9400, -- measured 6400 with p3-tooltips merged
     ["totems / Look / Edge opacity (%)|15000"] = 9400,
     ["totems / Look / Edge size (px)|15000"] = 9400,
     ["totems / Look / Glow opacity (%)|15000"] = 9400,
@@ -2835,31 +2796,6 @@ local function lookHidden(module, rows, apply, what)
     T.eq(table.concat(problems, "\n  "), "", module .. " on the " .. what .. " look: a slider hidden mid-drag")
 end
 
--- The details window's own look (D23): its sliders take input only once Details look is Its own.
-local DETAIL_SLIDERS = {
-    ["meters / Details window / Row text size"] = { "pinno", 362000, "" },
-    ["meters / Details window / Value text size"] = { "pinno", 362000, "" },
-    ["meters / Details window / Label text size"] = { "pinno", 362000, "" },
-    ["meters / Details window / Player name opacity"] = { "pinno", 363000, "" },
-    ["meters / Details window / Label opacity"] = { "pinno", 362000, "" },
-    ["meters / Details window / Tab and mark opacity"] = { "pinno", 365000, "" },
-    ["meters / Details window / Row height"] = { "pinno", 364000, "" },
-    ["meters / Details window / Row spacing"] = { "pinno", 445000, "" },
-    ["meters / Details window / Row well opacity"] = { "pinno", 362000, "" },
-    ["meters / Details window / Fill opacity"] = { "pinno", 361000, "" },
-    ["meters / Details window / Row text opacity"] = { "pinno", 361000, "" },
-    ["meters / Details window / Edge emphasis"] = { "pinno", 361000, "" },
-    ["meters / Details window / Body opacity"] = { "pinno", 364000, "" },
-    ["meters / Details window / Border opacity"] = { "pinno", 423000, "" },
-    ["meters / Details window / Border size"] = { "pinno", 376000, "" },
-    ["meters / Details window / Shadow opacity"] = { "pinno", 397000, "" },
-    ["meters / Details window / Header line opacity"] = { "pinno", 361000, "" },
-    ["meters / Details window / Overall"] = { "pinno", 373000, "" },
-}
-local function detailSweep()
-    lookSweep("meters", DETAIL_SLIDERS, function(ns) ns.MeterDetails.Set("look", "own") end, "details window's own")
-end
-
 local function tonalChatHidden()
     lookHidden("chat", TONAL_CHAT_SLIDERS, function(ns) ns.ChatPanel.Set("look", "tonal") end, "header band")
 end
@@ -3186,7 +3122,7 @@ local function registerSwingLanes()
 end
 
 -- The pages with no slider.
-local NO_SLIDER = { profiles = true, questjournal = true, bags = true, auction = true, life = true }
+local NO_SLIDER = { profiles = true, questjournal = true, bags = true, auction = true, life = true, afk = true, tooltips = true }
 
 -- Every slider that takes input, hidden mid-drag by a tab change (when the page has two tabs)
 -- and by closing Settings.

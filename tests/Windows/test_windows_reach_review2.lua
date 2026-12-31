@@ -168,8 +168,8 @@ T.test("windows reach review 2: a new profile made from an old one's text is rea
     T.truthy(name, "fixture: created")
     local w = DaylightUIDB.profileData[name].modules.PinnoUI.windows
     T.eq(w.schema, ns.Windows.SCHEMA, "marked as it is made")
-    for _, win in ipairs(ns.Style.WINDOW.windows) do
-        T.eq(w[win[1] .. "On"], win[1] == "character" or win[1] == "other", win[1] .. "'s switch")
+    for _, s in ipairs(ns.Style.WINDOW.switches) do
+        T.eq(w[s[1] .. "On"], s[1] == "character" or s[1] == "other", s[2] .. "'s switch")
     end
     R.noErrors()
 end)
@@ -229,28 +229,18 @@ T.test("windows reach review 2: the Windows page and its tracker tab read secret
     w.enabled = stub.Secret(true)
     w.bagsOn = stub.Secret(false)
     w.bodyAlpha = stub.Secret(0.3)
-    w.borderColor = { 0.1, stub.Secret(0.2), 0.3 }
-    w.borderSize = stub.Secret(3)
-    w.ruleSource = stub.Secret("custom")
     w.trackerBodyAlpha = stub.Secret(0.5)
     w.trackerRuleSize = stub.Secret(5)
+    w.trackerTagColor = { 0.1, stub.Secret(0.2), 0.3 }
 
     local page = openTab(ns, 1)
-    checkPlain(ns, {
-        ["PinnoUI windows"] = "enabled", ["Bags"] = "bagsOn", ["Background (%)"] = "bodyAlpha",
-        ["Border (%)"] = "borderAlpha", ["Border size (px)"] = "borderSize", ["Header rule (%)"] = "ruleAlpha",
-    }, page)
-    local pigment = ns.Style.WindowPigment()
-    T.deq(page["Header rule (%)"].tint.o.get(), { pigment[1], pigment[2], pigment[3] }, "Header rule (%) shows the class color")
-    T.eq(ns.DEFAULTS.windows.borderSource, "custom", "fixture: the border has its own color")
-    T.deq(page["Border (%)"].tint.o.get(), ns.DEFAULTS.windows.borderColor, "Border (%) shows its default color")
-    w.bodyColor = { 0.1, stub.Secret(0.2), 0.3 }
-    T.deq(page["Background (%)"].tint.o.get(), ns.DEFAULTS.windows.bodyColor, "a secret channel reads as the default color")
+    checkPlain(ns, { ["PinnoUI windows"] = "enabled", ["Bags and bank"] = "bagsOn", ["Window opacity (%)"] = "bodyAlpha" }, page)
     R.noErrors()
 
     checkPlain(ns, {
         ["Background opacity (%)"] = "trackerBodyAlpha", ["Header rule size (px)"] = "trackerRuleSize",
     }, openTab(ns, 2))
+    T.deq(openTab(ns, 2)["Tag background (%)"].tint.o.get(), ns.DEFAULTS.windows.trackerTagColor, "a secret channel reads as the default color")
     R.noErrors()
 
     -- A plain value off its default still shows the mark.
@@ -296,7 +286,7 @@ T.test("windows reach review 2: a setting that does not reach the Character wind
     -- Another window's switch off asks Daylight UI's repaint for that window's lines; the rule
     -- stays the later painter's.
 
-    for _, key in ipairs({ "bagsOn", "npcOn" }) do
+    for _, key in ipairs({ "bagsOn", "otherOn" }) do
         R.set(ns, key, false)
         for _ = 1, 10 do stub.RunTimersOnce() end
         T.near(R.vc(f.rule)[4], 0.71, 1e-6, key .. " leaves the closed window's rule")

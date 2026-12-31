@@ -333,7 +333,7 @@ T.test("parts guild: another window's table wears the look, and stays when the g
     T.eq(t.head.rule:IsShown(), false, "its column rule")
     T.truthy(ns.Windows.RowEdge(b):IsShown(), "its edge")
     R.set(ns, "otherOn", false)
-    T.near(R.vc(b.pick)[4], 0.16, 1e-6, "Everything else off: Daylight UI's pick")
+    T.near(R.vc(b.pick)[4], 0.16, 1e-6, "Windows off: Daylight UI's pick")
     T.eq(t.head.rule:IsShown(), true, "its column rule")
     T.falsy(ns.Windows.RowEdge(b):IsShown(), "no edge")
     R.noErrors()

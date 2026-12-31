@@ -367,11 +367,12 @@ local function dressChip(b, route)
     paintLive(b, o)
 end
 
--- Daylight UI's own layout of a page's chips, by route; the others stand in one row.
+-- Daylight UI's own layout of a page's chips, by route; the others stand in one row. Training's is private to its file, so
+-- it draws the page again on the next frame.
 local LAY = {
     clist = function(n) n.List.LayoutChips(n.List.pane) end,
     bspells = function(n) n.Spells.FitChips(n.Spells.page) end,
-    btrain = function(n) n.Training.FitChips(n.Training.page) end,
+    btrain = function(n) n.Training.Soon() end,
 }
 local CHIP_GAP = 6
 
@@ -426,7 +427,7 @@ local function dressIcon(b, route)
 end
 
 -- The builders the Settings Preview draws its own pieces with (WorkspaceWindowPreview.lua).
-K.MakeSearch, K.PaintSearch, K.MakeChip, K.PaintChip, K.PaintIcon = makeSearch, paintSearch, makeChip, paintChip, paintIcon
+K.MakeSearch, K.PaintSearch, K.MakeChip, K.PaintChip = makeSearch, paintSearch, makeChip, paintChip
 
 -- The same field and chip everywhere else (WindowControls.lua), and whether this file dressed b.
 K.FollowField, K.ClearSearch, K.ClearChip = follow, clearSearch, clearChip

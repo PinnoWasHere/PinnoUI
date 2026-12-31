@@ -478,90 +478,36 @@ Style.FUSE = {
     typed = Style.Hex("ffffff"), glow = 0x6e / 255, hotGlow = 0x77 / 255,
 }
 Style.FUSE_HOT = Style.FUSE.hot
--- The Settings Preview's scenes (059-J .previewworld, .dark, .bright): the backdrop's top,
--- middle (nil: none) and bottom, and Mid's light, a round one at 62% across and 38% down
--- reaching 72% of the way to the far corner.
-Style.PREVIEW_SCENES = {
-    mid = { Style.Hex("1c2830"), nil, Style.Hex("0e151b"),
-        light = { color = Style.Hex("31434b"), alpha = 0x7a / 255, x = 0.62, y = 0.38, reach = 0.72 } },
-    dark = { Style.Hex("111b23"), nil, Style.Hex("080e13") },
-    bright = { Style.Hex("8a9a98"), nil, Style.Hex("52676c") },
-}
-
--- The settings window's shell (059-J, finish "restored", ink "cel", shape "spine"): the values
--- of the rules that win there. Sizes are its px times 1.2, rounded; 1 px strokes stay 1 px. A
--- ramp is a list of { share along it, color }. The accent is Style.Accent(), never a token.
+-- The settings window's parts on its comic page (Style.SHEET). Sizes are px at scale 1; 1 px strokes stay 1 px. The accent is
+-- Style.Accent(), never a token.
 do
     local H = Style.Hex
     Style.SHELL = {
-        -- --base, --ink, --ink-mid, --edge, --panel-edge, --text, --secondary, --muted.
-        base = H("10141a"), ink = H("080b0f"), inkMid = H("36414a"), edge = H("49545a"), rim = H("4c5b64"),
-        text = H("efe1c2"), secondary = H("c8b291"), muted = H("a89d8a"),
+        -- Its text: plain, second and muted.
+        text = H("fff4df"), secondary = H("d8d1c0"), muted = H("bdb7a6"),
         -- A field in a row (.pdrop .head) at its opacity, and one under the pointer.
-        field = H("10161c"), fieldAlpha = 0x80 / 255, fieldHover = H("262d35"),
+        field = H("0b0c0e"), fieldHover = H("2b2d36"),
 
-        -- .workspace: corner radii (top left, top right, bottom right, bottom left), the ink and
-        -- the ring outside its edge, and the shadow under it (px down, blur px, opacity).
-        window = { radius = { 17, 17, 22, 10 }, ink = 2, ring = 1, ringColor = H("3b464e"),
-            shadow = { y = 24, blur = 66, alpha = 2 / 3, color = H("000000") } },
+        -- The foot: the room at its ends, the gap between two buttons, and the mark before the status line.
+        footer = { pad = 18, gap = 10, dot = 9, dotGap = 9 },
 
-        -- .titlebar: its height with the ink line, the seam's place and width, the light along the
-        -- window's top, and the wordmark's inset.
-        title = { height = 58, line = 2, seam = 0.48, seamCut = 21, pad = 17,
-            left = { { 0, H("303b44") }, { 1, H("202830") } }, right = { { 0, H("192128") }, { 1, H("1a2229") } },
-            light = { inset = 12, from = H("70828b"), alpha = 0x70 / 255, at = 0.14, to = H("53646c"), till = 0.78 } },
-
-        -- .footer: its height with the ink line, the gap between buttons and the status dot.
-        footer = { height = 59, line = 2, pad = 16, gap = 10, dot = 7, dotGap = 8, dotGlow = 26, dotGlowAlpha = 1 / 3,
-            ramp = { { 0, H("303940") }, { 0.72, H("1b222a") }, { 1, H("1b222a") } } },
-
-        -- .left, .mainpane and .right, and the inset shade beside each edge between them.
-        spine = { { 0, H("202a32") }, { 0.62, H("151c23") }, { 1, H("10161c") } },
-        center = { { 0, H("10151a") }, { 0.03, H("182128") }, { 0.16, H("12181e") }, { 1, H("10151a") } },
-        column = { { 0, H("1b242c") }, { 0.7, H("141b22") }, { 1, H("141b22") } },
-        spineEdge = H("48545d"), columnEdge = H("49565e"),
-        shade = { color = H("070b10"), alpha = 0x4f / 255, size = 9 },
-
-        -- The rule under each spine group, and .rail-marker: its radius, its fill's opacity at the
-        -- left, at 80% and at the right, and its top and bottom lines.
-        spineRule = { color = H("ffffff"), alpha = 0x08 / 255 },
-        marker = { radius = 16, from = 0x2b / 255, mid = 0x12 / 255, at = 0.8, to = 0x03 / 255, top = 0x18 / 255,
-            bottom = 0x11 / 255 },
-
-        -- .breadcrumb, h2 and .subhead: the gaps after each.
-        head = { top = 17, crumb = 11, title = 10, bottom = 15 },
-
-        -- #content:before, the line beside the cards.
-        gutter = { x = 1, width = 10, from = H("627883"), to = H("35434d"), at = 0.8 },
-
-        -- .controlgroup: its left line, radii, padding, the gap under it, the header plate's height,
-        -- its cut (a share of the plate's width), its rule and the dots over the right of the card.
-        -- framed: #previewControls, whose rim runs all the way round with the accent on the left.
-        card = { line = H("475b66"), radius = { 0, 22, 17, 0 }, pad = 13, bottom = 6, gap = 16, head = 43, headPad = 14,
-            cut = 0.05, fill = { { 0, H("27323b") }, { 0.65, H("202931") }, { 1, H("181f26") } },
-            plate = { { 0, H("3b4751") }, { 0.65, H("2a353e") }, { 1, H("232d35") } },
-            rule = { left = 14, right = 18, from = H("81929d"), fromAlpha = 0x75 / 255, to = H("485960"), toAlpha = 0x60 / 255 },
-            row = { color = H("0a0e13"), alpha = 0x4d / 255 },
-            dots = { color = H("06090d"), alpha = 0.32, period = 6, from = 0.41, to = 0.84 },
-            framed = { accent = 2, bottom = 12 } },
+        -- A card of rows: the room beside and under its rows, its head's height with the ink line under it, and that line.
+        card = { pad = 13, bottom = 6, head = 35, rule = 3 },
 
         -- .desc: its padding, its line and the share of a wrapped line its text fills.
         note = { top = 8, line = 17, bottom = 6, fill = 0.92 },
 
         -- A button's height and the room beside its words. Its colors are Style.COMIC.button.
-        button = { height = 39, pad = 14 },
+        button = { height = 31, pad = 20 },
 
-        -- .previewworld's corner radii and the ink line inside its rim.
-        world = { radius = { 12, 24, 12, 12 } },
+        -- The search field: its size, its padding, the glyph and its gap, and the Inset Sweep: ms to open and close, px it slides in from, and
+        -- its wash's opacity at the left and right. right: the room past the close button, apart: between two things in the head. tag: the
+        -- height of the profile's tag, tagPad the room beside its words and profile the most they take.
+        search = { width = 246, height = 34, pad = 10, gap = 10, glyph = 13, right = 16, apart = 14, open = 220, close = 160, slide = 8,
+            tag = 27, tagPad = 13, profile = 160, wash = { 0x17 / 255, 0x08 / 255 } },
 
-        -- .header-search: its size, its padding, the glyph and its gap, and the Inset Sweep: ms to open
-        -- and close, px it slides in from, and its wash's opacity at the left and right.
-        search = { width = 240, height = 34, pad = 10, gap = 10, glyph = 13, right = 24, open = 220, close = 160, slide = 8, profile = 160,
-            wash = { 0x17 / 255, 0x08 / 255 } },
-
-        -- .search-result: its colors, padding, the gap in it and the gap between two; count is the room
-        -- the line over them takes. mark: how long a found row stays marked and fades, in s.
-        result = { fill = H("14191b"), rim = H("343e40"), hover = H("243235"), pad = 15, inner = 9, gap = 6, count = 36 },
+        -- A search's result: its colors, its padding and the gap between its lines. mark: how long a found row stays marked and fades, in s.
+        result = { fill = H("22242b"), hover = H("30333d"), pad = 11, inner = 5 },
         mark = { hold = 1.6, fade = 0.8 },
 
         -- .previewworld [data-reveal]:hover: the line round the part under the pointer, in the accent, and the room it
@@ -569,11 +515,8 @@ do
         reveal = { gap = 2, line = 2 },
 
         -- The center's scroll bar: its width, its least thumb and its colors.
-        scroll = { width = 6, least = 29, track = H("10151a"), thumb = H("49545a") },
+        scroll = { width = 14, least = 29, inset = 3 },
 
-        -- The heading shadows: h2 and the wordmark (1px 2px), a card's (1px 1px).
-        titleShadow = { color = H("080b0f"), alpha = 1, x = 1, y = -2 },
-        cardShadow = { color = H("080b0f"), alpha = 1, x = 1, y = -1 },
     }
 end
 
@@ -588,7 +531,7 @@ function Style.RampAt(ramp, t)
 end
 
 Style.KIT = {
-    text = 16, small = 14, heading = 18, control = 31, gap = 14, columnGap = 31,
+    text = 16, small = 14, heading = 18, control = 32, gap = 14, columnGap = 31,
     track = 5, handle = 10, fill = 0.6, edgeRest = 0.22,
     check = 19, checkInner = 10,
     stepMix = 0.35, chevron = 8,
@@ -602,6 +545,9 @@ Style.KIT = {
     -- The unit after the number (.unit): its size, the gap before it and the room it keeps.
     unit = 12, unitGap = 8, unitRoom = 20,
     switchEdge = 2, seal = 14, sealCore = 7, sealGap = 7, focus = 1, fuseFocus = 5,
+    -- The comic controls (Study 091): the ink line round a field, a list's white line, the line of a lit field, the switch's box, the
+    -- slider's track and handle, its number's box, and a color's piece in its field with its lean.
+    edge = 3, frame = 2, lit = 2, box = 26, bar = 13, gripW = 15, gripH = 25, number = 62, patch = 64, patchLean = 8, picked = 5,
 }
 
 -- A step symbol's color: neutral mixed with the accent (Quiet Chromatic, 35% at rest, full
@@ -1190,20 +1136,17 @@ Style.COMIC = {
     -- and colors: at rest, under the pointer, and the primary action's under the pointer.
     button = { lean = 0.3, wide = 2, line = 3, fill = Style.Hex("2a2c35"), lit = Style.Hex("363944"), mainLit = Style.Hex("ffe08a") },
     -- How a button moves (ButtonMotion.lua), sizes in px on a button height px tall. dots: their pitch, where their front starts and how far
-    -- past the far end it stops, and the share a press takes off them. square: the share of the shadow a square button gets. press and
+    -- past the far end it stops, their opacity and the share a press takes off it. shadow: how far it reaches. square: the share of the shadow a square button gets. press and
     -- call: seconds in and out, wait the pause before a call comes back. snap: the outline off a button let go. pale: the slash's bright
     -- band, the color this far toward white.
     buttonMotion = {
-        height = 32, square = 0.55, pale = 0.66, pressed = Style.Hex("141418"),
-        dots = { step = 5, from = -6, past = 22, press = 0.6 },
-        press = { down = 0.07, up = 0.16 }, call = { away = 0.2, back = 0.35, wait = 0.2 },
+        height = 32, shadow = 4.5, square = 0.55, pale = 0.66, pressed = Style.Hex("141418"),
+        dots = { step = 5, from = -6, past = 22, alpha = 0.5, press = 0.6 },
+        press = { down = 0.07, up = 0.16, alpha = 0.85 }, call = { away = 0.2, back = 0.35, wait = 0.2 },
         snap = { time = 0.3, from = 1, reach = 7, wide = 3, least = 0.4, rise = 0.15 },
         -- A pass takes time of every seconds, the first after wait. bright and thin: the bands' x past the slash's and their widths.
         slash = { every = 2.667, time = 0.85, wait = 0.5, from = -24, past = 71, slow = 1.6, trail = 12, dots = 0.8,
             bright = { x = -1.25, wide = 13.5 }, thin = { x = 14.5, wide = 5 } },
-        -- ring, tick and grow are shares of a beat: how long the outline flies, the ticks fly and the ticks last. turn is in radians.
-        pop = { every = 1.6, ring = 0.55, tick = 0.4, grow = 0.5, rise = 0.06, from = 1.5, reach = 8, wide = 2.6, off = 4, fly = 5, half = 2.6,
-            ticks = { { turn = -0.59, long = 9 }, { turn = 0, long = 12 }, { turn = 0.59, long = 9 } } },
     },
     -- How a thing that runs out goes (Ending.lua). lasts: each style's seconds while Daylight UI's NORMAL is normal s. most: how many play at
     -- once; one more only fades. Lengths are shares of the
@@ -1236,6 +1179,45 @@ Style.COMIC = {
         RAGE = { Style.Hex("b5402f"), Style.Hex("7f2519") },
     },
 }
+
+-- The comic page (Sheet.lua; Study 091): the settings window's ground, and any large window's with panels on it. Sizes are px at scale 1.
+-- edge: the box's ink border, keyline the white line outside it. gutter: the paper between two panels, line: a panel's own ink line. head and
+-- foot: the two strips' heights with their ink line. mast: the plain part of the head, its rays and its dots.
+-- logo: the warm red corner behind the logo, never the class's color: its width at the foot, how far its end leans, the logo's place and
+-- its rays' middle, the height of its dots, then its end's two lines, ink and white, each { from the end, its width }.
+-- splash: the wide panel over the cards: its height and its height in a small window, how far its foot rises, its rays' middle as shares and
+-- the dots over its lower part. scenes: how far the class's deep color goes to ink, or to paper for a bright one, as the ground and the rays.
+-- aside: the slanted panel at its right: its width at the top, how much wider it is at the foot, and the least page width it stands in.
+-- rail: the list of pages' width. world: what the splash keeps free over, under and beside the preview. cards: the least height left for them.
+-- tabs: the strip of sections, its height at the left. name and group: the page's name tag and the plate beside it. note: the paper tag in the
+-- splash's low corner. column: the least width a column of cards takes, and the scroll bar's room. dots: those in an empty panel's corner.
+do
+    local H, C = Style.Hex, Style.COMIC
+    Style.SHEET = {
+        edge = C.border, keyline = C.keyline.size, gutter = 9, line = 4, head = 62, foot = 59,
+        paper = C.paper, side = H("1b1c21"), raised = H("22242b"), plate = H("30333d"), row = H("1b1c21"), field = H("0b0c0e"),
+        fieldOver = H("2b2d36"), muted = H("bdb7a6"), off = H("6f6e69"),
+        mast = { fill = H("30333d"), ray = H("22242b"), dot = H("474b58") },
+        logo = { width = 208, lean = 18, x = 15, high = 42, ray = 92, fill = H("cf3019"), rays = H("8f1c10"), dot = H("f0622c"),
+            dots = 36, ink = { 0, 8.5 }, white = { 1.5, 3.5 } },
+        splash = { high = 284, small = 218, rise = 16, x = 0.43, y = 0.56, dots = 0.65, dotAlpha = 0.55, dot = 11,
+            scenes = { mid = { 0.62, 0.45 }, dark = { 0.84, 0.74 }, bright = { 0.5, 0.36, bright = true } } },
+        aside = { width = 272, lean = 46, least = 760 }, rail = 190, world = { top = 44, foot = 36, pad = 8 }, cards = 200,
+        tabs = { high = 40, plate = 28, text = 17, pad = 10, gap = 16 },
+        name = { high = 38, text = 23, x = 14, room = 30, lean = 11 },
+        group = { high = 29, text = 16, lean = 8, pad = 18 },
+        note = { high = 25, text = 15, x = 12, foot = 9 },
+        column = { least = 428, bar = 16 },
+        dots = { size = 150, alpha = 0.3 },
+    }
+end
+
+-- The class's deeper color: the splash's ground.
+function Style.AccentDeep()
+    local _, token = UnitClass("player")
+    local pair = Style.M028.classes[token]
+    return pair and pair[2] or Style.Mix(Style.Accent(), Style.COMIC.ink, 0.35)
+end
 
 -- A placard (Render.Placard; Study 071): its ink and white lines and its flat shadow in physical px, and its ends' lean as a share of its height.
 Style.PLACARD = { ink = 4, white = 2, x = 5, y = 6, lean = 0.29, inkColor = Style.COMIC.ink, whiteColor = Style.COMIC.white,
@@ -3303,11 +3285,11 @@ Style.WINDOW = {
         { "sliderCore", "Slider handle center", 1, nil, nil, "own", Style.FUSE.text, group = "controls" },
         { "sliderHot", "Slider handle while dragged", 1, nil, nil, "own", Style.FUSE.hot, group = "controls" },
         { "switch", "Switch while on", 1, 19, 30, "accent", group = "controls", sizeLabel = "Switch size" },
-        { "switchOff", "Switch and list mark while off", 1, nil, nil, "own", Style.SHELL.muted, group = "controls" },
-        { "dropdown", "Dropdown background", 0.5, nil, nil, "own", Style.SHELL.field, group = "controls" },
+        { "switchOff", "Switch and list mark while off", 1, nil, nil, "own", Style.Hex("a89d8a"), group = "controls" },
+        { "dropdown", "Dropdown background", 0.5, nil, nil, "own", Style.Hex("10161c"), group = "controls" },
         { "mark", "Dropdown arrow and picked row", 1, 14, 24, "accent", group = "controls", sizeLabel = "Dropdown arrow and list mark size" },
-        { "list", "Open list background", 1, nil, nil, "own", Style.SHELL.field, group = "controls" },
-        { "listHover", "Open list row under the pointer", 1, nil, nil, "own", Style.SHELL.fieldHover, group = "controls" },
+        { "list", "Open list background", 1, nil, nil, "own", Style.Hex("10161c"), group = "controls" },
+        { "listHover", "Open list row under the pointer", 1, nil, nil, "own", Style.Hex("262d35"), group = "controls" },
         { "controlText", "Control text", 1, nil, nil, "own", C.text, group = "controls" },
         { "quietText", "Empty slots' and missing enchants' text", 1, nil, nil, "own", Style.Hex("6f6e69"), group = "controls" },
         { "scroll", "Scrollbar", 1, 8, 16, "accent", group = "controls" },
@@ -3385,22 +3367,37 @@ Style.WINDOW = {
             rule = { "rule", alpha = 0, sizeOf = "section" },
         },
     },
+    -- Each window's id and surface. of: the window whose switch it goes with.
+
     windows = {
-        { "character", "Character", "character" },
-        { "npc", "NPC and quest dialogue", "character", 2 },
-        { "craft", "Professions", "character", 2 },
-        { "bags", "Bags" },
-        { "bank", "Bank", "character", 2 },
-        { "viewer", "Bank and alts viewer", "character", 2 },
-        { "book", "Spellbook and talents", "character", 2 },
-        { "guild", "Guild", "character", 2 },
-        { "social", "Social", "character", 2 },
-        { "journal", "Quest journal", "pane", 3 },
-        { "tracker", "Quest tracker", "tracker", 3 },
-        { "details", "Quest details", "pane", 3 },
-        { "card", "Tracker detail card", "tracker", 3 },
-        { "map", "World map", nil, 4 },
-        { "other", "Everything else", nil, 1 },
+        { "character", "character" },
+        { "bags" },
+        { "bank", "character", of = "bags" },
+        { "viewer", "character", of = "bags" },
+        { "book", "character" },
+        { "craft", "character" },
+        { "guild", "character" },
+        { "social", "character", of = "guild" },
+        { "map" },
+        { "journal", "pane", of = "map" },
+        { "tracker", "tracker" },
+        { "card", "tracker", of = "tracker" },
+        { "npc", "character", of = "other" },
+        { "details", "pane", of = "other" },
+        { "other" },
+    },
+
+    -- The switches: { window id, label, the windows schema that brought it }. The big windows have one each, and Windows is every other's.
+
+    switches = {
+        { "other", "Windows", 1 },
+        { "character", "Character", 1 },
+        { "bags", "Bags and bank", 2 },
+        { "book", "Spellbook and talents", 2 },
+        { "craft", "Professions", 2 },
+        { "guild", "Guild and social", 2 },
+        { "map", "World map and quest journal", 4 },
+        { "tracker", "Quest tracker", 3 },
     },
     hosts = {
         DaylightUICharacter = "character",
@@ -3426,7 +3423,7 @@ Style.WINDOW = {
 if rawget(_G, "DaylightUI") and DaylightUI.IS_RETAIL then
     Style.WINDOW.hosts.DaylightUILfg = "other"
     Style.WINDOW.drawn.other = true
-    for _, w in ipairs(Style.WINDOW.windows) do if w[1] == "other" then w[3] = "character" end end
+    for _, w in ipairs(Style.WINDOW.windows) do if w[1] == "other" then w[2] = "character" end end
 end
 
 -- The layers a search or typing box draws (WindowLists.lua, paintSearch).
@@ -3435,7 +3432,7 @@ Style.FIELD = { "search", "fieldEdge", "fieldOver", "fieldOverLine", "fieldOn", 
 do
 
 local W = Style.WINDOW
-local LAYER, SURFACE, SINCE = {}, {}, {}
+local LAYER, SURFACE, SWITCH = {}, {}, {}
 
 -- Only retail's list has these kinds of quests and the symbols. Forever's keeps its block in the corner, and no line under a heading.
 
@@ -3453,8 +3450,8 @@ for _, list in ipairs({ W.layers, W.opacities, W.tracker }) do
     for _, l in ipairs(list) do LAYER[l[1]] = l end
 end
 for _, w in ipairs(W.windows) do
-    SURFACE[w[1]] = w[3]
-    SINCE[w[1]] = w[4] or (w[1] == "character" and 1 or 2)
+    SURFACE[w[1]] = w[2]
+    SWITCH[w[1]] = (w.of or w[1]) .. "On"
 end
 
 -- A layer's or a tracker row's data, or nil.
@@ -3463,17 +3460,14 @@ function Style.WindowLayer(key) return LAYER[key] end
 -- A window id's surface name (nil: the shared look alone).
 function Style.WindowSurface(id) return SURFACE[id] end
 
--- The windows schema that brought window id's switch (Style.WINDOW.windows), or nil.
-function Style.WindowSince(id) return SINCE[id] end
-
 -- The Paint kind that reaches host window id: "window" unless Style.WINDOW.kinds names another.
 function Style.WindowKind(id) return W.kinds[id] or "window" end
 
--- A window's switch setting: <id>On.
-function Style.WindowSwitch(id) return id .. "On" end
+-- The switch setting window id goes by: its own, or that of the window it goes with.
+function Style.WindowSwitch(id) return SWITCH[id] end
 
--- The flat settings the look declares, as defaults: <key>Alpha, <key>Size where the size has a control,
--- <key>Color, and <key>Source ("class" or "custom") on an accent layer; and each window's switch, on.
+-- The values of the look, as WindowValues reads them where get has none: <key>Alpha, <key>Size, <key>Color, and <key>Source
+-- ("class" or "custom") on an accent layer; and each switch, on.
 function Style.WindowDefaults()
     local out = {}
     for key, l in pairs(LAYER) do
@@ -3486,7 +3480,7 @@ function Style.WindowDefaults()
         end
         if color then out[key .. "Color"] = { color[1], color[2], color[3] } end
     end
-    for _, w in ipairs(W.windows) do out[Style.WindowSwitch(w[1])] = true end
+    for _, w in ipairs(W.switches) do out[w[1] .. "On"] = true end
 
     -- The data bar's full border (Shells.lua). Daylight UI draws none there, so it starts off.
 
@@ -3499,6 +3493,16 @@ function Style.WindowDefaults()
     -- The mark of the tracked quest, one of Style.WINDOW.tracked, and the shorter list.
 
     out.trackerTracked, out.trackerTight = W.tracked[1][1], false
+    return out
+end
+
+-- The windows settings a profile has, as defaults (D42): the switches, the one opacity, the quest tracker's rows and the data bar's border.
+-- global(key): whether Global appearance gives the value of that key, which is read through its link. Every other value is the look's own.
+function Style.WindowSettings(global)
+    local out = {}
+    for key, v in pairs(Style.WindowDefaults()) do
+        if type(v) == "boolean" or key:find("^tracker") or global(key) then out[key] = v end
+    end
     return out
 end
 
@@ -3527,7 +3531,8 @@ local function defaultOf(key)
     return defaults[key]
 end
 
--- Reads settings get(name), nil or secret as the default: read(name), and a layer's opacity, size and color.
+-- Reads settings get(name), nil or secret as the default: read(name), and a layer's opacity, size and color. A color with none is read
+-- from its layer, which a color preset changes.
 local function readers(get)
     local function read(name)
         local v = get(name)
@@ -3536,7 +3541,7 @@ local function readers(get)
     end
     local function alphaOf(key) return numOf(read(key .. "Alpha"), LAYER[key][3], 0, 1) end
     local function sizeOf(key) return numOf(read(key .. "Size"), LAYER[key][4], 0, LAYER[key][5]) end
-    local function colorOf(key) return rgbOf(read(key .. "Color"), defaultOf(key .. "Color")) end
+    local function colorOf(key) return rgbOf(get(key .. "Color"), LAYER[key][7] or Style.GRAPHITE) end
     return read, alphaOf, sizeOf, colorOf
 end
 
@@ -3673,8 +3678,9 @@ end
 
 -- == Text banners (D21; Study 071) ==
 --
--- Daylight UI's seven banners and its crowd control alert, on leaning placards and stars. banners: { id, label, layers }. A layer: { key, label, kind, default
--- opacity (none: no control), default size (none: no control), max size, color, from }. kind:
+-- Daylight UI's seven banners and its crowd control alert, on leaning placards and stars. banners: { id, label, layers, own }. own: each layer has
+-- settings for its opacity and size, for what shows in a fight; the others share one size and have none for opacity (owner, 2026-12-30). A layer:
+-- { key, label, kind, opacity, size (none: it has none), most the size can be set to, color, from }. kind:
 --   name, words   a text, in the font for names and numbers or the one for the rest; its size is in Daylight UI's units, before its Text size.
 --                 plain: it lies on a light color, so it has no outline and no shadow. line: its heavy line (Style.BURST.lines)
 --   tint          a second color of the layer before it
@@ -3685,7 +3691,6 @@ end
 --                 text: words of PinnoUI's own on it, shown while needs has some
 --   burst         a star behind text of, tall its half height in shares of the text's
 --   bar           what fills the card
---   glow          Daylight UI's own glow and flash on that banner, hidden at opacity 0
 -- with: the text a card or tag fades with, where that is another than its own.
 -- from: "class" (the class's until a color is picked), "daylight" (Daylight UI's, which says something there) or nil (color).
 -- setting: the color is that setting of Daylight UI's, and what the row gives stands in for its accent and plain colors
@@ -3706,7 +3711,6 @@ local function card(key, label, color, o) return layer({ key, label, "card", 1, 
 local function tag(color, o) return layer({ "Tag", "Tag", "tag", 1, nil, nil, color, of = "Tagged", tall = 1.65, pad = 0.85 }, o or {}) end
 local function burst(color, tall) return { "Burst", "Star", "burst", 1, nil, nil, color, of = "Number", tall = tall } end
 local function tagged(label, size, o) return layer({ "Tagged", label, "name", 1, size, 32, INK, plain = true }, o or {}) end
-local function glow() return { "Glow", "Glow and flash", "glow", 0, nil, nil, GRAY, from = "class" } end
 
 Style.BANNERS = {
     shadow = { x = 1, y = -1 },
@@ -3729,7 +3733,6 @@ Style.BANNERS = {
             { "Gains", "Stat gains", "words", 1, 15, 32, TEXT },
             { "Gain", "Gained numbers", "tint", nil, nil, nil, TEXT },
             { "Talents", "Talent points", "name", 1, 18, 32, GOLD },
-            glow(),
         } },
         { "zone", "Zone title", {
             card("Card", "Card", PAPER, { of = "Place" }),
@@ -3739,7 +3742,6 @@ Style.BANNERS = {
             card("SubCard", "Subzone card", KEY, { of = "Sub", tall = 1.6, pad = 1.1 }),
             { "Sub", "Subzone", "name", 1, 17, 40, TEXT, setting = "zoneTitleSubColor" },
             { "Pvp", "PvP status", "words", 1, 15, 32, GRAY, setting = "zoneTitlePvPColor" },
-            glow(),
         } },
         { "quest", "Quest progress", {
             card("Card", "Card", WELL, { of = "Words", tall = 1.9, pad = 1.1, wide = 300, bar = true }),
@@ -3762,7 +3764,6 @@ Style.BANNERS = {
             { "Bar", "Bar", "bar", 1, nil, nil, GOOD, from = "daylight" },
             layer(tag(GOOD), { from = "daylight" }),
             tagged("Standing", 15),
-            glow(),
         } },
         { "death", "Death", {
             card("Card", "Card", RED, { of = "Name", tall = 1.38, pad = 0.83 }),
@@ -3777,7 +3778,6 @@ Style.BANNERS = {
             tag(GOLD),
             tagged("\"Welcome to\"", 14),
             { "Timer", "Flight timer's bar", "tint", nil, nil, nil, GOLD },
-            glow(),
         } },
         { "cc", "Crowd control alert", {
             card("Card", "Card", WELL, { of = "Name", alert = { BarHeight = 18, BarWidth = 180, IconSize = 24 } }),
@@ -3785,7 +3785,7 @@ Style.BANNERS = {
             { "Time", "Time left", "name", 1, 13, 48, TEXT },
             { "Bar", "Bar", "bar", 1, nil, nil, RED },
             { "Quiet", "Silences and lockouts", "tint", nil, nil, nil, VIOLET },
-        } },
+        }, own = true },
     },
 }
 
@@ -3810,7 +3810,7 @@ Style.TIMELINE = { ink = 3, white = 2, lean = 0.3, solid = 0.42, pitch = 6, crop
 if rawget(_G, "DaylightUI") and DaylightUI.IS_RETAIL then
     table.insert(Style.BANNERS.banners, { "head", "Talking head", {
         card("Card", "Panel", Style.Hex("15161a"), { of = "Words" }),
-        { "Ground", "Behind the head", "tint", 1, nil, nil, GRAY, from = "class", fill = true },
+        { "Ground", "Behind the head", "tint", 1, nil, nil, GRAY, from = "class" },
         { "Words", "Words", "words", 1, 14, 24, TEXT },
         tag(GOLD),
         tagged("Name", 14),
@@ -3830,19 +3830,20 @@ if rawget(_G, "DaylightUI") and DaylightUI.IS_RETAIL then
         { "Mark", "Marks on the track", "tint", 1, nil, nil, Style.Hex("8d8c86") },
         { "Second", "Seconds beside the track", "name", 1, 12, 24, TEXT },
         { "End", "Bar where they land", "tint", 1, nil, nil, PAPER },
-    }, apart = true })
+    }, apart = true, own = true })
 end
 
--- The banners settings as defaults. <id> is a banner's, <layer> its layer's key: <id>On, <id><layer>Alpha, Size, Color, and Source where the
--- color can follow the class or Daylight UI; a bar's Texture. A color that is a setting of Daylight UI's has neither.
+-- The banners settings as defaults. <id> is a banner's, <layer> its layer's key: <id>On, <id><layer>Color, and Source where the
+-- color can follow the class or Daylight UI; a bar's Texture; Alpha and Size on a banner of its own. A color that is a setting of Daylight UI's
+-- has neither. size: the shared size, a share.
 function Style.BannerDefaults()
     local out = { enabled = true, font = ns.Media.DISPLAY, words = ns.Media.GENERAL, outline = "OUTLINE", shadowColor = { 0, 0, 0 }, shadowAlpha = 0.8,
-        pullLast = 3 }
+        pullLast = 3, size = 1 }
     for _, b in ipairs(Style.BANNERS.banners) do
         out[b[1] .. "On"] = true
         for _, l in ipairs(b[3]) do
             local key = b[1] .. l[1]
-            out[key .. "Alpha"], out[key .. "Size"] = l[4], l[5]
+            if b.own then out[key .. "Alpha"], out[key .. "Size"] = l[4], l[5] end
             if not l.setting then out[key .. "Color"], out[key .. "Source"] = { l[7][1], l[7][2], l[7][3] }, l.from end
             if l[3] == "bar" then out[key .. "Texture"] = "Flat" end
             for k, size in pairs(l.alert or {}) do out[b[1] .. k] = size end
@@ -3861,19 +3862,20 @@ function Style.BannerPlain(v, default)
 end
 
 -- Banner b (a row of Style.BANNERS.banners) from settings get(name), each plain, for a player of class token: layer key ->
--- { color, alpha, size, texture, theirs }. A text's class color is lifted as class-colored names are. picked(setting): the
+-- { color, alpha, size, texture, theirs }. picked(setting): the
 -- color a layer's setting of Daylight UI's gives, or nil; not asked without it. theirs: the color is the one Daylight UI wrote.
 function Style.BannerValues(get, b, token, picked)
     local out = {}
     local pair = Style.MaterialPair("class", token) or { GRAY, GRAY }
     for _, l in ipairs(b[3]) do
         local key, kind = b[1] .. l[1], l[3]
-        local v = { alpha = get(key .. "Alpha"), size = get(key .. "Size"),
-            texture = kind == "bar" and get(key .. "Texture") or nil, color = get(key .. "Color") or l[7] }
+        local v = { alpha = l[4], size = l[5] and l[5] * get("size"), texture = kind == "bar" and get(key .. "Texture") or nil,
+            color = get(key .. "Color") or l[7] }
+        if b.own then v.alpha, v.size = get(key .. "Alpha"), get(key .. "Size") end
         local source = l.from and (get(key .. "Source") or l.from)
         local theirs = l.setting and picked and picked(l.setting)
         if theirs then v.color, source = theirs, nil end
-        if source == "class" then v.color = (kind == "bar" or l.fill) and pair[2] or Style.ClassTextColor(token) end
+        if source == "class" then v.color = pair[2] end
         v.theirs = source == "daylight"
         for k in pairs(l.alert or {}) do v[k] = get(b[1] .. k) end
         out[l[1]] = v
@@ -3923,8 +3925,8 @@ end
 
 -- == The AFK screen (AfkLook.lua) ==
 --
--- Sizes and places are px on a page 2560 by 1440 px. forms: { id, name }. layers: { key, label, color, opacity (nil: it has its owner's), from },
--- each opacity and color a setting; from "class": the class's until a color is picked. art: the bottom of the world's dimming, the top of it as
+-- Sizes and places are px on a page 2560 by 1440 px. layers: { key, color, opacity (nil: it has its owner's), from }; from "class": the
+-- class's color, color for a class not known. time: how long a piece takes to come in, in seconds. art: the bottom of the world's dimming, the top of it as
 -- a share of that and how far up its dots come. lines: a card's ink and white lines and its shadow; big: the panel's, slim: a tag's.
 -- steps: when each piece starts to come in and from how far, in shares of the time a piece takes and px; Dim comes with the screen.
 
@@ -3937,57 +3939,39 @@ local function lines(ink, white, x, y, alpha)
 end
 
 Style.AFK = {
-    page = { 2560, 1440 }, wide = 2.6,
-    forms = { { "splash", "Splash page" }, { "strip", "Page strip" } },
+    page = { 2560, 1440 }, time = 0.35,
     layers = {
-        { "Dim", "World dimming", BLACK, 1 },
-        { "Panel", "Panel", C.panel, 1, "class" },
-        { "Figure", "Figure and eyes", C.white, 1 },
-        { "Name", "Name card", C.paper, 1 },
-        { "NameText", "Name", INK, 1 },
-        { "Level", "Level card", Style.Hex("262832"), 1 },
-        { "LevelText", "Level and class", C.text, 1 },
-        { "Tag", "Away tag", C.gold, 1 },
-        { "TagText", "Time away", INK, 1 },
-        { "Clock", "Clock", C.white, 1 },
-        { "Card", "Details card", C.panel, 0.97 },
-        { "Label", "Detail names", Style.Hex("bdb7a6"), 1 },
-        { "Text", "Details", C.text, 1 },
-        { "Fact", "Fact card", C.paper, 1 },
-        { "FactHead", "Fact heading", Style.Hex("7a6a3c"), 1 },
-        { "FactText", "Fact", INK, 1 },
-        { "Hint", "How to come back", C.text, 0.92 },
-        { "Line", "Outline", C.ink },
-        { "Edge", "White edge", C.white },
+        { "Dim", BLACK, 1 },
+        { "Panel", C.panel, 1, "class" },
+        { "Figure", C.white, 1 },
+        { "Name", C.paper, 1 },
+        { "NameText", INK, 1 },
+        { "Level", Style.Hex("262832"), 1 },
+        { "LevelText", C.text, 1 },
+        { "Tag", C.gold, 1 },
+        { "TagText", INK, 1 },
+        { "Clock", C.white, 1 },
+        { "Card", C.panel, 0.97 },
+        { "Label", Style.Hex("bdb7a6"), 1 },
+        { "Text", C.text, 1 },
+        { "Fact", C.paper, 1 },
+        { "FactHead", Style.Hex("7a6a3c"), 1 },
+        { "FactText", INK, 1 },
+        { "Hint", C.text, 0.92 },
+        { "Line", C.ink },
+        { "Edge", C.white },
     },
-    art = {
-        splash = { bottom = 0.74, top = 0.51, dots = 0.55, dotsAlpha = 0.72 },
-        strip = { bottom = 0.42, top = 0.24, dots = 0, dotsAlpha = 0 },
-    },
+    art = { bottom = 0.74, top = 0.51, dots = 0.55, dotsAlpha = 0.72 },
     lines = lines(4.5, 2.5, 6, 8, 0.55), big = lines(6, 3, 10, 14, 0.5), slim = lines(4.5, 2.5, 0, 0, 0),
     dots = 0.95, light = 0.35, bob = { away = 4, pace = 1.6, after = 1 },
-    steps = {
-        splash = { Panel = { 0.3, -110, 0 }, Figure = { 0.6, -190, 0 }, Name = { 0.8, -90, 0 }, Level = { 1.4, 0, 22 }, Tag = { 1.6, 0, -22 },
-            Clock = { 1.3, 80, 0 }, Card = { 1.5, 80, 0 }, Fact = { 1.7, 80, 0 }, Hint = { 2.3, 0, 0 } },
-        strip = { Panel = { 0.3, 0, 320 }, Name = { 1.1, -90, 0 }, Level = { 1.3, 70, 0 }, Tag = { 1.4, 0, -22 }, Fact = { 1.5, 70, 0 },
-            Clock = { 1.6, 90, 0 }, Hint = { 2.3, 0, 0 } },
-    },
+    steps = { Panel = { 0.3, -110, 0 }, Figure = { 0.6, -190, 0 }, Name = { 0.8, -90, 0 }, Level = { 1.4, 0, 22 }, Tag = { 1.6, 0, -22 },
+        Clock = { 1.3, 80, 0 }, Card = { 1.5, 80, 0 }, Fact = { 1.7, 80, 0 }, Hint = { 2.3, 0, 0 } },
 }
 
--- The afk settings as defaults: each layer's <key>Color, <key>Alpha and <key>Source. time is how long a piece takes to come in, in seconds;
--- the sizes are shares.
-function Style.AfkDefaults()
-    local out = { enabled = true, form = "splash", time = 0.35, FigureSize = 1, NameSize = 1, ClockSize = 1, TextSize = 1 }
-    for _, l in ipairs(Style.AFK.layers) do
-        out[l[1] .. "Color"], out[l[1] .. "Alpha"], out[l[1] .. "Source"] = { l[3][1], l[3][2], l[3][3] }, l[4], l[5]
-    end
-    return out
-end
-
--- Layer l's color and opacity from settings get(name), for a player of class token, and a second, lighter color for its dots.
-function Style.AfkLayer(get, l, token)
-    local color, alpha = get(l[1] .. "Color"), l[4] and get(l[1] .. "Alpha") or 1
-    if l[5] and get(l[1] .. "Source") == "class" then
+-- Layer l's color and opacity for a player of class token, and a second, lighter color for its dots.
+function Style.AfkLayer(l, token)
+    local color, alpha = l[2], l[3] or 1
+    if l[4] == "class" then
         local pair = Style.MaterialPair("class", token)
         if pair then return pair[2], alpha, pair[1] end
         color = Style.ClassColor(token)
@@ -4065,7 +4049,8 @@ end
 -- words are. shaped: the looks that give each kind of talk a shape and paper of its own (forms, grounds). ends: a leaning panel's colored end,
 -- cap px wide. drop: its shadow's place. tag: the name's, at: from the body's top left corner.
 --
--- layers: { key, name, color, opacity or nil for words, the looks that have it }. The settings are <key>Color and <key>Alpha.
+-- line, edge and party: the outline, a dark look's white line and party talk's own line, in px. layers: { key, color, opacity }.
+-- text: the words' colors { key, name, color, the looks that have it }, each a setting <key>Color.
 
 do
 local C = Style.COMIC
@@ -4082,38 +4067,39 @@ Style.BUBBLE = {
     words = { say = "Say", yell = "Yell", party = "Party", npc = "Npc", emote = "Emote" },
     tag = { words = 16, high = 23, pad = 13, line = 3,
         at = { balloon = { -4, -15 }, burst = { -10, -26 }, parchment = { -4, -17 }, box = { -4, -15 } } },
+    line = 3.5, edge = 2.5, party = 5,
     layers = {
-        { "Paper", "Paper", C.paper, 1, PAPER },
-        { "Yell", "Yell burst", Style.Hex("ffe25a"), 1, SHAPED },
-        { "Npc", "NPC paper", Style.Hex("f3dca4"), 1, SHAPED },
-        { "Dark", "Dark background", C.panel, 1, DARK },
-        { "Line", "Outline", C.ink, 1, PAPER .. " " .. DARK },
-        { "Edge", "White line", C.white, 1, DARK },
-        { "Party", "Party line", Style.Hex("4d8dff"), 1, SHAPED .. " lean" },
-        { "YellEnd", "Yell end", Style.Hex("ff5a4c"), 1, "lean" },
-        { "NpcEnd", "NPC end", C.gold, 1, "lean" },
-        { "Shadow", "Shadow", C.drop.color, 0.8, "lean" },
-        { "Tag", "Name tag", C.gold, 1, "names" },
-        { "TextSay", "Say words", C.ink, nil, PAPER },
-        { "TextYell", "Yell words", Style.Hex("c3201b"), nil, PAPER },
-        { "TextParty", "Party words", Style.Hex("1f56b8"), nil, "balloon" },
-        { "TextNpc", "NPC words", Style.Hex("6b4a00"), nil, PAPER },
-        { "TextEmote", "Emote words", Style.Hex("a8480f"), nil, PAPER },
-        { "DarkSay", "Say words on dark", C.text, nil, DARK },
-        { "DarkYell", "Yell words on dark", Style.Hex("ff6a5c"), nil, DARK },
-        { "DarkParty", "Party words on dark", Style.Hex("8fb8ff"), nil, DARK },
-        { "DarkNpc", "NPC words on dark", Style.Hex("ffe27a"), nil, DARK },
-        { "DarkEmote", "Emote words on dark", Style.Hex("ff9d5c"), nil, DARK },
+        { "Paper", C.paper, 1 },
+        { "Yell", Style.Hex("ffe25a"), 1 },
+        { "Npc", Style.Hex("f3dca4"), 1 },
+        { "Dark", C.panel, 1 },
+        { "Line", C.ink, 1 },
+        { "Edge", C.white, 1 },
+        { "Party", Style.Hex("4d8dff"), 1 },
+        { "YellEnd", Style.Hex("ff5a4c"), 1 },
+        { "NpcEnd", C.gold, 1 },
+        { "Shadow", C.drop.color, 0.8 },
+        { "Tag", C.gold, 1 },
+    },
+    text = {
+        { "TextSay", "Say words", C.ink, PAPER },
+        { "TextYell", "Yell words", Style.Hex("c3201b"), PAPER },
+        { "TextParty", "Party words", Style.Hex("1f56b8"), "balloon" },
+        { "TextNpc", "NPC words", Style.Hex("6b4a00"), PAPER },
+        { "TextEmote", "Emote words", Style.Hex("a8480f"), PAPER },
+        { "DarkSay", "Say words on dark", C.text, DARK },
+        { "DarkYell", "Yell words on dark", Style.Hex("ff6a5c"), DARK },
+        { "DarkParty", "Party words on dark", Style.Hex("8fb8ff"), DARK },
+        { "DarkNpc", "NPC words on dark", Style.Hex("ffe27a"), DARK },
+        { "DarkEmote", "Emote words on dark", Style.Hex("ff9d5c"), DARK },
     },
 }
 end
 
--- The bubbles settings as defaults. The line sizes are px, nameSize a share.
+-- The bubbles settings as defaults (D42).
 function Style.BubbleDefaults()
-    local out = { look = "names", lineSize = 3.5, edgeSize = 2.5, partySize = 5, nameSize = 1 }
-    for _, l in ipairs(Style.BUBBLE.layers) do
-        out[l[1] .. "Color"], out[l[1] .. "Alpha"] = { l[3][1], l[3][2], l[3][3] }, l[4]
-    end
+    local out = { look = "names" }
+    for _, l in ipairs(Style.BUBBLE.text) do out[l[1] .. "Color"] = { l[3][1], l[3][2], l[3][3] } end
     return out
 end
 

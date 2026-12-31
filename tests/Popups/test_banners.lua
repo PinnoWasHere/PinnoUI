@@ -107,7 +107,6 @@ T.test("banners: off gives Daylight UI's banner back as it drew it, on the scree
             w:set(key, true)
             T.eq(w.ns.Banners.State(id), "on", id .. ": on at once in a fight")
             T.truthy(drawn(FRAME[id] and _G[FRAME[id]] or stub.skins.CcAlert.frame) ~= plain, id .. ": and it shows")
-            w:set(id .. "GlowAlpha", w.ns.DEFAULTS.banners[id .. "GlowAlpha"] and 0.5 or nil)
             w:set(key, false)
             T.truthy(InCombatLockdown(), "the fight lasts")
             T.eq(drawn(FRAME[id] and _G[FRAME[id]] or stub.skins.CcAlert.frame), plain, id .. ": back, by " .. key)
@@ -248,33 +247,52 @@ end)
 
 T.test("banners: an opacity holds while Daylight UI fades the text", function()
     local w = W.load()
-    w:set("levelTaggedAlpha", 0.4)
-    w:show("level")
-    local label = w:part("level").texts.Tagged
+    w:show("cc")
+    local p = w:part("cc")
+    local label, home = p.texts.Name, p.texts.Name:GetParent()
+    w:set("ccNameAlpha", 0.4)
     label:SetAlpha(1)
     T.near(label:GetParent():GetAlpha(), 0.4, 1e-6, "through the frame it is in")
-    T.eq(label:GetParent():GetParent(), _G.DaylightUILevelUp, "on the banner")
-    w:set("levelTaggedAlpha", 1)
-    T.eq(label:GetParent(), _G.DaylightUILevelUp)
+    T.eq(label:GetParent():GetParent(), home, "on the alert")
+    w:set("ccNameAlpha", 1)
+    T.eq(label:GetParent(), home)
     noErrors()
 end)
 
-T.test("banners: sizes are PinnoUI's times General's Text size, and a font picked in Daylight UI is used", function()
+T.test("banners: one size for all, times General's Text size, and a font picked in Daylight UI is used", function()
     local w = W.load()
     w:show("zone")
     local name = w:part("zone").texts.Place
     local function size() return select(2, name:GetFont()) end
     T.near(size(), 38, 0.01)
-    w:set("zonePlaceSize", 40)
-    T.near(size(), 40, 0.01, "as set")
+    w:set("size", 1.5)
+    T.near(size(), 57, 0.01, "as set")
     w.DUI:Set("general", "fontScale", 1.25)
     stub.RunTimers()
-    T.near(size(), 50, 0.01, "times General's Text size")
+    T.near(size(), 71.25, 0.01, "times General's Text size")
     local M = w.ns.Media
     T.eq((name:GetFont()), M.FontFile(M.DISPLAY))
     T.eq((w:part("zone").texts.Pvp:GetFont()), M.FontFile("AsapCondensed600"))
     w.DUI:Set("QoL", "zoneTitleFont", "friz")
     T.eq((name:GetFont()), M.FontFile("friz"), "its font once one is picked")
+    noErrors()
+end)
+
+T.test("banners: a new size is drawn at once on the banner on screen, and on a hidden one as it next shows", function()
+    local w = W.load()
+    w:show("quest")
+    w:show("zone")
+    local seen, hidden = w:part("zone"), w:part("quest")
+    local function size(fs) return select(2, fs:GetFont()) end
+    local _, line = next(hidden.texts)
+    local before, tall = size(line), hidden.shapes.Card.H
+    hidden.frame:Hide()
+    w:set("size", 1.5)
+    T.near(size(seen.texts.Place), 57, 0.01, "the one on screen")
+    T.near(size(line), before, 0.01, "the hidden one is left for now")
+    hidden.frame:Show()
+    T.near(size(line), before * 1.5, 0.01, "and has the new size as it shows")
+    T.truthy(hidden.shapes.Card.H > tall, "with its card")
     noErrors()
 end)
 
@@ -356,7 +374,7 @@ T.test("banners: the samples have the zone title's diamond and the standing's co
     WS.Refresh()
     stub.RunTimers()
     T.rgb({ BP.Last("rep")[1].shapes.Tag.card.fill:GetVertexColor() }, pink, "the sample")
-    T.rgb(control(w, "Tag (%)").tint.get(), pink, "the swatch")
+    T.rgb(control(w, "Tag color").get(), pink, "the swatch")
     noErrors()
 end)
 
@@ -382,7 +400,6 @@ end)
 
 T.test("banners: a landing's small words stand on the card's corner, and off puts them where Daylight UI had them", function()
     local w = W.load()
-    if w.DUI.IS_RETAIL then return end          -- Daylight UI has no landing welcome there
     w:show("flight")
     local label, card = w:part("flight").texts.Tagged, w:part("flight").shapes.Card
     T.eq((select(2, label:GetPoint(1))), card.frame)
@@ -497,5 +514,22 @@ T.test("banners: the page's switch and a banner's own, clicked", function()
     T.eq(w.ns.Banners.State("level"), "off")
     c.o.set(true)
     T.eq(w.ns.Banners.State("level"), "on")
+    noErrors()
+end)
+
+T.test("banners: only what shows in a fight has an opacity and a size for each piece", function()
+    local w = W.load()
+    local owned = { cc = true, timeline = true }
+    for _, b in ipairs(w.ns.Style.BANNERS.banners) do
+        for _, l in ipairs(b[3]) do
+            local key = b[1] .. l[1]
+            T.eq(w.ns.DEFAULTS.banners[key .. "Alpha"] ~= nil, owned[b[1]] == true and l[4] ~= nil, key .. " opacity")
+            T.eq(w.ns.DEFAULTS.banners[key .. "Size"] ~= nil, owned[b[1]] == true and l[5] ~= nil, key .. " size")
+        end
+    end
+    w:show("cc")
+    local before = select(2, w:part("cc").texts.Name:GetFont())
+    w:set("size", 1.5)
+    T.eq(select(2, w:part("cc").texts.Name:GetFont()), before, "the alert keeps its own size")
     noErrors()
 end)

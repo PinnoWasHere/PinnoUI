@@ -21,6 +21,7 @@ Look\Junction.lua
 Look\Styles.lua
 Look\Construct.lua
 Look\Render.lua
+Look\Sheet.lua
 Look\Compose.lua
 Look\Panel.lua
 Look\Layout.lua
@@ -33,6 +34,7 @@ Settings\Controls.lua
 Settings\WorkspaceSpine.lua
 Settings\WorkspaceSearch.lua
 Settings\WorkspaceReveal.lua
+Settings\WorkspacePage.lua
 Meter\Meter.lua
 Meter\MeterHover.lua
 Meter\MeterDetails.lua
@@ -137,6 +139,7 @@ Windows\WindowHousingWork.lua [AllowLoadGameType standard]
 Windows\WindowHousingCatalog.lua [AllowLoadGameType standard]
 Windows\Bubble.lua
 Windows\Shells.lua
+Windows\WindowColorPicker.lua
 Windows\WindowButtons.lua
 Windows\WindowControls.lua
 Windows\WindowInsides.lua

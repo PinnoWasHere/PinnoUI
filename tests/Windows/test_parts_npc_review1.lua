@@ -108,7 +108,7 @@ end
 
 -- == 1. Paint records outlive a switch ==
 
-T.test("parts review1 1: the quest details off and on with the NPC window on: the reward rings come back", function()
+T.test("parts review1 1: the journal's quest page off and on: the reward rings come back", function()
     local DUI, ns, qns = loadBoth()
     local f = Q.open(qns)
     qns.Journal.ShowQuest(1)
@@ -117,33 +117,31 @@ T.test("parts review1 1: the quest details off and on with the NPC window on: th
     local ts = tiles(f.quest.stack)
     T.truthy(#ts >= 2, "fixture: reward tiles")
     for _, b in ipairs(ts) do ringed(b, "on") end
-    Q.set(ns, "detailsOn", false)
-    T.truthy(DUI.APIReport.Painting("questitem"), "fixture: the paint still serves the NPC window")
+    Q.set(ns, "otherOn", false)
     for _, b in ipairs(ts) do bare(b, "off") end
-    Q.set(ns, "detailsOn", true)
+    Q.set(ns, "otherOn", true)
     for _, b in ipairs(ts) do ringed(b, "on again") end
 
     -- Filled while the switch is off, then on.
 
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     qns.Journal.FillQuest(false)
     for _, b in ipairs(tiles(f.quest.stack)) do bare(b, "refilled off") end
-    Q.set(ns, "detailsOn", true)
+    Q.set(ns, "otherOn", true)
     for _, b in ipairs(tiles(f.quest.stack)) do ringed(b, "refilled off, then on") end
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
 end)
 
-T.test("parts review1 1: the NPC window off and on with the quest details on: the reward rings come back", function()
+T.test("parts review1 1: the NPC window off and on: the reward rings come back", function()
     local DUI, ns = loadBoth()
     R.set(ns, "enabled", true)
     local ts = reward()
     T.eq(#ts, 3, "fixture: three choices")
     for _, b in ipairs(ts) do ringed(b, "on") end
-    R.set(ns, "npcOn", false)
-    T.truthy(DUI.APIReport.Painting("questitem"), "fixture: the paint still serves the quest details")
+    R.set(ns, "otherOn", false)
     for _, b in ipairs(ts) do bare(b, "off") end
-    R.set(ns, "npcOn", true)
+    R.set(ns, "otherOn", true)
     for _, b in ipairs(ts) do ringed(b, "on again") end
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
@@ -174,9 +172,9 @@ T.test("parts review1 2: a tile reused for a spell takes no rarity ring of the i
     -- The switch off while the tile changed: nothing of the item comes back with it.
 
     ringed(reward()[1], "the item again")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     reward(spellReward())
-    R.set(ns, "npcOn", true)
+    R.set(ns, "otherOn", true)
     bare(was, "the spell filled while off, then on")
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
@@ -275,7 +273,7 @@ T.test("parts review1 5: only a picked tile's wash is recolored; the others keep
     stub.npc.Window.Pick(3)
     T.near(R.vc(ts[2].pick)[4], 0.16, 1e-6, "the wash picked before is Daylight UI's paint of a pick")
     T.falsy(anyShown(ring(ts[2])), "with no edge")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     same(1, "off")
     T.near(R.vc(ts[2].pick)[4], 0.16, 1e-6, "off: the earlier pick's paint")
     T.near(R.vc(ts[3].pick)[4], 0.16, 1e-6, "off: the pick's paint")
@@ -379,7 +377,7 @@ T.test("parts review2 7: an item from the game leaves a given back tile alone", 
     R.set(ns, "enabled", true)
     local b = reward()[1]
     local strip = rarity(b)[1]
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     bare(b, "off")
     local hides = 0
     hooksecurefunc(strip, "Hide", function() hides = hides + 1 end)

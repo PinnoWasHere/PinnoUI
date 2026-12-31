@@ -4,10 +4,8 @@ local Q = require("quests_world")
 local QW = require("questworld")
 local L = require("parts_lists")
 local PW = require("craftworld")
-local P = require("parity")
 
--- docs/tasks/windows-one-look.yaml, review 1: an older profile's shared sizes and stripped colors, the quest
--- journal's search box, the tracker's progress bars, work done twice, and the sample window's colors and tint.
+-- docs/tasks/windows-one-look.yaml, review 1: the quest journal's search box, the tracker's progress bars and work done twice.
 
 local function load(saved)
     local _, ns = stub.LoadPlugin({ module = true, before = function()
@@ -39,56 +37,6 @@ end
 
 local GREEN = { 0.1, 0.9, 0.1 }
 
--- == A 1, 2, 10: an older profile ==
-
-T.test("one look review1 A1: a size of a layer that shares another's now goes to that one, unless it holds the player's", function()
-    local ns = load()
-    for _, k in ipairs({ "ruleSize", "footerSize", "kitGroupRuleSize" }) do
-        T.eq(upgraded(ns, { [k] = 3 }).sectionSize, 3, k)
-    end
-    for _, k in ipairs({ "kitTileEdgeSize", "kitSearchEdgeSize", "kitButtonEdgeSize" }) do
-        T.eq(upgraded(ns, { [k] = 3 }).buttonEdgeSize, 3, k)
-    end
-    local w = upgraded(ns, { ruleSize = 3, sectionSize = 2, kitTileEdgeSize = 4, kitButtonEdgeSize = 2 })
-    T.eq(w.sectionSize, 2, "the section rules' own size stays")
-    T.eq(w.buttonEdgeSize, 2, "and the button border's")
-    T.isnil(w.ruleSize)
-    T.isnil(w.kitTileEdgeSize)
-    T.eq(upgraded(ns, { ruleSize = 0 }).sectionSize, 0, "a size of 0 too")
-    for _ = 1, 5 do
-        T.eq(upgraded(ns, { kitGroupRuleSize = 4, footerSize = 3, ruleSize = 2 }).sectionSize, 2, "the header rule's first")
-    end
-    T.isnil(upgraded(ns, { npcTileEdgeSize = 3 }).buttonEdgeSize, "one kind of window's alone is dropped")
-
-    -- The profile in use, with this build's defaults filled in before the change runs.
-
-    ns = load({ schema = 4, ruleSize = 3, kitTileEdgeSize = 2 })
-    T.eq(ns.mod.db.windows.sectionSize, 3)
-    T.eq(ns.mod.db.windows.buttonEdgeSize, 2)
-    R.noErrors()
-end)
-
-T.test("one look review1 A2: a color saved without its default channels keeps the player's color", function()
-    local ns = load({ schema = 4, kitButtonColor = { 1 }, kitTileColor = { [2] = 0.5 } })
-    local w, d = ns.mod.db.windows, ns.DEFAULTS.windows
-    T.deq(w.buttonColor, { 1, d.buttonColor[2], d.buttonColor[3] })
-    T.deq(w.tileColor, { d.tileColor[1], 0.5, d.tileColor[3] })
-    local v = ns.Style.WindowValues(function(k) return w[k] end, "WARRIOR")
-    T.deq(v.button.color, { 1, d.buttonColor[2], d.buttonColor[3] }, "drawn at the first login")
-    R.noErrors()
-end)
-
-T.test("one look review1 A10: a secret channel is never compared", function()
-    local ns = load()
-    local d = ns.DEFAULTS.windows
-    local w = upgraded(ns, { kitButtonColor = { stub.Secret(1), 0, 0 }, kitTileColor = { 1, 0, 0 },
-        tileColor = { d.tileColor[1], stub.Secret(0.2), d.tileColor[3] } })
-    T.isnil(w.buttonColor, "dropped")
-    T.isnil(w.kitButtonColor)
-    T.isnil(w.kitTileColor)
-    R.noErrors()
-end)
-
 -- == A 3: the quest journal's search box ==
 
 T.test("one look review1 A3: the journal's search box takes the shared field, follows its settings and goes back", function()
@@ -116,7 +64,7 @@ T.test("one look review1 A3: the journal's search box takes the shared field, fo
         Q.set(ns, "searchFocusAlpha", 0.4)
     end)
     T.truthy(painted > 0, "the focus line follows")
-    Q.set(ns, "journalOn", false)
+    Q.set(ns, "mapOn", false)
     T.falsy(o:IsShown())
     R.sameSnap(before, R.snap(f.list), "journal off")
     T.eq(ns.Windows.Pending(), 0)
@@ -294,19 +242,6 @@ local function control(ns, tab, label)
     error("no control " .. label)
 end
 
-T.test("one look review1 A7: dragging in the color picker writes custom once", function()
-    local ns = load()
-    local c = control(ns, 1, "Header rule (%)")
-    T.eq(ns.DEFAULTS.windows.ruleSource, "class", "fixture: the class's until one is picked")
-    local n = 0
-    heard(ns.Daylight, "SetOwn", function(path) if path == "windows.ruleSource" then n = n + 1 end end, function()
-        for i = 1, 5 do c.tint.o.set({ i / 10, 0, 0 }) end
-    end)
-    T.eq(n, 1)
-    T.eq(ns.mod.db.windows.ruleSource, "custom")
-    R.noErrors()
-end)
-
 T.test("one look review1 A8: a chip's paint reads and clamps its pick once a step", function()
     local _, ns = R.load(PW.world({}))
     PW.Open(197)
@@ -342,79 +277,21 @@ end)
 
 T.test("one look review1 A9: the outline of a hovered color square lies on the square", function()
     local ns = load()
-    local c = control(ns, 1, "Background (%)")
+    local c = control(ns, 2, "Tag background (%)")
     local drawn
     heard(ns.Render, "Execute", function(view, list)
-        if view ~= c.view then return end
+        if view ~= c.ground then return end
         drawn = {}
         for _, i in ipairs(list) do drawn[i.key or i.id or i.name] = i end
     end, function()
         c.tint.hit:GetScript("OnEnter")(c.tint.hit)
     end)
     local q = c.tint.rect
-    T.truthy(drawn and drawn.tintEdgeB, "fixture: the outline")
-    T.eq(drawn.tintEdgeB.y + drawn.tintEdgeB.h, q.y + q.h, "ends at the square's foot")
-    T.eq(drawn.tintEdgeR.x + drawn.tintEdgeR.w, q.x + q.w, "and at its side")
-    T.eq(drawn.tintEdgeL.y + drawn.tintEdgeL.h, q.y + q.h - 1)
-    R.noErrors()
-end)
-
--- == B: the sample window ==
-
-local function sample(ns, id)
-    local s = ns.WindowPreview.Sample(id)
-    local by = {}
-    for _, p in ipairs(s.parts) do
-        by[p.name or "none"] = by[p.name or "none"] or {}
-        table.insert(by[p.name or "none"], p)
-    end
-    return s, by
-end
-
-T.test("one look review1 B1: the category in the class color is Recent, the only one Daylight UI gives no color of its own", function()
-    local BW = require("bagworld")
-    local _, ns = R.load(BW.world(), { bags = true })
-    ns.Workspace.Open("windows")
-    stub.RunTimers()
-    local s = sample(ns, "window")
-    local cat = DaylightUI:GetModule("Bags").ns.Categories
-    local words = {}
-    for _, w in ipairs(s.words) do words[w.fs:GetText()] = w end
-    for _, g in ipairs({ { "Recent", "recent" }, { "Weapons", "weapon" } }) do
-        local c = cat.Color(g[2])
-        T.eq(c == nil, g[1] == "Recent", "Daylight UI's color of " .. g[1])
-    end
-    local filters = 0
-    for _, w in ipairs(s.words) do if w.fs:GetText() == "Weapons" then filters = filters + 1 end end
-    T.truthy(words.Recent, "the heading is Recent")
-    T.eq(filters, 1, "Weapons is the filter chip alone")
-    R.noErrors()
-end)
-
-T.test("one look review1 B2: every filled sample slot is uncommon or better, which Daylight UI draws in the game's color", function()
-    local ns = load()
-    ns.Workspace.Open("windows")
-    stub.RunTimers()
-    local _, by = sample(ns, "window")
-    for _, p in ipairs(by.slot) do
-        if p.state.pic then T.truthy(p.state.quality >= 2, "quality " .. p.state.quality) end
-    end
-end)
-
-T.test("one look review1 B3: the sample's header tint ends at its header rule at every scale", function()
-    local ns = load()
-    ns.Workspace.Open("windows")
-    stub.RunTimers()
-    ns.Daylight.SetOwn("windows.headerAlpha", 0.5)
-    local s, by = sample(ns, "window")
-    for _, scale in ipairs({ 0.64, 1, 1.5, 2 }) do
-        s.Draw(ns.WindowPreview.WINDOW.w, ns.WindowPreview.WINDOW.h, scale, ns.WindowPreview.Values())
-        local solve = P.Solver()
-        local band
-        for _, p in ipairs(by.top) do if p.state.key == "rule" then band = p end end
-        local tint = by.shell[1].state.shell.band
-        T.truthy(tint:IsShown())
-        T.near(solve(tint)[4], solve(band.frame)[3], 0.01, "at " .. scale)
-    end
+    T.truthy(drawn and drawn.tintInk and drawn.tintLitB, "fixture: the outline")
+    local ink, B, side = drawn.tintInk, drawn.tintLitB, drawn.tintLitR
+    T.eq(table.concat({ ink.x, ink.y, ink.w, ink.h }, " "), table.concat({ q.x, q.y, q.w, q.h }, " "), "the ink is the square")
+    local edge = drawn.tint.x - q.x
+    T.eq(B.y + B.h, q.y + q.h - edge, "the light ends at the ink's foot")
+    T.eq(side.x + side.w, q.x + q.w - edge, "and at its side")
     R.noErrors()
 end)

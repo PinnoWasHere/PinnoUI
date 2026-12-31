@@ -162,7 +162,7 @@ T.test("held rows: the Tooltips page, while PinnoUI draws the border", function(
     settle()
     T.eq(ns.Tooltips.State(), "on")
     local BORDER = "classBorder borderGradient qualityBorder cardLight frameStyle.heavyBorder frameStyle.borderAlpha frameStyle.borderColor"
-    all(DUI, "Tooltip.tooltip", "gray", "Info & Chat > Tooltips > General", BORDER)
+    all(DUI, "Tooltip.tooltip", "gray", "General > Global appearance > Panels", BORDER)
     all(DUI, "Tooltip.tooltip", "live", nil, "frameStyle.global frameStyle.borderPx frameStyle.cornerPx frameStyle.shadowAlpha frameStyle.windowAlpha cardWash")
     ns.Daylight.SetOwn("tooltips.enabled", false)
     settle()

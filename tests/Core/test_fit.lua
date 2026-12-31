@@ -29,7 +29,7 @@ local function drawn(ns, o, what)
     for _, id in ipairs({ "level", "zone", "quest" }) do T.eq(ns.Banners.State(id), "on", what .. ": banner " .. id) end
 end
 
-for _, version in ipairs({ "3.4", "3.4.9", "3.5" }) do
+for _, version in ipairs({ "3.4", "3.4.9", "3.5", "3.5.2" }) do
     T.test("fit: " .. version .. " has every part and nothing is said", function()
         local DUI, ns = F.load({ version = version })
         drawn(ns, F.play(DUI, ns), version)
@@ -224,18 +224,20 @@ T.test("fit: the switch of a part that is off rests with the reason; one that st
         T.truthy(o.disabled(), what .. " rests")
         T.eq(TipText(o), WHY, what)
     end
-    rests(control(ns, "windows", "Quest journal"), "the journal")
     rests(control(ns, "windows", "Quest tracker"), "the tracker")
     rests(control(ns, "tooltips"), "the tooltips")
     rests(control(ns, "banners", "PinnoUI's look", "Zone title"), "the zone title")
     T.falsy(control(ns, "banners", "PinnoUI's look", "Level up").disabled(), "the level up banner")
     T.falsy(control(ns, "banners").disabled(), "the banners' own switch")
     T.falsy(control(ns, "windows").disabled(), "the windows' own switch")
-    local bags = control(ns, "windows", "Bags")
+    local map = control(ns, "windows", "World map and quest journal")
+    T.falsy(map.disabled(), "the map keeps its switch")
+    T.truthy(TipText(map):find("the quest", 1, true), TipText(map))
+    local bags = control(ns, "windows", "Bags and bank")
     T.falsy(bags.disabled(), "the bags")
     T.truthy(TipText(bags):find("which draws bag and bank slots itself until an update.", 1, true), TipText(bags))
     T.truthy(TipText(control(ns, "windows", "Professions")):find("some of the insides of the Professions window", 1, true))
-    local guild = control(ns, "windows", "Guild")
+    local guild = control(ns, "windows", "Guild and social")
     T.falsy(TipText(guild):find("3.6.0", 1, true), "nothing is missing there")
     noErrors()
 end)

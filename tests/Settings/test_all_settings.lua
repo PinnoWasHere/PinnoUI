@@ -77,7 +77,6 @@ T.test("all settings: the landing welcome's scale saves before the first landing
     local ns, DUI = load()
     T.isnil(_G.DaylightUIFlightWelcome, "Daylight UI has not made it")
     local c = section(ns, "flight", "timer")["Landing welcome scale"]
-    if DUI.IS_RETAIL then return T.isnil(c, "retail has no landing welcome") end
     c.o.set(1.5)
     T.near(DUI.Movers.PieceScale("qol.welcome"), 1.5, 1e-6)
     T.near(c.o.get(), 1.5, 1e-6)

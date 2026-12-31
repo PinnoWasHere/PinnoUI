@@ -222,7 +222,7 @@ local function boxWorn(DUI, ns, b, page)
     local seen = b:IsVisible()
     while b do
         local name, body, s = b:GetName(), ns.Windows.Body(b), DUI.Style.GetShell(b)
-        if b == page then return ns.Get("windows.detailsOn") == true, "the quest page" end
+        if b == page then return ns.Get("windows.otherOn") == true, "the quest page" end
         if name == "DaylightUIOptions" or name == "DaylightUIInstaller" then return nil, name end
         if body and (seen or name ~= "DaylightUIQuestJournal") then return body:IsShown() == true, name end
         local row = s and ns.Shells.Why(s)
@@ -271,8 +271,8 @@ T.test("walk: every button wears the look of the box it sits in, with each windo
     local seen = check("all on")
     for _, name in ipairs({ "the quest page", "DaylightUIQuestTracker", "DaylightUICharacter", "DaylightUICharacterSets", "DaylightUIBag",
         "DaylightUINpc", "DaylightUISocial", "WorldMapFrame", "DaylightUILfg" }) do T.truthy(seen[name], "a button in " .. name) end
-    for _, w in ipairs(ns.Style.WINDOW.windows) do
-        if w[1] == "journal" then J.ShowList() Q.settle() end
+    for _, w in ipairs(ns.Style.WINDOW.switches) do
+        if w[1] == "map" then J.ShowList() Q.settle() end
         if w[1] == "tracker" then J.ShowQuest(1) Q.settle() end
         if w[1] ~= "other" then
             for _, v in ipairs({ false, true }) do

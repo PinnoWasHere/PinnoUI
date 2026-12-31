@@ -1,5 +1,5 @@
--- The Chat page's Speech bubbles section: which of the five looks they have, the sizes of their lines and name tag, then each layer's color and
--- opacity, made from Style.BUBBLE.layers. Its preview is one bubble of each kind of talk, drawn by the live code (Windows/Bubble.lua). Opening
+-- The Chat page's Speech bubbles section: which of the five looks they have, then the colors of the words, made from Style.BUBBLE.text (D42).
+-- Daylight UI's own rows follow. Its preview is one bubble of each kind of talk, drawn by the live code (Windows/Bubble.lua). Opening
 -- it writes nothing.
 
 local _, ns = ...
@@ -18,7 +18,7 @@ local function changed() Workspace.Refresh() end
 
 -- Why no bubble has this look now, or nil.
 local function why()
-    if ns.Shells.State() ~= "on" then return "The bubbles are drawn with the windows. Turn on PinnoUI windows and Everything else there." end
+    if ns.Shells.State() ~= "on" then return "The bubbles are drawn with the windows. Turn on Windows on the Windows page." end
     if Daylight.Chat.Setting("bubbles") ~= true then return "Daylight UI's Chat bubbles are off." end
 end
 
@@ -58,67 +58,25 @@ local function look(parent)
         get = function() return get("look") end, set = set, reset = reset })
 end
 
-local function size(key, label, most, looks)
+-- The color of one kind of words.
+local function words(l)
+    local key, label, looks = l[1] .. "Color", l[2], l[4]
     return function(parent)
         local set, reset, keep = own(key)
         local disabled, reason = only(looks)
-        return Controls.Slider(parent, { label = label, min = 0, max = most, step = 0.5, unit = "px", disabled = disabled, reason = reason,
-            get = function() return get(key) end, set = set, keep = keep, reset = reset })
+        return Controls.Swatch(parent, { label = label, disabled = disabled, reason = reason, keep = keep, reset = reset,
+            get = function()
+                local c = get(key)
+                return { c[1], c[2], c[3] }
+            end,
+            set = function(v) set({ v[1], v[2], v[3] }) end })
     end
 end
 
-local function nameSize(parent)
-    local set, reset, keep = own("nameSize")
-    local disabled, reason = only("names")
-    return Controls.Slider(parent, { label = "Name tag size", min = 50, max = 200, step = 5, unit = "%", disabled = disabled, reason = reason,
-        get = function() return get("nameSize") * 100 end, set = function(v) set(v / 100) end, keep = keep, reset = reset })
-end
+local list = { "Look", { look }, "Words" }
 
--- A layer's row: its color, and its opacity where it has one.
-local function layer(l)
-    local key, label = l[1], l[2]
-    return function(parent)
-        local setColor, resetColor, keepColor = own(key .. "Color")
-        local disabled, reason = only(l[5])
-        local function color()
-            local c = get(key .. "Color")
-            return { c[1], c[2], c[3] }
-        end
-        local function setTint(v) setColor({ v[1], v[2], v[3] }) end
-        if not l[4] then
-            return Controls.Swatch(parent, { label = label, get = color, set = setTint, disabled = disabled, reason = reason, keep = keepColor, reset = resetColor })
-        end
-        local set, resetAlpha, keep = own(key .. "Alpha")
-        return Controls.Slider(parent, { label = label .. " (%)", min = 0, max = 100, step = 1, disabled = disabled, reason = reason,
-            tint = { get = color, set = setTint, keep = keepColor },
-            get = function() return get(key .. "Alpha") * 100 end, set = function(v) set(v / 100) end, keep = keep,
-            reset = { isDefault = function() return resetColor.isDefault() and resetAlpha.isDefault() end, run = function()
-                resetColor.run()
-                resetAlpha.run()
-            end } })
-    end
-end
-
-local list = { "Look", { look, nameSize },
-    "Lines", { size("lineSize", "Outline size", 8, EVERY), size("edgeSize", "White line size", 6, "lean dark") },
-    { size("partySize", "Party line size", 10, "shapes names") } }
-
--- Two layers to a line.
-local function add(title, words)
-    list[#list + 1] = title
-    local row
-    for _, l in ipairs(S.layers) do
-        if (l[4] == nil) == words then
-            if not row or #row == 2 then
-                row = {}
-                list[#list + 1] = row
-            end
-            row[#row + 1] = layer(l)
-        end
-    end
-end
-add("Colors and opacity", false)
-add("Words", true)
+-- Two to a line.
+for i = 1, #S.text, 2 do list[#list + 1] = { words(S.text[i]), S.text[i + 1] and words(S.text[i + 1]) } end
 
 WB.Rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end, changed = changed, set = function() end,
     defaults = {} }).rows(list)

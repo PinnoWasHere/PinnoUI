@@ -251,7 +251,7 @@ test("a row the viewer keeps with no slot of its own hovers in the layer's color
         L.frame(30)
         fight(function()
             tinted(hi, look[2] or R.classColor(ns), look[1], what .. ": the next fight")
-            ns.Daylight.SetOwn("windows.viewerOn", false)
+            ns.Daylight.SetOwn("windows.bagsOn", false)
             L.frame(5)
         end)
         L.frame(30)

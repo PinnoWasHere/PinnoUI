@@ -1939,8 +1939,8 @@ function Daylight.DefaultOf(scope, path) return call(fn(API, "GetDefault"), scop
 -- == The rows of its pages, for a settings page of PinnoUI's own (WorkspaceTheirs.lua) ==
 --
 -- A row is { page, item, rows }, Daylight UI's own tables, read and written as its options window does, and its card's rows.
--- shown(row) on it is the caller's own reason to leave it out, label the caller's name for it, and as(row) settings, key ->
--- value, that decide whether it shows and rests in place of the saved ones, or nil (WorkspaceTheirs.lua).
+-- shown(row) on it is the caller's own reason to leave it out, label the caller's name for it, done() what follows a change it
+-- saved, and as(row) settings, key -> value, that decide whether it shows and rests in place of the saved ones, or nil (WorkspaceTheirs.lua).
 
 do
 
@@ -2076,11 +2076,16 @@ local function through(f, ...)
     return ok
 end
 
+local function after(row, took)
+    if took and row.done then row.done() end
+    return took
+end
+
 -- Saves v for row exactly as it is: true when it took.
 local function put(row, v)
     if v == nil or not free(row) then return false end
     if FIRST[row.page.id] then FIRST[row.page.id]() end
-    return through(DUI.Options.Set, row.page, row.item, v) == true
+    return after(row, through(DUI.Options.Set, row.page, row.item, v) == true)
 end
 
 -- Saves v as the player's own, from a control the player used: true when it took.
@@ -2092,13 +2097,16 @@ end
 function Rows.Reset(row)
     if not free(row) then return false end
     through(DUI.Options.ResetItem, row.page, row.item)
-    return true
+    return after(row, true)
 end
 
 -- Notes what row holds now. The function it returns saves it again and says whether it is back (Daylight.KeepSetting).
 function Rows.Keep(row)
     local scope, path = Rows.Setting(row)
-    if path and Daylight.Setting(scope, path) ~= nil then return Daylight.KeepSetting(scope, path) end
+    if path and Daylight.Setting(scope, path) ~= nil then
+        local undo = Daylight.KeepSetting(scope, path)
+        return undo and function() return after(row, undo()) end
+    end
     local info = Rows.Read(row)
     local was = info and copied(info.value)
     if was == nil then return nil end
@@ -4165,6 +4173,16 @@ local function timer()
 end
 
 function Flight.Available() return timer() ~= nil end
+
+-- Whether Daylight UI times flights on this game, its module on or off: on retail since 3.5.2, when its QoL lists the timer
+-- with the features it starts.
+function Flight.Here()
+    if not Daylight.Retail() then return true end
+    local mod = call(fn(DUI, "GetModule"), DUI, "QoL")
+    local q = type(mod) == "table" and mod.ns
+    for _, feature in ipairs(type(q) == "table" and q.features or {}) do if feature == q.Flight then return true end end
+    return false
+end
 
 -- The timer's frame, or nil until Daylight UI made it.
 function Flight.Frame()

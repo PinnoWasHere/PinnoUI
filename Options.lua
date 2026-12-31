@@ -225,12 +225,10 @@ local DEFAULTS = {
         arena = true, arenaSide = "right", arenaAlign = "center", arenaSize = PORTRAIT.size,
         arenaGap = PORTRAIT.gap, arenaAlpha = PORTRAIT.alpha, arenaTint = copy(PORTRAIT.tint), arenaX = 0, arenaY = 0 },
     -- The Chromatic window (Study 044-045 B; Windows.lua): on means PinnoUI dresses the Daylight UI
-    -- windows Style.WINDOW.hosts names. One shared look (D18): each layer of Style.WINDOW.layers has
-    -- <key>Alpha (0-1), <key>Color ({ r, g, b }), <key>Size (physical px) where it has a size control, and
-    -- <key>Source ("class" or "custom") on an accent layer; the quest tracker's rows (Style.WINDOW.tracker) an
-    -- <key>Alpha; each window of Style.WINDOW.windows its switch <id>On (Style.WindowDefaults).
+    -- windows Style.WINDOW.hosts names. One shared look (D18), which follows Global
+    -- appearance but for its opacity (D42). Style.WindowSettings names the settings.
     windows = (function()
-        local d = Style.WindowDefaults()
+        local d = Style.WindowSettings(function(k) return ns.Links.Of("windows", k) ~= nil end)
         d.enabled = true
         return d
     end)(),
@@ -247,8 +245,8 @@ local DEFAULTS = {
     banners = Style.BannerDefaults(),
     -- The line of Daylight UI's data bar (DataBar.lua, D22). Style.DataBarDefaults names the settings.
     databar = Style.DataBarDefaults(),
-    -- Daylight UI's AFK screen (AfkLook.lua): on means it is drawn as a comic page. Style.AfkDefaults names the settings.
-    afk = Style.AfkDefaults(),
+    -- Daylight UI's AFK screen (AfkLook.lua): on means it is drawn as a comic page.
+    afk = { enabled = true },
     -- The combat text (CombatText.lua): on means PinnoUI writes your hits, what you take and your healing. Style.CombatTextDefaults names
     -- the settings.
     combattext = Style.CombatTextDefaults(),

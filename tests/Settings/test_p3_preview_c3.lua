@@ -122,9 +122,8 @@ T.test("C3: the target of target, focus and pet each draw a preview, the column'
         T.eq(stub.Text(f.text.percent), "74%", m .. ": Combat, 059-J's 74")
         local name = f.rail and f.rail.name and f.rail.name:IsShown() and f.rail.name:GetText() or stub.Text(f.text.name)
         T.eq(name, names[m], m .. ": 042-A's fixture name")
-        T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.unit, m .. ": the unit note")
+        T.eq((win.inputs.note:GetText():find(ns.WorkspacePreview.NOTE.unit, 1, true)), 1, m .. ": the unit note")
         T.truthy(win.inputs.health.frame:IsShown() and win.inputs.hit.frame:IsShown(), m .. ": states, Hit and Heal")
-        T.eq(win.inputs.heading.heading:GetText(), "Preview fixture", m)
 
         -- Every section shows the same preview.
         for _, b in ipairs(T.sections(win)) do
@@ -153,7 +152,7 @@ T.test("C3: the class picker on the target of target and the focus; the pet has 
     ns.Workspace.Open("pet")
     local b = band(ns)
     T.falsy(b.class.frame:IsShown(), "a pet has no class to pick")
-    T.eq(b.desc:GetText(), ns.WorkspacePreview.CARD.petDesc)
+    T.truthy(b.note:GetText():find("A fixture pet, never your own.", 1, true), "its note says whose it is")
     ns.Workspace.Close()
 end)
 
@@ -196,7 +195,7 @@ T.test("C3: a module that is off draws its preview dimmed", function()
         local win = ns.Workspace.Window()
         T.truthy(preview(ns).Frame().frame:IsShown(), m .. ": drawn while off")
         T.eq(win.specimen:GetAlpha(), ns.Workspace.OFF.alpha, m .. ": dimmed")
-        T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.off, m)
+        T.eq((win.inputs.note:GetText():find(ns.WorkspacePreview.NOTE.off, 1, true)), 1, m)
         ns.Workspace.Close()
     end
 end)

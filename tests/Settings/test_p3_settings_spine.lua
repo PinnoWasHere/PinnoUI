@@ -241,12 +241,12 @@ local function allInside(ns, label)
     local win = W.Window()
     local sp, f = win.spine, win.p.frame
     local s = ns.Layout.Scale(f)
-    local top, H = ns.Layout.Px(W.SPINE.top, s), win.p.h
-    local bottom = H - ns.Layout.Px(W.FRAME.footer, s)
+    local rail = win.pl.rail
+    local top, bottom = rail.y + ns.Layout.Px(W.SPINE.pad, s), rail.y + rail.h
     for _, g in ipairs(S.Shown(sp.items)) do
         local rows = S.Rows(sp.items, g.id, s)
         local last = rows[#rows]
-        T.truthy(top + last.y + last.h <= bottom, ("%s, %s open: the last row ends at %d, the footer starts at %d")
+        T.truthy(top + last.y + last.h <= bottom, ("%s, %s open: the last row ends at %d, the panel at %d")
             :format(label, g.label, top + last.y + last.h, bottom))
     end
 end
@@ -501,9 +501,8 @@ T.test("spine: the marker and focus line take the class color (Style.Accent, D13
     ns.Workspace.Open("player")
     local sp, S = spineOf(ns), ns.WorkspaceSpine
     local want = ns.Style.Accent()
-    local line = sp.markerView.jk.line
-    T.truthy(line and line:IsShown(), "the accent line is drawn")
-    local r, g, b = line:GetVertexColor()
+    T.truthy(sp.marker:IsShown(), "the marker is drawn")
+    local r, g, b = sp.plate.cell.fill:GetVertexColor()
     T.near(r, want[1], 1e-6)
     T.near(g, want[2], 1e-6)
     T.near(b, want[3], 1e-6)
@@ -522,10 +521,10 @@ end)
 -- == Costs ==
 
 -- Lua instructions per glide frame, counted every 10th instruction as test_lag does.
--- Measured 1160 in the worst frame at 0.64 with the compiler off (2026-12-21: the marker's art is
--- drawn once and a glide places its frame alone; it was 5360 drawn anew each frame); the budget is
+-- Measured 1880 in the worst frame at 0.64 with the compiler off (2026-12-30: the marker's plate is
+-- painted at both ends of a glide and stretches between); the budget is
 -- that plus about a fifth.
-local GLIDE_BUDGET = 1400
+local GLIDE_BUDGET = 2250
 
 T.test("spine: a glide frame stays in budget and the driver is idle once the marker arrives", function()
     local _, ns = load()
@@ -889,7 +888,8 @@ local function labelsCut(letterW)
     local s = ns.Layout.Scale(f)
     local fl, fr = clip.Screen(f)
     local es = f:GetEffectiveScale()
-    local band = ns.Layout.Px(ns.Workspace.FRAME.spine, s) * ns.Geometry.Px(f, 1) * es
+    local rail = ns.Workspace.Window().pl.rail
+    local band = (rail.x + rail.w) * ns.Geometry.Px(f, 1) * es
     local cut, rows = 0, 0
     for _, g in ipairs(S.Shown(sp.items)) do
         if sp.open ~= g.id then S.Toggle(sp, g.id) end
@@ -990,8 +990,8 @@ T.test("spine review 2: a longer list makes the window tall enough again, keepin
     T.eq(#sp.items, 43 - GONE)
     local s = ns.Layout.Scale(win.p.frame)
     local _, needH = ns.Workspace.Required(ns.mod.db.instances.workspace, s)
-    local spineH = ns.Layout.Px(ns.Workspace.SPINE.top, s) + ns.WorkspaceSpine.Tallest(ns.Workspace.Listed(), s)
-        + ns.Layout.Px(ns.Workspace.FRAME.footer, s)
+    local spineH = ns.WorkspaceSpine.Tallest(ns.Workspace.Listed(), s) + ns.Layout.Px(ns.Style.SHEET.head, s)
+        + ns.Layout.Px(ns.Style.SHEET.foot, s)
     T.truthy(needH >= short and needH >= spineH, "the longer list's spine fits the height needed")
     T.eq(win.p.h, needH, "the window grew to it")
     allInside(ns, "after the list grew")

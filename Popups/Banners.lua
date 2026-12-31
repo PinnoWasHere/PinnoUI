@@ -567,14 +567,6 @@ end
 
 -- == One banner ==
 
-local function dressTint(p, r, l)
-    local k = keep(r)
-    k.id, k.on = p.id, true
-    function k.paint() Render.Tint(r, l.color) end
-    k.paint()
-    veil(r, l.alpha)
-end
-
 local class = ns.Player.OwnClass()
 
 local function values(p)
@@ -587,33 +579,28 @@ local function dress(p, v)
         for _, l in ipairs(ROWS[p.id][3]) do if l.text then shape(p, l) end end
     end
     if not p.on then p.frame:SetFrameLevel(p.level + LIFT) end
-    p.v, p.on = v, true
+    p.v, p.on, p.stale = v, true, nil
 
     -- Daylight UI has settled the zone's status, or the standing's color, once it colors this one.
 
     if p.last then keep(p.last).all = function() dress(p, values(p)) end end
     for key, fs in pairs(p.texts) do dressText(p, fs, ALIAS[key] or key, v) end
-    for _, r in ipairs(p.veil) do veil(r, 0) end
-    for _, r in ipairs(p.glow) do dressTint(p, r, v.Glow) end
+    for _, list in ipairs({ p.veil, p.glow }) do
+        for _, r in ipairs(list) do veil(r, 0) end
+    end
     if p.bar then dressBar(p) end
     arrange(p)
     if p.alert then dressAlert(p) end
 end
 
-local function giveTint(r)
-    local k = kept[r]
-    k.on = false
-    Render.Tint(r, k.color)
-    veil(r, 1)
-end
-
 local function undress(p)
-    p.on = false
+    p.on, p.stale = false, nil
     p.frame:SetFrameLevel(p.level)
     for _, at in ipairs(PLACE[p.id]) do giveStand(regionOf(p, at[1])) end
     for _, fs in pairs(p.texts) do giveText(fs) end
-    for _, r in ipairs(p.veil) do veil(r, 1) end
-    for _, r in ipairs(p.glow) do giveTint(r) end
+    for _, list in ipairs({ p.veil, p.glow }) do
+        for _, r in ipairs(list) do veil(r, 1) end
+    end
     for _, s in pairs(p.shapes) do s.frame:Hide() end
     if p.bar then giveBar(p) end
     if p.alert then giveAlert(p) end
@@ -640,6 +627,26 @@ local function dressAll(id)
     local v = parts[id] and values(parts[id][1])
     for _, p in ipairs(parts[id] or {}) do write(id, dress, p, v) end
     on[id] = parts[id] and true
+end
+
+-- The size all banners share changed. One on screen takes it at once, a hidden one as it next shows, so a drag draws only what is seen.
+local function resizeAll()
+    for id in pairs(on) do
+        if not ROWS[id].own then
+            local v = values(parts[id][1])
+            for _, p in ipairs(parts[id]) do
+                if p.frame:IsVisible() then
+                    write(id, dress, p, v)
+                else
+                    p.v, p.stale = v, true
+                    if not p.waits then
+                        p.waits = true
+                        p.frame:HookScript("OnShow", function() if p.stale then write(id, dress, p, p.v) end end)
+                    end
+                end
+            end
+        end
+    end
 end
 
 -- Heard while the look is off too: a row does not hold what kind of line it shows.
@@ -714,6 +721,7 @@ end
 -- two Daylight UI tells of once it has scaled the frames, set the fonts and made the bars' textures.
 Daylight.Windows.OnSetting(function(scope, path)
     if type(path) ~= "string" then return end
+    if scope == "PinnoUI" and path == "banners.size" then return resizeAll() end
     if scope == "PinnoUI" and (path == "enabled" or path:find("^banners%."))
         or scope == "QoL" and (path:find("^zoneTitle") or path:find("^flight")) or scope == "Quests" and path:find("^sizes%.") then
         Banners.Apply()

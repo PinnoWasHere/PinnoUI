@@ -391,7 +391,7 @@ T.test("global text: the minimap and the windows drop a text default an older bu
     local w = { schema = 6, controlTextColor = W.deep(ns.DEFAULTS.windows.controlTextColor), borderSize = ns.DEFAULTS.windows.borderSize }
     ns.Windows.Upgrade({ modules = { PinnoUI = { windows = w } } })
     T.isnil(rawget(w, "controlTextColor"))
-    T.eq(rawget(w, "borderSize"), ns.DEFAULTS.windows.borderSize)
+    T.isnil(rawget(w, "borderSize"), "the windows take the shared border")
 end)
 
 T.test("global text: it is there after a reload, follow marks too", function()

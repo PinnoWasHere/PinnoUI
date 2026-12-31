@@ -100,9 +100,9 @@ T.test("reveal: every part of every preview opens a place that exists", function
             if marked or not ok or look == "readout" or look == "" then return ok end
         end
     end
-    function win.search:Mark(parent, _, y, ...)
-        marked = { parent = parent, y = y }
-        return mark(self, parent, _, y, ...)
+    function win.search:Mark(parent, x, y, ...)
+        marked = { parent = parent, x = x, y = y }
+        return mark(self, parent, x, y, ...)
     end
     for _, m in ipairs(win.search.o.modules()) do
         for _, tab in ipairs(m.tabs) do
@@ -118,7 +118,7 @@ T.test("reveal: every part of every preview opens a place that exists", function
                     local hit
                     for _, row in ipairs(win.page.rows) do
                         for _, c in ipairs(row.controls or {}) do
-                            if c and c.shown and c.rowTop == marked.y then hit = c end
+                            if c and c.shown and c.rowTop == marked.y and c.rowX == marked.x then hit = c end
                         end
                     end
                     local label = type(hit.o.label) == "function" and hit.o.label() or hit.o.label
@@ -130,7 +130,7 @@ T.test("reveal: every part of every preview opens a place that exists", function
     end
     T.truthy(seen > 100, seen .. " parts")
     for _, id in ipairs({ "general", "player", "target", "targettarget", "focus", "focustarget", "pet", "party", "raid", "portraits", "totems", "plates", "minimap",
-        "meters", "threat", "chat", "windows" }) do T.truthy(pages[id], id .. " has parts") end
+        "meters", "threat", "chat" }) do T.truthy(pages[id], id .. " has parts") end
 end)
 
 local function reveals(ns, page, list)

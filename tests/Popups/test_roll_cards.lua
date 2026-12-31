@@ -92,7 +92,7 @@ T.test("roll cards: a won roll's light stays inside the card", function()
     T.eq(select(2, clip:GetPoint(1)), card, "the card's")
 end)
 
-T.test("roll cards: Daylight UI's look is back whole with the windows or Everything else off, in a fight too", function()
+T.test("roll cards: Daylight UI's look is back whole with the windows or Windows off, in a fight too", function()
     local _, ns, RW, S = load()
     R.set(ns, "enabled", true)
     drop(RW, 17063, "Band")

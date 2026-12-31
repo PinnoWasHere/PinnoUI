@@ -8,7 +8,7 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Render, Style, Geometry, Layout, Construct, Media = ns.Render, ns.Style, ns.Geometry, ns.Layout, ns.Construct, ns.Media
-local Shell, Art = ns.Shell, ns.ControlArt
+local Art = ns.ControlArt
 local item, outline = Art.Item, Art.Outline
 
 local Controls = {}
@@ -84,16 +84,21 @@ local function draw(c, list, extra)
     Render.Execute(c.view, inContext(list, extra))
 end
 
--- The settings controls' own field, line and dim colors (059-J, Cel Ink) by tint name.
-local COOL = { field = Style.SHELL.field, line = Style.SHELL.edge, hover = Style.SHELL.fieldHover,
-    active = Style.SHELL.fieldHover, dim = Style.SHELL.muted }
+-- The settings controls' own colors by tint name.
+local COOL = { field = Style.SHELL.field, line = Style.COMIC.ink, hover = Style.SHELL.fieldHover,
+    active = Style.SHELL.fieldHover, dim = Style.SHELL.muted, ink = Style.COMIC.ink, paper = Style.COMIC.paper, white = Style.COMIC.white,
+    raised = Style.SHEET.raised, over = Style.COMIC.button.lit }
 
-local function drawCool(c, list, extra)
-    if not extra then return draw(c, list, COOL) end
+-- COOL with a control's own colors added.
+local function withInk(extra)
     local all = {}
     for name, color in pairs(COOL) do all[name] = color end
     for name, color in pairs(extra) do all[name] = color end
-    draw(c, list, all)
+    return all
+end
+
+local function drawCool(c, list, extra)
+    draw(c, list, extra and withInk(extra) or COOL)
 end
 
 local function placeText(c, fs, x, y, px, color)
@@ -140,7 +145,7 @@ end
 -- Text fs in color at share a of its strength, as one opaque color on its way to the card's. In the client a fade of the
 -- page round a text can end with the text's own opacity lost.
 local function inkText(fs, color, a)
-    Render.TextColor(fs, a < 1 and Style.Mix(Style.SHELL.card.fill[2][2], color, a) or color)
+    Render.TextColor(fs, a < 1 and Style.Mix(Style.SHEET.raised, color, a) or color)
 end
 
 local function dimUnit(c, a)
@@ -442,6 +447,18 @@ local function readAccent(c)
     end
 end
 
+-- A color's tint on its way to another's by share t.
+local toward = Art.Toward
+
+-- Adds a field over rect r: its ink line inside r's edge and its ground, in tint. lit: how far the line in the accent inside the ink is
+-- on, 0 to 1.
+local function box(c, list, key, r, tint, lit, a)
+    local e = k(c, "edge")
+    list[#list + 1] = item(key .. "Ink", r.x, r.y, r.w, r.h, "ink", a, "BACKGROUND", 0)
+    list[#list + 1] = item(key, r.x + e, r.y + e, max(1, r.w - 2 * e), max(1, r.h - 2 * e), tint, a, "BACKGROUND", 1)
+    if lit > 0 then outline(list, key .. "Lit", r.x + e, r.y + e, r.w - 2 * e, k(c, "lit"), "accent", lit * a, r.h - 2 * e) end
+end
+
 -- == Motion: the 059-J control identity ==
 
 -- Every control motion runs 320 ms on cubic-bezier(.22, .7, .2, 1) (059-J --dur, --ease).
@@ -680,8 +697,6 @@ local function reasonHide(c)
     if (c.o.reason or c.o.desc) and tip and tip:GetOwner() == (c.hit or c.frame) then tip:Hide() end
 end
 
-local toward = Art.Toward
-
 -- c.light is the share the pointer lights c by, 0 at rest to 1. Its Refresh draws each step.
 local function relit(c, share)
     c.light = share
@@ -779,23 +794,23 @@ function Controls.SplitTitle(title)
     return text, note:sub(1, 1):upper() .. note:sub(2)
 end
 
--- == Card (059-J .controlgroup) ==
+-- == Card ==
 
--- A group of rows: a header plate with a cut right end and the heading in bold italic, over a
--- graded ground with rounded right corners, a line at its left and fine dots at its right. o.title
--- is the heading, or a function whose answer it shows at each layout and refresh (its note under the
--- plate, Controls.SplitTitle, or o.note); none draws no plate. o.framed draws a rim all the way round with the accent on the left (059-J
--- #previewControls). o.right() (px) is the room parent keeps right of the card.
+-- A group of rows on the comic page: a panel with an ink line round it and a head with the group's name in the class color. o.title
+-- is the name, or a function whose answer it shows at each layout and refresh (its note under the
+-- head, Controls.SplitTitle, or o.note); none draws no head.
 --
--- Layout places the card's top and returns the height of its plate and note; its rows go from there, in from
--- Controls.CardInset at each side. Close gives it the height its rows took and draws it. The card
--- hangs from parent's right, so a live width change stretches it without a draw.
+-- Layout places the card's top and returns the height of its head and note; its rows go from there, in from
+-- Controls.CardInset at each side. Close gives it the height its rows took and draws it.
 function Controls.Section(parent, o)
     local f = CreateFrame("Frame", nil, parent)
     local c = { frame = f, o = o, kind = "section" }
 
-    -- The art lies under the rows and the lines parent draws between them: parent's own textures.
-    c.view = Render.NewView(f, { id = "card", on = parent })
+    -- The art lies under the rows and the stripes parent draws between them: parent's own textures.
+    c.panel = ns.Sheet.Panel(parent, "BACKGROUND", -7)
+    c.plate, c.rule = Render.Solid(parent, "BACKGROUND", -5), Render.Solid(parent, "BACKGROUND", -4)
+    c.mark = Render.Solid(parent, "BACKGROUND", -3)
+    c.mark:SetAlpha(0)
     c.heading = Render.Text(f, "GameFontHighlight", Style.SHELL.text)
     local function title()
         local text = o.title
@@ -822,58 +837,64 @@ function Controls.Section(parent, o)
         self.s = s
         self.head = o.title and Layout.Px(Style.SHELL.card.head, s) or 0
         self.w = w
-        local unit, right = Geometry.Px(f, 1), o.right and o.right() or 0
-        local at = table.concat({ x, y, unit, right }, ":")
+        local unit = Geometry.Px(f, 1)
+        local at = table.concat({ x, y, w, unit }, ":")
         if self.at ~= at then
             self.at = at
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", parent, "TOPLEFT", x * unit, -y * unit)
-            f:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -right * unit, -y * unit)
+            f:SetWidth(w * unit)
         end
         local face = Media.FontFile(self.font == Style.TYPE.body.font and Media.HeadingKey() or self.font)
         local key = table.concat({ tostring(face), s, unit }, ":")
         if self.headKey ~= key then
             self.headKey = key
-            local px = k(self, "heading")
-            Render.Font(self.heading, self.font == Style.TYPE.body.font and Media.HeadingKey() or self.font, px,
-                { shadow = Style.SHELL.cardShadow })
-            Render.TextColor(self.heading, Style.SHELL.text)
+            Render.Font(self.heading, self.font == Style.TYPE.body.font and Media.HeadingKey() or self.font, k(self, "heading"))
             self.heading:ClearAllPoints()
-            self.heading:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, 1 + Layout.Px(Style.SHELL.card.headPad, s)),
-                -Geometry.Px(f, self.head / 2))
+            self.heading:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, Layout.Px(Style.SHELL.card.pad, s)),
+                -Geometry.Px(f, (self.head - Layout.Px(Style.SHELL.card.rule, s)) / 2))
         end
         if not self.noted then return self.head end
         self.note.font = self.font
-        local left, inset = Controls.CardInset(s)
-        return self.head + self.note:Layout(left, self.head, max(1, w - left - inset), s)
+        local left, right = Controls.CardInset(s)
+        return self.head + self.note:Layout(left, self.head, max(1, w - left - right), s)
     end
 
-    -- Draws the card h px tall. live (a grip step) leaves a card already drawn at that height while
-    -- its art stretches to the width (Render.Least).
+    -- Draws the card h px tall. live (a grip step): its panel hangs from its sides, so a card drawn with this head is only sized.
     function c:Close(h, live)
-        if live and self.h == h and self.drawn and self.w >= self.leastW then return end
         self.h = h
         f:SetHeight(Geometry.Px(f, h))
+        if live and self.drawn and self.drawnHead == self.head then return end
         self:Paint()
     end
 
     function c:Paint()
         if not (self.h and self.w) then return end
-        local acc = Style.Accent()
+        local acc, w, h, s = Style.Accent(), self.w, self.h, self.s
         self.accent = acc
-        local tinted = o.framed or self.lit
-        local key = table.concat({ self.w, self.h, self.head, self.s, Geometry.Px(f, 1), tostring(self.lit),
-            tinted and Style.ToHex(acc) or "" }, ":")
+        local key = table.concat({ w, h, self.head, s, Geometry.Px(f, 1), tostring(self.lit), Style.ToHex(acc),
+            Style.ToHex(Style.SHEET.raised), Style.ToHex(Style.SHEET.plate) }, ":")
         if self.drawn == key then return end
-        self.drawn = key
-        local list = Shell.Card("card", self.w, self.h, self.head, self.s, { framed = o.framed, lit = self.lit, accent = acc })
-        Render.Execute(self.view, list)
-        self.leastW = Render.Least(list)
-        local D = Style.SHELL.card.dots
-        Render.Dots(self.view, Shell.CardDots(self.w, self.h, self.s), D.color, D.alpha, Layout.Px(D.period, self.s))
+        self.drawn, self.drawnHead = key, self.head
+        local rule = Layout.Px(Style.SHELL.card.rule, s)
+        Render.TextColor(self.heading, Style.AccentInk())
+        ns.Sheet.PanelPaint(self.panel, f, w, h, ns.Sheet.Square(0, 0, w, h), Style.SHEET.raised, s)
+        ns.Sheet.PanelShown(self.panel, true)
+        local head = self.head > 0
+        if head then
+            Render.Patch(self.plate, parent, f, w, h, ns.Sheet.Square(0, 0, w, self.head - rule))
+            Render.Patch(self.rule, parent, f, w, h, ns.Sheet.Square(0, self.head - rule, w, rule))
+        end
+        Render.Paint(self.plate, Style.SHEET.plate, 1)
+        Render.Paint(self.rule, Style.COMIC.ink, 1)
+        self.plate:SetAlpha(head and 1 or 0)
+        self.rule:SetAlpha(head and 1 or 0)
+        Render.Patch(self.mark, parent, f, w, h, ns.Sheet.Square(0, 0, rule, h))
+        Render.Paint(self.mark, acc, 1)
+        self.mark:SetAlpha(self.lit and 1 or 0)
     end
 
-    -- The left line takes the accent while a control inside holds the keys (:focus-within).
+    -- A line in the accent at the left while a control inside holds the keys.
     function c:Light(on)
         if self.lit == (on or nil) then return end
         self.lit = on or nil
@@ -884,7 +905,8 @@ function Controls.Section(parent, o)
     function c:Away()
         self.h, self.drawn = nil, nil
         f:Hide()
-        Render.HideView(self.view)
+        ns.Sheet.PanelShown(self.panel, false)
+        for _, t in ipairs({ self.plate, self.rule, self.mark }) do t:SetAlpha(0) end
     end
 
     function c:Refresh()
@@ -895,87 +917,47 @@ function Controls.Section(parent, o)
     return c
 end
 
--- The px a card keeps beside its rows at each side, at local scale s: left (its line and pad)
--- and right.
+-- The px a card keeps beside its rows at each side, at local scale s: left and right.
 function Controls.CardInset(s)
     local pad = Layout.Px(Style.SHELL.card.pad, s)
-    return 1 + pad, pad
-end
-
--- == Page head (059-J .breadcrumb, .paneheading, .subhead) ==
-
--- Its parts' tops and its height, px at local scale s: the title's top, the summary's, the whole.
--- sizes: title and subtitle (px at scale 1).
-local function headPx(s, sizes)
-    local H = Style.SHELL.head
-    local P = function(n) return Layout.Px(n, s) end
-    local ty = P(Style.KIT.small) + P(H.crumb)
-    local sy = ty + P(sizes.title) + P(H.title)
-    return ty, sy, sy + P(sizes.subtitle) + P(H.bottom)
-end
-function Controls.PageHeadPx(s, sizes) return (select(3, headPx(s, sizes))) end
-
--- The top of a page: where it sits in the spine, its title and a line about it. The window places
--- the page's switch on the title's line.
-function Controls.PageHead(parent)
-    local f = CreateFrame("Frame", nil, parent)
-    local c = { frame = f, kind = "pagehead" }
-    c.crumb = Render.Text(f, "GameFontHighlightSmall", Style.SHELL.muted)
-    c.title = Render.Text(f, "GameFontHighlightLarge", Style.SHELL.text)
-    c.summary = Render.Text(f, "GameFontHighlightSmall", Style.SHELL.secondary)
-
-    -- Lays it out w px wide at x, y. Returns its height;
-    -- c.titleMid is the middle of the title's line.
-    function c:Layout(x, y, w, s, sizes)
-        local tp, ty, sy = Layout.Px(sizes.title, s), nil, nil
-        ty, sy, self.h = headPx(s, sizes)
-        f:ClearAllPoints()
-        Geometry.At(f, parent, x, y, w, self.h)
-        placeText(self, self.crumb, 0, 0, Layout.Px(Style.KIT.small, s))
-        Render.Font(self.title, Media.HeadingKey(), tp, { shadow = Style.SHELL.titleShadow })
-        self.title:ClearAllPoints()
-        self.title:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -Geometry.Px(f, ty))
-        placeText(self, self.summary, 0, sy, Layout.Px(sizes.subtitle, s))
-        self.summary:SetWordWrap(false)
-        self.summary:SetJustifyH("LEFT")
-        self.summary:SetPoint("RIGHT", f, "RIGHT", 0, 0)
-        self.titleMid = ty + floor(tp / 2)
-        return self.h
-    end
-    return c
+    return pad, pad
 end
 
 -- == Buttons ==
 
--- Paints button c's leaning plate over r (px in its frame): an ink line round it, gold for the main action, and a line in the accent
--- inside it while lit (a share, 0 to 1). Each corner hangs from the nearest corner of the plate's box, so one that only moves or gets
--- wider needs a new box and no new paint.
-local function plate(c, r, main, lit)
+-- The face of a word on a plate or over a card, where font is the control's own.
+function Controls.PlateFont(font) return font == Style.TYPE.body.font and Media.HeadingKey() or font end
+
+-- A leaning plate on frame host, for Controls.PlatePaint.
+function Controls.Plate(host, layer, sub)
+    return { host = host, cell = Render.Cell(host, layer or "ARTWORK", sub or 0), ring = Render.Ink(host, layer or "ARTWORK", (sub or 0) + 2) }
+end
+
+-- Paints plate p over r (px in frame f) at scale s: color with an ink line round it, and a line in the accent inside that while lit (a share,
+-- 0 to 1). Each corner hangs from the nearest corner of the plate's box, so one that only moves or gets wider needs a new box and no new
+-- paint.
+function Controls.PlatePaint(p, f, r, s, color, lit)
     local C, B, acc = Style.COMIC, Style.COMIC.button, Style.Accent()
-    local W, H, line, host = r.w, r.h, Layout.Px(B.line, c.s), c.view.layer
+    local W, H, line = r.w, r.h, Layout.Px(B.line, s)
     local at = r.x .. ":" .. r.y .. ":" .. W
-    local key = table.concat({ H, c.s, lit, Style.ToHex(acc), Geometry.Px(c.frame, 1), W < 2 * H and W or "wide" }, ":")
-    local same = c.drawn == key
-    if same and c.drawnAt == at then return end
-    c.drawn, c.drawnAt = key, at
-    if not c.cell then
-        c.cell = Render.Cell(host, "ARTWORK", 0)
-        c.ring = Render.Ink(host, "ARTWORK", 2)
-    end
-    c.cell.box:ClearAllPoints()
-    Geometry.At(c.cell.box, c.frame, r.x, r.y, W, H)
+    local key = table.concat({ H, s, lit, Style.ToHex(color), Style.ToHex(acc), Geometry.Px(f, 1), W < 2 * H and W or "wide" }, ":")
+    local same = p.drawn == key
+    if same and p.at == at then return end
+    p.drawn, p.at = key, at
+    p.cell.box:ClearAllPoints()
+    Geometry.At(p.cell.box, f, r.x, r.y, W, H)
     if same then return end
     local lean = H * B.lean
-    Render.CellPaint(c.cell, W, H, lean, "plate", { color = main and Style.Toward(C.gold, B.mainLit, lit) or Style.Toward(B.fill, B.lit, lit), alpha = 1 },
-        { color = C.ink, alpha = 1, size = line })
-    Render.InkPaint(c.ring, c.cell.box, W, H, { { lean, 0 }, { W, 0 }, { W - lean, H }, { 0, H } }, -line - Layout.Px(2, c.s), -line,
-        acc, main and 0 or lit)
+    Render.CellPaint(p.cell, W, H, lean, "plate", { color = color, alpha = 1 }, { color = C.ink, alpha = 1, size = line })
+    Render.InkPaint(p.ring, p.cell.box, W, H, { { lean, 0 }, { W, 0 }, { W - lean, H }, { 0, H } }, -line - Layout.Px(2, s), -line, acc, lit)
 end
 
 -- Draws button c as it is now: its plate and its words, weaker while it takes no input.
 local function paintButton(c, main)
     local a = strength(c)
-    plate(c, c.rect, main, live(c) and c.light or 0)
+    local C, B, lit = Style.COMIC, Style.COMIC.button, live(c) and c.light or 0
+    c.plate = c.plate or Controls.Plate(c.view.layer)
+    Controls.PlatePaint(c.plate, c.frame, c.rect, c.s, Style.Toward(main and C.gold or B.fill, main and B.mainLit or B.lit, lit), main and 0 or lit)
     c.view.layer:SetAlpha(a)
     inkText(c.text, main and Style.Letters(Style.COMIC.gold) or Style.SHELL.text, a)
 end
@@ -993,7 +975,7 @@ function Controls.Button(parent, o)
     -- The width it takes whole at local scale s.
     function c:Need(s)
         self.s = s
-        Render.Font(self.text, self.font, k(self, "text"))
+        Render.Font(self.text, Controls.PlateFont(self.font), k(self, "text"))
         return textPx(self.text, self.frame) + 2 * Layout.Px(Style.SHELL.button.pad, s)
     end
 
@@ -1003,7 +985,7 @@ function Controls.Button(parent, o)
         h = h or Layout.Px(Style.SHELL.button.height, s)
         f:ClearAllPoints()
         Geometry.At(f, parent, x, y, w, h)
-        Render.Font(self.text, self.font, k(self, "text"))
+        Render.Font(self.text, Controls.PlateFont(self.font), k(self, "text"))
         self.text:ClearAllPoints()
         self.text:SetPoint("CENTER", f, "CENTER", 0, 0)
         self.rect = { x = 0, y = 0, w = w, h = h }
@@ -1029,7 +1011,6 @@ function Controls.ScrollBar(parent, scroll, wheel)
     c.track:SetAllPoints(f)
     c.thumb = CreateFrame("Button", nil, f)
     c.fill = Render.Solid(c.thumb, "ARTWORK", 0)
-    c.fill:SetAllPoints(c.thumb)
 
     local function most()
         local child = scroll:GetScrollChild()
@@ -1037,8 +1018,12 @@ function Controls.ScrollBar(parent, scroll, wheel)
     end
     local function paint()
         local S = Style.SHELL.scroll
-        Render.Paint(c.track, S.track, 1)
-        Render.Paint(c.fill, Style.Toward(S.thumb, Style.Accent(), c.light or 0), 1)
+        local acc, i = Style.Accent(), Geometry.Px(f, Layout.Px(S.inset, c.s or 1))
+        Render.Paint(c.track, Style.COMIC.ink, 1)
+        Render.Paint(c.fill, Style.Toward(acc, Style.COMIC.white, 0.35 * (c.light or 0)), 1)
+        c.fill:ClearAllPoints()
+        c.fill:SetPoint("TOPLEFT", c.thumb, "TOPLEFT", i, -i)
+        c.fill:SetPoint("BOTTOMRIGHT", c.thumb, "BOTTOMRIGHT", -i, i)
     end
     local function relight()
         ns.Passage.Light(c, c.hover or c.grab ~= nil, function(_, share)
@@ -1160,20 +1145,16 @@ local function pickColor(c)
     if not opened then gestureEnd(c, g) end
 end
 
--- == Slider: Fuse ==
+-- == Slider ==
 
--- The ember's hover growth: 150 ms on CSS ease (059-J .ember transition: transform 150ms).
+-- How a slider's handle lights under the pointer: 150 ms on CSS ease.
 local FUSE_HOVER = { ms = 150, ease = Construct.CssEase, any = true }
 Controls.FUSE_HOVER = FUSE_HOVER
 
--- o: label, min, max, step, get(), set(v), format(v), keep(), hold(), motionOn(). 059-J's Fuse
--- (.slider, .track, .ash, .lit, .ember): a track inset from each side, an ash of dashes in the
--- edge color, a lit line in the accent up to the value and a round ember with a light core and a
--- glow. The ember grows 1.18 times over 150 ms under the pointer and turns hot while held. Then
--- the Engraved entry (.engraved.number): the number right-aligned over a 1 px edge rule, the
--- rule lit under the pointer, 2 px lit and the number white while typed. A value set by a key,
--- the entry or a reset glides there (Controls.MOTION); a drag draws where it is held. A key move
--- draws a 1 px focus line around the track (.slider:has(input:focus-visible) .track).
+-- o: label, min, max, step, get(), set(v), format(v), keep(), hold(), motionOn(). An inked track, the accent up to the
+-- value and a paper handle that lights under the pointer and while held. Then the number in an inked box, lit under the
+-- pointer and while typed. A value set by a key, the entry or a reset glides there (Controls.MOTION); a drag draws where it is
+-- held. A key move draws a focus line around the track.
 --
 -- A drag holds its value in c.drag and stores each changed value as it draws it (D15), so the
 -- live frame and the Settings Preview follow the pointer. Release, the button found up or the
@@ -1185,23 +1166,23 @@ Controls.FUSE_HOVER = FUSE_HOVER
 function Controls.Slider(parent, o)
     local c = base(parent, o, "slider")
     withMotion(c)
-    c.colors = { fuseEdge = Style.FUSE.edge, fuseText = Style.FUSE.text }
+    c.colors = withInk({})
     c.drawn.grow = 0
     withUnit(c)
     c.label:SetText(shownLabel(c))
     local L = c.frame:GetFrameLevel()
 
-    -- The ash: dashes placed once on their own frame (Render.Ash); a new width shows or hides the
-    -- last few.
-
-    c.ashFrame = CreateFrame("Frame", nil, c.frame)
-    c.ashFrame:SetFrameLevel(L)
     Render.Raise(c.view, nil, L + 1)
-    -- The ember: its glow, disc and core on a frame of their own, so a move is one anchor.
 
-    c.ember = CreateFrame("Frame", nil, c.frame)
-    c.ember:SetFrameLevel(L + 2)
-    c.emberView = Render.NewView(c.ember, { id = "c", level = L + 2 })
+    -- The boxes of the track, the number and the color, which a drag leaves as they are.
+
+    c.ground = Render.NewView(c.frame, { id = "c", on = c.frame })
+
+    -- The handle on a frame of its own, so a move is one anchor.
+
+    c.grip = CreateFrame("Frame", nil, c.frame)
+    c.grip:SetFrameLevel(L + 2)
+    c.gripView = Render.NewView(c.grip, { id = "c", level = L + 2 })
     c.field = numberBox(c)
     c.field:SetJustifyH("RIGHT")
     c.hit = CreateFrame("Button", nil, c.frame)
@@ -1249,7 +1230,7 @@ function Controls.Slider(parent, o)
     end
 
     -- Only the left button drags; another button changes nothing and takes no keys. A press takes
-    -- the drawing over at once, on the value it holds too: the ember turns hot and a running glide
+    -- the drawing over at once, on the value it holds too: the handle lights and a running glide
     -- stops there.
     c.hit:SetScript("OnMouseDown", function(_, button)
         if button and button ~= "LeftButton" then return end
@@ -1326,22 +1307,18 @@ function Controls.Slider(parent, o)
             Geometry.At(tint.hit, f, fx, ty, side, cp)
             fx, fw = fx + side + k(self, "gap"), max(1, fw - side - k(self, "gap"))
         end
-        local inset, ash = k(self, "trackInset"), k(self, "ash")
-        local ew = min(k(self, "entry"), floor(fw * 0.4))
+        local inset, high, edge = floor(k(self, "gripW") / 2), k(self, "bar"), k(self, "edge")
+        local ew = min(k(self, "number"), floor(fw * 0.4))
         local room = unitRoom(self)
         local tw = max(1, fw - room - ew - k(self, "entryGap") - 2 * inset)
         self.entryRect = { x = fx + fw - room - ew, y = ty, w = ew, h = cp }
-        self.track = { x = fx + inset, y = ty + floor((cp - ash) / 2), w = tw, mid = ty + floor(cp / 2),
-            box = min(cp, k(self, "trackBox")) }
+        self.track = { x = fx + inset, y = ty + floor((cp - high) / 2), w = tw, h = high, mid = ty + floor(cp / 2), inset = inset }
         self.field:ClearAllPoints()
-        Geometry.At(self.field, f, self.entryRect.x, ty, ew, cp)
+        Geometry.At(self.field, f, self.entryRect.x + 2 * edge, ty, max(1, ew - 4 * edge), cp)
         placeUnit(self, self.field)
         Render.Font(self.field, self.font, k(self, "entryText"))
         self.hit:ClearAllPoints()
         Geometry.At(self.hit, f, self.track.x, ty, tw, cp)
-        self.ashFrame:ClearAllPoints()
-        Geometry.At(self.ashFrame, f, self.track.x, self.track.y, tw, ash)
-        Render.Ash(self.ashFrame, Style.FUSE.edge, tw, ash, k(self, "ashOn"), k(self, "ashPeriod"))
         self.art = nil
         self:Refresh()
         return h
@@ -1366,71 +1343,80 @@ function Controls.Slider(parent, o)
         dimUnit(self, self.a)
     end
 
-    -- The ember (glow, disc, core) is drawn once per size, color and state; each frame moves it
-    -- and draws the lit line, the entry's rule and the focus line.
+    -- Draws the boxes when their place, color or light changed. boxes: what they were last drawn from.
+    local boxes, NONE = {}, {}
+    local function ground(a, lit, tintLit)
+        local t, accent, r, g, b = c.track, c.accent, unpack(c.colors.tint or NONE)
+        if boxes.t == t and boxes.a == a and boxes.lit == lit and boxes.accent == accent
+            and boxes.tintLit == tintLit and boxes.r == r and boxes.g == g and boxes.b == b then return end
+        boxes.t, boxes.a, boxes.lit, boxes.accent = t, a, lit, accent
+        boxes.tintLit, boxes.r, boxes.g, boxes.b = tintLit, r, g, b
+        local list = Style.PanelContext(c.colors, accent)
+        box(c, list, "track", { x = t.x - t.inset, y = t.y, w = t.w + 2 * t.inset, h = t.h }, "hover", 0, a)
+        box(c, list, "entry", c.entryRect, toward("field", "hover", lit), lit, a)
+        if tint then box(c, list, "tint", tint.rect, "tint", tintLit, a) end
+        Render.Execute(c.ground, list)
+    end
+
+    -- The handle is drawn once per size, color and state; each frame moves it and draws the track's fill and the focus line.
     function c:Paint()
         local t = self.track
         if not t then return end
         local on, a = self.on, self.a
-        local hot = self.drag ~= nil
-        local em, core, gs = Art.EmberPx(self.s, self.drawn.grow or 0, hot)
-        local art = (hot and 1 or 0) + a / 2 + em * 4 + core * 100 + gs * 10000
+        local hot = self.drag ~= nil and 1 or self.drawn.grow or 0
+        local gw, gh, e = k(self, "gripW"), k(self, "gripH"), k(self, "edge")
+        local art = table.concat({ a, hot, gw, gh, Style.ToHex(Style.COMIC.paper), Style.ToHex(self.accent) }, ":")
         if self.art ~= art then
-            self.ashFrame:SetAlpha(a)
-            self.art, self.glowSize = art, gs
-            local fill = hot and "hot" or "accent"
-            local ctx = Style.PanelContext({ hot = Style.FUSE.hot, fuseText = Style.FUSE.text }, self.accent)
-            Art.Ember(ctx, em, core, gs, { glow = fill, glowA = (hot and Style.FUSE.hotGlow or Style.FUSE.glow) * a,
-                fill = fill, fillA = a, core = "fuseText", coreA = a })
-            Render.Execute(self.emberView, ctx)
-            self.emberX = nil
+            self.art = art
+            local ctx = Style.PanelContext(COOL, self.accent)
+            ctx[1] = item("ink", 0, 0, gw, gh, "ink", 1, "BACKGROUND", 0)
+            ctx[2] = item("face", e, e, gw - 2 * e, gh - 2 * e, "paper", a, "BACKGROUND", 1)
+            if hot > 0 then outline(ctx, "lit", e, e, gw - 2 * e, k(self, "lit"), "accent", hot, gh - 2 * e) end
+            Render.Execute(self.gripView, ctx)
+            self.gripX = nil
         end
-        local gs = self.glowSize
-        local half = floor(gs / 2)
         local cx = t.x + round(t.w * (self.drawn.frac or 0))
-        if self.emberX ~= cx or self.emberT ~= t then
-            self.emberX, self.emberT = cx, t
-            Geometry.At(self.ember, self.frame, cx - half, t.mid - half, gs, gs)
+        if self.gripX ~= cx or self.gripT ~= t then
+            self.gripX, self.gripT = cx, t
+            Geometry.At(self.grip, self.frame, cx - floor(gw / 2), t.mid - floor(gh / 2), gw, gh)
         end
-        local r = self.entryRect
         local typing = self.field:HasFocus()
-        local rule = typing and 2 or 1
-        local ink = typing and Style.FUSE.typed or Style.FUSE.text
-        if self.ink ~= ink or self.inkA ~= a then
-            self.ink, self.inkA = ink, a
-            inkText(self.field, ink, a)
+        if self.inkA ~= a then
+            self.inkA = a
+            inkText(self.field, Style.SHELL.text, a)
         end
-        local list = {
-            item("lit", t.x, t.y, max(0, cx - t.x), k(self, "ash"), "accent", a, "ARTWORK", 0),
-        }
-        Art.Rule(list, "rule", r, rule, toward("fuseEdge", "accent", on and (typing and 1 or self.field.light) or 0), a)
-        if tint then
-            local q = tint.rect
-            list[3] = item("tint", q.x, q.y, q.w, q.h, "tint", a, "ARTWORK", 0)
-            local lit = on and tint.light or 0
-            if lit > 0 then outline(list, "tintEdge", q.x, q.y, q.w, 1, "accent", lit, q.h) end
-        end
+        ground(a, on and (typing and 1 or self.field.light) or 0, on and tint and tint.light or 0)
+        local left = t.x - t.inset
+        local list = { item("lit", left + e, t.y + e, max(0, cx - left - e), t.h - 2 * e, "accent", a, "ARTWORK", 0) }
         if focused == self and self.keyShown then
-            local p, lw = k(self, "fuseFocus"), k(self, "focus")
-            local x, y = t.x - p - lw, t.mid - floor(t.box / 2) - p - lw
-            local w, h = t.w + 2 * (p + lw), t.box + 2 * (p + lw)
-            list[#list + 1] = item("focusT", x, y, w, lw, "fuseText", 1, "OVERLAY", 0)
-            list[#list + 1] = item("focusB", x, y + h - lw, w, lw, "fuseText", 1, "OVERLAY", 0)
-            list[#list + 1] = item("focusL", x, y, lw, h, "fuseText", 1, "OVERLAY", 0)
-            list[#list + 1] = item("focusR", x + w - lw, y, lw, h, "fuseText", 1, "OVERLAY", 0)
+            focusRing(self, list, { x = left, y = t.mid - floor(gh / 2), w = t.w + 2 * t.inset, h = gh })
         end
         drawLit(self, list)
     end
     return c
 end
 
--- == Check: the elastic switch ==
+-- == Check: the switch ==
 
--- o: label, get(), set(bool), motionOn(). 059-J's switch: the label at the left, a square seal
--- at the right end whose core grows in when on and out when off (Controls.MOTION), and "On" or
--- "Off" beside it. A click, Space or Enter toggles it. A bare one (c.bare, set before its layout)
+-- o: label, get(), set(bool), motionOn(). The label at the left and an inked box at the right end, which fills with the
+-- accent as its tick grows in (Controls.MOTION), with "On" or "Off" before it. A click, Space or Enter toggles it. A bare one (c.bare, set before its layout)
 -- draws no label, as the header's.
 Controls.SWITCH = { on = "On", off = "Off" }
+
+-- The switch's tick: its two strokes, each from and to in shares of its width, and how thick they are.
+local TICK = { wide = 0.19, { { 0.13, 0.5 }, { 0.457, 0.827 } }, { { 0.328, 0.832 }, { 0.88, 0.19 } } }
+
+-- Draws the switch's tick n px wide in the middle of box b.
+local function paintTick(c, b, n, a)
+    local f = c.frame
+    local x, y, unit = b.x + (b.w - n) / 2, b.y + (b.w - n) / 2, Geometry.Px(f, 1)
+    c.tick = c.tick or { Render.Unsnapped(Render.Solid(c.view.layer, "ARTWORK", 2)), Render.Unsnapped(Render.Solid(c.view.layer, "ARTWORK", 2)) }
+    for i, t in ipairs(c.tick) do
+        local p, q = TICK[i][1], TICK[i][2]
+        Render.Stroke(t, f, { x + p[1] * n, y + p[2] * n }, { x + q[1] * n, y + q[2] * n }, TICK.wide * n, TICK.wide * n, unit)
+        Render.Paint(t, Style.Letters(c.accent, Style.COMIC.white), a)
+    end
+end
 
 function Controls.Check(parent, o)
     local c = base(parent, o, "check")
@@ -1452,11 +1438,12 @@ function Controls.Check(parent, o)
     function c:Layout(x, y, w, s)
         self.s, self.w = s, w
         local f = self.frame
-        local cp, gap, b = k(self, "control"), k(self, "gap"), k(self, "check")
+        local cp, gap, b = k(self, "control"), k(self, "gap"), k(self, "box")
         f:ClearAllPoints()
         Geometry.At(f, parent, x, y, w, cp)
         local sp = k(self, "small")
-        Render.Font(self.state, self.font, sp)
+        -- A bare one stands on the settings window's picture.
+        Render.Font(self.state, self.font, sp, self.bare and { outline = "OUTLINE" } or nil)
         -- The wider of On and Off, measured once per font and size.
         local measured = tostring(self.font) .. ":" .. sp .. ":" .. Geometry.Px(f, 1)
         if self.stateFor ~= measured then
@@ -1473,14 +1460,14 @@ function Controls.Check(parent, o)
         self.need = (self.bare and 0 or textPx(self.label, f)) + (self.mark and Layout.Px(Controls.RESET.w + 4, s) or 0)
             + (self.bare and 0 or gap) + widest + floor(gap / 2) + b
         self.state:ClearAllPoints()
-        -- In a row the switch, then its word; a bare one ends on the switch.
+        -- In a row the word, then the switch at the end; a bare one begins with the switch.
         local half = floor(gap / 2)
         if self.bare then
+            self.box = { x = 0, y = floor((cp - b) / 2), w = b }
+            self.state:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, b + half), -Geometry.Px(f, cp / 2))
+        else
             self.box = { x = w - b, y = floor((cp - b) / 2), w = b }
             self.state:SetPoint("RIGHT", f, "TOPLEFT", Geometry.Px(f, w - b - half), -Geometry.Px(f, cp / 2))
-        else
-            self.box = { x = w - widest - half - b, y = floor((cp - b) / 2), w = b }
-            self.state:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, w - widest), -Geometry.Px(f, cp / 2))
         end
         local room = max(1, w - b - floor(gap / 2) - widest - gap)
         placeText(self, self.label, 0, round((cp - k(self, "text")) / 2), k(self, "text"), Style.SHELL.text)
@@ -1488,7 +1475,7 @@ function Controls.Check(parent, o)
         self.label:SetWidth(Geometry.Px(f, max(1, room - (self.mark and Layout.Px(Controls.RESET.w + 4, s) or 0))))
         self.hit:ClearAllPoints()
         self.hit:SetAllPoints(f)
-        placeMark(self, room, 0, cp, 0)
+        placeMark(self, self.bare and self.need or room, 0, cp, 0)
         self:Refresh()
         return cp
     end
@@ -1499,7 +1486,7 @@ function Controls.Check(parent, o)
         local v = o.get() and true or false
         self.value = v
         self.state:SetText(v and Controls.SWITCH.on or Controls.SWITCH.off)
-        inkText(self.state, Style.SHELL.muted, self.a)
+        inkText(self.state, self.bare and Style.SHELL.text or Style.SHELL.muted, self.a)
         glide(self, "core", v and 1 or 0)
         self:Paint()
         relabel(self, self.a)
@@ -1508,10 +1495,9 @@ function Controls.Check(parent, o)
         local b = self.box
         if not b then return end
         local a = self.a
-        local rim = toward("dim", "accent", self.value and 1 or self.on and self.light or 0)
-        local list = {}
-        Art.Switch(list, b, k(self, "switchEdge"), k(self, "checkInner"), self.drawn.core or 0,
-            { rim = rim, rimA = a, core = "accent", coreA = a })
+        local on, list = self.drawn.core or 0, {}
+        box(self, list, "box", { x = b.x, y = b.y, w = b.w, h = b.w }, toward("raised", "accent", on), self.on and self.light or 0, a)
+        paintTick(self, b, (b.w - 2 * k(self, "edge")) * on, a * on)
         focusRing(self, list, { x = b.x, y = b.y, w = b.w, h = b.w })
         drawLit(self, list)
     end
@@ -1576,8 +1562,7 @@ local function drawPopup()
     if not c then return end
     local choices, cp, tp = popup.choices, k(c, "control"), k(c, "text")
     local w, n = popup.w, popup.rows
-    local gap, marks = k(c, "gap"), { seal = k(c, "seal"), core = k(c, "sealCore"), bar = 2 }
-    local ink = { mark = "accent", markA = 1, rest = "dim", restA = 1 }
+    local e, frame = popup.edge, k(c, "frame")
     local current = chosen(choices, c.o.get())
     local accent = Style.Accent()
     local list = {}
@@ -1585,36 +1570,31 @@ local function drawPopup()
         local i = popup.offset + slot
         local ch = choices[i]
         local b = popup.buttons[slot]
-        local y = (slot - 1) * cp
+        local y = e + (slot - 1) * cp
         local picked = i == current
-        local tint = toward(picked and "picked" or "field", "hover", b.light or 0)
-        list[#list + 1] = item("row" .. slot, 0, y, w, cp, tint, 1, "BACKGROUND", 0)
+        list[#list + 1] = item("row" .. slot, e, y, w, cp, toward("field", "over", b.light or 0), 1, "BACKGROUND", 2)
         if ch[3] then
-            local pv = item("pv" .. slot, 2, y + 2, w - 4, cp - 4, "accent", 0.85, "BACKGROUND", 1)
+            local pv = item("pv" .. slot, e + 2, y + 2, w - 4, cp - 4, "accent", 0.85, "BACKGROUND", 3)
             pv.file = ch[3]
             list[#list + 1] = pv
         end
-        if not popup.textured then Art.RowMarks(list, slot, gap, y, cp, marks, picked, ink) end
+        if picked then list[#list + 1] = item("bar" .. slot, e, y, k(c, "picked"), cp, "accent", 1, "ARTWORK", 2) end
         -- A font choice draws its name in that font (choice[4], a font key).
         nameFont(b.text, ch[4] or c.font, tp, ch[3])
         b.text:SetText(ch[2])
-        Render.TextColor(b.text, Style.Toward(Style.PANEL.dim, Style.PANEL.text, picked and 1 or b.light or 0))
+        Render.TextColor(b.text, Style.Toward(Style.SHELL.muted, Style.SHELL.text, picked and 1 or b.light or 0))
         b.choice = ch
     end
     if #choices > n then
         local barH = math.max(k(c, "gap"), round(n * cp * n / #choices))
         local barY = round((n * cp - barH) * popup.offset / (#choices - n))
-        list[#list + 1] = item("thumb", w - 2, barY, 2, barH, "step", 0.6, "ARTWORK", 1)
+        local wide = 3 * k(c, "lit")
+        list[#list + 1] = item("groove", e + w - wide, e, wide, n * cp, "ink", 1, "ARTWORK", 1)
+        list[#list + 1] = item("thumb", e + w - wide + k(c, "lit"), e + barY, wide - k(c, "lit"), barH, "accent", 1, "ARTWORK", 2)
     end
-    list[#list + 1] = item("lineB", 0, n * cp - 1, w, 1, "line", 1, "ARTWORK", 3)
-    list[#list + 1] = item("lineL", 0, 0, 1, n * cp, "line", 1, "ARTWORK", 3)
-    list[#list + 1] = item("lineR", w - 1, 0, 1, n * cp, "line", 1, "ARTWORK", 3)
-    -- A settings field's list takes the shell's colors; a menu keeps the panel's.
-    local tints = { accent = accent }
-    if c.kind ~= "menu" then
-        for name, color in pairs(COOL) do tints[name] = color end
-    end
-    tints.picked = Style.Mix(tints.field or Style.PANEL.field, accent, 0.09)
+    list[#list + 1] = item("edge", 0, 0, w + 2 * e, n * cp + 2 * e, "white", 1, "BACKGROUND", 0)
+    list[#list + 1] = item("ink", frame, frame, w + 2 * (e - frame), n * cp + 2 * (e - frame), "ink", 1, "BACKGROUND", 1)
+    local tints = withInk({ accent = accent })
     Render.Execute(popup.view, inContext(list, tints))
 end
 
@@ -1703,13 +1683,12 @@ local function openPopup(c, lit)
     local choices = c.o.choices()
     local f = c.frame
     local cp = k(c, "control")
-    local w = c.fieldRect.w
+    -- A field's list is as wide as the field, its frame included.
+    local w = c.fieldRect.w - (c.kind == "menu" and 0 or 2 * (k(c, "edge") + k(c, "frame")))
     local n = math.min(#choices, Controls.LIST_ROWS)
     popup:SetScale(f:GetEffectiveScale() / UIParent:GetEffectiveScale())
-    -- A list of textures has no marks: its rows are the textures, the picked one's name in the light ink.
-    popup.textured = choices[1] ~= nil and choices[1][3] ~= nil
-    local pad = k(c, "gap")
-    local textX = popup.textured and pad or pad + k(c, "seal") + k(c, "sealGap")
+    local pad, e = k(c, "gap"), k(c, "edge") + k(c, "frame")
+    popup.edge = e
     -- A menu (Controls.Menu) widens to its longest label; a dropdown's list keeps its field's
     -- width. A label still too long is cut with "..." inside its row.
     if c.kind == "menu" then
@@ -1722,7 +1701,7 @@ local function openPopup(c, lit)
             widest = max(widest, textPx(m, popup) + 1)
         end
         m:SetText("")
-        w = max(w, textX + widest + pad)
+        w = max(w, widest + 2 * pad)
     end
     popup.owner, popup.choices, popup.rows, popup.w = c, choices, n, w
     -- Opens scrolled to the picked choice; a key opens it lit there.
@@ -1734,10 +1713,10 @@ local function openPopup(c, lit)
     end
     if lit and not popup.lit and #choices > 0 then popup.lit = 1 end
     popup:ClearAllPoints()
-    popup:SetPoint("TOPLEFT", f, "TOPLEFT", Geometry.Px(f, c.fieldRect.x), -Geometry.Px(f, c.fieldRect.y + cp))
+    popup:SetPoint("TOPLEFT", f, "TOPLEFT", Geometry.Px(f, c.fieldRect.x), -Geometry.Px(f, c.fieldRect.y + cp - k(c, "edge")))
     popup:SetFrameStrata(c.kind == "menu" and "DIALOG" or "FULLSCREEN_DIALOG")
-    popup.full = cp * n
-    popup:SetSize(Geometry.Px(popup, w), Geometry.Px(popup, cp * n))
+    popup.full = cp * n + 2 * e
+    popup:SetSize(Geometry.Px(popup, w + 2 * e), Geometry.Px(popup, popup.full))
     for slot = 1, n do
         local b = popup.buttons[slot]
         if not b then
@@ -1755,12 +1734,12 @@ local function openPopup(c, lit)
             popup.buttons[slot] = b
         end
         b:ClearAllPoints()
-        Geometry.At(b, popup, 0, (slot - 1) * cp, w, cp)
+        Geometry.At(b, popup, e, e + (slot - 1) * cp, w, cp)
         b.text:ClearAllPoints()
-        b.text:SetPoint("LEFT", b, "LEFT", Geometry.Px(popup, textX), 0)
+        b.text:SetPoint("LEFT", b, "LEFT", Geometry.Px(popup, pad), 0)
         b.text:SetJustifyH("LEFT")
         b.text:SetWordWrap(false)
-        b.text:SetWidth(Geometry.Px(popup, max(1, w - textX - pad)))
+        b.text:SetWidth(Geometry.Px(popup, max(1, w - 2 * pad)))
         b:Show()
     end
     for slot = n + 1, #popup.buttons do popup.buttons[slot]:Hide() end
@@ -1877,7 +1856,7 @@ end
 function Controls.Dropdown(parent, o)
     local c = base(parent, o, "dropdown")
     c.label:SetText(labelOf(o))
-    local ink = o.boxed and Style.SHELL.text or Style.SHELL.secondary
+    local ink = Style.SHELL.text
     c.value = Render.Text(c.frame, "GameFontHighlightSmall", ink)
     c.hit = CreateFrame("Button", nil, c.frame)
     c.hit:SetScript("OnClick", function()
@@ -1952,21 +1931,16 @@ function Controls.Dropdown(parent, o)
         if self.cut then self.value:SetWidth(Geometry.Px(self.frame, room)) end
         inkText(self.value, file and Style.SHELL.text or ink, file and OFF_NAME + (1 - OFF_NAME) * (a - OFF) / (1 - OFF) or a)
         relabel(self, a)
-        local edge = toward("line", "accent", on and (open and 1 or self.light) or 0)
-        local list = {}
-        Art.Hinge(list, r, { field = "field", fieldA = o.boxed and a or a * Style.SHELL.fieldAlpha, edge = edge, edgeA = a })
-        if o.boxed then
-            list[#list + 1] = item("lineT", r.x, r.y, r.w, 1, edge, a, "ARTWORK", 0)
-            list[#list + 1] = item("lineL", r.x, r.y + 1, 1, r.h - 2, edge, a, "ARTWORK", 0)
-            list[#list + 1] = item("lineR", r.x + r.w - 1, r.y + 1, 1, r.h - 2, edge, a, "ARTWORK", 0)
-        end
+        local lit = on and (open and 1 or self.light) or 0
+        local list, e = {}, k(self, "edge")
+        box(self, list, "field", r, toward("field", "hover", lit), lit, a)
         -- A texture choice shows its texture behind the name, as in the list.
         if file then
-            local pv = item("preview", r.x + 2, r.y + 2, r.w - 4 - k(self, "chevron") - k(self, "gap"), r.h - 4, "accent", 0.85 * a, "BACKGROUND", 1)
+            local pv = item("preview", r.x + e, r.y + e, r.w - 2 * e - k(self, "chevron") - k(self, "gap"), r.h - 2 * e, "accent", 0.85 * a, "BACKGROUND", 2)
             pv.file = file
             list[#list + 1] = pv
         end
-        Art.Chevron(list, r, cv, k(self, "gap"), open, "accent", a)
+        Art.Chevron(list, r, cv, k(self, "gap"), open, "accent", a, max(2, k(self, "lit")))
         focusRing(self, list, r)
         drawLit(self, list)
     end
@@ -1986,6 +1960,7 @@ function Controls.Seal(parent, o)
     withMotion(c)
     c.label:SetText(labelOf(o))
     c.segs = {}
+    local function repaint() if not c.painting then c:Paint() end end
 
     local function index()
         local cur = o.get()
@@ -2043,7 +2018,7 @@ function Controls.Seal(parent, o)
                 b:ClearAllPoints()
                 Geometry.At(b, f, x, r.y, w, r.h)
                 b:Show()
-                Render.Font(b.text, self.font, k(self, "small"))
+                Render.Font(b.text, Controls.PlateFont(self.font), k(self, "text"))
                 b.text:SetText(ch[2])
                 b.text:ClearAllPoints()
                 b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -2108,13 +2083,18 @@ function Controls.Seal(parent, o)
         if not r then return end
         local a = self.a
         if o.boxes then
-            local list = {}
+            local list, acc, B = {}, self.accent, Style.COMIC.button
+            c.view.layer:SetAlpha(a)
             for i, q in ipairs(self.seals) do
-                local picked = i == self.pressed
-                local lit = picked and 1 or self.on and self.segs[i].light or 0
-                list[#list + 1] = item("rim" .. i, q.x, q.y, q.w, r.h, toward("line", "accent", lit), a, "BACKGROUND", 0)
-                list[#list + 1] = item("box" .. i, q.x + 1, q.y + 1, q.w - 2, r.h - 2, "field", 1, "BACKGROUND", 1)
-                inkText(self.segs[i].text, picked and Style.AccentInk() or Style.SHELL.text, a)
+                local b = self.segs[i]
+                b.plate = b.plate or Controls.Plate(c.view.layer)
+                b.pick = b.pick or {}
+                ns.Passage.Light(b.pick, i == self.pressed, repaint, b.picked == nil)
+                b.picked = ns.Passage.Lit(b.pick)
+                local lit = self.on and b.light or 0
+                Controls.PlatePaint(b.plate, self.frame, { x = q.x, y = q.y, w = q.w, h = r.h }, self.s,
+                    Style.Toward(Style.Toward(B.fill, B.lit, lit), acc, b.picked), lit * (1 - b.picked))
+                inkText(b.text, Style.Toward(Style.SHELL.text, Style.Letters(acc), b.picked), a)
             end
             focusRing(self, list, r)
             return drawLit(self, list)
@@ -2168,7 +2148,7 @@ function Controls.Action(parent, o)
         Geometry.At(f, parent, x, y, w, top + cp)
         if self.label then placeLabel(self, w, tp, cp) end
         self.rect = { x = ax, y = top, w = aw, h = cp }
-        Render.Font(self.text, self.font, tp)
+        Render.Font(self.text, Controls.PlateFont(self.font), tp)
         self.text:ClearAllPoints()
         self.text:SetPoint("CENTER", f, "TOPLEFT", Geometry.Px(f, ax + aw / 2), -Geometry.Px(f, top + cp / 2))
         self.hit:ClearAllPoints()
@@ -2708,12 +2688,13 @@ function Controls.Stepper(parent, o)
         if not self.rect then return end
         local r, on = self.rect, live(self)
         local a = strength(self)
-        local v = clamp(self, o.get())
+        local v, e = clamp(self, o.get()), k(self, "edge")
         drawCool(self, {
-            item("field", r.x, r.y, r.w, r.h, "field", a, "BACKGROUND", 0),
-            item("line", r.x, r.y + r.h - 1, r.w, 1, "line", a, "ARTWORK", 0),
-            item("minus", r.x, r.y, r.h, r.h, toward("field", "active", on and self.minus.light or 0), a, "BACKGROUND", 1),
-            item("plus", r.x + r.w - r.h, r.y, r.h, r.h, toward("field", "active", on and self.plus.light or 0), a, "BACKGROUND", 1),
+            item("ink", r.x, r.y, r.w, r.h, "ink", a, "BACKGROUND", 0),
+            item("field", r.x + r.h, r.y + e, r.w - 2 * r.h, r.h - 2 * e, "field", a, "BACKGROUND", 1),
+            item("minus", r.x + e, r.y + e, r.h - 2 * e, r.h - 2 * e, toward("raised", "over", on and self.minus.light or 0), a, "BACKGROUND", 1),
+            item("plus", r.x + r.w - r.h + e, r.y + e, r.h - 2 * e, r.h - 2 * e, toward("raised", "over", on and self.plus.light or 0), a,
+                "BACKGROUND", 1),
         })
         for _, pair in ipairs({ { self.minus, o.min and v <= o.min }, { self.plus, o.max and v >= o.max } }) do
             local b, limit = pair[1], pair[2]
@@ -2733,6 +2714,21 @@ function Controls.Stepper(parent, o)
 end
 
 -- == Swatch: Color + value ==
+
+-- The leaning piece of color at the left end of field r.
+local function paintPatch(c, r, color, a)
+    local p, host = c.patch, c.view.layer
+    if not p then
+        p = { ink = Render.Solid(host, "BACKGROUND", 2), fill = Render.Solid(host, "BACKGROUND", 3) }
+        c.patch = p
+    end
+    local e, w, lean = k(c, "edge"), k(c, "patch"), k(c, "patchLean")
+    local x, y, z = r.x + e, r.y + e, r.y + r.h - e
+    Render.Patch(p.ink, host, c.frame, c.frameW, c.frameH, { { x, y }, { x + w + e, y }, { x + w + e - lean, z }, { x, z } })
+    Render.Patch(p.fill, host, c.frame, c.frameW, c.frameH, { { x, y }, { x + w, y }, { x + w - lean, z }, { x, z } })
+    Render.Paint(p.ink, Style.COMIC.ink, a)
+    Render.Paint(p.fill, color, a)
+end
 
 -- o: label, get() -> { r, g, b }, set({ r, g, b }), keep() and hold() (optional). keep() starts a
 -- gesture: { undo() } puts the stored value back. hold() binds the gesture's writes to its start
@@ -2775,8 +2771,9 @@ function Controls.Swatch(parent, o)
         f:ClearAllPoints()
         Geometry.At(f, parent, x, y, w, fy + cp)
         placeLabel(self, w, tp, cp)
-        local sw = round(cp * 2.3)
+        local sw = k(self, "patch") + k(self, "edge")
         self.rect = { x = fx, y = fy, w = fw, h = cp, sw = sw }
+        self.frameW, self.frameH = w, fy + cp
         self.hit:ClearAllPoints()
         Geometry.At(self.hit, f, fx, fy, sw, cp)
         self.field:ClearAllPoints()
@@ -2790,11 +2787,10 @@ function Controls.Swatch(parent, o)
         local r, on = self.rect, live(self)
         local a = strength(self)
         local col = o.get()
-        drawCool(self, {
-            item("swatch", r.x, r.y, r.sw, r.h, "swatch", a, "BACKGROUND", 1),
-            item("field", r.x + r.sw + 2, r.y, r.w - r.sw - 2, r.h, toward("field", "hover", on and self.light or 0), a, "BACKGROUND", 0),
-            item("line", r.x + r.sw + 2, r.y + r.h - 1, r.w - r.sw - 2, 1, "line", a, "ARTWORK", 0),
-        }, { swatch = col })
+        local list = {}
+        box(self, list, "field", r, toward("field", "hover", on and self.light or 0), on and self.light or 0, a)
+        drawCool(self, list)
+        paintPatch(self, r, col, a)
         if not self.field:HasFocus() then self.field:SetText(Style.ToHex(col)) end
         inkText(self.field, Style.SHELL.text, a)
         self.field:EnableMouse(on)
@@ -2822,7 +2818,10 @@ function Controls.Field(parent, o)
         local text = self:GetText()
         if user and g and not (text == (g.input or "") and text == (o.get() or "")) then gestureSet(c, g, text) end
     end)
-    c.field:SetScript("OnEditFocusGained", function() c.typing = gestureBegin(c) end)
+    c.field:SetScript("OnEditFocusGained", function()
+        c.typing = gestureBegin(c)
+        c:Refresh()
+    end)
     c.field:SetScript("OnEditFocusLost", function()
         local g = c.typing
         c.typing = nil
@@ -2850,10 +2849,9 @@ function Controls.Field(parent, o)
         if not self.rect then return end
         local r, on = self.rect, live(self)
         local a = strength(self)
-        drawCool(self, {
-            item("field", r.x, r.y, r.w, r.h, toward("field", "hover", on and self.light or 0), a, "BACKGROUND", 0),
-            item("line", r.x, r.y + r.h - 1, r.w, 1, "line", a, "ARTWORK", 0),
-        })
+        local list, lit = {}, on and self.light or 0
+        box(self, list, "field", r, toward("field", "hover", lit), self.field:HasFocus() and 1 or lit, a)
+        drawCool(self, list)
         if not self.field:HasFocus() then self.field:SetText(o.get() or "") end
         inkText(self.field, Style.SHELL.text, a)
         self.field:EnableMouse(on)
@@ -2866,7 +2864,7 @@ end
 
 -- o: items() gives { id, text, detail, tag } in order, get() the picked id and set(id) picks. It takes the
 -- whole width; its height follows the items at the next layout. Sizes are px at scale 1.
-Controls.LIST = { row = 38, gap = 5, pad = 12 }
+Controls.LIST = { row = 44, gap = 2, pad = 16 }
 
 function Controls.List(parent, o)
     local c = base(parent, { disabled = o.disabled, hidden = o.hidden }, "list")
@@ -2924,12 +2922,11 @@ function Controls.List(parent, o)
             l.text:SetText(it[2])
             l.detail:SetText(it[4] and it[3] .. " \194\183 " .. it[4] or it[3])
             local on = it[1] == picked
-            list[#list + 1] = item("rim" .. i, 0, y, r.w, r.rh, "listRim", 1, "BACKGROUND", 0)
-            list[#list + 1] = item("fill" .. i, 1, y + 1, r.w - 2, r.rh - 2, toward("listFill", "listHover", on and 1 or l.light or 0), 1, "BACKGROUND", 1)
-            if on then list[#list + 1] = item("on" .. i, 0, y, Layout.Px(2, self.s), r.rh, "accent", 1, "ARTWORK", 0) end
+            box(self, list, "row" .. i, { x = 0, y = y, w = r.w, h = r.rh }, toward("listFill", "listHover", on and 1 or l.light or 0),
+                on and 1 or 0, 1)
         end
         for i, l in ipairs(self.lines) do ns.Passage.Frame(l.hit, items[i] ~= nil) end
-        drawCool(self, list, { accent = Style.Accent(), listRim = R.rim, listFill = R.fill, listHover = R.hover })
+        drawCool(self, list, { accent = Style.Accent(), listFill = R.fill, listHover = R.hover })
     end
     return c
 end
@@ -3021,7 +3018,7 @@ end
 -- label and control columns, each column's least width, the control column's share beside the
 -- label's 1 (1.22fr). The label column's least, 192, holds a kit label on one line; the control
 -- column's is 059-J's 136 and the unit's room.
-Controls.ROW = { min = 43, pad = 4, gap = 10, label = 192, control = 191, share = 1.22 }
+Controls.ROW = { min = 40, pad = 4, gap = 10, label = 192, control = 191, share = 1.22 }
 
 -- A Seal with this many choices or more takes the whole row under its label (059-J
 -- .row:has(.seg button:nth-of-type(4))).
@@ -3068,51 +3065,122 @@ local function emptied(rows, i)
     return any
 end
 
+-- The panel that fills a column under its last card, its dots in the lower right corner.
+local function ending(parent, i)
+    parent.pinnoEnds = parent.pinnoEnds or {}
+    local e = parent.pinnoEnds[i]
+    if not e then
+        e = { frame = CreateFrame("Frame", nil, parent), panel = ns.Sheet.Panel(parent, "BACKGROUND", -7), dots = Render.Solid(parent, "BACKGROUND", -5) }
+        e.dots:SetTexture(Media.COMIC.corner)
+        parent.pinnoEnds[i] = e
+    end
+    return e
+end
+
+-- live (a grip step): its panel and dots hang from its sides, so one that shows is only sized.
+local function paintEnding(parent, i, x, y, w, h, s, live)
+    local e, D = ending(parent, i), Style.SHEET.dots
+    local n = Layout.Px(D.size, s)
+    local whole = min(w, h) > 2 * n
+    local shown = h > Layout.Px(Style.SHELL.card.pad, s)
+    ns.Sheet.PanelShown(e.panel, shown)
+    e.dots:SetAlpha(shown and 1 or 0)
+    if not shown then
+        e.whole = nil
+        return
+    end
+    e.frame:ClearAllPoints()
+    Geometry.At(e.frame, parent, x, y, w, h)
+    if live and whole and e.whole then return end
+    e.whole = whole
+    ns.Sheet.PanelPaint(e.panel, e.frame, w, h, ns.Sheet.Square(0, 0, w, h), Style.SHEET.side, s)
+    local dw, dh = min(n, w), min(n, h)
+    Render.Patch(e.dots, parent, e.frame, w, h, ns.Sheet.Square(w - dw, h - dh, dw, dh), { w - n, h - n, n, n })
+    Render.Paint(e.dots, Style.Accent(), D.alpha)
+end
+
 -- Lays a list of rows out down parent from y, one control to a row: label left, control right.
--- A section is a card across the width that holds the rows after it, up to the next one. Rows
+-- A section is a card that holds the rows after it, up to the next one. Rows
 -- before the first section lie in a card with no heading. A hidden control takes no row, and a card
 -- whose controls are all hidden is not drawn. A row of
--- controls lays them out in turn, so the order stays. A rule, a texture of parent's own, runs under
--- each row but a card's last. items: { section = control }, { note = control } or
--- { controls = { control or false, ... } }.
--- live (a grip step) keeps each label where it is when its column, font and text are unchanged,
--- and each card as it is drawn; otherwise every label is placed again. Returns the height used.
-function Controls.Grid(parent, rows, x, y, w, s, font, live)
+-- controls lays them out in turn, so the order stays. Every second row has a darker ground, parent's own texture. items: { section = control },
+-- { note = control } or { controls = { control or false, ... } }.
+--
+-- o: cols (the columns, nil: 1), gap (px between two cards, nil: Style.SHEET's) and least (the px each column fills). A card goes in the
+-- column that ends highest, and stays in it until the number of columns changes or Controls.Regroup.
+-- live (a grip step) keeps each label where it is when its column, font and text are unchanged; otherwise every label is placed again.
+-- Returns the height used.
+function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
     local R, C = Controls.ROW, Style.SHELL.card
+    local cols = o and o.cols or 1
+    local gap = o and o.gap or Layout.Px(Style.SHEET.gutter, s) + 2 * Layout.Px(Style.SHEET.line, s)
+    if parent.pinnoCols ~= cols then
+        parent.pinnoCols = cols
+        Controls.Regroup(rows)
+    end
+    w = floor((w - (cols - 1) * gap) / cols)
     local pad, least = Layout.Px(R.pad, s), Layout.Px(R.min, s)
     local left, right = Controls.CardInset(s)
-    local rx, rw = x + left, max(1, w - left - right)
+    local rw = max(1, w - left - right)
     local split = Controls.RowSplit(rw, s)
     -- The font's file, read once a layout: a new General font places each label again.
     local file = Media.FontFile(font)
     -- A row's control is one control line tall, so its top is known before it lays out.
     local cp = Layout.Px(Style.KIT.control, s)
     local inset = floor((max(least, cp + 2 * pad) - cp) / 2)
-    local rules = parent.pinnoRules or {}
-    parent.pinnoRules = rules
-    local n, cy, last = 0, y, nil
-    local card, top, body
+    local stripes = parent.pinnoStripes or {}
+    parent.pinnoStripes = stripes
+    local ends = {}
+    for i = 1, cols do ends[i] = y end
+    local n, cy, col, cx = 0, y, 1, x
+    local card, top, body, nth
     local function open(c)
-        card, top = c, cy
+        if not c.column then
+            c.column = 1
+            for i = 2, cols do
+                if ends[i] < ends[c.column] then c.column = i end
+            end
+        end
+        col = c.column
+        cx, cy = x + (col - 1) * (w + gap), ends[col]
+        card, top, nth = c, cy, 0
         c.frame:Show()
         c.font = font
-        cy = cy + c:Layout(x, cy, w, s)
+        cy = cy + c:Layout(cx, cy, w, s)
         body = cy
     end
     -- Ends the open card under its last row.
     local function close()
-        if last then last:Hide() end
-        last = nil
         if not card then return end
         if cy > body then cy = cy + Layout.Px(C.bottom, s) end
         card:Close(cy - top, live)
-        cy = cy + Layout.Px(C.gap, s)
+        ends[col] = cy + gap
         card = nil
     end
     local function loose()
         if card then return end
         parent.pinnoLoose = parent.pinnoLoose or Controls.Section(parent, {})
         open(parent.pinnoLoose)
+    end
+    -- The darker ground of the row now laid, h px tall.
+    local function stripe(h)
+        nth = nth + 1
+        if nth % 2 == 1 then return end
+        n = n + 1
+        local t = stripes[n]
+        if not t then
+            t = Render.Solid(parent, "BACKGROUND", -5)
+            stripes[n] = t
+        end
+        local unit = Geometry.Px(parent, 1)
+        local at = table.concat({ cx, cy, w, h, unit }, ":")
+        if t.at ~= at then
+            t.at = at
+            t:ClearAllPoints()
+            Geometry.At(t, parent, cx, cy, w, h)
+        end
+        Render.Paint(t, Style.SHEET.row, 1)
+        t:Show()
     end
     for i, row in ipairs(rows) do
         if row.section then
@@ -3121,7 +3189,7 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live)
         elseif row.note then
             loose()
             row.note.font = font
-            cy = cy + row.note:Layout(rx, cy, rw, s)
+            cy = cy + row.note:Layout(cx + left, cy, rw, s)
         else
             for _, c in ipairs(row.controls) do
                 if c then
@@ -3134,41 +3202,39 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live)
                         c.font, c.fontFile = font, file
                         if not live then c.labelKey = nil end
                         c.split = not spans(c) and split or nil
-                        local rt = c.split and inset or pad
+                        local rx, rt = cx + left, c.split and inset or pad
                         local h = c:Layout(rx, cy + rt, rw, s)
                         local rh = max(least, h + 2 * pad)
-                        c.rowTop, c.rowH = cy, rh
+                        c.rowTop, c.rowH, c.rowX, c.rowW = cy, rh, cx, w
                         local want = floor((rh - h) / 2)
                         if want ~= rt then
                             c.frame:ClearAllPoints()
                             Geometry.At(c.frame, parent, rx, cy + want, rw, h)
                         end
+                        stripe(rh)
                         cy = cy + rh
-                        n = n + 1
-                        -- The rule spans parent from rx, so a new width alone leaves it be.
-                        local t = rules[n]
-                        if not t then
-                            t = Render.Solid(parent, "BACKGROUND", 0)
-                            Render.Paint(t, C.row.color, C.row.alpha)
-                            rules[n] = t
-                        end
-                        if t.x ~= rx or t.y ~= cy or t.s ~= s then
-                            t.x, t.y, t.s = rx, cy, s
-                            local unit = Geometry.Px(parent, 1)
-                            t:ClearAllPoints()
-                            t:SetPoint("TOPLEFT", parent, "TOPLEFT", rx * unit, (1 - cy) * unit)
-                            t:SetPoint("BOTTOMRIGHT", parent, "TOPRIGHT", -right * unit, -cy * unit)
-                        end
-                        t:Show()
-                        last = t
                     end
                 end
             end
         end
     end
     close()
-    for i = n + 1, #rules do rules[i]:Hide() end
-    return cy - y
+    for i = n + 1, #stripes do stripes[i]:Hide() end
+    local foot = max(unpack(ends)) - gap
+    if o and o.least then
+        foot = max(foot, y + o.least)
+        for i = 1, max(cols, #(parent.pinnoEnds or {})) do
+            paintEnding(parent, i, x + (i - 1) * (w + gap), ends[i] or foot, w, foot - (ends[i] or foot), s, live)
+        end
+    end
+    return foot - y
+end
+
+-- Lets each card find its column again at the next layout.
+function Controls.Regroup(rows)
+    for _, row in ipairs(rows) do
+        if row.section then row.section.column = nil end
+    end
 end
 
 -- Redraws every control in rows (after a setting changed elsewhere).

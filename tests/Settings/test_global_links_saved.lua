@@ -4,8 +4,9 @@ local W = require("profiles_world")
 -- What the minimap, the tooltips and the windows had saved before Global appearance reached them
 -- (docs/tasks/global-links-panels.yaml; plan 3.6): Daylight UI then kept their linked settings' defaults, so it
 -- dropped a value equal to its default, and the channels of a color equal to its default's, at each logout. A
--- copy made between two logouts, as PinnoUI's profiles are, holds every default. No value of the player's
--- changes or goes, through a load, a logout, a profile switch, a look, a way back and an import.
+-- copy made between two logouts, as PinnoUI's profiles are, holds every default. No value of the player's that still
+-- has a control changes or goes, through a load, a logout, a profile switch, a look, a way back and an import. The windows' and the
+-- tooltips' own colors and borders have none (D42): they follow Global appearance.
 
 local IDS = { "minimap", "tooltips", "windows" }
 local text = W.text
@@ -19,6 +20,9 @@ local function shipped(ns, id, k)
     return W.deep(was)
 end
 
+-- Whether key k of module id has no control of its own now.
+local function gone(id, k) return id == "tooltips" or id == "windows" and k ~= "bodyAlpha" end
+
 -- As that build's logout left them, what each setting of them reads as now, and as a copy of that build held them:
 -- every default filled in.
 local function stripped(ns)
@@ -26,10 +30,7 @@ local function stripped(ns)
     local saved = {
         minimap = { enabled = true, mapBorderSize = 3, stripBorderAlpha = 0, shadowAlpha = 0.25, wellColor = { [2] = 0.5 } },
         tooltips = { enabled = true, schema = 1, borderSource = "custom", borderColor = { 0.9 } },
-
-        -- The border's color was picked once, then the class color again.
-
-        windows = { enabled = true, schema = 5, bodyAlpha = 0.6, borderColor = { 1, 0, 0 }, shadowColor = { [3] = 0.4 } },
+        windows = { enabled = true, schema = 5, bodyAlpha = 0.6, borderColor = { 1, 0, 0 }, dropColor = { [3] = 0.4 } },
     }
     local want, held = {}, {}
     for _, id in ipairs(IDS) do
@@ -47,17 +48,16 @@ local function stripped(ns)
         end
     end
 
-    -- The color picked once was not on the screen, so it is no longer there.
-
-    want.windows.borderColor = W.deep(d.windows.borderColor)
+    for _, id in ipairs({ "tooltips", "windows" }) do
+        for k in pairs(ns.Links.MAP[id]) do if gone(id, k) then want[id][k] = W.deep(d[id][k]) end end
+    end
     return saved, want, held
 end
 
 -- The keys of saved that are linked: what the player had set, and the screen showed.
 local function mine(ns, saved)
     local out = {}
-    for _, id in ipairs(IDS) do for k in pairs(saved[id]) do if ns.Links.Of(id, k) then out[id .. "." .. k] = true end end end
-    out["windows.borderColor"] = nil
+    for _, id in ipairs(IDS) do for k in pairs(saved[id]) do if ns.Links.Of(id, k) and not gone(id, k) then out[id .. "." .. k] = true end end end
     return out
 end
 
@@ -109,9 +109,14 @@ T.test("saved panels: what the last build saved reads as it did, and stays what 
     T.eq(ns.Get("windows.borderSize"), 2)
 end)
 
-T.test("saved panels: a border color left behind under that build's class color stays off the screen", function()
+T.test("saved panels: the windows and the tooltips follow Global appearance whatever that build had saved, but for the windows' opacity", function()
     local _, ns = old()
-    T.truthy(text(ns.Windows.Values().border.color) ~= text({ 1, 0, 0 }), "the windows' border is not the color once picked")
+    setGlobal(ns, "panel.borderColor", { 0.1, 0.2, 0.9 })
+    setGlobal(ns, "panel.shadowColor", { 0.1, 0.8, 0.3 })
+    T.near(ns.Windows.Values().border.color[3], 0.9, 1e-6)
+    T.near(ns.Windows.Values().drop.color[2], 0.8, 1e-6)
+    T.near(ns.Get("tooltips.borderColor")[3], 0.9, 1e-6)
+    T.near(ns.Windows.Values().body.alpha, 0.6, 1e-9)
 end)
 
 T.test("saved panels: a value set to the default is the player's, through a logout and a load", function()
@@ -180,9 +185,9 @@ T.test("saved panels: the look alone of the last build brings its colors; what s
     local DUI, ns, want = withProfile("look")
     DUI, ns = W.use(DUI, ns, "Old")
     T.eq(text(ns.Get("minimap.wellColor")), text(want.minimap.wellColor))
-    T.eq(text(ns.Get("tooltips.borderColor")), text(want.tooltips.borderColor))
-    T.eq(ns.Get("tooltips.borderSource"), "custom")
-    T.eq(text(ns.Get("windows.shadowColor")), text(want.windows.shadowColor))
+    for _, path in ipairs({ "tooltips.borderColor", "windows.dropColor" }) do
+        T.isnil(rawget(ns.Links.Module(path:match("^%a+")), path:match("%a+$")), path .. " has no control, so it does not come")
+    end
     T.near(ns.Get("windows.borderAlpha"), 0.4, 1e-9, "the player's global opacity stays")
     T.near(ns.Get("windows.bodyAlpha"), ns.DEFAULTS.windows.bodyAlpha, 1e-9, "an opacity does not come")
     T.eq(ns.Get("minimap.mapBorderSize"), ns.DEFAULTS.minimap.mapBorderSize, "nor a size")
@@ -220,12 +225,11 @@ T.test("saved panels: a Daylight UI profile the last build shared imports as it 
     end
 end)
 
-T.test("saved panels: a secret in a saved color is left as it is", function()
+T.test("saved panels: a secret in a saved color goes unread with the setting, and one in the windows' opacity stays", function()
     local _, ns = W.fresh()
-    local color = { stub.Secret(0.5), 0.1, 0.1 }
-    local t = { schema = 5, bodyColor = color, shadowAlpha = stub.Secret(0.3), borderAlpha = 1 }
+    local t = { schema = 5, bodyColor = { stub.Secret(0.5), 0.1, 0.1 }, shadowAlpha = stub.Secret(0.3), bodyAlpha = stub.Secret(0.3) }
     ns.Windows.Upgrade({ modules = { PinnoUI = { windows = t } } })
-    T.eq(rawequal(t.bodyColor, color), true)
-    T.eq(issecretvalue(t.shadowAlpha), true)
-    T.isnil(t.borderAlpha)
+    T.isnil(t.bodyColor)
+    T.eq(rawequal(t.shadowAlpha, nil), true)
+    T.eq(issecretvalue(t.bodyAlpha), true)
 end)

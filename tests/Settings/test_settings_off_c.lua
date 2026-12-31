@@ -6,6 +6,7 @@ T.test("settings while off: every page is walked", function()
 end)
 
 for _, id in ipairs({ "databar", "datatexts", "loot", "flight", "healermana", "portraits", "totems", "druidbars", "plates", "buffs", "minimap", "tooltips",
-    "banners", "windows", "afk" }) do
+    "banners", "windows" }) do
     S.walk(id, 3)
 end
+S.walk("afk", 2)

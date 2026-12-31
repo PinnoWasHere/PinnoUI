@@ -67,7 +67,7 @@ return {
         ["arena / Rail / Rail Y|156300"] = 73000, -- measured 71500, 32% Daylight UI's
         ["arena / Rail / Rail background opacity (%)|1024200"] = 430700, -- measured 422200, 18% Daylight UI's
         ["arena / Rail / Rail bevel (px)|1947600"] = 451200, -- measured 442300, 18% Daylight UI's
-        ["arena / Rail / Rail border opacity (%)|1902400"] = 436500, -- measured 427900, 19% Daylight UI's
+        ["arena / Rail / Rail border opacity (%)|952600"] = 436500, -- measured 427900, 19% Daylight UI's
         ["arena / Rail / Rail border thickness (px)|1951800"] = 512000, -- measured 501900, 15% Daylight UI's
         ["arena / Rail / Rail glow opacity (%)|1301200"] = 556100, -- measured 545100, 16% Daylight UI's
         ["arena / Rail / Rail glow size (px)|1028800"] = 431800, -- measured 423300, 19% Daylight UI's
@@ -97,7 +97,7 @@ return {
         ["cat: player / Layout / Power height|647800"] = 2751700, -- measured 2697700, 81% Daylight UI's
         ["cat: player / Layout / Scale %|2020400"] = 4060900, -- measured 3981200, 62% Daylight UI's
         ["cat: player / Layout / Width|1192500"] = 3241600, -- measured 3178000, 71% Daylight UI's
-        ["character grip|534800"] = 685800, -- measured 672300
+        ["character grip|191300"] = 333700, -- measured 327100
         ["databar / Bar / Data bar height|2391100"] = 2464900, -- measured 2416500, 92% Daylight UI's
         ["databar / Bar / Data bar text size|2374700"] = 2448200, -- measured 2400100, 93% Daylight UI's
         ["databar / Bar / Data bar width|2394700"] = 2468800, -- measured 2420300, 92% Daylight UI's
@@ -174,20 +174,8 @@ return {
         ["windows / Quest tracker / Tracked quest edge and pointer size (px)|117000"] = 133900, -- measured 131200, 19% Daylight UI's
         ["windows / Quest tracker / Tracked quest plate (%)|112600"] = 129200, -- measured 126600, 19% Daylight UI's
         ["windows / Quest tracker / Zone name tag (%)|117000"] = 134700, -- measured 132000, 19% Daylight UI's
-        ["windows / Shared look / Background (%)|210300"] = 214900, -- measured 210600, 20% Daylight UI's
-        ["windows / Shared look / Border (%)|235200"] = 244700, -- measured 239900, 20% Daylight UI's
-        ["windows / Shared look / Border size (px)|412900"] = 455100, -- measured 446100, 14% Daylight UI's
-        ["windows / Shared look / Chip and tag background (%)|174500"] = 178800, -- measured 175200, 22% Daylight UI's
-        ["windows / Shared look / Dots beside your character (%)|176500"] = 179900, -- measured 176300, 22% Daylight UI's
-        ["windows / Shared look / Empty gear slots (%)|172500"] = 176100, -- measured 172600, 22% Daylight UI's
-        ["windows / Shared look / Flat shadow (%)|240000"] = 251800, -- measured 246800, 20% Daylight UI's
-        ["windows / Shared look / Flat shadow size (px)|265800"] = 278200, -- measured 272700, 21% Daylight UI's
-        ["windows / Shared look / Inner shadow (%)|15000"] = 197800, -- measured 193900, 22% Daylight UI's
-        ["windows / Shared look / Outer line (%)|242100"] = 254100, -- measured 249100, 19% Daylight UI's
-        ["windows / Shared look / Outer line size (px)|295700"] = 306300, -- measured 300200, 20% Daylight UI's
-        ["windows / Shared look / Scrollbar (%)|175100"] = 178400, -- measured 174900, 23% Daylight UI's
-        ["windows / Shared look / Search background (%)|171400"] = 198100, -- measured 194200, 25% Daylight UI's
-        ["windows / Shared look / Typing box border (%)|171500"] = 197800, -- measured 193900, 25% Daylight UI's
+        ["allunits grip|54000"] = 60800, -- measured 59600
+        ["xp grip|213000"] = 105900, -- measured 103800
     },
 
     -- The sliders only retail has.
@@ -208,14 +196,6 @@ return {
         ["banners / Boss timeline / Time left (%)"] = { "pinno", 155300, "" }, -- measured 152200, 5% Daylight UI's
         ["banners / Boss timeline / Time left text size"] = { "pinno", 150200, "" }, -- measured 147200, 5% Daylight UI's
         ["banners / Boss timeline / Track (%)"] = { "pinno", 155300, "" }, -- measured 152200, 5% Daylight UI's
-        ["banners / Talking head / Behind the head (%)"] = { "pinno", 36300, "" }, -- measured 35500, 19% Daylight UI's
-        ["banners / Talking head / Name (%)"] = { "pinno", 36300, "" }, -- measured 35500, 19% Daylight UI's
-        ["banners / Talking head / Name text size"] = { "pinno", 32500, "" }, -- measured 31800, 21% Daylight UI's
-        ["banners / Talking head / Panel (%)"] = { "pinno", 36300, "" }, -- measured 35500, 19% Daylight UI's
-        ["banners / Talking head / Tag (%)"] = { "pinno", 36300, "" }, -- measured 35500, 19% Daylight UI's
-        ["banners / Talking head / Voice line (%)"] = { "pinno", 36300, "" }, -- measured 35500, 19% Daylight UI's
-        ["banners / Talking head / Words (%)"] = { "pinno", 36300, "" }, -- measured 35500, 19% Daylight UI's
-        ["banners / Talking head / Words text size"] = { "pinno", 31500, "" }, -- measured 30800, 21% Daylight UI's
         ["boss / Cast bar / Angle"] = { "pinno", 1309800, "" }, -- measured 1284100
         ["boss / Cast bar / Bloom opacity"] = { "pinno", 1500100, "" }, -- measured 1470600
         ["boss / Cast bar / Bloom softness"] = { "pinno", 1278300, "" }, -- measured 1253200
@@ -292,11 +272,11 @@ return {
         ["boss / Health / Grain opacity"] = { "pinno", 635100, "" }, -- measured 622600
         ["boss / Health / Hatch opacity (%)"] = { "pinno", 2053600, "" }, -- measured 2013300
         ["boss / Health / Hatch spacing (px)"] = { "pinno", 1972100, "" }, -- measured 1933400
-        ["boss / Health / Heal flash fade (ms)"] = { "pinno", 629300, "" }, -- measured 616900
+        ["boss / Health / Heal flash fade (ms)"] = { "pinno", 643600, "" }, -- measured 630900
         ["boss / Health / Health background opacity"] = { "pinno", 876600, "" }, -- measured 859400
         ["boss / Health / Health fill opacity (%)"] = { "pinno", 1985100, "" }, -- measured 1946100
         ["boss / Health / Hit flash fade (ms)"] = { "pinno", 630400, "" }, -- measured 618000
-        ["boss / Health / Hit flash thickness (px)"] = { "pinno", 626000, "" }, -- measured 613700
+        ["boss / Health / Hit flash thickness (px)"] = { "pinno", 639500, "" }, -- measured 626900
         ["boss / Health / Identity opacity"] = { "pinno", 880200, "" }, -- measured 862900
         ["boss / Health / Identity weight (px)"] = { "pinno", 873000, "" }, -- measured 855800
         ["boss / Health / Lost health dots opacity"] = { "pinno", 1976600, "" }, -- measured 1937800
@@ -354,6 +334,21 @@ return {
         ["boss / Text / Percent shadow Y (px)"] = { "pinno", 1718000, "" }, -- measured 1684300
         ["boss / Text / Percent shadow opacity (%)"] = { "pinno", 1716500, "" }, -- measured 1682800
         ["boss / Text / Percent size (px)"] = { "pinno", 1852600, "" }, -- measured 1816200
+        ["plates / Class points / Plate X (px)"] = { "pinno", 12700, "" }, -- measured 12400
+        ["plates / Class points / Plate Y (px)"] = { "pinno", 12700, "" }, -- measured 12400
+        ["plates / Class points / Plate edge opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate edge size (px)"] = { "pinno", 77100, "" }, -- measured 75500
+        ["plates / Class points / Plate fill height (% of the pip)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate fill opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate hatch opacity (%)"] = { "pinno", 77500, "" }, -- measured 75900
+        ["plates / Class points / Plate hatch spacing (px)"] = { "pinno", 13200, "" }, -- measured 12900
+        ["plates / Class points / Plate housing opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate shadow drop (px)"] = { "pinno", 77100, "" }, -- measured 75500
+        ["plates / Class points / Plate shadow opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate shadow spread (px)"] = { "pinno", 12700, "" }, -- measured 12400
+        ["plates / Class points / Plate stroke opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate stroke size (px)"] = { "pinno", 77100, "" }, -- measured 75500
+        ["plates / Class points / Row width (%)"] = { "pinno", 12600, "" }, -- measured 12300
         ["player / Class resources / Class resource light height"] = { "pinno", 461800, "" }, -- measured 452700, 14% Daylight UI's
         ["player / Class resources / Class resource light opacity"] = { "pinno", 462300, "" }, -- measured 453200, 14% Daylight UI's
         ["player / Class resources / Class resource line opacity"] = { "pinno", 462300, "" }, -- measured 453200, 14% Daylight UI's

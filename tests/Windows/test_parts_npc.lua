@@ -130,24 +130,6 @@ local function buttonHousing(b)
     end
 end
 
--- == The layers ==
-
-T.test("parts npc: the talk page's layers are the shared look's", function()
-    local _, ns = loadNpc()
-    local d = ns.DEFAULTS.windows
-    T.near(d.sectionAlpha, 0.40, 1e-9); T.eq(d.sectionSize, 1)
-    T.near(d.tileAlpha, 0.10, 1e-9); R.near(d.tileColor, ns.Style.Hex("77757a"), "tile #77757a")
-    T.near(d.tileEdgeAlpha, 0.18, 1e-9); T.eq(d.buttonEdgeSize, 1); T.eq(d.tileEdgeSource, "class")
-    T.near(d.hoverAlpha, 0.12, 1e-9)
-    T.near(d.washAlpha, 0.21, 1e-9); T.eq(d.washSize, 3)
-    T.near(d.rarityAlpha, 1, 1e-9); T.eq(d.raritySize, 2)
-    T.near(d.buttonAlpha, 0.85, 1e-9); T.near(d.buttonEdgeAlpha, 0.45, 1e-9)
-    T.near(d.litAlpha, 1, 1e-9)
-    T.eq(d.buttonPrimarySource, "class", "primary top edge in the class color")
-    T.near(d.footerAlpha, 0.30, 1e-9); T.eq(d.sectionSize, 1)
-    R.noErrors()
-end)
-
 -- == The reward page ==
 
 T.test("parts npc: the reward page wears 043-D: sections, tiles, rarity, footer rule and buttons", function()
@@ -462,7 +444,7 @@ T.test("parts npc: the NPC switch off gives every talk part back as found; on dr
     local before = R.snapOf(ns, f)
     R.set(ns, "enabled", true)
     T.eq(tiles(page)[1].bg:IsShown(), false, "fixture: dressed")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     frame(30)
     R.sameSnap(before, R.snapOf(ns, f), "npc off")
     T.isnil(ns.Windows.QuestHooks().npage, "the talk hook ended")
@@ -474,7 +456,7 @@ T.test("parts npc: the NPC switch off gives every talk part back as found; on dr
         T.falsy(h.well:IsShown() or anyShown(h.edges) or anyShown(h.ring) or h.tint:IsShown(), "no PinnoUI piece")
     end
     T.eq(ns.Windows.Pending(), 0)
-    R.set(ns, "npcOn", true)
+    R.set(ns, "otherOn", true)
     T.truthy(ns.Windows.QuestHooks().npage, "the talk hook again")
     T.eq(tiles(page)[1].bg:IsShown(), false, "dressed again")
     R.set(ns, "enabled", false)
@@ -510,7 +492,7 @@ end)
 
 -- == Scope ==
 
-T.test("parts npc: the scope check names only Style.WINDOW.hosts windows; another window's tile is not on the NPC window's switch", function()
+T.test("parts npc: the scope check names only Style.WINDOW.hosts windows; another window's tile goes with the Windows switch", function()
     local _, ns = loadNpc()
     turnIn()
     local b = tiles(talk())[1]
@@ -523,7 +505,7 @@ T.test("parts npc: the scope check names only Style.WINDOW.hosts windows; anothe
     T.isnil(ns.Windows.Scope(CreateFrame("Frame", nil, mail)), "a window not in the hosts list")
     T.isnil(ns.Windows.Scope(nil))
 
-    -- A Stack tile outside the NPC window follows Everything else (WindowInsides.lua).
+    -- A Stack tile outside the NPC window (WindowInsides.lua).
 
     R.set(ns, "enabled", true)
     local P = DaylightUI.Win.Parts
@@ -535,12 +517,10 @@ T.test("parts npc: the scope check names only Style.WINDOW.hosts windows; anothe
     s.End(s)
     P.PaintPick(list[1], true, true)
     frame(10)
-    R.set(ns, "npcOn", false)
-    frame(5)
-    T.eq(list[1].bg:IsShown(), false, "the NPC window's switch does not reach it")
+    T.eq(list[1].bg:IsShown(), false, "dressed")
     R.set(ns, "otherOn", false)
     frame(5)
-    T.eq(list[1].bg:IsShown(), true, "Everything else does")
+    T.eq(list[1].bg:IsShown(), true, "Daylight UI's")
     T.near(R.vc(list[1].pick)[4], 0.16, 1e-6, "and Daylight UI's own wash is back")
     R.noErrors()
 end)
@@ -574,7 +554,7 @@ T.test("parts npc: the journal's reward tiles take 043-D's tile on the quest det
     end
     Q.set(ns, "tileAlpha", 0.5)
     T.near(R.vc(housing(ts[1]).well)[4], 0.5, 1e-6, "the details tile layer")
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     for _, b in ipairs(ts) do T.eq(b.bg:IsShown(), true, "Daylight UI's tile back") end
     R.sameSnap(before, R.snap(f.quest), "details off")
     T.eq(ns.Windows.Pending(), 0)
@@ -611,10 +591,10 @@ T.test("parts npc: a quest's tag beside its row and under its title takes the tr
     R.near(R.vc(fill), { 0.2, 0.4, 0.6 }, "a color picked for the tracker's")
     T.near(R.vc(fill)[4], 0.5, 1e-6, "its opacity")
     R.near({ tag.text:GetTextColor() }, ink, "the word keeps its color")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     T.truthy(shell:IsShown(), "off: Daylight UI's box")
     T.falsy(fill:IsShown(), "off: PinnoUI's gone")
-    R.set(ns, "npcOn", true)
+    R.set(ns, "otherOn", true)
     R.set(ns, "trackerTagColor", nil)
     R.set(ns, "trackerTagAlpha", nil)
     NW.Quest("DETAIL", NW.Candles({ level = 6 }))

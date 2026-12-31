@@ -35,7 +35,7 @@ end
 T.test("quests review1 1: journal on, details off, a quest opened: the page shows Daylight UI's background", function()
     local _, ns, qns = Q.load()
     local f = Q.open(qns)
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     Q.set(ns, "enabled", true)
     Q.set(ns, "bodyAlpha", 0.13)
     T.eq(f.bg:IsShown(), false, "fixture: the list dressed")
@@ -58,7 +58,7 @@ T.test("quests review1 1: details on, journal off, back to the list: the list sh
     local f = Q.open(qns)
     qns.Journal.ShowQuest(3)
     Q.settle()
-    Q.set(ns, "journalOn", false)
+    Q.set(ns, "mapOn", false)
     Q.set(ns, "enabled", true)
     Q.set(ns, "bodyAlpha", 0.92)
     T.eq(f.bg:IsShown(), false, "fixture: the page dressed")
@@ -86,40 +86,6 @@ local function tilesIn(f, out)
     end
     return out
 end
-
-T.test("quests review1 2: quest details never touch the NPC window's reward tiles", function()
-    local DUI, ns = stub.LoadPlugin({ module = true, quests = true, before = function()
-        stub.addonMeta.DaylightUI = { Version = "3.4" }
-        QW.world({ quests = Q.QUESTS, zone = "Elwynn Forest", map = true })()
-        NW.world({})()
-    end })
-    stub.RunTimers()
-    Q.set(ns, "npcOn", false)
-    Q.set(ns, "enabled", true)
-    T.truthy(DUI.APIReport.Painting("questitem"), "fixture: quest details dressing")
-    NW.Quest("DETAIL", NW.Candles())
-    Q.settle()
-    local tiles = tilesIn(DaylightUINpc)
-    T.truthy(#tiles >= 3, "fixture: the NPC window's reward tiles")
-    Q.set(ns, "enabled", false)
-    local before = {}
-    for i, b in ipairs(tiles) do before[i] = R.snap(b) end
-    Q.set(ns, "enabled", true)
-    Q.settle()
-    for i, b in ipairs(tiles) do
-        T.eq(b.edge:IsShown(), true, "the NPC tile keeps Daylight UI's ring")
-        R.sameSnap(before[i], R.snap(b), "NPC tile " .. i)
-    end
-    Q.set(ns, "rarityAlpha", 0)
-    Q.set(ns, "raritySize", 3)
-    NW.Quest("DETAIL", NW.Candles())
-    Q.settle()
-    for i, b in ipairs(tilesIn(DaylightUINpc)) do
-        T.eq(b.edge:IsShown(), true, "a details setting leaves it")
-        if before[i] then R.sameSnap(before[i], R.snap(b), "NPC tile " .. i .. " after a details setting") end
-    end
-    R.noErrors()
-end)
 
 -- == 3. The tracker's body under the fold tab ==
 
@@ -247,7 +213,7 @@ T.test("quests review1 5: a finished objective's bar goes back in Daylight UI's 
     Q.set(ns, "enabled", true)
     qns.Journal.ShowList()
     Q.settle()
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     fillsBack(fills, "details off")
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
@@ -339,9 +305,9 @@ T.test("quests review1 7: a footer button's hover is cleared as the page hides a
 
     -- Hovered while the page's switch is off, left, the switch on again.
     track:GetScript("OnEnter")(track)
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     track:GetScript("OnLeave")(track)
-    Q.set(ns, "detailsOn", true)
+    Q.set(ns, "otherOn", true)
     T.falsy(tinted(ns, track), "no tint after the switch came back")
     R.noErrors()
 end)
@@ -411,13 +377,13 @@ T.test("quests review1 12: a missing Details.Show ends every quest hook and pain
     -- The NPC window's routes share qlight and the tile paint (docs/tasks/p3-parts-npc.yaml): its
     -- switch is off here, so the quest routes stand alone.
 
-    Q.set(ns, "npcOn", false)
+    Q.set(ns, "otherOn", false)
     -- Professions, the Spellbook, Guild, Social and every window outside the 14 share qlight too.
     Q.set(ns, "otherOn", false)
     Q.set(ns, "craftOn", false)
     Q.set(ns, "bookOn", false)
     Q.set(ns, "guildOn", false)
-    Q.set(ns, "socialOn", false)
+    Q.set(ns, "guildOn", false)
     local Tr = qns.Tracker
     local tag = Q.trackerRow(Tr, 1).lines.title.tag.fill
     local native = Q.vc(tag)
@@ -448,13 +414,13 @@ T.test("quests review1 12: a missing Look.PaintTexture gives the dressed bodies 
     -- The NPC window's routes share qlight and the tile paint (docs/tasks/p3-parts-npc.yaml): its
     -- switch is off here, so the quest routes stand alone.
 
-    Q.set(ns, "npcOn", false)
+    Q.set(ns, "otherOn", false)
     -- Professions, the Spellbook, Guild, Social and every window outside the 14 share qlight too.
     Q.set(ns, "otherOn", false)
     Q.set(ns, "craftOn", false)
     Q.set(ns, "bookOn", false)
     Q.set(ns, "guildOn", false)
-    Q.set(ns, "socialOn", false)
+    Q.set(ns, "guildOn", false)
     local f = Q.open(qns)
     Q.set(ns, "enabled", true)
     T.eq(f.bg:IsShown(), false, "fixture: the journal dressed")

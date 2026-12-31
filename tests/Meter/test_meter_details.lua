@@ -103,11 +103,6 @@ T.test("meter details look: what an earlier build copied goes once; sizes and pl
     end
     T.eq(s.w .. "/" .. s.h .. "/" .. s.side, "900/600/240", "the player's sizes")
     T.eq(w.p.o.rowHeight, ns.Meter.Panel("main").o.rowHeight, "the rows are the meter's")
-    ns.MeterDetails.Set("look", "own")
-    ns.MeterDetails.Set("textSize", 19)
-    ns.MeterDetails.Close()
-    W.clickRow(ns, 2)
-    T.eq(rawget(s, "textSize"), 19, "one the player sets now stays")
 end)
 
 local function lum(c)
@@ -144,56 +139,17 @@ T.test("meter details look: every text over a bar is outlined and reads against 
     T.eq(rawget(ns.Meter.Instance("main").store, "outline"), "", "the meter's own None stays")
 end)
 
-T.test("meter details settings: a look of its own starts as the meter's, changes one part and gives it back", function()
-    local ns, w = open()
-    local D = ns.MeterDetails
+T.test("meter details settings: the page holds its sizes alone, and a look an earlier build saved is the meter's", function()
+    local ns, w = open({ store = { look = "own", textSize = 30, ["body.alpha"] = 0.3, w = 900 } })
+    local o = ns.Meter.Panel("main").o
+    T.eq(w.table.o.textSize, o.textSize, "its rows are the meter's")
+    T.near(w.p.body.housing.last.well.alpha, ns.Meter.Panel("main").body.housing.last.well.alpha, 1e-9, "its body too")
+    T.eq(w.S.w, 900, "its size is its own")
     local c = page(ns, "meters", 6)
-    for _, label in ipairs({ "Row font", "Bar texture", "Body color", "Primary reach", "#Fonts", "#Colors", "#Outlined window" }) do
-        T.falsy(shown(c[label]), label .. ": nothing to set while it follows the meter")
+    T.truthy(shown(c["Details width"]) and shown(c["Details name size"]) and shown(c["#Size"]))
+    for _, label in ipairs({ "Details look", "Row font", "Bar texture", "Body color", "Overall", "#Fonts", "#Colors", "#Opacity" }) do
+        T.isnil(c[label], label)
     end
-    T.truthy(shown(c["Details width"]), "its size is always its own")
-    ns.Controls.Set(c["Details look"], "own")
-    c = page(ns, "meters", 6)
-    for _, label in ipairs({ "Row font", "Numbers font", "Row text size", "Bar texture", "Row text color", "Row text opacity",
-        "Border color", "Border opacity", "Border size", "Body color", "Body opacity", "Label color", "Label opacity", "#Fonts" }) do
-        T.truthy(shown(c[label]), label)
-    end
-    T.falsy(shown(c["#Accents"]) or shown(c["Primary reach"]) or shown(c["Background"]), "the outlined window draws no Accents")
-    local body = c["Body opacity"]
-    T.near(body.o.get(), 80, 1e-9, "the meter's value")
-    ns.Controls.Set(body, 30)
-    T.near(w.p.body.housing.last.well.alpha, 0.3, 1e-9, "the open window follows")
-    T.near(ns.Meter.Panel("main").body.housing.last.well.alpha, 0.8, 1e-9, "the meter does not")
-    T.isnil(rawget(ns.Meter.Instance("main").store, "body.alpha"))
-    set(ns, "body.color", { 0.3, 0.1, 0.1 })
-    T.rgb(w.p.body.housing.last.well.color, { 0.3, 0.1, 0.1 }, "a part not set follows still")
-    body.o.reset.run()
-    T.isnil(rawget(ns.mod.db.instances[D.KEY], "body.alpha"))
-    T.near(w.p.body.housing.last.well.alpha, 0.8, 1e-9, "the meter's again")
-    ns.Controls.Set(c["Row text size"], 20)
-    ns.Controls.Set(c["Details look"], "meter")
-    T.eq(w.table.o.textSize, ns.Meter.Panel("main").o.textSize, "Same as the meter leaves its own values out")
-    ns.Controls.Set(c["Details look"], "own")
-    T.eq(w.table.o.textSize, 20, "and keeps them")
-    T.eq(w.table.o.valueSize, 20, "the numbers follow a text size of its own")
-    D.ResetLook()
-    T.eq(w.table.o.textSize, ns.Meter.Panel("main").o.textSize)
-    ns.Workspace.Close()
-end)
-
-T.test("meter details settings: a gradient of its own leaves the meter's, and each color resets to it", function()
-    local ns = open()
-    ns.MeterDetails.Set("look", "own")
-    local c = page(ns, "meters", 6)
-    ns.Controls.Set(c["Bar color"], "gradient")
-    local was = ns.Meter.Instance("main").store.barStops.colors[1]
-    c["Color 1"].o.set({ 0.2, 0.4, 0.6 })
-    local s = ns.mod.db.instances[ns.MeterDetails.KEY]
-    T.rgb(s.barStops.colors[1], { 0.2, 0.4, 0.6 })
-    T.rgb(ns.Meter.Instance("main").store.barStops.colors[1], was, "the meter's gradient")
-    T.falsy(c["Color 1"].o.reset.isDefault())
-    c["Color 1"].o.reset.run()
-    T.rgb(s.barStops.colors[1], was)
     ns.Workspace.Close()
 end)
 
@@ -247,7 +203,7 @@ end)
 
 -- == The preview (D17) ==
 
-T.test("meter details preview: each tab in each look is the live window on the same lists", function()
+T.test("meter details preview: each tab in each of the meter's looks is the live window on the same lists", function()
     local ns, _, fx = open()
     local WM, D = ns.WorkspaceMeter, ns.MeterDetails
     local S = WM.DETAILS
@@ -264,8 +220,7 @@ T.test("meter details preview: each tab in each look is the live window on the s
     world:SetPoint("CENTER")
     local looks = {
         {}, { windowStyle = "panel" }, { rowStyle = "thin", material = "Porcelain" }, { overall = 0.5, outline = "THICKOUTLINE" },
-        { barColor = "gradient" }, own = { spellBars = "bar", textSize = 17, ["labels.color"] = { 0.2, 0.6, 0.4 },
-            ["name.source"] = "custom", ["accent.source"] = "custom", ["border.size"] = 4, ["body.alpha"] = 0.2 },
+        { barColor = "gradient" }, { textSize = 17, ["fight.color"] = { 0.2, 0.6, 0.4 }, ["border.size"] = 4, ["body.alpha"] = 0.2 },
     }
     local function compare(what)
         for tab = 1, 3 do
@@ -286,16 +241,16 @@ T.test("meter details preview: each tab in each look is the live window on the s
     end
     for name, look in pairs(looks) do
         for k, v in pairs(look) do
-            if name == "own" then D.Set("look", "own"); D.Set(k, v) else set(ns, k, v) end
+            set(ns, k, v)
         end
         compare("look " .. name)
         for k in pairs(look) do
-            if name == "own" then D.Set(k, nil); D.Set("look", "meter") else set(ns, k, ns.Meter.DEFAULTS[k]) end
+            set(ns, k, ns.Meter.DEFAULTS[k])
         end
     end
 end)
 
-T.test("meter details profiles: a look brings the window's own colors, never an old copy, its size or whether it uses them", function()
+T.test("meter details profiles: a look leaves the window's size, and brings nothing an earlier build saved in it", function()
     local PW = require("profiles_world")
     local _, ns = PW.fresh()
     local key = ns.MeterDetails.KEY
@@ -303,11 +258,7 @@ T.test("meter details profiles: a look brings the window's own colors, never an 
     ns.Profiles.Copy(PW.id(ns, "Default"), "Raid")
     ns.mod.db.instances[key] = { w = 700 }
     T.eq(ns.Profiles.Use(PW.id(ns, "Raid")), true)
-    local s = PW.db(ns).instances[key]
-    T.rgb(s["body.color"], { 0.1, 0.2, 0.3 })
-    T.isnil(s.font, "a copied font is no choice")
-    T.eq(s.w, 700)
-    T.truthy(s.look ~= "own", "the choice stays the player's")
+    T.eq(PW.text(PW.db(ns).instances[key]), PW.text({ w = 700 }))
 end)
 
 -- Nothing pops: the meter and its details fade in and out.

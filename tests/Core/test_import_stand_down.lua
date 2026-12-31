@@ -27,10 +27,10 @@ local twoMeters, imports = W.twoMeters, W.imports
 -- == Review 1 ==
 
 T.test("import (1.1): a color picker open through it closes, and no later color or Cancel is saved", function()
-    local p = W.shared(function(m) m.PinnoUI.windows = { bodyColor = { 0.3, 0.2, 0.1 }, schema = 5 } end)
+    local p = W.shared(function(m) m.PinnoUI.windows = { trackerQuestsColor = { 0.3, 0.2, 0.1 }, schema = 9 } end)
     imports(p, nil, function(_, ns, brought)
         local cp = gamePicker()
-        local c = W.control(ns, "windows", 1, "Background (%)")
+        local c = W.control(ns, "windows", 2, "Quests badge (%)")
         c.tint.hit:GetScript("OnClick")(c.tint.hit)
         cp.pick(0.7, 0.6, 0.5)
         brought()

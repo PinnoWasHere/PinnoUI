@@ -74,70 +74,43 @@ local function npcTiles() return tilesIn(_G.DaylightUINpcScene, tilesIn(_G.Dayli
 
 local PAGES = { DETAIL = 4, PROGRESS = 1, COMPLETE = 4 }
 
--- The NPC window's tiles on each quest page keep Daylight UI's ring while quest details dress
--- with its rarity at 0, through a rarity change.
-local function npcPagesNative(DUI, ns, what)
+-- The NPC window's tiles on each quest page wear PinnoUI's ring.
+local function npcPagesDressed(DUI, ns, what)
     for mode, n in pairs(PAGES) do
         local q = NW.Candles({ rewards = { { name = "Pouch", quality = 1 } } })
         NW.Quest(mode, q)
         Q.settle()
         local tiles = npcTiles()
         T.eq(#tiles, n, what .. " " .. mode .. ": fixture: tiles")
-        Q.set(ns, "rarityAlpha", 0.5)
         for i, b in ipairs(tiles) do
-            T.eq(b.edge:IsShown(), true, what .. " " .. mode .. " tile " .. i .. ": Daylight UI's ring")
+            T.eq(b.edge:IsShown(), false, what .. " " .. mode .. " tile " .. i .. ": PinnoUI's ring")
         end
-        Q.set(ns, "rarityAlpha", 0)
         NW.Escape()
         Q.settle()
     end
 end
 
 for _, look in ipairs({ "window", "immersive" }) do
-    T.test("quests review2 1: journal off at login, NPC window off: the NPC's " .. look .. " tiles keep Daylight UI's rings", function()
+    T.test("quests review2 1: journal off at login: the NPC's " .. look .. " tiles wear PinnoUI's rings", function()
         local saved = journalOffDB()
         local DUI, ns = npcLoad({ saved = saved })
         T.isnil(ns.Daylight.Windows.Quests.Journal(), "fixture: no journal built")
         DUI:Set("Npc", "look", look)
-        Q.set(ns, "npcOn", false)
-        Q.set(ns, "rarityAlpha", 0)
         Q.set(ns, "enabled", true)
-        T.truthy(DUI.APIReport.Painting("questitem"), "fixture: quest details dressing")
-        npcPagesNative(DUI, ns, look)
+        npcPagesDressed(DUI, ns, look)
         T.eq(ns.Windows.Pending(), 0)
         R.noErrors()
     end)
 
-    T.test("quests review2 1: no map panel, NPC window off: the NPC's " .. look .. " tiles keep Daylight UI's rings", function()
+    T.test("quests review2 1: no map panel: the NPC's " .. look .. " tiles wear PinnoUI's rings", function()
         local DUI, ns = npcLoad({ map = false })
         T.isnil(ns.Daylight.Windows.Quests.Journal(), "fixture: no journal built")
         DUI:Set("Npc", "look", look)
-        Q.set(ns, "npcOn", false)
-        Q.set(ns, "rarityAlpha", 0)
         Q.set(ns, "enabled", true)
-        npcPagesNative(DUI, ns, look)
+        npcPagesDressed(DUI, ns, look)
         R.noErrors()
     end)
 end
-
-T.test("quests review2 1: the journal built late: the NPC's tiles stay Daylight UI's through a rarity change", function()
-    local saved = journalOffDB()
-    local DUI, ns = npcLoad({ saved = saved })
-    Q.set(ns, "npcOn", false)
-    Q.set(ns, "rarityAlpha", 0)
-    Q.set(ns, "enabled", true)
-    NW.Quest("COMPLETE", NW.Candles({ rewards = { { name = "Pouch", quality = 1 } } }))
-    Q.settle()
-    local tiles = npcTiles()
-    T.eq(#tiles, 4, "fixture: tiles")
-    DUI:Set("Quests", "journal", true)
-    Q.settle()
-    T.truthy(ns.Daylight.Windows.Quests.Journal(), "fixture: the journal built")
-    Q.set(ns, "rarityAlpha", 0.5)
-    Q.set(ns, "rarityAlpha", 0)
-    for i, b in ipairs(tiles) do T.eq(b.edge:IsShown(), true, "tile " .. i .. ": Daylight UI's ring") end
-    R.noErrors()
-end)
 
 -- A tile PinnoUI dressed on the journal's page that leaves it is given back at the next redraw
 -- and at the next item update, never dressed from the cache.
@@ -206,8 +179,8 @@ for name, change in pairs(CHANGES) do
         change(questObjs(5))
         stub.FireEvent("QUEST_LOG_UPDATE")
         Q.settle()
-        Q.set(ns, "cardOn", false)
-        Q.set(ns, "detailsOn", false)
+        Q.set(ns, "trackerOn", false)
+        Q.set(ns, "otherOn", false)
         for i, e in ipairs(fills) do sameList(e[2], gradientOf(e[1]), name .. ", bar " .. i) end
         T.eq(ns.Windows.Pending(), 0)
         T.truthy(qns.Journal.S.quest == 5, "fixture: the page kept its quest")
@@ -375,7 +348,7 @@ T.test("quests review2 5: the primary action's top edge, the hover's full accent
     track:GetScript("OnEnter")(track)
     edgeIs(ot, "right", { 0.1, 0.2, 0.3 }, 0.6, "custom hover border")
     track:GetScript("OnLeave")(track)
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     T.falsy(o:IsShown(), "switch off: no housing")
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
@@ -483,7 +456,7 @@ end)
 T.test("quests review2 7: a background give-back refused once while the page changes is tried again", function()
     local _, ns, qns = Q.load({ version = "3.4" })
     local f = Q.open(qns)
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     Q.set(ns, "enabled", true)
     T.eq(f.bg:IsShown(), false, "fixture: the list dressed")
     local refused = 0
@@ -504,9 +477,12 @@ end)
 
 -- == 8. Availability on every quest route ==
 
+-- The NPC window's hooks, which the quest surfaces share.
+local NPC = { npage = true, nshop = true, ntrain = true, qlight = true }
+
 local function noneLeft(DUI, ns, f, what)
-    T.isnil(next(ns.Windows.QuestHooks()), what .. ": no quest hook")
-    T.isnil(next(ns.Windows.QuestPaints()), what .. ": no quest paint")
+    for name in pairs(ns.Windows.QuestHooks()) do T.truthy(NPC[name], what .. ": no quest hook: " .. name) end
+    T.isnil(ns.Windows.QuestPaints().questrow, what .. ": no quest paint")
     T.falsy(DUI.APIReport.Painting("questrow"), what .. ": the row paint stopped")
     T.eq(f.bg:IsShown(), true, what .. ": Daylight UI's background")
     T.eq(ns.Windows.Pending(), 0)
@@ -514,16 +490,6 @@ end
 
 T.test("quests review2 8: a details layer change with Details.Show missing ends every quest hook and paint", function()
     local DUI, ns, qns = Q.load({ version = "3.4" })
-    -- The NPC window's routes share qlight and the tile paint (docs/tasks/p3-parts-npc.yaml): its
-    -- switch is off here, so the quest routes stand alone.
-
-    Q.set(ns, "npcOn", false)
-    -- Professions, the Spellbook, Guild, Social and every window outside the 14 share qlight too.
-    Q.set(ns, "otherOn", false)
-    Q.set(ns, "craftOn", false)
-    Q.set(ns, "bookOn", false)
-    Q.set(ns, "guildOn", false)
-    Q.set(ns, "socialOn", false)
     local f = Q.open(qns)
     Q.set(ns, "enabled", true)
     qns.Journal.ShowQuest(3)
@@ -536,16 +502,6 @@ end)
 
 T.test("quests review2 8: a footer hover with Details.Show missing ends every quest hook and paint", function()
     local DUI, ns, qns = Q.load({ version = "3.4" })
-    -- The NPC window's routes share qlight and the tile paint (docs/tasks/p3-parts-npc.yaml): its
-    -- switch is off here, so the quest routes stand alone.
-
-    Q.set(ns, "npcOn", false)
-    -- Professions, the Spellbook, Guild, Social and every window outside the 14 share qlight too.
-    Q.set(ns, "otherOn", false)
-    Q.set(ns, "craftOn", false)
-    Q.set(ns, "bookOn", false)
-    Q.set(ns, "guildOn", false)
-    Q.set(ns, "socialOn", false)
     local f = Q.open(qns)
     Q.set(ns, "enabled", true)
     qns.Journal.ShowQuest(3)
@@ -583,19 +539,14 @@ T.test("quests review2 9: a native load counts as dressed only with every quest 
     local N = require("quests_native")
     local DUI, ns = Q.load({ version = "3.4" })
     Q.settle()
-    -- The NPC window's routes share qlight and the tile paint (docs/tasks/p3-parts-npc.yaml): its
-    -- switch is off here, so the quest routes stand alone.
-
-    Q.set(ns, "npcOn", false)
     Q.set(ns, "enabled", true)
     T.truthy(N.allDressed(DUI, ns), "fixture: every hook and paint")
     local names = {}
-    for name in pairs(ns.Windows.QuestHooks()) do names[#names + 1] = name end
+    for name in pairs(ns.Windows.QuestHooks()) do if name:find("^q") then names[#names + 1] = name end end
     T.eq(#names, 8, "eight quest hooks")
     for _, name in ipairs(names) do
         local _, ns2 = Q.load({ version = "3.4" })
         Q.settle()
-        Q.set(ns2, "npcOn", false)
         Q.set(ns2, "enabled", true)
         ns2.Daylight.Windows.Unhook(ns2.Windows.QuestHooks()[name])
         T.falsy(N.allDressed(DaylightUI, ns2), name .. " unhooked: not dressed")

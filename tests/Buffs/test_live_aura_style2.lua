@@ -149,6 +149,28 @@ for _, kind in ipairs({ "party", "raid", "player", "target" }) do
     end)
 end
 
+for _, kind in ipairs({ "party", "raid" }) do
+    T.test(("live aura style: one change dresses each %s icon in Paper tags once, and draws no border under it"):format(kind), function()
+        local DUI, ns = world(kind, "paper", {})
+        for _, set in ipairs({ { fontScale = 1.2 }, { accent = "custom", accentColor = { 0.1, 0.9, 0.2 }, borderColor = "accent" }, { glow = "neon" } }) do
+            local n = dressings(ns, kind, function() general(DUI, set) end)
+            T.eq(n.least .. " to " .. n.most, "1 to 1", tostring(next(set)))
+            T.eq(n.borders, 0, tostring(next(set)) .. ": borders")
+        end
+    end)
+
+    T.test(("live aura style: a border drawn again over a %s icon in Paper tags gives way to the look"):format(kind), function()
+        local _, ns = world(kind, "paper", {})
+        local was = snapshot(ns, kind)
+        local n = dressings(ns, kind, function()
+            for _, row in ipairs({ "buff", "debuff" }) do ns.Daylight.GroupAuras.Reborder(rowsOf(ns, kind)[row].container) end
+            settle()
+        end)
+        T.truthy(n.borders > 0 and n.least > 0, "fixture: borders drawn, " .. n.borders .. ", dressed, " .. n.least)
+        same(snapshot(ns, kind), was, "after a border")
+    end)
+end
+
 T.test("live aura style: no icon reads a General setting the style leaves out", function()
     for _, kind in ipairs({ "party", "target" }) do
         local DUI, ns = world(kind, false, { glow = "neon", borderColor = "accent", shadowColor = "class" })

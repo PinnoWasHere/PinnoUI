@@ -17,8 +17,11 @@ local DEFAULTS = Style.BubbleDefaults()
 local function get(key) return Style.BannerPlain(ns.Get("bubbles." .. key), DEFAULTS[key]) end
 Bubble.Get = get
 
+local LAYERS = {}
+for _, l in ipairs(S.layers) do LAYERS[l[1]] = l end
+
 -- A layer's color and opacity.
-local function layer(key) return get(key .. "Color"), DEFAULTS[key .. "Alpha"] and get(key .. "Alpha") or 1 end
+local function layer(key) return LAYERS[key][2], LAYERS[key][3] end
 
 local PLAIN = { outline = "", shadow = false }
 
@@ -69,7 +72,7 @@ local function groundOf(look, kind)
     return S.shaped[look] and S.grounds[kind] or "Paper"
 end
 
--- The layer the words take their color from. A shape of its own tells party talk already.
+-- The setting the words take their color from, without its "Color". A shape of its own tells party talk already.
 local function wordsOf(look, kind)
     if DARK[look] then return "Dark" .. S.words[kind] end
     return "Text" .. S.words[S.shaped[look] and kind == "party" and "say" or kind]
@@ -77,7 +80,7 @@ end
 
 -- The lines round the shape, the lowest first, each { layer, from, to } in px past its edge. One lies a px under the next.
 local function linesOf(look, form, kind)
-    local ink, white, party = get("lineSize"), get("edgeSize"), get("partySize")
+    local ink, white, party = S.line, S.edge, S.party
     if look == "lean" then return { { "Edge", ink - 1, ink + white }, { "Line", -1, ink } } end
     if look == "dark" then return { { "Line", white - 1, white + ink }, { "Edge", 0, white } } end
     if S.shaped[look] and kind == "party" then return { { "Line", party - 1, party + ink }, { "Party", 0, party } } end
@@ -107,9 +110,8 @@ local function drawTag(o, who, form, shape, at, up, k)
         o.name:SetWordWrap(false)
     end
     local T, unit = S.tag, Geometry.Px(o.tag.host, 1)
-    local own = k * get("nameSize")
-    local px, line = math.max(6, T.words * own), T.line
-    local W, H = measure(who.name, px) + math.ceil(2 * T.pad * own) + 2 * line, Geometry.Snap(T.high * own) + 2 * line
+    local px, line = math.max(6, T.words * k), T.line
+    local W, H = measure(who.name, px) + math.ceil(2 * T.pad * k) + 2 * line, Geometry.Snap(T.high * k) + 2 * line
     local color, alpha = layer("Tag")
     if who.class then
         local pair = Style.MaterialPair("class", who.class)
@@ -185,7 +187,7 @@ function Bubble.Draw(o, text, who, px, at, up)
     local words = o.words
     unit = Geometry.Px(words, 1)
     Render.Font(words, Style.TYPE.title.font, px, PLAIN)
-    Render.TextColor(words, (layer(wordsOf(look, kind))))
+    Render.TextColor(words, get(wordsOf(look, kind) .. "Color"))
     words:SetWidth((one and w + 8 or wrap + 1) * unit)
     words:ClearAllPoints()
     words:SetPoint("CENTER", at, "BOTTOM", (cap and 4 * k or 0) * unit, (up - shape.mid) * unit)

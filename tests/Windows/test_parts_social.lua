@@ -353,7 +353,7 @@ T.test("parts social: the window's own switch leaves the Guild and Spellbook hoo
     local _, ns = load(true)
     open("friends")
     T.truthy(ns.Windows.ListHooks().sfriends)
-    R.set(ns, "socialOn", false)
+    R.set(ns, "guildOn", false)
     for name in pairs(ns.Windows.ListHooks()) do T.falsy(name:find("^s"), name .. " ended") end
     R.noErrors()
 end)

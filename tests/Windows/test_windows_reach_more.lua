@@ -154,7 +154,7 @@ T.test("windows reach: a window off its switch costs no repaint while the others
     local DUI, ns = R.load(SW.world({}))
     R.set(ns, "enabled", true)
     openSocial()
-    R.set(ns, "socialOn", false)
+    R.set(ns, "guildOn", false)
     local repaints = 0
     local repaint = DUI.Win.Repaint
     DUI.Win.Repaint = function(...)
@@ -166,7 +166,7 @@ T.test("windows reach: a window off its switch costs no repaint while the others
     T.eq(repaints, 0, "a look change asks Daylight UI for nothing")
     T.eq(ns.Windows.Pending(), 0)
     R.native(DUI, ns, DaylightUISocial, "social stays off")
-    T.near(R.dressedOnShow(DUI, ns, DaylightUIGuild, "guild"), 0.6, 1e-6, "guild follows the look")
+    T.near(R.dressedOnShow(DUI, ns, DaylightUINpc, "npc"), 0.6, 1e-6, "the NPC window follows the look")
     R.noErrors()
 end)
 

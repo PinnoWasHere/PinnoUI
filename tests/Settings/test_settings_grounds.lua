@@ -22,7 +22,7 @@ T.test("settings grounds: every card's art belongs to the frame that holds the c
         for _, row in ipairs(page.rows) do
             local card = row.section
             if card then
-                T.eq(card.view.layer, page.child, id .. ": the art is the page's own")
+                for _, t in ipairs({ card.panel.fill, card.plate, card.rule }) do T.eq(t:GetParent(), page.child, id .. ": the art is the page's own") end
                 seen = seen + 1
             end
             for _, c in ipairs(row.controls or {}) do
@@ -33,13 +33,11 @@ T.test("settings grounds: every card's art belongs to the frame that holds the c
     T.truthy(seen > 3, "cards seen: " .. seen)
 end)
 
-T.test("settings grounds: the preview's and the column's grounds are their frames' own", function()
+T.test("settings grounds: the page's panels are the window's own", function()
     local _, ns = stub.LoadPlugin({ module = true })
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
-    T.eq(win.specimenView.layer, win.specimen)
-    T.eq(win.columnView.layer, win.column)
-    T.eq(win.inputs.heading.view.layer, win.inputs.frame)
+    for _, name in ipairs({ "rail", "aside", "strip" }) do T.eq(win.sheet[name].fill:GetParent(), win.p.frame, name) end
     local shown = 0
     for _, c in ipairs({ win.specimen:GetChildren() }) do if c:IsShown() then shown = shown + 1 end end
     T.truthy(shown > 0, "the preview's frame shows")

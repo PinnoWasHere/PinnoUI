@@ -27,10 +27,10 @@ local function turnIn()
     return DaylightUINpc
 end
 
-T.test("windows reach: every new window has a switch, on by default", function()
+T.test("windows reach: every window has a switch, on by default", function()
     local _, ns = loadNpc()
     local d = ns.DEFAULTS.windows
-    for _, w in ipairs(ns.Style.WINDOW.windows) do T.eq(d[w[1] .. "On"], true, w[1]) end
+    for _, w in ipairs(ns.Style.WINDOW.windows) do T.eq(d[ns.Style.WindowSwitch(w[1])], true, w[1]) end
     T.eq(d.enabled, true, "the windows are on for a new player")
     R.near(d.bodyColor, ns.Style.Hex("161819"), "body #161819")
     T.eq(d.borderSource, "class")
@@ -73,27 +73,11 @@ T.test("windows reach: a setting of the shared look reaches the NPC window and t
     R.set(ns, "enabled", true)
     local f = turnIn()
     R.set(ns, "bodyAlpha", 0.1)
-    R.set(ns, "ruleAlpha", 0.9)
-    R.dressedAs(DUI, ns, f, { body = 0.1, rule = 0.9, shadow = 0.26, shadowSize = 16 }, "npc")
+    R.dressedAs(DUI, ns, f, { body = 0.1, rule = 0.4, shadow = 0.26, shadowSize = 16 }, "npc")
     T.near(R.dressedOnShow(DUI, ns, DaylightUICharacter, "character"), 0.1, 1e-6, "the shared look moved")
     R.set(ns, "bodyAlpha", 0)
-    R.set(ns, "ruleAlpha", 0)
-    R.set(ns, "shadowAlpha", 0)
-    R.set(ns, "borderAlpha", 0)
     local b = ns.Windows.Body(f)
     T.near(R.vc(b.housing.well)[4], 0, 1e-6, "background 0")
-    T.near(R.vc(f.rule)[4], 0, 1e-6, "rule 0")
-    T.falsy(b.shade.top:IsShown(), "no shadow at 0")
-    R.set(ns, "borderSource", "custom")
-    R.set(ns, "borderAlpha", 1)
-    R.set(ns, "borderColor", { 1, 0, 0 })
-    R.set(ns, "ruleAlpha", 0.5)
-    R.set(ns, "ruleSource", "custom")
-    R.set(ns, "ruleColor", { 0, 1, 0 })
-    R.near(R.vc(f.rule), { 0, 1, 0 }, "a custom rule color")
-    DaylightUICharacter:Show()
-    R.near(R.vc(DaylightUICharacter.rule), { 0, 1, 0 }, "on the Character window too")
-    DaylightUICharacter:Hide()
     R.noErrors()
 end)
 
@@ -105,7 +89,7 @@ T.test("windows reach: the immersive scene takes the NPC look and its switch", f
     local before = R.snapOf(ns, sc)
     R.set(ns, "enabled", true)
     R.dressedAs(DUI, ns, sc, R.NPC, "scene")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     R.native(DUI, ns, sc, "scene off")
     R.sameSnap(before, R.snapOf(ns, sc), "scene off")
     R.noErrors()
@@ -143,14 +127,14 @@ T.test("windows reach: in a fight a window's switch waits for the fight's end, a
     local f = turnIn()
     stub.secure = true
     stub.EnterCombat()
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     R.dressedAs(DUI, ns, f, R.NPC, "npc still dressed in the fight")
     T.eq(stub.lockErrors or 0, 0, "nothing protected touched")
     stub.LeaveCombat()
     stub.RunTimers()
     R.native(DUI, ns, f, "npc given back at the fight's end")
     stub.EnterCombat()
-    R.set(ns, "npcOn", true)
+    R.set(ns, "otherOn", true)
     R.native(DUI, ns, f, "npc still Daylight UI's in the fight")
     stub.LeaveCombat()
     stub.RunTimers()
@@ -170,13 +154,13 @@ local function labelsOf(ns)
     return labels
 end
 
-T.test("windows reach: the page has each window's switch and the quest tracker's own rows; opening it writes nothing", function()
+T.test("windows reach: the page has its switches and the quest tracker's own rows; opening it writes nothing", function()
     local _, ns = loadNpc()
     local stored = {}
     for k, v in pairs(ns.mod.db.windows) do stored[k] = v end
     ns.Workspace.Open("windows")
     local general = labelsOf(ns)
-    for _, w in ipairs(ns.Style.WINDOW.windows) do T.truthy(general[w[2]], w[2] .. " switch") end
+    for _, s in ipairs(ns.Style.WINDOW.switches) do T.truthy(general[s[2]], s[2] .. " switch") end
     local win = ns.Workspace.Window()
     local tab = T.sections(win)[2]
     T.truthy(tab, "a quest tracker tab")
@@ -199,7 +183,7 @@ T.test("windows reach: a shell waiting for a fight's end, then its window switch
     stub.EnterCombat()
     R.set(ns, "enabled", true)
     T.eq(shell:IsShown(), true, "fixture: the shell waits in the fight")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     stub.LeaveCombat()
     stub.RunTimers()
     stub.secure = false

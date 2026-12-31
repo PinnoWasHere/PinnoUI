@@ -4,54 +4,48 @@ local C = require("controls_world")
 require("former_look").Use()
 
 -- 059-J's controls on every slider, number, switch, check box, dropdown and open list Daylight UI draws (PinnoUI/Windows/WindowControls.lua, D21;
--- docs/tasks/global-controls-step2.yaml), on Daylight UI's real builders in a fake game, each beside PinnoUI's own settings control.
+-- docs/tasks/global-controls-step2.yaml), on Daylight UI's real builders in a fake game.
 
 local load, room, slider, switch, frames, piece, drawn, owned, lit = C.load, C.room, C.slider, C.switch, C.frames, C.piece, C.drawn, C.owned, C.lit
 
-local FIELD = { "line", "chL0", "chR4" }
-
--- a is /pui's, b Daylight UI's. The windows' class color is the material's (Style.WindowValues), /pui's the game's.
-local function same(ns, a, b, keys, what)
-    local mine, class = ns.Style.Accent(), R.classColor(ns)
-    for _, key in ipairs(keys) do
-        local p, q = drawn(a, key), drawn(b, key)
-        T.truthy(p and q, what .. ": both draw " .. key)
-        if math.abs(p[3] - mine[1]) + math.abs(p[4] - mine[2]) + math.abs(p[5] - mine[3]) < 1e-6 then p[3], p[4], p[5] = unpack(class) end
-        if keys == FIELD then q[1] = p[1] end       -- the rule is as wide as its field
-        for i, n in ipairs(p) do T.near(q[i], n, 0.005, what .. ": " .. key .. " " .. i) end
+-- want: piece key = { width, height, color, opacity } in px.
+local function looks(v, want, what)
+    for key, w in pairs(want) do
+        local p = drawn(v, key)
+        T.truthy(p, what .. ": draws " .. key)
+        for i, n in ipairs({ w[1], w[2], w[3][1], w[3][2], w[3][3], w[4] }) do T.near(p[i], n, 0.005, what .. ": " .. key .. " " .. i) end
     end
 end
 
-local EMBER, RIM = { "glow", "disc", "core" }, { "rimT", "rimB", "rimL", "rimR" }
+-- An ember disc, core and glow px wide in color, its glow at alpha.
+local function ember(ns, disc, core, glow, color, alpha)
+    return { disc = { disc, disc, color, 1 }, core = { core, core, ns.Style.FUSE.text, 1 }, glow = { glow, glow, color, alpha } }
+end
 
 T.test("controls: a slider is PinnoUI's Fuse at rest, under the pointer and held, and its number the Engraved entry", function()
     local DUI, ns = load()
     local at = room(ns)
-    local mine = ns.Controls.Slider(at, { label = "Width", min = 0, max = 100, step = 1, get = function() return 40 end, set = function() end })
-    mine:Layout(0, 0, 360, 1)
     local f = slider(DUI, at)
     stub.RunTimers()
     local s, r = f.slider, ns.WindowControls.Of(f.slider)
     T.truthy(r.on, "it wears the look")
     T.falsy(s.track:IsShown() or s.fill:IsShown(), "Daylight UI's line is hidden")
     T.eq(s:GetThumbTexture():GetAlpha(), 0, "and its knob")
-    same(ns, mine.emberView, r.view, EMBER, "at rest")
+    local class, hot = R.classColor(ns), ns.Style.FUSE.hot
+    looks(r.view, ember(ns, 12, 5, 32, class, 0x6e / 255), "at rest")
     T.near(R.vc(r.lit)[1], R.classColor(ns)[1], 1e-6, "the line up to the value takes the class color")
     T.eq(r.ash.h, 2, "dashes 2 px high")
     T.eq(r.ash.on .. "/" .. r.ash.period, "2/6", "2 on, 4 off")
     T.near(({ s:GetThumbTexture():GetSize() })[1] / ns.Geometry.Px(s, 1), 16, 1e-6, "the knob travels from 8 px in to 8 px from the end")
 
     s:GetScript("OnEnter")(s)
-    mine.hit:GetScript("OnEnter")(mine.hit)
-    frames(8, mine.driver)
-    same(ns, mine.emberView, r.view, EMBER, "under the pointer")
+    frames(8)
+    looks(r.view, ember(ns, 14, 6, 38, class, 0x6e / 255), "under the pointer")
     T.eq(drawn(r.view, "disc")[1], 14, "the ember grew")
     T.near(s:GetThumbTexture():GetWidth() / ns.Geometry.Px(s, 1), 16, 1e-6, "the knob it hangs on did not")
     s:GetScript("OnMouseDown")(s, "LeftButton")
     stub.mouseDown = "LeftButton"
-    mine.drag = 40
-    mine:Refresh()
-    same(ns, mine.emberView, r.view, EMBER, "held")
+    looks(r.view, ember(ns, 14, 6, 42, hot, 0x77 / 255), "held")
     R.near(R.vc(piece(r.view, "disc")), ns.Style.FUSE.hot, "the ember is hot")
     ns.WindowControls.Apply()
     R.near(R.vc(piece(r.view, "disc")), ns.Style.FUSE.hot, "and stays so when drawn again")
@@ -103,14 +97,12 @@ end)
 
 T.test("controls: a switch is PinnoUI's elastic switch, off, on and gliding, in a pill and in a game's check box", function()
     local DUI, ns, Kit = load()
-    local at, on = room(ns), false
-    local mine = ns.Controls.Check(at, { label = "Rim", get = function() return on end, set = function(v) on = v end })
-    mine:Layout(0, 0, 300, 1)
+    local at, muted, class = room(ns), ns.Style.Hex("a89d8a"), R.classColor(ns)
     local b = switch(DUI, at)
     stub.RunTimers()
     local r = ns.WindowControls.Of(b)
     T.falsy(b.track:IsShown() or b.knob:IsShown(), "Daylight UI's pill is hidden")
-    same(ns, mine.view, r.view, RIM, "off")
+    looks(r.view, { rimT = { 19, 2, muted, 1 }, rimB = { 19, 2, muted, 1 }, rimL = { 2, 15, muted, 1 }, rimR = { 2, 15, muted, 1 } }, "off")
     T.falsy(piece(r.view, "core"), "no core while off")
     T.falsy(lit(r.view, "hotT"), "not lit at rest")
     b:GetScript("OnEnter")(b)
@@ -122,9 +114,7 @@ T.test("controls: a switch is PinnoUI's elastic switch, off, on and gliding, in 
     local n = drawn(r.view, "core")
     T.truthy(n and n[1] < 10 and n[1] > 0, "the core grows")
     frames(8)
-    on = true
-    mine:Refresh()
-    same(ns, mine.view, r.view, { "rimT", "rimL", "core" }, "on")
+    looks(r.view, { rimT = { 19, 2, class, 1 }, rimL = { 2, 15, class, 1 }, core = { 10, 10, class, 1 } }, "on")
     T.eq(#{ b:GetChildren() }, 0, "no frame of PinnoUI's on it")
     for _, side in ipairs({ "LEFT", "RIGHT", "CENTER" }) do
         b:ClearAllPoints()
@@ -161,7 +151,7 @@ T.test("controls: a switch whose row takes the mouse lights from the row", funct
     b:EnableMouse(false)
     R.set(ns, "enabled", true)
     local r = ns.WindowControls.Of(b)
-    R.near(R.vc(piece(r.view, "rimT")), ns.Style.SHELL.muted, "at rest")
+    R.near(R.vc(piece(r.view, "rimT")), ns.Style.Hex("a89d8a"), "at rest")
     row:GetScript("OnEnter")(row)
     T.truthy(lit(r.view, "hotT"), "lit")
     R.near(R.vc(piece(r.view, "hotT")), R.classColor(ns), "in the class color")
@@ -173,15 +163,12 @@ end)
 T.test("controls: a dropdown is PinnoUI's Hinge, its chevron turns, and its open list has the seals and the picked row's bar", function()
     local DUI, ns = load()
     local at = room(ns)
-    local mine = ns.Controls.Dropdown(at, { label = "Pick", get = function() return "b" end, set = function() end,
-        choices = function() return { { "a", "Alpha" }, { "b", "Beta" } } end })
-    mine.o.bare = true
-    mine:Layout(0, 0, 180, 1)
     local b = owned(DUI, at)
     stub.RunTimers()
     local r = ns.WindowControls.Of(b)
     T.falsy(b.bg:IsShown() or b.edge:IsShown() or b.arrow:IsShown(), "Daylight UI's box is hidden")
-    same(ns, mine.view, r.view, FIELD, "closed")
+    R.near(R.vc(piece(r.view, "line")), ns.Style.FUSE.edge, "its rule")
+    T.eq(drawn(r.view, "line")[2], 1, "1 px high")
     T.near(drawn(r.view, "field")[6], 0.5, 0.005, "the field's opacity")
     local tip = select(5, piece(r.view, "chL0"):GetPoint(1))
     b:GetScript("OnClick")(b)
@@ -193,10 +180,10 @@ T.test("controls: a dropdown is PinnoUI's Hinge, its chevron turns, and its open
     local first, picked = W.MenuRow(1), W.MenuRow(2)
     local menu, shell = ns.Daylight.Controls.List()
     T.falsy(picked.check:IsShown(), "Daylight UI's tick is hidden")
-    T.near(R.vc(ns.Shells.Box(shell).back)[1], ns.Style.SHELL.field[1], 1e-6, "the list's ground")
+    T.near(R.vc(ns.Shells.Box(shell).back)[1], ns.Style.Hex("10161c")[1], 1e-6, "the list's ground")
     first:GetScript("OnEnter")(first)
     local made = ns.WindowControls.ListRow(first)
-    R.near(R.vc(piece(made.view, "ground")), ns.Style.SHELL.fieldHover, "the row under the pointer")
+    R.near(R.vc(piece(made.view, "ground")), ns.Style.Hex("262d35"), "the row under the pointer")
     first:GetScript("OnLeave")(first)
     T.falsy(piece(made.view, "ground"), "and at rest")
     local function px(n) return ns.Layout.Px(n, ns.ControlArt.Scale(first)) end
@@ -353,7 +340,7 @@ T.test("controls: made before the windows go on, they wear it once on; off gives
     for _, c in ipairs({ f.slider, f.box, b, d, dd }) do T.truthy(ns.WindowControls.On(c), "worn") end
     d:GetScript("OnClick")(d)
     stub.combat = true
-    T.truthy(ns.Daylight.SetOwn("windows.otherOn", false), "Everything else off")
+    T.truthy(ns.Daylight.SetOwn("windows.otherOn", false), "Windows off")
     for _, c in ipairs({ f.slider, f.box, b, d, dd }) do T.falsy(ns.WindowControls.On(c), "given back at once") end
     local row = DUI.Widgets.MenuRow(2)
     T.truthy(row.check:IsShown(), "the open list's tick")

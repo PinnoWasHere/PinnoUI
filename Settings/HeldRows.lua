@@ -14,7 +14,6 @@ ns.HeldRows = Rows
 -- Pages of PinnoUI's settings, as its list and section tabs name them (tests/Settings/test_held_rows.lua).
 local METER, THREAT, XP, CHAT = "Info & Chat > Damage meters", "Info & Chat > Threat", "Info & Chat > Experience bar", "Info & Chat > Chat"
 local MINIMAP = "Info & Chat > Minimap > General"
-local WINDOWS = "Windows > Windows > Shared look"
 local PLATES = "Combat > Enemy nameplates"
 local UNITS = "Unit frames > "
 
@@ -255,7 +254,7 @@ local TIP_BORDER = keys("classBorder", "borderGradient", "qualityBorder", "cardL
 
 local tipIcons = iconsAt("portraits")
 local function tips(key)
-    if TIP_BORDER[key] and ns.Tooltips.State() == "on" then return set("Info & Chat > Tooltips > General") end
+    if TIP_BORDER[key] and ns.Tooltips.State() == "on" then return set("General > Global appearance > Panels") end
     return tipIcons(key)
 end
 

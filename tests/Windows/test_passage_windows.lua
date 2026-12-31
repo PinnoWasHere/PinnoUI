@@ -209,8 +209,8 @@ timed("passage windows: a control in sight eases between live and gray, and one 
         disabled = function() return off end })
     c.font = "general"
     c:Layout(0, 0, 300, 1)
-    local S = ns.Style.SHELL
-    local function share() return ((c.label:GetTextColor()) - S.card.fill[2][2][1]) / (S.text[1] - S.card.fill[2][2][1]) end
+    local ink, card = ns.Style.SHELL.text[1], ns.Style.SHEET.raised[1]
+    local function share() return ((c.label:GetTextColor()) - card) / (ink - card) end
     T.near(share(), 0.4, 1e-6, "gray from the start, with no fade")
     off = false
     c:Refresh()

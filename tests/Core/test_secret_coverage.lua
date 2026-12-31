@@ -159,6 +159,8 @@ local NOTHING_SECRET = {
         "takes a chat line's words, name and guid through plain(), which answers nothing for a hidden value, before it reads them" },
     { "Windows/BubbleTalk.lua", 'ears:SetScript("OnEvent", function(_, event, text, name, ...)',
         "hands the line whole to Talk.Heard, which tests each value as a secret first" },
+    { "Look/Style.lua", "function Style.AccentDeep()",
+        "reads UnitClass of the player alone, whose class the game never hides, to pick the class's deeper color" },
     { "Daylight.lua", "function Banners.HeldFor()", "tests the alert's data and its time left as secrets before it reads them; test_cc_alert.lua runs it on secret ones" },
     { "Look/Moves.lua", "function Moves.Pressed()", "asks which button was clicked and what is under the mouse: a frame and no value of a unit's" },
     { "Popups/AlertMoves.lua", "function Alert.Leave(p, live)", "asks whether the player is dead, whose return carries no secret flag" },

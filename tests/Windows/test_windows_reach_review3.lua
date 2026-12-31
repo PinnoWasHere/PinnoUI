@@ -102,7 +102,7 @@ local function stored(ns, key) return ns.mod.db.windows[key] end
 
 local function switches(ns)
     local out = {}
-    for _, win in ipairs(ns.Style.WINDOW.windows) do out[win[1]] = ns.mod.db.windows[win[1] .. "On"] end
+    for _, s in ipairs(ns.Style.WINDOW.switches) do out[s[1]] = ns.mod.db.windows[s[1] .. "On"] end
     return out
 end
 
@@ -163,14 +163,10 @@ T.test("windows reach review 3: Character settings of other roles and the NPC sw
     -- The NPC switch off asks Daylight UI's repaint for the NPC window's lines; the queued work
     -- after it leaves the tab line as the later painter painted it in that repaint.
 
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     for _ = 1, 10 do stub.RunTimersOnce() end
     T.near(R.vc(b.line)[4], 0.71, 1e-6, "the NPC switch off leaves the later painter's tab line")
 
-    -- The tab line's own setting still reaches it.
-
-    R.set(ns, "tabAlpha", 0.5)
-    T.near(R.vc(ns.Windows.Kit.Sheet.Plate(b).fill)[4], 0.5, 1e-6, "the active tab's opacity reaches its plate")
     R.noErrors()
 end)
 

@@ -1,9 +1,8 @@
--- The Dedicated Settings Workspace, drawn as Study 059-J draws it (Shell.lua, Style.SHELL):
--- PinnoUI's own settings window, opened from its Daylight UI plugin page. The title bar holds the
--- logo and the search (WorkspaceSearch.lua); the Reference Spine is on the left (one accordion of
--- destination groups, WorkspaceSpine.lua); the center has the page's head with its switch, its section Hinge and the
--- section's controls in cards (scrolling); the live preview column is at the right; the footer has
--- the status line, the section's actions and Close.
+-- The Dedicated Settings Workspace, drawn as the comic page (Study 091 A, header Z; WorkspacePage.lua, Style.SHEET):
+-- PinnoUI's own settings window, opened from its Daylight UI plugin page. The head holds the logo, the search (WorkspaceSearch.lua) and the
+-- profile in use; the Reference Spine is on the left (one accordion of destination groups, WorkspaceSpine.lua); the splash across the top
+-- has the live preview with the page's name, its switch and, beside it, the preview's inputs; under it are the strip of sections and the
+-- section's controls in cards (scrolling); the foot has the status line, the section's actions and Close.
 -- Modules add themselves as data (Workspace.AddModule); the window is shared by all of them.
 -- The window has its own size, local scale and place like every PinnoUI component.
 
@@ -12,50 +11,35 @@ if not ns.ready then return end
 
 local Panel, Construct, Render, Style, Layout, Geometry, Controls, Daylight, Spine =
     ns.Panel, ns.Construct, ns.Render, ns.Style, ns.Layout, ns.Geometry, ns.Controls, ns.Daylight, ns.WorkspaceSpine
-local Shell, Media, Search, Reveal = ns.Shell, ns.Media, ns.WorkspaceSearch, ns.WorkspaceReveal
+local Media, Search, Reveal, Page, Sheet = ns.Media, ns.WorkspaceSearch, ns.WorkspaceReveal, ns.WorkspacePage, ns.Sheet
 
 local Workspace = {}
 ns.Workspace = Workspace
 
--- The window's saved settings: its size (px at scale 1) and the last open page. The default
--- width holds the preview column at its full width (FRAME.preview).
+-- The window's saved settings: its size (px at scale 1) and the last open page.
 Workspace.DEFAULTS = { w = 1289, h = 912, module = nil }
 Workspace.KEY = "workspace"
 
--- The window's construction, framework-controlled and never saved (settings contract 6.4).
--- Sizes are px at scale 1 with the owner's 1.2 px per UI unit folded in. The spine, the padding
--- and the wheel's step match Daylight UI's options window (D13,
--- docs/tasks/p3-settings-scale.yaml); the title bar and footer are 059-J's. The preview column's
--- width holds the widest default preview whole, the XP bar with its bloom (455 px), inside the
--- world's inset at each side (WorkspacePreview.COLUMN.inset) and the column's padding:
--- 455 + 2 x 12 + 2 x 14 = 507. The font is the General role, so a General font pick reaches the
--- window.
-Workspace.FRAME = { spine = 190, title = Style.SHELL.title.height, preview = 507, footer = Style.SHELL.footer.height,
-    pad = 19, wheel = 58, font = Style.TYPE.body.font }
+-- The window's construction, framework-controlled and never saved (settings contract 6.4). Its sizes are Style.SHEET's. wheel: px at scale 1
+-- a notch of the wheel scrolls, as in Daylight UI's options window (D13, docs/tasks/p3-settings-scale.yaml). The font is the General role,
+-- so a General font pick reaches the window.
+Workspace.FRAME = { wheel = 58, font = Style.TYPE.body.font }
 
--- The section Hinge's row (059-J .sectionnav, times 1.2): the gap below it, and the
--- widest the "Section" label and its Hinge take together (max-width 360).
-Workspace.SECTION = { bottom = 14, width = 432 }
+-- The module's switch (px at scale 1): the least gap between it and the page's tags, and the width it is measured at.
+Workspace.HEADER = { switch = 300, gap = 20 }
 
--- The module switch in the page head (059-J .paneheading #enabled), right-aligned to the center's
--- right edge on the title's line. gap (px at scale 1) is the least between the title and it;
--- switch is the width it is measured at.
-Workspace.HEADER = { switch = 300, gap = 62 }
+-- The least width the preview has (px at scale 1): the widest default preview whole, the XP bar with its bloom (455), and its inset.
+Workspace.PREVIEW = 479
 
--- Frame levels between the preview world and its rounded frame, over any preview's own parts.
+-- The room over and under the spine's rows (px at scale 1), and a search's results: the room round them and between two.
+Workspace.SPINE = { pad = 8 }
+Workspace.FOUND = { pad = 10, gap = 13 }
+
+-- Frame levels between the preview world and what lies over it, past any preview's own parts.
 Workspace.WORLD_LIFT = 100
 
 -- A module that is off (D15 Q4): its preview drawn at this opacity, with the off note under it.
 Workspace.OFF = { alpha = 0.4 }
-
--- The window's own text sizes (px at scale 1). Labels, values and sections take Style.KIT.
-Workspace.TYPE = { title = 31, subtitle = 14 }
-
--- The logo's height in the title bar (px at scale 1).
-Workspace.LOGO = 42
-
--- The spine's rows start this far down (px at scale 1), under the title bar.
-Workspace.SPINE = { top = Style.SHELL.title.height + 11 }
 
 -- The grip (ledger 1.9ah item 6): px at scale 1 its hit area reaches past its art, up and to
 -- the left, and seconds between hover checks while the pointer is over the window.
@@ -238,37 +222,13 @@ function Workspace.SpecimenNeed(o, count, s)
     return math.ceil(top + count * rh + math.max(0, count - 1) * gap + pad + Layout.Px(16, s))
 end
 
--- The preview world's height (px) for tab: the column's least (WorkspacePreview COLUMN.world),
--- grown to what the tab's specimen asks for, up to room, what the column has for it. A preview
--- taller than that is clipped by the world, as one wider than it is.
-local function worldPx(tab, s, room)
-    local least = Layout.Px(ns.WorkspacePreview.COLUMN.world, s)
-    if not (tab and tab.specimenHeight) then return least end
-    local want = math.max(least, tab.specimenHeight(s))
-    if room then want = math.min(want, math.max(least, room)) end
-    return want
-end
-
--- The open tab's (win.worldRoom is set by the last full layout).
-local function specimenPx(_, s) return worldPx(win and win.pageTab, s, win and win.worldRoom) end
-Workspace.SpecimenPx = specimenPx
-
 local drawPreview
 
--- The preview world's width (px) at the window's scale: the column less its padding at each side.
-local function worldW()
-    return px(F.preview) - 2 * px(ns.WorkspacePreview.COLUMN.padX)
-end
-Workspace.WorldW = worldW
+-- The inputs of tab's preview (WorkspacePreview: class, type, rank, states, note, instance, parts), its own or its module m's, or nil when
+-- it has none.
+local function inputsOf(tab, m) return tab and (tab.preview or m and m.preview) or nil end
 
--- The open tab's preview inputs (WorkspacePreview: class, type, rank, states, note, instance, parts), its own or
--- its module's, or nil when it has none.
-local function previewOf()
-    local tab = win and win.pageTab
-    if not tab then return nil end
-    local m = modules[order[win.module]]
-    return tab.preview or (m and m.preview) or nil
-end
+local function previewOf() return win and inputsOf(win.pageTab, modules[order[win.module]]) end
 Workspace.PreviewOf = previewOf
 
 -- Why the module shown draws nothing live (D15 Q4): "master" while PinnoUI is off, "off" while
@@ -284,19 +244,40 @@ local function offNote()
     return m.off and m.off() or nil
 end
 
--- The open tab's inputs as the column lays them out: its own (previewOf), else a note that
--- says what the world shows. A module that is off shows the off note in its place.
-local function columnInputs()
-    local pv = previewOf()
-    local tab = win and win.pageTab
-    local o = pv or { note = tab and tab.specimen and "native" or "none" }
-    local off = offNote()
+-- The inputs as they are laid out for tab of module m: its own (inputsOf), else a note that says what the world shows. off, the note of a
+-- module that is off, stands in its place.
+local function columnInputs(tab, m, off)
+    local o = inputsOf(tab, m) or { note = tab and tab.specimen and "native" or "none" }
     if not off then return o end
     local copy = {}
     for k, v in pairs(o) do copy[k] = v end
     copy.note = off
     return copy
 end
+
+-- Where everything stands in a W by H px window at local scale s with tab of module m open (Page.Places): the splash is as tall as the
+-- preview (tab.specimenHeight) and its inputs ask, within the room there is. live (a grip drag step): they ask for what they last did.
+local function placesFor(tab, m, W, H, s, off, live)
+    local S = Style.SHEET.aside
+    local lean = Layout.Px(S.lean, s)
+    local asks = live and win.asks and win.asks.tab == tab and win.asks or {
+        tab = tab,
+        want = tab and tab.specimenHeight and tab.specimenHeight(s) or Layout.Px(ns.WorkspacePreview.COLUMN.world, s),
+        aside = win.inputs:Need(Layout.Px(S.width, s) + lean, s, columnInputs(tab, m, off), F.font, lean) + Layout.Px(Style.SHEET.splash.rise, s),
+    }
+    win.asks = asks
+    return Page.Places(W, H, s, asks)
+end
+
+-- The world's place in the column for places pl.
+local function worldBox(pl)
+    local b, w = pl.splash, pl.world
+    return { col = win.column, x = w.x - b.x, y = w.y - b.y, w = w.w, h = w.h }
+end
+
+-- The preview's width and height (px) as last laid out.
+function Workspace.WorldW() return win and win.pl and win.pl.world.w or px(Workspace.PREVIEW) end
+function Workspace.WorldH() return win and win.specH end
 
 -- == Preview fit (D15) ==
 --
@@ -305,7 +286,7 @@ end
 -- at s * f, so its edges stay on whole px. The live frames draw as set (D14).
 --
 -- Each preview has a world of its own, kept for the session in win.fits by its specimen function:
--- { frame, view (its well), box (its place in the column, px), f (the scale last drawn), scale
+-- { frame, box (its place in the column, px), f (the scale last drawn), scale
 -- (the frame's), over, at and drawn (WPv.FitBegin), room, ready (its scale has been measured on a
 -- drawn frame), misread (how many measures were, this session), grew (the guess the last growth went by, while the
 -- draws of one ask go on), full (the guess whose growth overflowed) and stood (the scale it came to rest at then) }.
@@ -326,7 +307,7 @@ local function newWorld()
     f.movesLevels = true
     standWorld(f)
     f:SetClipsChildren(true)
-    return { frame = f, view = Render.NewView(f, { id = "spec", on = f }), f = 1, scale = 1,
+    return { frame = f, f = 1, scale = 1,
         over = setmetatable({}, weak), at = setmetatable({}, weak), drawn = {} }
 end
 
@@ -347,21 +328,12 @@ local function placeWorld(w)
     Geometry.AtUnit(f, a.col, Geometry.Px(f, 1), a.x, a.y, a.w, a.h)
 end
 
--- World w's well, ww x h px: the picked scene (WorkspacePreview).
-local function drawWell(w, ww, h)
-    local P = ns.WorkspacePreview
-    local ctx = Style.PanelContext(P.SceneColors())
-    for i, it in ipairs(P.SceneItems("spec", ww, h)) do ctx[i] = it end
-    Render.Execute(w.view, ctx)
-end
-
--- Gives world w scale f; a new scale places it, its well and the preview's frames again.
+-- Gives world w scale f; a new scale places it and the preview's frames again.
 local function worldScale(w, f)
     if w.scale == f then return end
     w.scale = f
     w.frame:SetScale(f)
     placeWorld(w)
-    drawWell(w, w.box.w, w.box.h)
     ns.WorkspacePreview.FitRescale(w.at, f)
 end
 
@@ -437,8 +409,13 @@ Workspace.HELD = 0.004
 
 -- Gives f its opacity. True when it now comes in sight, faded in unless with says that what holds it does that.
 local function reveal(f, alpha, with)
-    local comes = alpha > Workspace.HELD and not win.seen[f]
-    win.seen[f] = alpha > Workspace.HELD or nil
+    local sees = alpha > Workspace.HELD
+    local comes = sees and not win.seen[f]
+
+    -- A fade still running gives f back the opacity it started over, so it ends first.
+
+    if comes or (win.seen[f] and not sees) then ns.Passage.End(f) end
+    win.seen[f] = sees or nil
     f:SetAlpha(alpha)
     if comes and not with then (f == win.p.frame and ns.Moves.In or ns.Passage.In)(f) end
     return comes
@@ -570,12 +547,9 @@ local function drawAhead(tab, m)
         if not w.box then w.frame:Hide() end
         if tab.build(w.frame) then return true end
     end
-    local WPv, now = ns.WorkspacePreview, win.world.box
-    local room = win.colH - WPv.ColumnPx(s, 0, tab.preview or m.preview or {})
-    w.box = { col = now.col, x = now.x, y = now.y, w = now.w, h = worldPx(tab, s, room) }
+    w.box = worldBox(placesFor(tab, m, win.p.w, win.p.h, s))
     win.ahead = w
     placeWorld(w)
-    drawWell(w, w.box.w, w.box.h)
     w.frame:SetAlpha(Workspace.HELD)
     w.frame:Show()
     drawWorld(tab, w, true)
@@ -632,67 +606,54 @@ Controls.OnGestureEnd(function()
 end)
 
 -- The panel options the window draws with at local scale s (Panel.Configure), less its size. The
--- window draws its own shell (Shell.Window).
+-- window draws its own box (Sheet.Box).
 local function panelOptions(_, s)
-    local title = Layout.Px(F.title, s)
-    return { header = title, headerRule = "fixed", contentTop = title, pad = Layout.Px(F.pad, s), shell = false }
+    local head = Layout.Px(Style.SHEET.head, s)
+    return { header = head, headerRule = "fixed", contentTop = head, pad = Layout.Px(Style.SHEET.edge, s), shell = false }
 end
 
--- The page head's need across, px at scale s: the open module's title, a gap and its switch at the
--- width it needs whole (none without a switch). Measured once per scale, title and switch.
-local function headerNeed(s)
-    local sw = win and win.switch
-    if not sw then return 0 end
+-- The group, the name and the line of the page open, for its tags.
+local subtitleOf
+local function said()
+    local m = modules[order[win.module]]
+    return m and Spine.GroupLabel(Spine.GroupId(m.id)) or "", m and m.label or "", subtitleOf(m)
+end
 
-    -- A search has the title for a while; the window keeps the size its page needs.
-    if win.search.on then return win.headerNeed and win.headerNeed.w or 0 end
-    local TY, gap = Workspace.TYPE, Layout.Px(Workspace.HEADER.gap, s)
-    local text = win.title:GetText() or ""
-    local key = s .. ":" .. text
-    local hn = win.headerNeed
+-- What the splash holds across at its top, px at scale s: the page's two tags and its switch at the width it needs whole. Measured once per
+-- scale, name and switch.
+local function headerNeed(s)
+    if not win then return 0 end
+    local sw, group, name, line = win.switch, said()
+    local key, hn = s .. ":" .. group .. ":" .. name, win.headerNeed
     if hn and hn.key == key and hn.sw == sw then return hn.w end
-    if sw.s ~= s or not sw.need then
-        sw.font = F.font
-        sw:Layout(0, 0, Layout.Px(Workspace.HEADER.switch, s), s)
+    win.sheet:Words(group, name, line, s, F.font)
+    local w = win.sheet:TagsPx(s)
+    if sw then
+        if sw.s ~= s or not sw.need then
+            sw.font = F.font
+            sw:Layout(0, 0, Layout.Px(Workspace.HEADER.switch, s), s)
+        end
+        w = w + 2 * Layout.Px(Workspace.HEADER.gap, s) + sw.need
     end
-    Render.Font(win.title, Media.HeadingKey(), Layout.Px(TY.title, s), { shadow = Style.SHELL.titleShadow })
-    local unit = Geometry.Px(win.p.frame, 1)
-    local raw = win.title.GetUnboundedStringWidth and win.title:GetUnboundedStringWidth()
-    if type(raw) ~= "number" then raw = win.title:GetStringWidth() or 0 end
-    local tw = unit > 0 and math.ceil(raw / unit) or 0
-    local w = tw + gap + sw.need
-    win.headerNeed = { key = key, sw = sw, w = w, title = tw + gap }
+    win.headerNeed = { key = key, sw = sw, w = w }
     return w
 end
 
--- The smallest window its content fits, px at local scale s. Across: the spine, the padding,
--- the wider of one row at its least (the gutter and Controls.RowNeed) and the page head's title and module switch,
--- and the preview column. Down: the tallest of the center (the title bar, the page head, the
--- section Hinge, a card's header with its tallest row, a Seal under its label, and the footer),
--- the preview column at its least world with every input shown (a taller world scrolls), and
--- the spine's tallest accordion (every group head with the largest group open), so no spine row
--- is ever outside the window.
+-- The smallest window its content fits, px at local scale s. Across: the spine and the widest of one column of cards with its scroll bar,
+-- the page's tags with its switch, and the preview (Workspace.PREVIEW). Down: the taller of the spine's tallest accordion (every group
+-- head with the largest group open), so no spine row is ever outside the window, and the splash with every input over the strip and the
+-- least room for cards.
 function Workspace.Required(st, s)
-    local K, SE, WPv = Style.KIT, Workspace.SECTION, ns.WorkspacePreview
+    local S, tall = Style.SHEET, tallest[s]
     local function P(n) return Layout.Px(n, s) end
-    local pad = P(F.pad)
-    local rowW = P(Style.SHELL.gutter.width) + Controls.RowNeed(s)
-    local w = P(F.spine) + 2 * pad + math.max(rowW, headerNeed(s)) + P(F.preview)
-    local card = P(Style.SHELL.card.head) + P(Style.SHELL.card.bottom)
-    local R = Controls.ROW
-    local row = math.max(P(R.min), P(K.text) + P(K.gap) + P(K.control) + 2 * P(R.pad))
-    local top = P(F.title)
-    local main = top + P(Style.SHELL.head.top) + Controls.PageHeadPx(s, Workspace.TYPE) + P(K.control) + P(SE.bottom)
-        + card + row + P(F.footer)
-    local column = top + WPv.ColumnPx(s, P(WPv.COLUMN.world), { states = true, class = true, parts = true }) + P(F.footer)
-    main = math.max(main, column)
-    local tall = tallest[s]
     if not tall then
         tall = Spine.Tallest(order, s)
         tallest[s] = tall
     end
-    local spine = P(Workspace.SPINE.top) + tall + P(F.footer)
-    return w, math.max(main, spine)
+    local w = math.max(math.max(P(S.column.least), Controls.RowNeed(s)) + P(S.column.bar), headerNeed(s), P(Workspace.PREVIEW) + 2 * P(S.world.pad))
+    local lean = P(S.aside.lean)
+    local inputs = win and win.inputs:Need(P(S.aside.width) + lean, s, { states = true, class = true, parts = true }, F.font, lean) or 0
+    return Page.Need(s, w, tall + 2 * P(Workspace.SPINE.pad), inputs + P(S.splash.rise))
 end
 
 -- The window's size as drawn, px at local scale s: the stored size (the grip's size while it
@@ -810,27 +771,46 @@ local function showTab()
 end
 
 -- A module's subtitle: its text, or what its subtitle() says now.
-local function subtitleOf(m)
+function subtitleOf(m)
     local text = m and m.subtitle
     if type(text) == "function" then text = text() end
     return type(text) == "string" and text or ""
 end
 
--- The page head's words: the open module's, or the search's while one is on (059-J renderControls).
-local function headText()
-    local m = moduleAt(win.module)
-    win.crumb:SetText(m and Spine.GroupLabel(Spine.GroupId(m.id)) .. " / " .. m.label or "")
-    if win.search.on then
-        win.title:SetText("Find a setting")
-        win.subtitle:SetText("Search PinnoUI settings and their locations.")
-        return
-    end
-    win.title:SetText(m and m.label or "")
-    win.subtitle:SetText(subtitleOf(m))
+-- Places the open page's switch: after its tags, or at the splash's right end in a window with no room for the inputs beside the preview.
+local function placeSwitch()
+    local sw, pl = win.switch, win.pl
+    if not (sw and pl) then return end
+    local f, s, b = win.p.frame, pl.s, pl.splash
+    local gap, w, cp = px(Workspace.HEADER.gap), math.max(sw.need or 1, 1), px(Style.KIT.control)
+    sw.font = F.font
+    if sw.s ~= s or sw.placed ~= w then sw:Layout(0, 0, w, s) end
+    sw.placed = w
+    sw.frame:ClearAllPoints()
+    Geometry.At(sw.frame, f, pl.aside and b.x + win.sheet:TagsPx(s) + gap or b.x + b.w - w - px(Style.SHEET.gutter),
+        b.y + math.floor((px(Style.SHEET.name.high) - cp) / 2), w, cp)
 end
 
--- Shows module m's switch in the header, made on its first showing, and hides the others. A
--- maker that raises is reported once and the header shows none.
+-- Draws the open page's tags and its switch in their places. live (a grip drag step): only when the window's new size moves them.
+local function headTags(live)
+    local pl = win.pl
+    local at = table.concat({ pl.high, win.sheet:NoteW(), pl.aside and 0 or pl.splash.w }, ":")
+    if live and win.tagsAt == at then return end
+    win.tagsAt = at
+    win.sheet:Tags()
+    placeSwitch()
+end
+
+-- The open page's tags with its words as they are now.
+local function headText()
+    if not win.pl then return end
+    local group, name, line = said()
+    win.sheet:Words(group, name, line, win.pl.s, F.font)
+    headTags()
+end
+
+-- Shows module m's switch, made on its first showing, and hides the others. A
+-- maker that raises is reported once and none shows.
 local function showSwitch(m)
     local c = m and m.switch and win.switches[m.id]
     if m and m.switch and not c then
@@ -909,12 +889,11 @@ end
 
 local layoutCenter, layoutFooter
 
--- The results take the page's place in the center, with no section Hinge, switch or section
--- action (059-J). The preview stays.
+-- The results take the place of the page's cards, their count that of its sections, and its actions go. The preview
+-- and the page's name stay.
 local function enterSearch()
     Controls.ClosePopup()
     win.pageScroll = win.scroll:GetVerticalScroll()
-    headText()
     showChild(win.search.child)
     layoutCenter()
     layoutFooter(Layout.Scale(win.p.frame))
@@ -922,7 +901,6 @@ end
 
 -- The page is back as it was. quiet: another page is about to take its place.
 local function leaveSearch(quiet)
-    headText()
     if quiet then return end
     showChild(win.page.child)
     Daylight.KeepRows(layoutCenter)
@@ -948,11 +926,11 @@ local function land(c)
     end
     if not (c.shown and c.rowTop) then return end
     local child = win.page.child
-    local unit, x = Geometry.Px(child, 1), px(Style.SHELL.gutter.width)
+    local unit = Geometry.Px(child, 1)
     local most = math.max(0, child:GetHeight() / unit - win.areaH)
     win.scroll:SetVerticalScroll(math.max(0, math.min(most, c.rowTop - (win.areaH - c.rowH) / 2)) * unit)
     win.bar:Refresh()
-    S:Mark(child, x + 1, c.rowTop, win.laidCW - x - 1, c.rowH, s)
+    S:Mark(child, c.rowX, c.rowTop, c.rowW, c.rowH, s)
 end
 
 -- Opens the page and section of a search row as a click in the spine does, and its row there (land).
@@ -1005,7 +983,7 @@ local function build()
     -- The header drags the window (Panel.New's drag, clamped to the screen and snapped to whole
     -- px); the drop saves the spot in its mover, where unlock mode keeps it too.
     local p = Panel.New({ name = "PinnoUIWorkspace", title = "", w = st.w, h = st.h,
-        header = F.title, onMoved = function() Daylight.Mover.Save(Layout.MoverKey(Workspace.KEY)) end })
+        header = Style.SHEET.head, onMoved = function() Daylight.Mover.Save(Layout.MoverKey(Workspace.KEY)) end })
     -- A settings window like Daylight UI's own (DIALOG, toplevel): either comes to the front
     -- when clicked; a click anywhere inside raises it (Workspace.Raise).
     p.frame:SetFrameStrata("DIALOG")
@@ -1015,15 +993,9 @@ local function build()
     win.aheadDriver = CreateFrame("Frame", nil, p.frame)
     Panel.RaiseOnClick(p)
 
-    -- The shell's views, all the window's own textures and so under its parts: the rim, title bar
-    -- and footer, the spine's ground and the center's, side by side. The shadow is drawn around a
-    -- box as large as the rim, never over it, so its frame's level does not matter: the client
-    -- lifts a frame set under its parent over it when it raises the window.
-    win.shellView = Render.NewView(p.frame, { id = "shell", on = p.frame })
-    win.spineView = Render.NewView(p.frame, { id = "spine", on = p.frame })
-    win.centerView = Render.NewView(p.frame, { id = "center", on = p.frame })
-    win.rimBox = CreateFrame("Frame", nil, p.frame)
-    win.soft = Render.SoftHost(win.rimBox)
+    -- The grounds are the window's own textures and so under its parts; the tags lie over the preview.
+    win.sheet = Page.New(p.frame)
+    win.crumb, win.title, win.subtitle, win.brand = win.sheet.crumb, win.sheet.title, win.sheet.summary, win.sheet.head.logo
     win.spine = Spine.New(p.frame, {
         label = function(id) return modules[id] and modules[id].label or id end,
         onSelect = choose,
@@ -1035,25 +1007,10 @@ local function build()
     -- Escape in a numeric field commits it, then closes an open list or else Settings (D13).
     if Controls.OnEscape then Controls.OnEscape(p.frame, function() Workspace.Escape() end) end
     Spine.SetItems(win.spine, order)
-    win.brandFrame = CreateFrame("Frame", nil, p.frame)
-    win.brandFrame:SetFrameLevel(p.frame:GetFrameLevel() + 8)
-    win.brandFrame:SetAllPoints(p.frame)
-    win.brand = Render.Logo(win.brandFrame)
 
-    local function link(b, rest)
-        local function paint(_, share) Render.TextColor(b.text, Style.Toward(rest, Style.AccentInk(), share)) end
-        b:SetScript("OnEnter", function()
-            Controls.ClearForeignTip(b)
-            ns.Passage.Light(b, true, paint)
-        end)
-        b:SetScript("OnLeave", function() ns.Passage.Light(b, false, paint) end)
-    end
-
-    -- The page head and the footer.
-    win.head = Controls.PageHead(p.frame)
-    win.crumb, win.title, win.subtitle = win.head.crumb, win.head.title, win.head.summary
-    win.dotView = Render.NewView(win.brandFrame, { id = "dot", level = win.brandFrame:GetFrameLevel() })
-    win.status = Render.Text(win.brandFrame, "GameFontHighlightSmall", Style.SHELL.muted)
+    -- The foot: a mark in the accent, the status line, the section's actions and Close.
+    win.dot = Render.Solid(win.sheet.tags, "ARTWORK", 0)
+    win.status = Render.Text(win.sheet.tags, "GameFontHighlightSmall", Style.SHELL.muted)
     win.status:SetText("Changes apply live")
     win.close = Controls.Button(p.frame, { label = "Close", kind = "primary", run = function() Workspace.Close() end })
 
@@ -1072,14 +1029,15 @@ local function build()
     end
     win.closeCtl = ns.Controls.Close(p.frame, { run = function() Workspace.Close() end })
     win.x = win.closeCtl.frame
+    local ground = Render.Solid(win.x, "BACKGROUND", 0)
+    ground:SetAllPoints(win.x)
+    Render.Paint(ground, Style.COMIC.ink, 1)
 
     -- Over the header's drag region, which would take its clicks (as the meter's).
     win.x:SetFrameLevel(p.grip:GetFrameLevel() + 1)
 
-    -- The section Hinge: "Section" and the module's sections in a dropdown (059-J .sectionnav).
-    win.sectionLabel = Render.Text(win.brandFrame, "GameFontHighlightSmall", Style.SHELL.muted)
-    win.sectionLabel:SetText("Section")
-    win.sections = Controls.Dropdown(p.frame, { label = "Section", bare = true,
+    -- The strip: the page's sections, or the count of a search's results.
+    win.sections = Page.Tabs(p.frame, {
         choices = function()
             local out, m = {}, moduleAt(win.module)
             for i, t in ipairs(m and m.tabs or {}) do out[i] = { i, t.label } end
@@ -1087,12 +1045,15 @@ local function build()
         end,
         get = function() return win.tab end,
         set = function(i) selectTab(i) end })
+    win.counter = Page.Counter(p.frame, "Enter opens the first. Escape goes back to the page.")
+    win.counter.frame:Hide()
+    win.found = Sheet.Panel(p.frame, nil, 3)
 
     -- The scrolling control area.
     win.scroll = CreateFrame("ScrollFrame", nil, p.frame) -- look-ok: a plain scroll container
     win.bar = Controls.ScrollBar(p.frame, win.scroll, function() return px(F.wheel) end)
 
-    -- The search: its field in the title bar, over the drag region, and its results in the center.
+    -- The search: its field in the head, over the drag region, and its results in the center.
     win.search = Search.New(p.frame, { level = p.grip:GetFrameLevel() + 1, scroll = win.scroll,
         modules = function()
             local out = {}
@@ -1101,35 +1062,45 @@ local function build()
         end,
         group = function(id) return Spine.GroupLabel(Spine.GroupId(id)) end,
         enter = enterSearch, leave = leaveSearch, pick = goTo,
+        count = win.counter.text, counted = function() win.counter:Refresh() end,
         escape = function() Workspace.Escape() end,
         scrolled = function() win.bar:Refresh() end })
 
-    -- The profile in use, beside the field (059-J #profileShortcut): a click opens its page.
+    -- The profile in use on a paper tag, beside the field: a click opens its page.
     local profile = CreateFrame("Button", nil, p.frame)
     profile:SetFrameLevel(p.grip:GetFrameLevel() + 1)
-    profile.label = Render.Text(profile, "GameFontHighlightSmall", Style.SHELL.muted)
-    profile.label:SetText("Profile")
-    profile.text = Render.Text(profile, "GameFontHighlightSmall", Style.SHELL.text)
-    profile.text:SetJustifyH("LEFT")
+    profile.under = CreateFrame("Frame", nil, profile)
+    profile.under:SetAllPoints(profile)
+    profile.plate = Controls.Plate(profile.under)
+    profile.text = Render.Text(profile.under, "GameFontHighlightSmall", Style.COMIC.ink)
+    profile.text:SetDrawLayer("OVERLAY", 2)
     profile.text:SetWordWrap(false)
+    function profile.Paint(_, share)
+        profile.light = share or profile.light or 0
+        local r = profile.rect
+        if r then Controls.PlatePaint(profile.plate, profile.under, r, win.pl.s, Style.COMIC.paper, profile.light) end
+    end
     profile:SetScript("OnClick", function() Workspace.Pick("profiles") end)
-    link(profile, Style.SHELL.text)
+    profile:SetScript("OnEnter", function()
+        Controls.ClearForeignTip(profile)
+        ns.Passage.Light(profile, true, profile.Paint)
+    end)
+    profile:SetScript("OnLeave", function() ns.Passage.Light(profile, false, profile.Paint) end)
     win.profile = profile
 
-    -- The preview column: a clipping container hung from the window's right edge with its ground
-    -- (Shell.Column), holding the inputs. The world hangs from the column's top but is the window's
-    -- own child: each frame between a preview and the window costs every scale read the preview
-    -- makes. The world takes the room the inputs leave (specimenPx), so the column never scrolls.
+    -- The splash's frame, that holds the preview's inputs while they stand beside it; a small window has them under a button (win.options).
+    -- The world hangs from its corner but is the window's own child: each frame between a preview and the window costs every scale read the
+    -- preview makes.
     win.column = CreateFrame("Frame", nil, p.frame)
-    win.column:SetClipsChildren(true)
-    win.columnView = Render.NewView(win.column, { id = "column", on = win.column })
     win.inputs = ns.WorkspacePreview.Column(win.column)
+    win.options = Page.Options(p.frame)
     win.world = worldOf(nil)
-    win.specimen, win.specimenView = win.world.frame, win.world.view
-    -- The world's rounded frame lies over whatever the preview draws.
+    win.specimen = win.world.frame
+    -- Over whatever the preview draws: the pointer's layer, and the way to the inputs.
     win.worldFrame = CreateFrame("Frame", nil, p.frame)
     win.worldFrame:SetFrameLevel(win.specimen:GetFrameLevel() + Workspace.WORLD_LIFT)
-    win.worldView = Render.NewView(win.worldFrame, { id = "world", level = win.worldFrame:GetFrameLevel() })
+    win.options.button.frame:SetFrameLevel(win.worldFrame:GetFrameLevel() + 2)
+    win.options.frame:SetFrameLevel(win.worldFrame:GetFrameLevel() + 10)
     win.reveal = Reveal.New(win.worldFrame, { open = Workspace.Reveal, listed = function(to) return indexOf(to.page) ~= nil end,
         still = function() return win.sizing or Controls.Dragging() or not win.world.ready end })
     p.stand = function()
@@ -1174,6 +1145,7 @@ local function build()
             win.seen[p.frame] = nil
         end
         ghostEnd()
+        win.options:Close()
         -- A preview still being measured starts again when its page next opens.
         if win.ahead then win.ahead.frame:Hide() end
         win.ahead, win.opening = nil, nil
@@ -1233,85 +1205,26 @@ local function build()
     end
 end
 
--- Draws the grounds of a W by H px window at local scale s, the center cw px wide from its padding,
--- and notes the least window they stretch to (Render.Least).
-local function drawGrounds(W, H, s, cw)
-    local spine, title, pad = px(F.spine), px(F.title), px(F.pad)
-    local h = H - title - px(F.footer)
-    win.leastW, win.leastH = 0, 0
-    for view, list in pairs({
-        [win.shellView] = Shell.Window("shell", W, H, s),
-        [win.spineView] = Shell.Spine("spine", 1, title, spine - 1, h, H, s),
-        [win.centerView] = Shell.Center("center", spine, title, cw + 2 * pad, h, W, H),
-    }) do
-        Render.Execute(view, list)
-        local lw, lh = Render.Least(list)
-        win.leastW, win.leastH = math.max(win.leastW, lw), math.max(win.leastH, lh)
-    end
-end
-
--- Draws the preview column's ground, w by h px, and notes the least height it stretches to.
-local function drawColumnGround(w, h, s)
-    local list = Shell.Column("column", w, h, s)
-    Render.Execute(win.columnView, list)
-    win.leastColumn = select(2, Render.Least(list))
-end
-
--- Draws the window's shell with its shadow; a shell already drawn so stays. A grip drag stretches
--- it by its anchors, without its shadow (stretchShell).
-local function drawShell(W, H, s, cw)
-    local f = win.p.frame
-    local key = table.concat({ W, H, s, Geometry.Px(f, 1) }, ":")
-    if win.shellKey == key then
-        win.soft.under:Show()
-        return
-    end
-    win.shellKey = key
-    drawGrounds(W, H, s, cw)
-    local SH, out = Style.SHELL.window.shadow, Shell.RimPx()
-    win.rimBox:ClearAllPoints()
-    Geometry.At(win.rimBox, f, -out, -out, W + 2 * out, H + 2 * out)
-    Render.SoftPaint(win.soft.shadow, W + 2 * out, H + 2 * out, { sigma = px(SH.blur) / 2, y = px(SH.y), color = SH.color, alpha = SH.alpha })
-end
-
--- A grip drag's step: the grounds follow by their anchors. A window grown smaller than they stretch
--- to draws them again, so none reaches past its edge.
-local function stretchShell(W, H, s, cw, colW, colH)
-    win.soft.under:Hide()
-    if W < win.leastW or H < win.leastH then
-        win.shellKey = nil
-        drawGrounds(W, H, s, cw)
-    end
-    if colH < win.leastColumn then drawColumnGround(colW, colH, s) end
-end
-
 -- Hangs control c, w by h px, from the window's bottom right corner, right px in and centered in
--- the footer, so a grip drag carries it.
+-- the foot, so a grip drag carries it.
 local function hang(c, right, w, h)
     local f = win.p.frame
     c:ClearAllPoints()
-    c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -Geometry.Px(f, right), Geometry.Px(f, math.floor((px(F.footer) - h) / 2)))
+    c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -Geometry.Px(f, right), Geometry.Px(f, math.floor((px(Style.SHEET.foot) - h) / 2)))
     c:SetSize(Geometry.Px(f, w), Geometry.Px(f, h))
 end
 
--- The footer: the status line at the left, Close at the right end, then the section's actions, right to left.
+-- The foot: the status line at the left, Close at the right end, then the section's actions, right to left.
 function layoutFooter(s)
     local f, FT, K = win.p.frame, Style.SHELL.footer, Style.KIT
-    local dot, glow, mid = px(FT.dot), px(FT.dotGlow), math.floor(px(F.footer) / 2)
-    local x = px(FT.pad)
-    local acc = Style.Accent()
-    local ctx = Style.PanelContext(nil, acc)
-    local function disc(key, n, file, alpha, sub)
-        return { key = key, host = "dot", role = "body", layer = "ARTWORK", sub = sub, x = x + math.floor((dot - n) / 2),
-            y = win.p.h - mid - math.floor(n / 2), w = n, h = n, alpha = alpha, tint = { a = "accent" }, file = file }
-    end
-    ctx[1] = disc("glow", glow, Media.SHAPES.emberGlow, FT.dotGlowAlpha, 0)
-    ctx[2] = disc("dot", dot, Media.SHAPES.ember, 1, 1)
-    ctx.pinH, ctx.pinAtY = win.p.h, math.floor(win.p.h / 2)
-    Render.Execute(win.dotView, ctx)
+    local dot, unit, mid = px(FT.dot), Geometry.Px(f, 1), math.floor(px(Style.SHEET.foot) / 2)
+    win.dot:ClearAllPoints()
+    win.dot:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", px(FT.pad) * unit, (mid - math.floor(dot / 2)) * unit)
+    win.dot:SetSize(dot * unit, dot * unit)
+    Render.Paint(win.dot, Style.Accent(), 1)
     Render.Font(win.status, F.font, px(K.small))
     win.status:ClearAllPoints()
-    win.status:SetPoint("LEFT", f, "BOTTOMLEFT", Geometry.Px(f, x + dot + px(FT.dotGap)), Geometry.Px(f, mid))
+    win.status:SetPoint("LEFT", f, "BOTTOMLEFT", (px(FT.pad) + dot + px(FT.dotGap)) * unit, mid * unit)
 
     -- Close stays clear of the grip's hit area, which lies over everything in the corner.
     local right, gap = math.max(px(FT.pad), px(Layout.GRIP) + px(Workspace.GRIP_REACH)), px(FT.gap)
@@ -1327,31 +1240,68 @@ function layoutFooter(s)
     end
 end
 
--- The preview column's ground and inputs, colH px tall, with the world and its frame, and the open
--- section's preview.
-local function layoutColumn(st, s, colW, colH)
-    local CO, col = ns.WorkspacePreview.COLUMN, win.column
-    win.colH = colH
-    drawColumnGround(colW, colH, s)
+-- Puts the preview's inputs beside it, or in a small window in the box under Preview options.
+local function layoutInputs(s, live)
+    local pl, I = win.pl, win.inputs
+    local a, b = pl.aside, pl.splash
+    showPart(win.options.button.frame, a == nil)
+    if a then win.options:Close() end
+    local o = win.laidInputs
+    if not live or not o then
+        o = columnInputs(win.pageTab, moduleAt(win.module), win.off)
+        win.laidInputs = o
+    end
+    local host = a and win.column or win.options.frame
+    local at = table.concat({ s, a and a.w or 0, tostring(host) }, ":")
+    if live and win.inputsAt == at then
+        if not a then return win.options:Layout(pl, win.boxW, win.boxH, F.font) end
+        Geometry.At(I.frame, host, a.x - b.x, 0, a.w, a.h)
+        return I:Follow(a.h)
+    end
+    win.inputsAt = at
+    if I.frame:GetParent() ~= host then I.frame:SetParent(host) end
+    I.frame:ClearAllPoints()
+    if a then
+        Geometry.At(I.frame, host, a.x - b.x, 0, a.w, a.h)
+        win.columnH = I:Layout(a.w, s, o, F.font, a.h, a.lean)
+        return
+    end
+    local w = px(ns.WorkspacePreview.INPUTS.width)
+    local h = I:Need(w, s, o, F.font, 0)
+    win.columnH, win.boxW, win.boxH = h, w, h
+    Geometry.At(I.frame, host, 0, 0, w, h)
+    I:Layout(w, s, o, F.font, h, 0)
+    win.options:Layout(pl, w, h, F.font)
+end
+
+-- The splash's frame, the preview's world on it and the inputs, and the open section's preview. live (a grip drag step) keeps the preview
+-- as it was drawn, in the middle of the splash.
+local function layoutStage(s, live)
+    local pl, col, f = win.pl, win.column, win.p.frame
+    local b, box = pl.splash, worldBox(pl)
+    col:ClearAllPoints()
+    Geometry.At(col, f, b.x, b.y, b.w, b.h)
+    if live then
+        layoutInputs(s, true)
+        local at = win.world.box
+        at.x = box.x + math.floor((box.w - at.w) / 2)
+        placeWorld(win.world)
+        win.worldFrame:ClearAllPoints()
+        Geometry.At(win.worldFrame, col, at.x, at.y, at.w, at.h)
+        return
+    end
     win.off = offNote()
-    local inputs = columnInputs()
-    win.worldRoom = colH - ns.WorkspacePreview.ColumnPx(s, 0, inputs)
-    local spec = specimenPx(st, s)
-    win.specH = spec
-    win.reveal:Page(inputs.parts)
-    win.columnH = win.inputs:Layout(colW, s, inputs, F.font, spec)
-    local frame = win.inputs.frame
-    frame:ClearAllPoints()
-    Geometry.At(frame, col, 0, 0, colW, win.columnH)
-    local ww, wy = worldW(), ns.WorkspacePreview.WorldTop(s)
+    layoutInputs(s)
+    win.specH = box.h
+    win.reveal:Page(columnInputs(win.pageTab, moduleAt(win.module), win.off).parts)
     local w = worldOf(win.pageTab)
     if win.world ~= w then
         showPart(win.world.frame, false)
         win.seen[win.world.frame] = nil
     end
     if win.ahead == w then win.ahead = nil end
-    win.world, win.specimen, win.specimenView = w, w.frame, w.view
-    w.box = { col = col, x = px(CO.padX), y = wy, w = ww, h = spec }
+    win.world, win.specimen = w, w.frame
+    w.box = box
     placeWorld(w)
     standWorld(w.frame)
     -- A world on its way out comes back; another is brought in once it is measured (showHeld).
@@ -1362,11 +1312,7 @@ local function layoutColumn(st, s, colW, colH)
         w.frame:Show()
     end
     win.worldFrame:ClearAllPoints()
-    Geometry.At(win.worldFrame, col, w.box.x, wy, ww, spec)
-    local ramp = Style.SHELL.column
-    Render.Execute(win.worldView, Shell.WorldFrame("world", ww, spec, s, Style.RampAt(ramp, wy / colH),
-        Style.RampAt(ramp, (wy + spec) / colH)))
-    Workspace.DrawWell(ww, spec)
+    Geometry.At(win.worldFrame, col, box.x, box.y, box.w, box.h)
     -- The specimen shows its own parts.
     for _, c in ipairs({ win.specimen:GetChildren() }) do
         c:Hide()
@@ -1375,104 +1321,76 @@ local function layoutColumn(st, s, colW, colH)
     showHeld()
 end
 
--- The center: the page head, the section Hinge when the module has more than one section, then
--- the cards scrolling down to the footer, or a search's results. live (a grip drag step) reflows
--- them only when the center's width changed.
+-- The strip of sections and the cards scrolling down to the foot, or a search's count and its results. live (a grip drag step) lays them
+-- out again only when the page's width or its columns changed.
 function layoutCenter(live)
-    local f, s = win.p.frame, Layout.Scale(win.p.frame)
-    local TY, K, title, pad, found = Workspace.TYPE, Style.KIT, px(F.title), px(F.pad), win.search.on
-    local cx, cw = px(F.spine) + pad, win.p.w - px(F.spine) - px(F.preview) - 2 * pad
-    local reflow = not live or cw ~= win.laidCW
-    local y = title + px(Style.SHELL.head.top)
-    local headH = Controls.PageHeadPx(s, TY)
+    local f, pl, found = win.p.frame, win.pl, win.search.on == true
+    local s, t, c, line = pl.s, pl.strip, pl.cards, px(Style.SHEET.line)
+    local reflow = not live or c.w ~= win.laidCW
+    showPart(win.sections.frame, not found)
+    showPart(win.counter.frame, found)
     if reflow then
-        win.head.font = F.font
-        win.head:Layout(cx, y, cw, s, TY)
+        win.sections.font = F.font
+        win.sections:Layout(t.x, t.y, t.w, t.h, s, live)
+        if found then win.counter:Layout(t.x, t.y, t.w, t.h, s, F.font) end
     end
+    win.laidCW = c.w
+    if found then Sheet.PanelPaint(win.found, f, win.p.w, win.p.h, Sheet.Square(t.x, c.y, t.w, c.h), Style.SHEET.side, s) end
+    Sheet.PanelShown(win.found, found)
 
-    -- The module's switch at the head's right end, on the title's line (059-J .paneheading). It
-    -- hangs from the preview column's left edge, so a grip drag carries it without a layout.
-    local sw = win.switch
-    if sw then showPart(sw.frame, not found) end
-    if sw and not live and not found then
-        -- Drawn at the width it needs, bare (no label; the title names the module), with
-        -- HEADER.gap kept between it and the title (Required leaves that room).
-        local w, cp = math.max(sw.need or 1, 1), px(K.control)
-        local sy = y + win.head.titleMid - math.floor(cp / 2)
-        sw.font = F.font
-        sw:Layout(0, 0, w, s)
-        sw.frame:ClearAllPoints()
-        sw.frame:SetPoint("TOPRIGHT", win.column, "TOPLEFT", -Geometry.Px(f, pad), Geometry.Px(f, title - sy))
-        -- One point holds no size: the frame keeps the size its layout drew, or its parts and its
-        -- hit area would hang from a 0 px frame.
-        sw.frame:SetSize(Geometry.Px(f, w), Geometry.Px(f, cp))
-    end
-    win.laidCW = cw
-    y = y + headH
-    local m = moduleAt(win.module)
-    local many = m ~= nil and #m.tabs > 1 and not found
-    showPart(win.sectionLabel, many)
-    showPart(win.sections.frame, many)
-    if many then
-        local SE, cp = Workspace.SECTION, px(K.control)
-        if reflow then
-            Render.Font(win.sectionLabel, F.font, px(K.small))
-            local unit = Geometry.Px(f, 1)
-            local lw = unit > 0 and math.ceil((win.sectionLabel:GetUnboundedStringWidth() or 0) / unit) or 0
-            win.sectionLabel:ClearAllPoints()
-            win.sectionLabel:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, cx), -Geometry.Px(f, y + cp / 2))
-            win.sections.font = F.font
-            local gap = px(K.gap)
-            win.sections:Layout(cx + lw + gap, y, math.max(1, math.min(px(SE.width), cw) - lw - gap), s)
-        end
-        y = y + cp + px(SE.bottom)
-    end
+    -- The cards' ink lines lie outside them, so the page scrolls in an area that much larger.
 
-    local areaH = math.max(1, win.p.h - y - px(F.footer))
-    win.areaH = areaH
+    local out = found and 0 or line
+    local at = { x = c.x - out, y = c.y - out, w = c.w + 2 * out, h = c.h + 2 * out }
+    win.areaH, win.centerAt = at.h, at
     win.scroll:ClearAllPoints()
-    Geometry.At(win.scroll, f, cx, y, cw, areaH)
-    win.centerAt = { x = cx, y = y, w = cw, h = areaH }
+    Geometry.At(win.scroll, f, at.x, at.y, at.w, at.h)
     if found then
-        win.search:Results(cw, areaH, s, F.font)
-    elseif win.page and reflow then
-        local pc, G = win.page.child, Style.SHELL.gutter
-        pc:SetWidth(Geometry.Px(f, cw))
-        local h = Controls.Grid(pc, win.page.rows, px(G.width), 0, cw - px(G.width), s, F.font, live)
-        pc:SetHeight(Geometry.Px(f, math.max(1, h)))
-        if win.page.gutterH ~= h or win.page.gutterS ~= s then
-            win.page.gutterH, win.page.gutterS = h, s
-            win.page.gutter = win.page.gutter or Render.NewView(pc, { id = "gutter", on = pc })
-            Render.Execute(win.page.gutter, Shell.Gutter("gutter", h - px(Style.SHELL.card.gap)))
+        local pad, gap = px(Workspace.FOUND.pad), px(Workspace.FOUND.gap)
+        win.search:Results({ x = pad, y = pad, w = math.floor((c.w - 2 * pad - (c.cols - 1) * gap) / c.cols), cols = c.cols, gap = gap }, at.h, s, F.font)
+    elseif win.page then
+        local pc = win.page.child
+        if reflow then
+            pc:SetWidth(Geometry.Px(f, at.w))
+            local h = Controls.Grid(pc, win.page.rows, out, out, c.w, s, F.font, live, { cols = c.cols, gap = pl.step, least = c.h })
+            pc:SetHeight(Geometry.Px(f, h + 2 * out))
         end
     end
-    win.bar:Layout(math.floor((pad - px(Style.SHELL.scroll.width)) / 2), s)
+    local bar = px(Style.SHELL.scroll.width)
+    win.bar:Layout(t.x + t.w + (found and 0 or line) - bar - at.x - at.w, s)
 end
 
--- The profile shortcut in the title bar, its right end right px in from the window's. Returns its width.
+-- The profile's tag in the head, its right end right px in from the window's. Returns its width.
 local function layoutProfile(right)
-    local link, f, P = win.profile, win.p.frame, Style.SHELL.search
-    link.text:SetText(ns.Profiles.Active())
-    Render.Font(link.label, F.font, px(Style.KIT.small))
-    Render.Font(link.text, F.font, px(Style.KIT.small))
-    local unit = Geometry.Px(f, 1)
-    local function wide(fs) return unit > 0 and math.ceil((fs:GetUnboundedStringWidth() or 0) / unit) or 0 end
-    local lw, tw, gap = wide(link.label), math.min(wide(link.text) + 1, px(P.profile)), px(Style.KIT.gap)
-    link:ClearAllPoints()
-    link:SetPoint("TOPRIGHT", f, "TOPRIGHT", -right * unit, -math.floor((px(F.title) - px(P.height)) / 2) * unit)
-    link:SetSize((lw + gap + tw) * unit, px(P.height) * unit)
-    link.label:ClearAllPoints()
-    link.label:SetPoint("LEFT")
-    link.text:ClearAllPoints()
-    link.text:SetPoint("LEFT", link, "LEFT", (lw + gap) * unit, 0)
-    link.text:SetWidth(tw * unit)
-    return lw + gap + tw
+    local tag, f, P = win.profile, win.p.frame, Style.SHELL.search
+    local unit, high, pad = Geometry.Px(f, 1), px(P.tag), px(P.tagPad)
+    tag.text:SetText("Profile: " .. ns.Profiles.Active())
+    Render.Font(tag.text, Media.HeadingKey(), px(Style.KIT.small))
+    local wide = unit > 0 and math.ceil((tag.text:GetUnboundedStringWidth() or 0) / unit) + 1 or 0
+    local w = math.min(wide, px(P.profile)) + 2 * pad
+    tag:ClearAllPoints()
+    tag:SetPoint("TOPRIGHT", f, "TOPRIGHT", -right * unit, -math.floor((px(Style.SHEET.head) - high) / 2) * unit)
+    tag:SetSize(w * unit, high * unit)
+    tag.text:ClearAllPoints()
+    tag.text:SetPoint("LEFT", tag, "LEFT", pad * unit, 0)
+    tag.text:SetWidth((w - 2 * pad) * unit)
+    tag.rect = { x = 0, y = 0, w = w, h = high }
+    tag:Paint()
+    return w
 end
 
--- Lays the whole window out at its stored size times its local scale. live (a grip drag step)
--- skips what the size does not change: the shell and the footer follow by their anchors, the
--- preview column only moves and takes its height, and the page reflows only when the center's width
--- changed, as Daylight UI's own settings window does (Options/Panel.lua layoutContent).
+-- The head from its right end: the close button, the profile's tag and the search, as wide as the logo's corner leaves it.
+local function layoutHead(s)
+    local Q, head = Style.SHELL.search, px(Style.SHEET.head)
+    local right = px(Q.right)
+    right = right + win.closeCtl:Layout(win.p.frame, head, right, s) + px(Q.apart)
+    right = right + layoutProfile(right) + px(Q.apart)
+    win.search:Layout(head, right, s, F.font, win.p.w - right - Sheet.HeadFrom(s))
+end
+
+-- Lays the whole window out at its stored size times its local scale. live (a grip drag step) draws the grounds at the new size and moves
+-- what stands on them; the head, the spine and the foot hang from the window's edges, the preview stays as it was drawn and the page
+-- reflows only when its width changed, as Daylight UI's own settings window does (Options/Panel.lua layoutContent).
 local function layoutNow(live)
     if not win then return end
     if not live and heldDraw() then return end
@@ -1480,8 +1398,6 @@ local function layoutNow(live)
     local f = p.frame
     local s = Layout.Scale(f)
     local W, H = Workspace.Effective(st, s)
-    local spine, title, footer, pad = px(F.spine), px(F.title), px(F.footer), px(F.pad)
-    local K = Style.KIT
     local o = panelOptions(st, s)
     o.w, o.h = W, H
     Panel.Configure(p, o)
@@ -1491,32 +1407,17 @@ local function layoutNow(live)
     -- while the grip sizes it. The grip pins that corner on whole px when it takes hold.
     if not win.sizing then Panel.Snap(p) end
 
-    local colW, colH = px(F.preview), math.max(1, H - title - footer)
-    local cw = W - spine - colW - 2 * pad
-    if live then
-        stretchShell(W, H, s, cw, colW, colH)
-    else
-        drawShell(W, H, s, cw)
-        Render.SizeLogo(win.brand, f, px(Workspace.LOGO))
-        win.brand:ClearAllPoints()
-        win.brand:SetPoint("LEFT", f, "TOPLEFT", Geometry.Px(f, px(Style.SHELL.title.pad)), -Geometry.Px(f, title / 2))
-        local cell = win.closeCtl:Layout(f, title, px(Style.SHELL.title.pad), s)
-        local right = px(Style.SHELL.title.pad) + cell + px(Style.SHELL.search.right)
-        win.search:Layout(title, right + layoutProfile(right) + px(Style.SHELL.search.right), s, F.font)
-        -- The accordion's rows hang from the window's top left, so a grip drag leaves them be.
-        Spine.Layout(win.spine, { x = 0, y = px(Workspace.SPINE.top), w = spine, s = s, unit = Geometry.Px(f, 1),
-            font = F.font, textPx = px(K.text) })
+    win.pl = placesFor(win.pageTab, moduleAt(win.module), W, H, s, live and win.off or offNote(), live)
+    win.sheet:Ground(W, H, win.pl, ns.WorkspacePreview.Scene(), live)
+    if not live then
+        layoutHead(s)
+        local r = win.pl.rail
+        Spine.Layout(win.spine, { x = r.x, y = r.y + px(Workspace.SPINE.pad), w = r.w, s = s, unit = Geometry.Px(f, 1),
+            font = F.font, textPx = px(Style.KIT.text) })
         layoutFooter(s)
     end
-
-    -- The preview column down the right, from under the title bar to the footer. It hangs from the
-    -- window's right edge, so a grip drag moves it and sets its height without laying it out.
-    local col = win.column
-    col:ClearAllPoints()
-    col:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -Geometry.Px(f, title))
-    col:SetSize(Geometry.Px(f, colW), Geometry.Px(f, colH))
-    if not live then layoutColumn(st, s, colW, colH) end
-
+    if live then headTags(true) else headText() end
+    layoutStage(s, live)
     layoutCenter(live)
 
     -- The grip takes input at all times here, not only while unlocked as a gameplay window's
@@ -1530,22 +1431,21 @@ local function layoutNow(live)
 end
 
 -- Each layout and redraw reads Daylight UI's options rows once (Daylight.KeepRows).
-function Workspace.Layout(live) return Daylight.KeepRows(layoutNow, live) end
-
--- The open world's well, w x h px. Its rounded frame is the column's (Shell.WorldFrame).
-function Workspace.DrawWell(w, h)
-    if win then drawWell(win.world, w, h) end
+-- A grip drag's steps read each frame's pixel once as well.
+function Workspace.Layout(live)
+    if live and win and win.grab then return Geometry.KeepUnits(win.grab.units, Daylight.KeepRows, layoutNow, true) end
+    return Daylight.KeepRows(layoutNow, live)
 end
 
 -- The inputs that change the preview's own colors.
 local RECOLORS = { class = true, unit = true, form = true, look = true }
 
--- A preview input changed (WorkspacePreview.OnInput): the scene redraws the well, every input
+-- A preview input changed (WorkspacePreview.OnInput): the scene redraws the splash, every input
 -- redraws the Settings Preview and the column's inputs, and Hit or Heal flashes the tab's
 -- preview frame as its own setting says. Nothing is saved and no live frame is touched.
 function Workspace.PreviewInput(kind)
     if not (win and win.specH) then return end
-    if kind == "scene" then Workspace.DrawWell(worldW(), win.specH) end
+    if kind == "scene" then win.sheet:Scene(ns.WorkspacePreview.Scene()) end
     cause = "input"
     Workspace.Preview(kind ~= "scene")
     cause = nil
@@ -1625,7 +1525,7 @@ function Workspace.GripDown(button)
         maxH = math.min(maxH, math.floor(top / unit))
     end
     local x, y = cursor(f)
-    win.grab = { x = x, y = y, w = p.w, h = p.h, unit = unit, minW = minW, minH = minH,
+    win.grab = { units = {}, x = x, y = y, w = p.w, h = p.h, unit = unit, minW = minW, minH = minH,
         maxW = math.max(minW, maxW), maxH = math.max(minH, maxH), lastW = p.w, lastH = p.h }
     win.sizing = true
     Workspace.UpdateGrip()
@@ -1665,14 +1565,13 @@ local function refreshNow()
     if win then
         for _, b in pairs(win.actions) do b:Refresh() end
     end
-    if win and win.subtitle then headText() end
+    if win then headText() end
     -- The module went on or off: the column takes its note and the preview its opacity.
     if win and win.specH and win.off ~= offNote() then return Workspace.Layout() end
     if win and win.pageTab and win.pageTab.specimen then
-        local st, s = store(), Layout.Scale(win.p.frame)
-        local spec = specimenPx(st, s)
-        -- A setting that changes the specimen's need moves the controls below it.
-        if spec ~= win.specH then return Workspace.Layout() end
+        local pl = placesFor(win.pageTab, moduleAt(win.module), win.p.w, win.p.h, Layout.Scale(win.p.frame), win.off)
+        -- A setting that changes the preview's need moves the controls below it.
+        if pl.world.h ~= win.specH then return Workspace.Layout() end
         drawPreview(true)
     end
 end
@@ -1840,14 +1739,14 @@ function Workspace.Close()
     ns.Moves.Frame(win.p.frame, false)
 end
 
--- Escape: an open dropdown list closes first, then a search clears, and the window stays, with its
+-- Escape: an open dropdown list closes first, then the preview's options, then a search clears, and the window stays, with its
 -- stand-in back on the game's Escape list; else the window closes. Nothing here is protected, so it also runs
 -- in a fight.
 function Workspace.Escape()
     if not win then return end
     local list = Controls.PopupShown()
     if list then Controls.ClosePopup() end
-    if list or win.search:Clear() then
+    if list or win.options:Close() or win.search:Clear() then
         if Workspace.IsOpen() then Daylight.EscapeShown(win.esc, true) end
         return
     end

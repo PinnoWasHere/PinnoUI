@@ -303,30 +303,29 @@ T.test("controls: the grid is one column of rows, label left and control right, 
     local _, _, _, x3, y3 = s3.frame:GetPoint(1)
     T.eq(x3, x1, "both start at the left edge")
     T.truthy(y3 < y1, "the second control takes the next row down")
-    -- A card: its plate, the two rows at their least, its bottom pad and the gap under it.
-    local K, left = ns.Style.SHELL.card, 1 + ns.Style.SHELL.card.pad
-    T.eq(h, K.head + 2 * R.min + K.bottom + K.gap, "a card with two rows at the row's least height")
-    T.eq(sec.h, h - K.gap, "the card is drawn round its rows")
+    -- A card: its plate, the two rows at their least and its bottom pad.
+    local K, left = ns.Style.SHELL.card, ns.Style.SHELL.card.pad
+    T.eq(h, K.head + 2 * R.min + K.bottom, "a card with two rows at the row's least height")
+    T.eq(sec.h, h, "the card is drawn round its rows")
     T.near(x1 / ns.Geometry.Px(parent, 1), left, 1e-6, "the rows sit inside the card")
     -- 059-J's 1fr to 1.22fr split of the row less the gap; the label column at its least or more.
     local rw = 600 - left - K.pad
     local split = C.RowSplit(rw, 1)
     T.eq(split, math.floor((rw - R.gap) / (1 + R.share)) + R.gap)
     T.eq(s1.split, split)
-    T.eq(s1.track.x, split + ns.Style.KIT.trackInset, "the track starts in the control column")
+    T.eq(s1.track.x, split + math.floor(ns.Style.KIT.gripW / 2), "the track starts in the control column")
     local U = ns.Style.KIT
     T.eq(s1.entryRect.x + s1.entryRect.w, rw - U.unitGap - U.unitRoom, "the entry ends before the unit's room")
     T.eq(s1.h, ns.Style.KIT.control, "a row's control is one line tall")
     local _, _, _, _, ly = s1.label:GetPoint(1)
-    T.near(-ly / ns.Geometry.Px(s1.frame, 1), math.floor((31 - 16) / 2 + 0.5), 1e-6, "the label is centered on the control's line")
+    T.near(-ly / ns.Geometry.Px(s1.frame, 1), math.floor((ns.Style.KIT.control - ns.Style.KIT.text) / 2 + 0.5), 1e-6, "the label is centered on the control's line")
     -- The narrowest row keeps both columns at their least.
     T.eq(C.RowNeed(1), R.label + R.gap + R.control + left + K.pad)
     T.eq(C.RowSplit(C.RowNeed(1) - left - K.pad, 1), R.label + R.gap)
     local h2 = C.Grid(parent, { { section = sec }, { controls = { s1, false, s3 } } }, 0, 0, 600, 1.5, "general")
     T.truthy(h2 > h, "a bigger scale makes the grid taller")
-    -- A rule under each row but a section's last.
-    T.truthy(parent.pinnoRules[1]:IsShown(), "a rule under the first row")
-    T.falsy(parent.pinnoRules[2]:IsShown(), "none under the section's last")
+    T.eq(#parent.pinnoStripes, 1, "every second row of a card has the darker ground")
+    T.truthy(parent.pinnoStripes[1]:IsShown())
 end)
 
 T.test("controls: in a row, each control's field sits right of its label", function()
@@ -360,20 +359,25 @@ T.test("controls: in a row, each control's field sits right of its label", funct
     T.eq(fi.rect.x, split, "the field in the control column")
     T.eq(ac.rect.x, split, "an action in the control column")
     T.eq(ac.rect.y, 0, "an action in a row needs no label line")
-    T.eq(ch.box.x + ch.box.w + math.floor(ns.Style.KIT.gap / 2) + ch.stateW, rw, "the switch, then its word at the row's right end")
+    T.eq(ch.box.x + ch.box.w, rw, "the switch at the row's right end")
 end)
 
-T.test("controls: drawn in the shell's colors, not the junction neutral", function()
+T.test("controls: a switch is an inked box, dark while off and in the accent with a tick while on", function()
     local ns, parent = load()
     local b = bound(false)
     local c = ns.Controls.Check(parent, { label = "Rank", get = b.get, set = b.set })
     c.font = "general"
     c:Layout(0, 0, 180, 1)
-    local rim = c.view.jk.rimT
-    local r, g, bl = rim:GetVertexColor()
-    local want = ns.Style.SHELL.muted
-    T.truthy(math.abs(r - want[1]) < 0.01 and math.abs(g - want[2]) < 0.01 and math.abs(bl - want[3]) < 0.01,
-        ("an off switch's rim is muted, got %.2f %.2f %.2f"):format(r, g, bl))
+    local function fill() return { c.view.jk.box:GetVertexColor() } end
+    T.rgb({ c.view.jk.boxInk:GetVertexColor() }, ns.Style.COMIC.ink, "its line")
+    T.rgb(fill(), ns.Style.SHEET.raised, "off")
+    T.eq(select(4, c.tick[2]:GetVertexColor()), 0, "no tick")
+    b.v = true
+    c:Layout(0, 0, 180, 1)
+    c:Refresh()
+    if c.driver:GetScript("OnUpdate") then c.driver:GetScript("OnUpdate")(c.driver, 1) end
+    T.rgb(fill(), ns.Style.Accent(), "on")
+    T.eq(select(4, c.tick[2]:GetVertexColor()), 1, "with its tick")
 end)
 
 T.test("controls: a swatch sets from its hex value and from the color picker", function()
@@ -400,8 +404,8 @@ T.test("controls: a swatch sets from its hex value and from the color picker", f
     sw.hit:GetScript("OnClick")(sw.hit)
     T.eq(picked[3], 1, "the picker starts at the current color")
     T.eq(b.v[2], 1, "the picked color is set")
-    local r, g = sw.view.jk.swatch:GetVertexColor()
-    T.truthy(g > 0.99 and r < 0.01, "the square shows it")
+    local r, g = sw.patch.fill:GetVertexColor()
+    T.truthy(g > 0.99 and r < 0.01, "the piece of color shows it")
 end)
 
 T.test("controls: a long dropdown list scrolls, shows texture previews and closes on an outside click", function()
@@ -428,32 +432,25 @@ T.test("controls: a long dropdown list scrolls, shows texture previews and close
     T.falsy(list:IsShown(), "a click elsewhere closes it")
 end)
 
-T.test("controls: a list of textures has no marks on its rows, and the next list has its own", function()
+T.test("controls: a list marks its picked row with a bar, over a texture too", function()
     local ns, parent = load()
     local b = bound("a")
-    local function open(file)
+    for _, file in ipairs({ false, ns.Media.WHITE }) do
         local d = ns.Controls.Dropdown(parent, { label = "D", get = b.get, set = b.set,
-            choices = function() return { { "a", "One", file }, { "b", "Two", file } } end })
+            choices = function() return { { "a", "One", file or nil }, { "b", "Two", file or nil } } end })
         d.font = "general"
         d:Layout(0, 0, 200, 1)
         d.hit:GetScript("OnClick")(d.hit)
         local list = _G.PinnoUIDropdownList
         local function drawn(key) local t = list.view.jk[key] return t ~= nil and t:IsShown() end
-        local marks, x = 0, select(4, list.buttons[1].text:GetPoint(1))
-        for _, key in ipairs({ "seal1T", "core1", "bar1", "seal2T" }) do if drawn(key) then marks = marks + 1 end end
-        T.truthy(not file or drawn("pv1"), "its texture")
+        T.truthy(drawn("bar1"), "the picked row")
+        T.falsy(drawn("bar2"), "no other")
+        T.eq(drawn("pv1"), file and true or false, "its texture")
         ns.Controls.ClosePopup()
-        return marks, x
     end
-    local marks, x = open()
-    T.eq(marks, 4, "a plain list has its marks")
-    local none, left = open(ns.Media.WHITE)
-    T.eq(none, 0, "a texture list has none")
-    T.truthy(left < x, "its names stand at the row's start")
-    T.eq(open(), 4, "and a plain list after it has them")
 end)
 
-T.test("controls: a hidden control takes no row; hover lights a Hinge's rule", function()
+T.test("controls: a hidden control takes no row; hover lights a dropdown's field", function()
     local ns, parent = load()
     local C = ns.Controls
     local b = bound(1)
@@ -464,7 +461,7 @@ T.test("controls: a hidden control takes no row; hover lights a Hinge's rule", f
     local rows = { { controls = { a1, a2, a3 } } }
     local h = C.Grid(parent, rows, 0, 0, 600, 1, "general")
     T.falsy(a2.frame:IsShown(), "hidden")
-    T.eq(h, 2 * C.ROW.min + ns.Style.SHELL.card.bottom + ns.Style.SHELL.card.gap, "two rows, in a card with no plate")
+    T.eq(h, 2 * C.ROW.min + ns.Style.SHELL.card.bottom, "two rows, in a card with no plate")
     local _, _, _, _, y3 = a3.frame:GetPoint(1)
     T.falsy(C.RefreshAll(rows), "nothing shown or hidden")
     shown = true
@@ -477,10 +474,10 @@ T.test("controls: a hidden control takes no row; hover lights a Hinge's rule", f
     d.font = "general"
     d:Layout(0, 0, 200, 1)
     d.hit:GetScript("OnEnter")(d.hit)
-    local r, g, bl = d.view.jk.line:GetVertexColor()
+    local r, g, bl = d.view.jk.fieldLitT:GetVertexColor()
     local acc = ns.Style.Accent()
     T.truthy(math.abs(r - acc[1]) < 0.01 and math.abs(g - acc[2]) < 0.01 and math.abs(bl - acc[3]) < 0.01,
-        "the Hinge's rule lights in the class accent on hover")
+        "the line inside the field's ink is in the class accent")
 end)
 
 T.test("controls: a text field sets at each keystroke, Escape puts it back, and it shows the bound text otherwise", function()
@@ -568,7 +565,7 @@ T.test("controls: a name over a texture is outlined, and a plain choice on the s
     b.v, choices = 1, { { 1, "One" }, { 2, "Two" } }
     d:Refresh()
     T.eq(outline(d.value), "", "the field without a texture")
-    T.eq(ink(d.value), ns.Style.ToHex(ns.Style.SHELL.secondary), "its own ink again")
+    T.eq(ink(d.value), light, "the same ink")
     d.hit:GetScript("OnClick")(d.hit)
     T.eq(outline(list.buttons[1].text), "", "a row reused for a plain choice")
     T.eq(outline(list.buttons[2].text), "")
@@ -582,11 +579,11 @@ T.test("controls: a disabled field's name stays strong over its texture", functi
         disabled = function() return true end, choices = function() return { { 1, "Flat", file } } end })
     d.font = "general"
     d:Layout(0, 0, 200, 1)
-    local full, behind = ns.Style.SHELL, ns.Style.SHELL.card.fill[2][2]
+    local full, behind = ns.Style.SHELL, ns.Style.SHEET.raised
     T.near((d.value:GetTextColor()), ns.Style.Mix(behind, full.text, 0.7)[1], 1e-6)
     file = nil
     d:Refresh()
-    T.near((d.value:GetTextColor()), ns.Style.Mix(behind, full.secondary, 0.4)[1], 1e-6, "a plain name fades with its field")
+    T.near((d.value:GetTextColor()), ns.Style.Mix(behind, full.text, 0.4)[1], 1e-6, "a plain name fades with its field")
 end)
 
 T.test("controls: a control that is off is gray in every text from its layout on, and when its answer changes", function()
@@ -607,12 +604,12 @@ T.test("controls: a control that is off is gray in every text from its layout on
     local function texts(share, say)
         for _, c in ipairs(made) do
             local want = { [c.label] = S.text }
-            if c.field then want[c.field] = c.kind == "slider" and ns.Style.FUSE.text or S.text end
+            if c.field then want[c.field] = S.text end
             if c.unit then want[c.unit] = S.muted end
-            if c.value then want[c.value] = S.secondary end
+            if c.value then want[c.value] = S.text end
             for fs, ink in pairs(want) do
                 local r, _, _, a = fs:GetTextColor()
-                T.near(r, ns.Style.Mix(S.card.fill[2][2], ink, share)[1], 1e-6, c.kind .. say)
+                T.near(r, ns.Style.Mix(ns.Style.SHEET.raised, ink, share)[1], 1e-6, c.kind .. say)
                 T.eq(a or 1, 1, c.kind .. ": opaque")
             end
         end
@@ -634,8 +631,8 @@ end)
 -- The colors of a button's plate and how many sides of its accent line show.
 local function plateOf(c)
     local n = 0
-    for _, t in ipairs(c.ring.quads) do if t:IsShown() then n = n + 1 end end
-    return { c.cell.fill:GetVertexColor() }, n
+    for _, t in ipairs(c.plate.ring.quads) do if t:IsShown() then n = n + 1 end end
+    return { c.plate.cell.fill:GetVertexColor() }, n
 end
 
 T.test("controls: a row's button leans like any other: dark at rest, a line in the accent under the pointer, gold as the main action", function()
@@ -683,9 +680,9 @@ local function cornersOf(c)
             out[#out + 1] = ("%s %d: %.2f %.2f"):format(name, i, corner[1] + o[1] / unit, corner[2] - o[2] / unit)
         end
     end
-    add("fill", c.cell.fill)
-    for i, t in ipairs(c.cell.ink.quads) do add("ink " .. i, t) end
-    for i, t in ipairs(c.ring.quads) do add("ring " .. i, t) end
+    add("fill", c.plate.cell.fill)
+    for i, t in ipairs(c.plate.cell.ink.quads) do add("ink " .. i, t) end
+    for i, t in ipairs(c.plate.ring.quads) do add("ring " .. i, t) end
     return table.concat(out, "\n")
 end
 
@@ -1222,28 +1219,26 @@ T.test("controls: a number's unit is drawn after it and leaves the label; other 
     T.truthy(rel == s.field and relPoint == "RIGHT", "it hangs from the number's right")
 end)
 
-T.test("controls: a card is drawn at a layout and stretched, not drawn, by a grip step", function()
+T.test("controls: a card is drawn when its size changes and not again at the same one", function()
     local ns, parent = load()
     local C = ns.Controls
     local b = bound(5)
     local sec = C.Section(parent, { title = "Geometry" })
     local rows = { { section = sec }, { controls = { C.Slider(parent, { label = "A", min = 0, max = 10, get = b.get, set = b.set }) } } }
     C.Grid(parent, rows, 0, 0, 600, 1, "general")
-    local draws, real = 0, ns.Render.Execute
-    ns.Render.Execute = function(v, ...)
-        if v == sec.view then draws = draws + 1 end
-        return real(v, ...)
+    local draws, real = 0, ns.Sheet.PanelPaint
+    ns.Sheet.PanelPaint = function(p, ...)
+        if p == sec.panel then draws = draws + 1 end
+        return real(p, ...)
     end
-    for w = 601, 610 do C.Grid(parent, rows, 0, 0, w, 1, "general", true) end
-    T.eq(draws, 0, "no card drawn while the grip is held")
+    C.Grid(parent, rows, 0, 0, 600, 1, "general")
+    T.eq(draws, 0, "an unchanged card is left as it is")
+    C.Grid(parent, rows, 0, 0, 610, 1, "general", true)
+    T.eq(draws, 0, "a grip step only sizes it")
+    T.near(sec.frame:GetWidth() / ns.Geometry.Px(parent, 1), 610, 1e-6, "as wide as its column")
     C.Grid(parent, rows, 0, 0, 610, 1, "general")
-    T.eq(draws, 1, "one at the release")
-    C.Grid(parent, rows, 0, 0, 610, 1, "general")
-    T.eq(draws, 1, "an unchanged card is left as it is")
-    ns.Render.Execute = real
-    local point, rel, relPoint = sec.frame:GetPoint(2)
-    T.eq(point .. ">" .. relPoint, "TOPRIGHT>TOPRIGHT", "it hangs from the page's right")
-    T.truthy(rel == parent)
+    T.eq(draws, 1, "drawn once at the new width when the grip lets go")
+    ns.Sheet.PanelPaint = real
 end)
 
 T.test("controls: a card's left line takes the accent while a control inside holds the keys", function()
@@ -1253,13 +1248,12 @@ T.test("controls: a card's left line takes the accent while a control inside hol
     local sec = C.Section(parent, { title = "Geometry" })
     local c = C.Check(parent, { label = "On", get = b.get, set = b.set })
     C.Grid(parent, { { section = sec }, { controls = { c } } }, 0, 0, 600, 1, "general")
-    local function line() local r, g, bl = sec.view.jk.line:GetVertexColor(); return ("%.2f %.2f %.2f"):format(r, g, bl) end
-    local function of(t) return ("%.2f %.2f %.2f"):format(t[1], t[2], t[3]) end
-    T.eq(line(), of(ns.Style.SHELL.card.line))
+    T.eq(sec.mark:GetAlpha(), 0, "no line at rest")
     c.hit:GetScript("OnClick")(c.hit)
-    T.eq(line(), of(ns.Style.Accent()), "lit")
+    T.eq(sec.mark:GetAlpha(), 1, "lit")
+    T.rgb({ sec.mark:GetVertexColor() }, ns.Style.Accent(), "in the accent")
     C.Blur()
-    T.eq(line(), of(ns.Style.SHELL.card.line), "and back")
+    T.eq(sec.mark:GetAlpha(), 0, "and gone")
 end)
 
 T.test("controls: a button runs, says why it is off and draws a line in the accent under the pointer", function()
@@ -1275,14 +1269,14 @@ T.test("controls: a button runs, says why it is off and draws a line in the acce
     T.eq(ran, 1)
     local function lit()
         local n = 0
-        for _, t in ipairs(c.ring.quads) do if t:IsShown() then n = n + 1 end end
+        for _, t in ipairs(c.plate.ring.quads) do if t:IsShown() then n = n + 1 end end
         return n
     end
     T.eq(lit(), 0, "no line at rest")
     c.hit:GetScript("OnEnter")(c.hit)
     local acc = ns.Style.Accent()
     T.eq(lit(), 4, "a line on each side")
-    for _, t in ipairs(c.ring.quads) do
+    for _, t in ipairs(c.plate.ring.quads) do
         T.deq({ t:GetVertexColor() }, { acc[1], acc[2], acc[3], 1 }, "in the class accent")
     end
     c.hit:GetScript("OnLeave")(c.hit)

@@ -338,9 +338,11 @@ function Layout.Scale(frame)
     return es / ps
 end
 
--- n px at local scale s, whole.
+-- n px at local scale s, whole. A half rounds up, also when s is a product of scales that reads a hair under what it
+-- is, so a preview rounds as its live frame does.
+local HAIR = 1e-6
 function Layout.Px(n, s)
-    return floor((n or 0) * (s or 1) + 0.5)
+    return floor((n or 0) * (s or 1) + 0.5 + HAIR)
 end
 
 -- Physical px per UI unit for UIParent now (1.2 at 1440 high and 0.64 scale).

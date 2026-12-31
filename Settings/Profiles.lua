@@ -164,7 +164,6 @@ local WORDS = set("color source texture material font outline brightness saturat
 
 -- What the name cannot tell: "store:key" or, for every store, "key", and its values where its module declares none.
 local STYLES = { preset = true, ["color.preset"] = true, ["auras.borderBuff"] = true, ["auras.borderNoType"] = true, ["icons.hover"] = true, ["castTime.stateInk"] = true, barStops = "stops", unreadFont = "list",
-    ["meterDetails:shadow"] = true, ["meterDetails:spellBars"] = true,
     ["portraits:collection"] = ns.Media.PORTRAIT_COLLECTIONS, ["actionbars:panelColor"] = "color", ["actionbars:tagColor"] = "color",
     ["actionbars:style"] = { "lean", "page", "cut", "plain" } }
 

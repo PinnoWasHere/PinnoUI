@@ -47,7 +47,7 @@ Workspace.AddModule({
     enabled = SWITCH[1], switch = WS.Switch(P, SWITCH[1], SWITCH[2], SWITCH[3]),
     subtitle = "PinnoUI's pet in place of Daylight UI's",
     preview = { states = true, instance = preview,
-        parts = WS.Parts("pet", preview), desc = ns.WorkspacePreview.CARD.petDesc },
+        parts = WS.Parts("pet", preview), desc = "A fixture pet, never your own." },
     tabs = {
         { id = "general", label = "General", rows = general, specimen = draw },
         { id = "body", label = "Health", rows = B.rows(WS.Body(P)), specimen = draw, actions = B.actions("health") },

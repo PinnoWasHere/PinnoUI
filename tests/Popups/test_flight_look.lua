@@ -85,3 +85,15 @@ T.test("flight timer: off gives Daylight UI's back as it was", function()
     end
     noErrors()
 end)
+
+T.test("flight timer: its page is there where Daylight UI times flights, which retail does since 3.5.2", function()
+    local w = load()
+    local ns, Q = w.ns, w.DUI:GetModule("QoL").ns
+    local function listed()
+        for _, id in ipairs(ns.Workspace.Listed()) do if id == "flight" then return true end end
+        return false
+    end
+    T.truthy(listed())
+    for i = #Q.features, 1, -1 do if Q.features[i] == Q.Flight then table.remove(Q.features, i) end end
+    T.eq(listed(), not w.DUI.IS_RETAIL, "an older Daylight UI on retail has none")
+end)

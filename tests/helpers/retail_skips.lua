@@ -204,15 +204,6 @@ return {
       tests = {
           test_fades = { "fades: the campfire takes the frames, and still shows a cast" },
       } },
-    { why = "the flight timer is Forever only", -- Daylight UI: DaylightUI_QoL/Flight.lua
-      tests = {
-          test_flight_look = { "*" },
-          test_lag_drag_az = {
-              "lag drag: every slider on the flight pages*",
-              "lag drag: the Settings grip on the flight pages*",
-          },
-          test_parity_banners = { "parity: text banners, every control, flight" },
-      } },
     { why = "a pet's mood is Forever only", -- Daylight UI: DaylightUI_UnitFrames/Happiness.lua
       tests = {
           test_secondary_pet = { "pet: the mood's tooltip names the mood and its damage" },

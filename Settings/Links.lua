@@ -79,9 +79,7 @@ Links.GLOBAL_TABS = {
         { id = "border", title = "Border", keys = { "panel.borderSource", "panel.borderColor", "panel.borderOpacity",
             "panel.borderSize", "panel.keylineColor", "panel.keylineOpacity", "panel.keylineSize" } },
         { id = "tag", title = "Title tags and buttons", keys = { "panel.tag", "panel.tagColor", "panel.tagOpacity", "panel.tagText", "panel.slant" } },
-        { id = "motion", title = "Button animations", keys = { "panel.buttonMotion", "panel.buttonGlow", "panel.buttonGlowColor",
-            "panel.buttonGlowOpacity", "panel.buttonGlowSize", "panel.buttonGlowSpeed", "panel.buttonHoverColor", "panel.buttonDots",
-            "panel.buttonShadowColor", "panel.buttonShadowOpacity", "panel.buttonShadowSize", "panel.buttonPressColor", "panel.buttonPress" } },
+        { id = "motion", title = "Button animations", keys = { "panel.buttonMotion" } },
         { id = "bars", title = "Meter bars", keys = { "panel.barEnd", "panel.barDots" } },
         { id = "shadow", title = "Shadow", keys = { "panel.shadowColor", "panel.shadowOpacity" } },
     },
@@ -147,25 +145,8 @@ do
     G["panel.tagOpacity"] = { default = 1, spec = SHARE, label = "Title tag opacity", desc = TAG, needs = { "panel.tag", true } }
     G["panel.tagText"] = { default = Style.COMIC.ink, spec = "color", label = "Title tag text color", desc = TAG, needs = { "panel.tag", true } }
     G["panel.slant"] = { default = true, spec = "switch", label = "Slanted buttons", desc = "The word buttons in windows. Square buttons stay square." }
-    local MOVES, CALL = { "panel.buttonMotion", true }, "What a window's main action shows until you click it. Daylight UI's glow for main buttons has to be on."
     G["panel.buttonMotion"] = { default = true, spec = "switch", label = "Comic button animations",
-        desc = "How the buttons in windows light up, press and call for a click. Off, they move as Daylight UI's do." }
-    G["panel.buttonGlow"] = { default = "slash", spec = { "slash", "pop" }, label = "Main button highlight", desc = CALL, needs = MOVES,
-        choices = { { "slash", "Slash of light" }, { "pop", "Pop lines" } } }
-    G["panel.buttonGlowColor"] = { default = Style.COMIC.gold, spec = "color", label = "Main button highlight color", desc = CALL, needs = MOVES }
-    G["panel.buttonGlowOpacity"] = { default = 1, spec = SHARE, label = "Main button highlight opacity", desc = CALL, needs = MOVES }
-    G["panel.buttonGlowSize"] = { default = 1, spec = { lo = 0.5, hi = 2 }, step = 0.05, label = "Main button highlight size", desc = CALL, needs = MOVES }
-    G["panel.buttonGlowSpeed"] = { default = 1, spec = { lo = 0.25, hi = 3 }, step = 0.05, label = "Main button highlight speed", desc = CALL, needs = MOVES }
-    G["panel.buttonHoverColor"] = { default = Style.COMIC.gold, spec = "color", label = "Button hover color", needs = MOVES,
-        desc = "A button's edge, tint and dots under the pointer. How strong the edge and tint are is on the Windows page." }
-    G["panel.buttonDots"] = { default = 0.5, spec = SHARE, label = "Button dots opacity", needs = MOVES,
-        desc = "The dots that sweep over a slanted button under the pointer." }
-    local LIFT, PRESS = "The flat shadow that grows under a button the pointer is on.", "How a button darkens while you press it."
-    G["panel.buttonShadowColor"] = { default = Style.COMIC.drop.color, spec = "color", label = "Button shadow color", desc = LIFT, needs = MOVES }
-    G["panel.buttonShadowOpacity"] = { default = 1, spec = SHARE, label = "Button shadow opacity", desc = LIFT, needs = MOVES }
-    G["panel.buttonShadowSize"] = { default = 4.5, spec = { lo = 0, hi = 12 }, step = 0.5, label = "Button shadow size (px)", desc = LIFT, needs = MOVES }
-    G["panel.buttonPressColor"] = { default = Style.COMIC.buttonMotion.pressed, spec = "color", label = "Pressed button color", desc = PRESS, needs = MOVES }
-    G["panel.buttonPress"] = { default = 0.85, spec = SHARE, label = "Pressed button opacity", desc = PRESS, needs = MOVES }
+        desc = "How the buttons in windows light up and press, and the slash of light over a main one until you click it. Off, they move as Daylight UI's do." }
     local ENDS = "The damage meters' and the threat window's bars."
     G["panel.barEnd"] = { default = true, spec = "switch", label = "Slanted bar ends", desc = ENDS }
     G["panel.barDots"] = { default = Style.COMIC.barEnd.dots, spec = SHARE, label = "Bar dots opacity", desc = ENDS, needs = { "panel.barEnd", true } }

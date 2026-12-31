@@ -9,47 +9,43 @@ require("former_look").Use()
 
 local function px(f, n) return DaylightUI.Pixel.Px(f, n) end
 
-T.test("windows quests: four switches, on by default, from schema 3; the tracker's own values", function()
+T.test("windows quests: each surface goes with its window's switch, on by default; the tracker's own values", function()
     local _, ns = Q.load()
     local d = ns.DEFAULTS.windows
-    for _, id in ipairs({ "journal", "tracker", "details", "card" }) do
-        T.eq(d[id .. "On"], true, id .. " on by default")
-        T.eq(ns.Style.WindowSince(id), 3, id .. " came with schema 3")
+    for id, key in pairs({ journal = "mapOn", tracker = "trackerOn", details = "otherOn", card = "trackerOn" }) do
+        T.eq(ns.Style.WindowSwitch(id), key, id)
+        T.eq(d[key], true, key .. " on by default")
     end
-    T.truthy(ns.Windows.SCHEMA >= 3, "schema 3 or later (4: the world map, docs/tasks/p3-gamewindow.yaml)")
     T.near(d.trackerBodyAlpha, 0.38, 1e-9); T.near(d.trackerBorderAlpha, 1, 1e-9)
     T.near(d.trackerShadowAlpha, 0.25, 1e-9); T.near(d.trackerRuleAlpha, 0.75, 1e-9); T.eq(d.trackerRuleSize, 2)
     R.noErrors()
 end)
 
 -- D13: a profile saved before the quest switches keeps the windows it had.
-T.test("windows quests: an old profile with the windows on keeps the quest surfaces off; off or fresh takes them", function()
+T.test("windows quests: an old profile with the windows on keeps the journal and the tracker off; off or fresh takes them", function()
     local function saved(w) return { profiles = { Default = { modules = { PinnoUI = { windows = w } } } } } end
     local _, ns = Q.load({ saved = saved({ enabled = true, schema = 2, bagsOn = false }) })
     local w = ns.mod.db.windows
     T.eq(w.schema, ns.Windows.SCHEMA, "marked")
-    for _, id in ipairs({ "journal", "tracker", "details", "card" }) do T.eq(w[id .. "On"], false, id .. " kept off") end
+    for _, key in ipairs({ "mapOn", "trackerOn" }) do T.eq(w[key], false, key .. " kept off") end
     T.eq(w.bagsOn, false, "the player's own switch kept")
-    T.eq(w.npcOn, true, "a schema 2 switch is the player's already")
     T.eq(ns.Windows.State(), "on")
 
-    -- The NPC window's switch is on, and its routes share the light hook and the tile paint
-    -- (docs/tasks/p3-parts-npc.yaml, p3-parts-shop.yaml): nothing else runs.
+    -- The list, the tracker and its card are left alone.
 
-    local npcOnly = { npage = true, nshop = true, ntrain = true, qlight = true }
-    for name in pairs(ns.Windows.QuestHooks()) do T.truthy(npcOnly[name], "no quest surface dressed: " .. name) end
-    for kind in pairs(ns.Windows.QuestPaints()) do T.eq(kind, "questitem", "only the NPC window's tile paint") end
+    for _, name in ipairs({ "qlist", "qrow", "qbox", "qcard" }) do T.isnil(ns.Windows.QuestHooks()[name], "not dressed: " .. name) end
+    T.isnil(ns.Windows.QuestPaints().questrow, "no row paint")
 
     local _, ns1 = Q.load({ saved = saved({ enabled = true }) })
     local w1 = ns1.mod.db.windows
-    T.eq(w1.journalOn, false, "schema 1: quest surfaces off")
-    T.eq(w1.npcOn, false, "schema 1: the reach windows off, as before")
+    T.eq(w1.mapOn, false, "schema 1: the journal off")
+    T.eq(w1.bagsOn, false, "schema 1: the bags off, as before")
     T.eq(w1.characterOn, true, "the Character window kept")
 
     local _, ns2 = Q.load({ saved = saved({ enabled = false, schema = 2 }) })
     local w2 = ns2.mod.db.windows
     T.eq(w2.schema, ns2.Windows.SCHEMA)
-    T.eq(w2.journalOn, true, "off: the shipped switch")
+    T.eq(w2.mapOn, true, "off: the shipped switch")
     R.set(ns2, "enabled", true)
     T.truthy(next(ns2.Windows.QuestHooks()), "turned on later: the quest surfaces dress")
     R.noErrors()
@@ -91,13 +87,13 @@ T.test("windows quests: the journal wears 043-A, gives itself back alone, and go
 
     -- The journal's own switch off: the list as Daylight UI drew it; the tracker and the quest page
     -- (its own switch) stay dressed.
-    Q.set(ns, "journalOn", false)
+    Q.set(ns, "mapOn", false)
     Q.journalNative(ns, f, "journal off")
     T.eq(f.edge:IsShown(), true)
     R.sameSnap(beforeList, R.snap(f.list), "journal off")
     T.eq(ns.Windows.Pending(), 0)
     T.truthy(ns.Windows.QuestHooks().qbox, "the tracker still dressed")
-    Q.set(ns, "journalOn", true)
+    Q.set(ns, "mapOn", true)
     Q.bodyAs(ns, f, v, "journal on again")
 
     -- Windows off, then on, then a version this build never read.
@@ -224,7 +220,7 @@ T.test("windows quests: the quest page wears 043-C; its switch off gives the pag
     end
 
     -- The page's switch off: the page as Daylight UI drew it; the list keeps its look.
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     T.eq(f.bg:IsShown(), true, "Daylight UI's background on the page")
     T.falsy(ns.Windows.Body(f):IsShown(), "no body on it")
     R.sameSnap(before, R.snap(f.quest), "quest page off")
@@ -279,10 +275,8 @@ T.test("windows quests: a reward's rarity edge goes through the public questitem
         end
         T.truthy(top, "PinnoUI's ring")
     end
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     for _, b in ipairs(tiles) do T.eq(b.edge:IsShown(), true, "Daylight UI's ring back") end
-    T.truthy(DUI.APIReport.Painting("questitem"), "the paint stays for the NPC window's tiles")
-    Q.set(ns, "npcOn", false)
     T.falsy(DUI.APIReport.Painting("questitem"), "the paint stopped")
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
@@ -409,14 +403,14 @@ T.test("windows quests: the tracker's card wears 043-E: 043-B's shell, 043-C's s
         end
     end
     T.eq(rules, 2, "a rule under Objectives and under Rewards")
-    Q.set(ns, "cardOn", false)
+    Q.set(ns, "trackerOn", false)
     T.eq(DaylightUI.Style.GetShell(card):IsShown(), true, "the shell back")
     T.falsy(b:IsShown())
     for _, r in ipairs({ card:GetRegions() }) do
         T.falsy(r:GetObjectType() == "Texture" and r:IsShown() and r:GetDrawLayer() == "ARTWORK", "no rule left")
     end
     -- A click closes it, as Daylight UI made it.
-    Q.set(ns, "cardOn", true)
+    Q.set(ns, "trackerOn", true)
     card:GetScript("OnClick")(card)
     Q.settle()
     T.falsy(DaylightUI.Motion.Shown(card), "closed by a click")
@@ -477,7 +471,7 @@ T.test("windows quests: a Quests internal replaced is caught by any quest paint,
 
     -- The hook ended by Daylight UI: its pieces go back.
     ns.me.Unhook(h2)
-    Q.set(ns, "journalOn", false)
+    Q.set(ns, "mapOn", false)
     Q.journalNative(ns, f, "the hook ended, then the switch off")
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()

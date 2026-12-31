@@ -64,13 +64,13 @@ end
 
 T.test("shell fix1: a grip drag saves only the side that was dragged", function()
     local ns, win = open("player")
-    sized(ns, 900, 1000)
+    sized(ns, 700, 1000)
     local least = win.p.w
-    T.truthy(least > 900, "drawn wider than it is saved")
+    T.truthy(least > 700, "drawn wider than it is saved")
     local step, drop = grab(ns, win)
     step(0, 40)
     drop()
-    T.eq(saved(ns).w .. "x" .. saved(ns).h, "900x1040", "dragged down only")
+    T.eq(saved(ns).w .. "x" .. saved(ns).h, "700x1040", "dragged down only")
     step, drop = grab(ns, win)
     step(60, 0)
     drop()
@@ -189,54 +189,28 @@ T.test("shell fix1: a card that gains and loses its note keeps one", function()
     T.falsy(c.note.frame:IsShown())
 end)
 
--- Every drawn piece of view v lies inside frame f, give or take out px, and none is inside out.
-local function whole(ns, v, f, out, what)
-    local fl, fr, ft, fb = rect(ns, f)
-    local n, slack = 0, out + 0.01
-    for key, t in pairs(v.jk) do
-        local l, r, top, b = rect(ns, t)
-        T.truthy(r >= l - 0.01 and top >= b - 0.01, what .. ": " .. key .. " is inside out")
-        T.truthy(l >= fl - slack and r <= fr + slack, what .. ": " .. key .. " reaches past a side")
-        T.truthy(top <= ft + slack and b >= fb - slack, what .. ": " .. key .. " reaches past the top or bottom")
-        n = n + 1
-    end
-    T.truthy(n > 0, what .. ": drawn")
-end
-
-T.test("shell fix1: a window dragged small keeps its grounds and cards inside its edges at every step", function()
+T.test("shell fix1: a window dragged small keeps its panels and cards inside its edges at every step", function()
     local ns, win = open("player", "Appearance")
     for _, from in ipairs({ { 1800, 1400 }, { 2400, 1600 } }) do
         sized(ns, from[1], from[2])
         T.eq(win.p.w .. "x" .. win.p.h, from[1] .. "x" .. from[2])
         local step, drop = grab(ns, win)
         for i = 1, 14 do
-            step(-100 * i, -70 * i)
+            step(-130 * i, -70 * i)
             local at = win.p.w .. "x" .. win.p.h
-            whole(ns, win.shellView, win.p.frame, 3, at .. " shell")
-            whole(ns, win.spineView, win.p.frame, 0, at .. " spine")
-            whole(ns, win.centerView, win.p.frame, 0, at .. " center")
-            whole(ns, win.columnView, win.column, 0, at .. " column")
+            for _, name in ipairs({ "rail", "splash", "world", "strip", "cards" }) do
+                local q = win.pl[name]
+                T.truthy(q.x >= 0 and q.x + q.w <= win.p.w and q.y >= 0 and q.y + q.h <= win.p.h and q.w > 0 and q.h > 0, at .. " " .. name)
+            end
+            local fl, fr = rect(ns, win.scroll)
             for _, row in ipairs(win.page.rows) do
-                if row.section then whole(ns, row.section.view, row.section.frame, 0, at .. " card") end
+                if row.section and row.section.h then
+                    local l, r = rect(ns, row.section.frame)
+                    T.truthy(l >= fl - 0.01 and r <= fr + 0.01, at .. " card")
+                end
             end
         end
         T.eq(win.p.w, (ns.Workspace.Required(saved(ns), 1)), "at its least")
         drop()
-        T.truthy(win.soft.under:IsShown(), "the shadow is back")
-        whole(ns, win.shellView, win.p.frame, 3, "let go")
     end
-end)
-
-T.test("shell fix1: the window's grounds are its own textures, under all it holds", function()
-    local ns, win = open("player")
-    for _, v in ipairs({ win.shellView, win.spineView, win.centerView }) do T.eq(v.layer, win.p.frame, v.id) end
-    -- The shadow stays off the window and its rim, so it covers neither at any frame level.
-    local l, r, t, b = rect(ns, win.p.frame)
-    local pieces = 0
-    for i = 1, win.soft.shadow.used do
-        local pl, pr, pt, pb = rect(ns, win.soft.shadow.pool[i])
-        T.truthy(pr <= l - 2.99 or pl >= r + 2.99 or pb >= t + 2.99 or pt <= b - 2.99, "shadow piece " .. i .. " is outside the rim")
-        pieces = pieces + 1
-    end
-    T.truthy(pieces > 3, "the shadow is drawn")
 end)

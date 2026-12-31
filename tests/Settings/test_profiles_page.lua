@@ -39,7 +39,7 @@ local function says(win, text) T.truthy(said(win):find(text, 1, true), text .. "
 T.test("profiles page: create, pick, rename, duplicate and delete by hand", function()
     local DUI, ns, win = open()
     T.isnil(ns.mod.db.profiles, "opening saves nothing")
-    T.eq(win.profile.text:GetText(), "Default")
+    T.eq(win.profile.text:GetText(), "Profile: Default")
     says(win, "You are using Default.")
     T.falsy(control(win, "Use this profile"))
     T.eq(control(win, "Delete").o.disabled(), true)

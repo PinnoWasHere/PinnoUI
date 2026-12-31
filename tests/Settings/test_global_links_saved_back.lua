@@ -37,8 +37,7 @@ end
 -- edit(entry) is what that build saved in Blue since.
 local function updated(edit)
     local DUI, ns = W.fresh()
-    own(ns, "windows.shadowColor", BLUE)
-    own(ns, "tooltips.borderSource", "custom")
+    own(ns, "minimap.wellColor", BLUE)
     own(ns, "minimap.stripBorderSize", 2)
     ns.Profiles.Copy(W.id(ns, "Default"), "Blue")
     ns.Profiles.SetKind(W.id(ns, "Blue"), "full")
@@ -67,17 +66,16 @@ T.test("saved panels: Go back after the update is to the profile that was left, 
     DUI, ns = W.reload(DUI)
     T.eq(ns.Profiles.Active(), "Blue")
     T.eq(#ns.Profiles.List(), 2, "no copy")
-    T.eq(text(ns.Get("windows.shadowColor")), text(BLUE))
-    own(ns, "windows.shadowColor", { 0.8, 0.1, 0.1 })
+    T.eq(text(ns.Get("minimap.wellColor")), text(BLUE))
+    own(ns, "minimap.wellColor", { 0.8, 0.1, 0.1 })
     DUI, ns = W.reload(DUI)
     T.eq(ns.Profiles.Active(), "Blue", "a later edit is Blue's")
-    T.eq(text(ns.Get("windows.shadowColor")), text({ 0.8, 0.1, 0.1 }))
+    T.eq(text(ns.Get("minimap.wellColor")), text({ 0.8, 0.1, 0.1 }))
     clean()
 end)
 
 T.test("saved panels: what the player changed in it on the build before is kept", function()
-    for _, id in ipairs(IDS) do
-        local key = id == "windows" and "bodyAlpha" or id == "tooltips" and "borderAlpha" or "wellAlpha"
+    for id, key in pairs({ windows = "bodyAlpha", minimap = "wellAlpha" }) do
         local DUI, ns = updated(function(e) e.settings[id][key] = 0.35 end)
         T.truthy(ns.Profiles.BackSays():find("Blue was changed since", 1, true), id)
         T.eq(ns.Profiles.GoBack(), true)
@@ -118,30 +116,24 @@ end
 
 T.test("saved panels: a color the build before left channels out of reads whole, marked or not", function()
     for _, marked in ipairs({ true, false }) do
-        local DUI, ns = through({ windows = { schema = marked and 6 or 5, bodyColor = { [3] = 0.4 } },
-            tooltips = { schema = marked and 2 or 1, borderSource = "custom", borderColor = { 0.9 } },
-            minimap = { schema = marked and 1 or nil, wellColor = { [2] = 0.5 } } })
+        local DUI, ns = through({ minimap = { schema = marked and 1 or nil, wellColor = { [2] = 0.5 } } })
 
         -- The channels left out were that build's defaults (Former.lua).
 
-        local was = ns.Former.MODULE
-        local body, border, well = was.windows.bodyColor, was.tooltips.borderColor, was.minimap.wellColor
+        local well = ns.Former.MODULE.minimap.wellColor
         for _ = 1, 2 do
-            T.eq(text(ns.Get("windows.bodyColor")), text({ body[1], body[2], 0.4 }))
-            T.eq(text(ns.Windows.Values().body.color), text({ body[1], body[2], 0.4 }), "as drawn")
-            T.eq(text(ns.Get("tooltips.borderColor")), text({ 0.9, border[2], border[3] }))
             T.eq(text(ns.Get("minimap.wellColor")), text({ well[1], 0.5, well[3] }))
-            T.eq(text(rawget(ns.mod.db.windows, "bodyColor")), text({ body[1], body[2], 0.4 }), "and is saved whole")
+            T.eq(text(rawget(ns.mod.db.minimap, "wellColor")), text({ well[1], 0.5, well[3] }), "and is saved whole")
             clean()
             DUI, ns = W.reload(DUI, CHECKED)
         end
 
         -- A read alone completes it too, and leaves the table.
 
-        local t, now = ns.Links.Module("windows"), ns.DEFAULTS.windows.bodyColor
+        local t, now = ns.Links.Module("minimap"), ns.DEFAULTS.minimap.wellColor
         local part = { [3] = 0.4 }
-        rawset(t, "bodyColor", part)
-        T.eq(text(ns.Get("windows.bodyColor")), text({ now[1], now[2], 0.4 }))
+        rawset(t, "wellColor", part)
+        T.eq(text(ns.Get("minimap.wellColor")), text({ now[1], now[2], 0.4 }))
         T.eq(text(part), text({ [3] = 0.4 }))
     end
 end)
@@ -208,19 +200,10 @@ T.test("saved panels: a Daylight UI profile with a wrong value imports, and the 
 end)
 
 T.test("saved panels: only a value equal to the default as the game writes it goes at the update", function()
-    local DUI, ns = through({ tooltips = { schema = 1, borderAlpha = 0.9999999995, borderColor = written({ 52 / 255, 62 / 255, 64 / 255 }) } })
-    T.eq(rawget(ns.mod.db.tooltips, "borderAlpha"), 0.9999999995, "a precise one is the player's")
-    T.isnil(rawget(ns.mod.db.tooltips, "borderColor"), "64/255 is saved with 16 digits")
+    local DUI, ns = through({ minimap = { mapBorderAlpha = 0.9999999995, wellColor = written({ 26 / 255, 32 / 255, 34 / 255 }) } })
+    T.eq(rawget(ns.mod.db.minimap, "mapBorderAlpha"), 0.9999999995, "a precise one is the player's")
+    T.isnil(rawget(ns.mod.db.minimap, "wellColor"), "26/255 is saved with 16 digits")
     T.truthy(ns.Links.SetGlobal("panel.borderOpacity", 0.25))
-    T.eq(ns.Get("tooltips.borderAlpha"), 0.9999999995)
+    T.eq(ns.Get("minimap.mapBorderAlpha"), 0.9999999995)
     clean()
-end)
-
-T.test("saved panels: a color of an older look replaces a default the game wrote", function()
-    local _, ns = W.fresh()
-    local d = ns.DEFAULTS.windows.borderColor
-    T.truthy(written(d[1]) ~= d[1] or written(d[2]) ~= d[2] or written(d[3]) ~= d[3], "fixture: it reads back a little off")
-    local w = { schema = 4, enabled = true, kitBorderColor = BLUE, borderColor = written(d) }
-    ns.Windows.Upgrade({ modules = { PinnoUI = { windows = w } } })
-    T.eq(text(w.borderColor), text(BLUE))
 end)

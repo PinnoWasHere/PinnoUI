@@ -207,6 +207,31 @@ T.test("immediate: a window closed before the measure is held again on its next 
     end)
 end)
 
+-- The client gives a frame back the opacity a fade started over as the fade ends, which left a page at the one it waits at: blank.
+
+T.test("immediate: a page picked while the last one still fades in ends that fade before it waits, and is seen", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("player")
+        stub.RunTimers()
+        local win, ended = W.Window(), {}
+        local over = ns.Passage.End
+        ns.Passage.End = function(f)
+            if f == win.scroll then ended[#ended + 1] = f:GetAlpha() end
+            return over(f)
+        end
+        W.Pick("target")
+        T.deq(ended, { 1 }, "as it starts to wait")
+        T.eq(win.scroll:GetAlpha(), W.HELD)
+        stub.RunTimers()
+        ns.Passage.End = over
+        T.deq(ended, { 1, W.HELD }, "and as it comes in sight")
+        T.eq(win.scroll:GetAlpha(), 1)
+        W.Close()
+    end)
+end)
+
 T.test("immediate: previews are made ahead, one a step, and their pages open whole", function()
     local _, ns = load()
     measured(function()

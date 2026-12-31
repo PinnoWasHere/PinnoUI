@@ -216,6 +216,12 @@ local function shownRows(sp)
     return n
 end
 
+-- The least height the preview's world has: the splash's least, less the room of its tags.
+local function leastWorld(ns, s)
+    local S = ns.Style.SHEET
+    return ns.Layout.Px(S.splash.high, s) - ns.Layout.Px(S.world.top, s) - ns.Layout.Px(S.world.foot, s)
+end
+
 T.test("workspace: the preview strip grows so the three fixture rows fit under a tall header and readout", function()
     local ns = load()
     local owner = { w = 394, h = 306, header = 23, amountSize = 40, shareSize = 26,
@@ -226,7 +232,7 @@ T.test("workspace: the preview strip grows so the three fixture rows fit under a
     ns.Workspace.SelectTab(2)
     local s = ns.Layout.Scale(win.p.frame)
     local sp = ns.WorkspaceMeter.Specimen()
-    T.truthy(win.specH >= ns.Layout.Px(ns.WorkspacePreview.COLUMN.world, s), "the world at its least or taller")
+    T.truthy(win.specH >= leastWorld(ns, s), "the world at its least or taller")
     T.eq(sp.h, math.floor(win.specH - ns.Layout.Px(16, s) + 0.5), "the specimen panel takes the strip height less its margin")
     T.truthy(ns.Panel.RowsThatFit(sp) >= 3, "three whole rows fit: " .. tostring(ns.Panel.RowsThatFit(sp)))
     T.eq(shownRows(sp), 3, "three rows drawn")
@@ -239,7 +245,7 @@ T.test("workspace: the preview world at defaults shows three rows and never drop
     ns.Workspace.Open("meters")
     local win = ns.Workspace.Window()
     local s = ns.Layout.Scale(win.p.frame)
-    local least = ns.Layout.Px(ns.WorkspacePreview.COLUMN.world, s)
+    local least = leastWorld(ns, s)
     T.truthy(win.specH >= least)
     T.truthy(ns.Panel.RowsThatFit(ns.WorkspaceMeter.Specimen()) >= 3)
     -- A smaller header and readout shrink the need back to the configured floor.
@@ -291,15 +297,15 @@ T.test("workspace: at its smallest the header's module switch stays clear of the
     W.Layout()
     local needW = W.Required(st, s)
     T.eq(win.p.w, needW, "drawn at its smallest")
-    print(("  smallest player window %d px; the header needs %d of the center"):format(needW, win.headerNeed.w))
-    local sw = win.switch
+    local sw, tags = win.switch, win.sheet:TagsPx(s)
     T.truthy(sw and sw.need and sw.need > 0, "the switch knows the width it needs")
     local unit = ns.Geometry.Px(f, 1)
-    local cw = win.p.w - P(W.FRAME.spine) - P(W.FRAME.preview) - 2 * P(W.FRAME.pad)
-    local swW = sw.frame:GetWidth() / unit
+    local _, _, _, x0 = sw.frame:GetPoint(1)
+    local _, _, _, x1 = sw.frame:GetPoint(2)
+    local swW = (x1 - x0) / unit
     T.truthy(swW >= sw.need - 1e-6, "the switch is drawn whole, its frame the size it laid out")
-    T.truthy(win.headerNeed.title > P(ns.Style.KIT.columnGap), "the title is measured")
-    T.truthy(win.headerNeed.title + swW <= cw + 1e-6, "title, gap and switch fit the center")
+    T.truthy(tags > 0, "the tags are measured")
+    T.truthy(tags + 2 * P(W.HEADER.gap) + swW <= win.pl.splash.w + 1e-6, "tags, gaps and switch fit the splash")
 end)
 
 T.test("workspace: the corner grip resizes it at any time, stores the size and stops at its content", function()
@@ -314,21 +320,16 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     T.eq(point .. ">" .. relPoint, "BOTTOMRIGHT>BOTTOMRIGHT", "at the bottom right corner")
     T.eq(rel, f)
 
-    -- The smallest window: one row (the 10 px gutter, a 192 px label column, a 10 px gap, a 191 px control column, a
-    -- card's 14 and 13 px sides), or the page head's title and module switch where wider, beside the spine and the 507 px
-    -- preview column, and down to the section Hinge, a section and
-    -- a Seal row under its label (Daylight UI's scale,
-    -- docs/tasks/p3-settings-scale.yaml), or the column at its least world, or the spine.
+    -- The smallest window. Across: the paper and lines at both sides, the page list, the step to the page, and the widest of a column of
+    -- cards with its bar, the tags with the switch, and a preview of 479 px. Down: the head, the foot, their paper and lines, and the taller
+    -- of the page list and the splash with its inputs, the strip and 200 px of cards.
     local s = ns.Layout.Scale(f)
     local needW, needH = W.Required(st, s)
     local header = win.headerNeed and win.headerNeed.w or 0
-    T.eq(needW, 190 + 2 * 19 + math.max(10 + 192 + 10 + 191 + 14 + 13, header) + 507,
-        "spine, padding, one row or the head's title and switch, the preview")
-    local top = 58
-    local mainH = top + 17 + (14 + 11 + 31 + 10 + 14 + 15) + 31 + 14 + (43 + 6) + (16 + 14 + 31 + 2 * 4) + 59
-    local columnH = top + ns.WorkspacePreview.ColumnPx(s, 271, { states = true, class = true, parts = true }) + 59
-    local spineH = W.SPINE.top + ns.WorkspaceSpine.Tallest(W.Listed(), s) + 59
-    T.eq(needH, math.max(mainH, columnH, spineH), "title bar, page head, Hinge, a card and a Seal row, footer; the column; or the spine")
+    T.eq(needW, 2 * (4 + 9 + 4) + 190 + 17 + math.max(428 + 16, header, 479 + 2 * 8), "the width its content needs")
+    local inputs = win.inputs:Need(272 + 46, s, { states = true, class = true, parts = true }, W.FRAME.font, 46) + 16
+    local spineH = ns.WorkspaceSpine.Tallest(W.Listed(), s) + 2 * W.SPINE.pad
+    T.eq(needH, (62 + 9 + 4) + (59 + 9 + 4) + math.max(spineH, math.max(218, inputs) + 40 + 200 + 2 * 17), "the height its content needs")
 
     -- A drag: bounded below by the content and above by MAX_W and MAX_H, the new size stored
     -- and drawn.
@@ -343,10 +344,10 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     T.eq(win.p.w .. "x" .. win.p.h, needW .. "x" .. needH, "the drag stops at the content's needs")
     to(9000, 9000)
     T.eq(win.p.w .. "x" .. win.p.h, ns.Layout.Px(W.MAX_W, s) .. "x" .. ns.Layout.Px(W.MAX_H, s), "and at the most")
-    to(1400, 820)
+    to(1400, 860)
     win.grip:GetScript("OnMouseUp")(win.grip, "LeftButton")
-    T.eq(st.w .. "x" .. st.h, "1400x820", "stored in its own settings")
-    T.eq(win.p.w .. "x" .. win.p.h, "1400x820", "and drawn")
+    T.eq(st.w .. "x" .. st.h, "1400x860", "stored in its own settings")
+    T.eq(win.p.w .. "x" .. win.p.h, "1400x860", "and drawn")
 
     -- A stored size under the content's needs draws at the needs and stays stored.
     st.w, st.h = 300, 200
@@ -359,17 +360,16 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     st.h = needH + 10
     W.Layout()
     T.eq(win.p.h, needH + 10)
-    -- A preview that asks for more height than the column has leaves the window as it is: the
-    -- world takes the room the inputs leave and clips the rest.
+    -- A preview that asks for more height than there is leaves the window as it is: the splash takes the room
+    -- over the least height of the cards.
     local tab = win.pageTab
     local grows = tab.specimenHeight
     local least = win.specH
     tab.specimenHeight = function() return least + 2000 end
     W.Layout()
     T.eq(win.p.h, needH + 10, "the window keeps its height")
-    local colH = win.p.h - ns.Panel.Top(win.p) - 59
     T.truthy(win.specH > least, "the world grew")
-    T.eq(win.columnH, colH, "into all the room the inputs leave, and no further")
+    T.eq(win.pl.cards.h, 200, "down to the cards' least, and no further")
     tab.specimenHeight = function() return least + 40 end
     W.Layout()
     T.eq(win.specH, least + 40, "a need inside the room is met")
@@ -379,10 +379,10 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     T.eq(win.specH, least, "and the world to its least")
 
     -- Reopened, it keeps the size.
-    st.w, st.h = 1400, 830
+    st.w, st.h = 1400, 880
     ns.Workspace.Close()
     ns.Workspace.Open("meters")
-    T.eq(win.p.w .. "x" .. win.p.h, "1400x830", "kept across a close")
+    T.eq(win.p.w .. "x" .. win.p.h, "1400x880", "kept across a close")
     ns.Workspace.Close()
 end)
 
@@ -656,7 +656,7 @@ T.test("workspace: the meter page groups by intent: tabs, sections, fonts on App
         .. "Header font, Header text size, Header capitals, Total label size, Total size, Share label size, Share size",
         "one familiar set with Daylight UI's name colors (1.9ah item 3), then the readout (ledger 1.9af)")
     T.eq(tabs[4].sections[13].labels[1], "Primary reach", "Accents holds the Panel's corner lines")
-    T.eq(titles(tabs[6].sections), "Look, Size, Fonts, Colors, Rows, Outlined window, Header line, Accents, Opacity, Reset")
+    T.eq(titles(tabs[6].sections), "Size, Reset")
     local opacity = table.concat(tabs[4].sections[14].labels, ", ")
     T.eq(opacity, "Overall, Background, Supporting, Accents", "the accents' opacity reads Accents")
     checkWording("meters", tabs)
@@ -1203,7 +1203,7 @@ T.test("workspace close: the X's ink lands on whole physical px wherever the win
     local st = ns.mod.db.instances.workspace
 
     -- Odd sizes: centered by its mover, the window's edges would fall between pixels.
-    st.w, st.h = 1401, 821
+    st.w, st.h = 1401, 861
     ns.Workspace.Layout()
     T.eq(win.p.w % 2 .. win.p.h % 2, "11", "an odd width and height in px")
     local key = ns.Layout.MoverKey(ns.Workspace.KEY)

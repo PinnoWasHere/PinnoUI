@@ -473,7 +473,7 @@ T.test("tooltips: their border color, opacity and size are the player's; Dayligh
     noErrors()
 end)
 
-T.test("tooltips: the settings page has the switch and the border's controls; opening it writes nothing", function()
+T.test("tooltips: the settings page has the switch and no look of its own; opening it writes nothing", function()
     local DUI, ns = W.load()
     local listed = false
     for _, id in ipairs(ns.Workspace.Listed()) do listed = listed or id == "tooltips" end
@@ -483,11 +483,8 @@ T.test("tooltips: the settings page has the switch and the border's controls; op
     local stored = {}
     for k, v in pairs(ns.mod.db.tooltips) do stored[k] = v end
     local byLabel = W.page(ns)
-    for _, l in ipairs({ "PinnoUI tooltip border", "Border color", "Border custom color", "Border opacity (%)",
-        "Border size (px)" }) do
-        T.truthy(byLabel[l], l)
-    end
-    T.eq(byLabel["Border size (px)"].o.max, ns.Style.WindowLayer("border")[5], "the windows' size range")
+    T.truthy(byLabel["PinnoUI tooltip border"], "the switch")
+    for label in pairs(byLabel) do T.falsy(label:find("^Border") or label:find("^Background"), label .. " is Global appearance's (D42)") end
     for k, v in pairs(stored) do T.eq(ns.mod.db.tooltips[k], v, "unchanged: " .. k) end
     ns.mod.db.windows.enabled = true
     ns.Windows.Apply()
@@ -495,13 +492,14 @@ T.test("tooltips: the settings page has the switch and the border's controls; op
     stub.RunTimers()
     T.eq(ns.mod.db.tooltips.enabled, true)
     T.eq(ns.Tooltips.State(), "on", "the switch takes")
-    byLabel["Border opacity (%)"].o.set(40)
+    ns.Links.SetGlobal("panel.borderOpacity", 0.40)
+    ns.Links.Changed("panel.borderOpacity")
     stub.RunTimers()
-    near(ns.Tooltips.Border().alpha, 0.40, "the slider repaints")
-    byLabel["Border size (px)"].o.set(3)
+    near(ns.Tooltips.Border().alpha, 0.40, "Global appearance's border opacity repaints")
+    ns.Links.SetGlobal("panel.borderSize", 3)
+    ns.Links.Changed("panel.borderSize")
     stub.RunTimers()
-    T.eq(ns.mod.db.tooltips.borderSize, 3)
-    T.eq(ns.Tooltips.Border().size, 3, "the size slider repaints")
+    T.eq(ns.Tooltips.Border().size, 3, "and its thickness")
     T.eq(ns.mod.db.tooltips.schema, ns.Tooltips.SCHEMA, "marked before the write")
     noErrors()
 end)

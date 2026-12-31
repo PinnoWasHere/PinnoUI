@@ -134,7 +134,7 @@ T.test("one look review2 A12: the search box's border hangs on its box, a whole 
     T.truthy(o and o:IsShown(), "fixture: PinnoUI's field")
     local function held(what)
         Q.settle()
-        local px = ns.Geometry.Px(f.list.search, ns.Get("windows.buttonEdgeSize"))
+        local px = ns.Geometry.Px(f.list.search, Q.values(ns).buttonEdge.size)
         T.near(-select(5, o.edges.top:GetPoint(2)), px, 1e-6, what .. ": the top's thickness")
         T.near(select(4, o.edges.left:GetPoint(2)), px, 1e-6, what .. ": the left's")
         for _, k in ipairs({ "left", "right", "top", "bottom" }) do T.eq(select(2, o.edges[k]:GetPoint(1)), o, what .. ": anchored, " .. k) end

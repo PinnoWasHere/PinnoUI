@@ -355,7 +355,7 @@ View.__index = View
 
 -- The search of one window. parent: the window's frame. o: level (the field's frame level), scroll (the center's
 -- ScrollFrame), modules() (the pages listed now, their defs in order), group(id), enter() and leave(quiet) (the center
--- shows the results, or the page again), pick(row), escape() (Escape with nothing typed) and
+-- shows the results, or the page again), count (the text over the results), counted() (it changed), pick(row), escape() (Escape with nothing typed) and
 -- scrolled() (the results' height changed).
 function Search.New(parent, o)
     local S = setmetatable({ parent = parent, o = o, index = Search.NewIndex(o.group), text = "", results = {}, slots = {},
@@ -423,8 +423,7 @@ function Search.New(parent, o)
 
     S.child = CreateFrame("Frame", nil, o.scroll)
     S.child:Hide()
-    S.count = Render.Text(S.child, "GameFontHighlightSmall", Style.SHELL.text)
-    S.gutter = Render.NewView(S.child, { id = "gutter", on = S.child })
+    S.count = o.count
     S.driver = CreateFrame("Frame", nil, parent)
     o.scroll:HookScript("OnVerticalScroll", function() if S.on then S:Fill() end end)
     return S
@@ -444,10 +443,10 @@ function View:Paint()
     Render.Execute(self.glyph, list)
 end
 
--- Places the field in the title bar, titleH px tall, its right end right px in from the window's.
-function View:Layout(titleH, right, s, font)
+-- Places the field in the window's head, titleH px tall, its right end right px in from the window's and at most room px wide.
+function View:Layout(titleH, right, s, font, room)
     local Q, K, box = Style.SHELL.search, Style.KIT, self.box
-    local w, h = Layout.Px(Q.width, s), Layout.Px(Q.height, s)
+    local w, h = min(room, Layout.Px(Q.width, s)), Layout.Px(Q.height, s)
     self.s, self.rect = s, { w = w, h = h }
     box:ClearAllPoints()
     box:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -Geometry.Px(box, right), -Geometry.Px(box, floor((titleH - h) / 2)))
@@ -558,35 +557,37 @@ end
 -- The results' own height, and the line over them.
 function View:Size()
     if not self.w then return end
-    local R, n = Style.SHELL.result, #self.results
+    local n = #self.results
     self.count:SetText(n == 0 and (self.index:Busy() and "Reading the pages" or "No matching settings")
         or n .. (n == 1 and " matching setting" or " matching settings"))
-    self.pitch = self.h + Layout.Px(R.gap, self.s)
-    self.top = Layout.Px(R.count, self.s)
-    local h = self.top + n * self.pitch
-    self.child:SetHeight(Geometry.Px(self.child, max(1, h)))
-    Render.Execute(self.gutter, Shell.Gutter("gutter", h))
+    self.o.counted()
+    self.child:SetHeight(Geometry.Px(self.child, max(1, ceil(n / self.cols) * self.pitch)))
     self.o.scrolled()
 end
 
--- Lays the results out w px wide in a center viewH px tall.
-function View:Results(w, viewH, s, font)
+-- Lays the results out from x, y in a center viewH px tall, in cols columns w px wide, gap px apart.
+function View:Results(o, viewH, s, font)
     local R, K, c = Style.SHELL.result, Style.KIT, self.child
-    self.w, self.viewH, self.s, self.font = w, viewH, s, font
-    self.x = Layout.Px(Style.SHELL.gutter.width, s)
+    self.x, self.top, self.w, self.cols, self.gap = o.x, o.y, o.w, o.cols, o.gap
+    self.viewH, self.s, self.font = viewH, s, font
     self.h = 2 * Layout.Px(R.pad, s) + Layout.Px(K.text, s) + Layout.Px(R.inner, s) + Layout.Px(K.small, s)
-    c:SetWidth(Geometry.Px(c, w))
-    Render.Font(self.count, font, Layout.Px(K.small, s))
-    self.count:ClearAllPoints()
-    self.count:SetPoint("LEFT", c, "TOPLEFT", Geometry.Px(c, self.x), -Geometry.Px(c, Layout.Px(R.count, s) / 2))
+    self.pitch = self.h + self.gap
+    c:SetWidth(Geometry.Px(c, self.cols * (self.w + self.gap)))
     for _, b in ipairs(self.slots) do b.key = nil end
     self:Size()
     self:Fill()
 end
 
+-- The top of result i, in px.
+function View:RowTop(i) return self.top + floor((i - 1) / self.cols) * self.pitch end
+
 local function newSlot(S)
     local b = CreateFrame("Button", nil, S.child)
-    b.view = Render.NewView(b, { id = "result", level = b:GetFrameLevel() })
+    b.panel = ns.Sheet.Panel(b)
+    b.ring = Render.Ink(b, "BACKGROUND", 3)
+    b.tag = Controls.Plate(b)
+    b.page = Render.Text(b, "GameFontHighlightSmall", Style.COMIC.ink)
+    b.page:SetDrawLayer("OVERLAY", 2)
     b.label = Render.Text(b, "GameFontHighlightSmall", Style.SHELL.text)
     b.where = Render.Text(b, "GameFontHighlightSmall", Style.SHELL.secondary)
     for _, fs in ipairs({ b.label, b.where }) do
@@ -617,26 +618,50 @@ local function newSlot(S)
     return b
 end
 
--- Sizes slot b and places its two lines.
+-- Sizes slot b, places its two lines and its page's name on a paper tag at the right.
 local function shapeSlot(S, b, w)
     local R, K = Style.SHELL.result, Style.KIT
-    local pad, tp = Layout.Px(R.pad, S.s), Layout.Px(K.text, S.s)
+    local pad, tp, unit = Layout.Px(R.pad, S.s), Layout.Px(K.text, S.s), Geometry.Px(b, 1)
     Render.Font(b.label, S.font, tp)
     Render.Font(b.where, S.font, Layout.Px(K.small, S.s))
+    Render.Font(b.page, ns.Media.HeadingKey(), Layout.Px(K.small, S.s))
+    local tw = ceil((b.page:GetUnboundedStringWidth() or 0) / unit) + 2 * pad
+    local th = tp + Layout.Px(R.inner, S.s)
+    Controls.PlatePaint(b.tag, b, { x = w - pad - tw, y = floor((S.h - th) / 2), w = tw, h = th }, S.s, Style.COMIC.paper, 0)
+    b.page:ClearAllPoints()
+    b.page:SetPoint("CENTER", b, "TOPLEFT", (w - pad - tw / 2) * unit, -S.h / 2 * unit)
     for fs, y in pairs({ [b.label] = pad, [b.where] = pad + tp + Layout.Px(R.inner, S.s) }) do
         fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", b, "TOPLEFT", Geometry.Px(b, pad), -Geometry.Px(b, y))
-        fs:SetWidth(Geometry.Px(b, max(1, w - 2 * pad)))
+        fs:SetPoint("TOPLEFT", b, "TOPLEFT", pad * unit, -y * unit)
+        fs:SetWidth(max(1, w - 3 * pad - tw) * unit)
     end
+end
+
+-- A row's label with the words typed in gold.
+local function told(label, words)
+    local low, marks = label:lower(), {}
+    for _, w in ipairs(words or {}) do
+        local a, z = find(low, w.any, 1, true)
+        if a then marks[#marks + 1] = { a, z } end
+    end
+    table.sort(marks, function(a, b) return a[1] < b[1] end)
+    local out, at = "", 1
+    for _, m in ipairs(marks) do
+        if m[1] >= at then
+            out = out .. label:sub(at, m[1] - 1) .. Style.TextCode(Style.COMIC.gold, label:sub(m[1], m[2]))
+            at = m[2] + 1
+        end
+    end
+    return out .. label:sub(at)
 end
 
 -- Draws the results in view: one button for each, used again as the list scrolls.
 function View:Fill()
     if not self.w then return end
-    local c = self.child
-    local unit, w, accent = Geometry.Px(c, 1), self.w - self.x, Style.Accent()
-    local first = max(0, floor((self.o.scroll:GetVerticalScroll() / unit - self.top) / self.pitch))
-    local n = ceil(self.viewH / self.pitch) + 1
+    local c, w, accent = self.child, self.w, Style.Accent()
+    local unit, words = Geometry.Px(c, 1), wordsOf(self.text)
+    local first = self.cols * max(0, floor((self.o.scroll:GetVerticalScroll() / unit - self.top) / self.pitch))
+    local n = self.cols * (ceil(self.viewH / self.pitch) + 1)
     for i = 1, max(n, #self.slots) do
         local at = first + i
         local row = i <= n and self.results[at] or nil
@@ -647,24 +672,28 @@ function View:Fill()
         end
         if b then ns.Passage.Frame(b, row ~= nil) end
         if row then
+            b.row = row
+            local label, page, where = row.label, row.place.page, Search.Where(row)
+            if b.said ~= label or b.placed ~= where or b.asked ~= self.text then
+                if b.page:GetText() ~= page then b.key = nil end
+                b.said, b.placed, b.asked = label, where, self.text
+                b.label:SetText(told(label, words))
+                b.where:SetText(where)
+                b.page:SetText(page)
+            end
             if not b.key then shapeSlot(self, b, w) end
             if b.at ~= at or not b.key then
                 b.at = at
                 b:ClearAllPoints()
-                Geometry.At(b, c, self.x, self.top + (at - 1) * self.pitch, w, self.h)
+                Geometry.At(b, c, self.x + (at - 1) % self.cols * (w + self.gap), self:RowTop(at), w, self.h)
             end
-            b.row = row
-            local place = Search.Where(row)
-            if b.said ~= row.label or b.placed ~= place then
-                b.said, b.placed = row.label, place
-                b.label:SetText(row.label)
-                b.where:SetText(place)
-            end
-            local light = b.light or 0
-            local key = table.concat({ w, self.h, unit, light, tostring(at == self.sel), Style.ToHex(accent) }, ":")
+            local light, picked = b.light or 0, at == self.sel
+            local key = table.concat({ w, self.h, unit, light, tostring(picked), Style.ToHex(accent) }, ":")
             if b.key ~= key then
                 b.key = key
-                Render.Execute(b.view, Shell.SearchResult("result", w, self.h, light, at == self.sel, accent))
+                local R, all, line = Style.SHELL.result, ns.Sheet.Square(0, 0, w, self.h), Layout.Px(Style.COMIC.button.line, self.s)
+                ns.Sheet.PanelPaint(b.panel, b, w, self.h, all, Style.Toward(R.fill, R.hover, picked and 1 or light), self.s, line)
+                Render.InkPaint(b.ring, b, w, self.h, all, -Layout.Px(Style.KIT.lit, self.s), 0, accent, picked and 1 or light)
             end
         end
     end
@@ -677,8 +706,8 @@ function View:Move(by)
     self.sel = max(1, min(n, self.sel + by))
     self.want, self.entered = self.sel > 1 and self.results[self.sel] or nil, nil
     local unit, scroll = Geometry.Px(self.child, 1), self.o.scroll
-    local y, at = self.top + (self.sel - 1) * self.pitch, scroll:GetVerticalScroll() / unit
-    if self.sel == 1 then y = 0 end
+    local y, at = self:RowTop(self.sel), scroll:GetVerticalScroll() / unit
+    if self.sel <= self.cols then y = 0 end
     if y < at then at = y elseif y + self.h > at + self.viewH then at = y + self.h - self.viewH end
     scroll:SetVerticalScroll(at * unit)
     self.o.scrolled()
@@ -723,9 +752,7 @@ function View:Mark(parent, x, y, w, h, s)
     f:SetFrameLevel(parent:GetFrameLevel() + 1)
     f:ClearAllPoints()
     Geometry.At(f, parent, x, y, w, h)
-    local list = Style.PanelContext(nil, Style.Accent())
-    for i, it in ipairs(Spine.MarkerList(w, h, s)) do list[i] = it end
-    Render.Execute(self.markView, list)
+    Render.Execute(self.markView, ns.Shell.Reveal("marker", w, h, Layout.Px(Style.SHELL.reveal.line, s), Style.Accent()))
     f:SetAlpha(1)
     f:Show()
     ns.Passage.In(f)

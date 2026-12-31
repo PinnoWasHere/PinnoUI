@@ -45,10 +45,11 @@ T.test("search: results take the page's place and clearing brings it back", func
     win.scroll:SetVerticalScroll(40)
     local page, specimen = win.page, win.specimen
     search(S, "bloom")
-    T.eq(win.title:GetText(), "Find a setting")
+    T.eq(win.title:GetText(), "Player frame", "the page of the preview keeps its name")
+    T.truthy(win.counter.frame:IsShown(), "the count in the strip")
     T.eq(S.count:GetText(), #S.results .. " matching settings")
     T.eq(win.scroll:GetScrollChild(), S.child)
-    T.falsy(win.sections.frame:IsShown() or win.switch.frame:IsShown(), "no section list, no switch")
+    T.falsy(win.sections.frame:IsShown(), "no sections")
     T.eq(win.specimen, specimen, "the preview stays")
     S.edit:SetText("")
     T.eq(win.title:GetText(), "Player frame")
@@ -83,7 +84,7 @@ T.test("search: words are found in any order, by place, tooltip and a like word"
     T.eq(#S.results, n, "a started like word finds the same rows")
     S.edit:SetText("softness BLOOM target")
     T.eq(where(ns, S.results[1]), "Bloom softness @ Target frame / Appearance / V2 bloom")
-    S.edit:SetText("chromatic look")
+    S.edit:SetText("comic look")
     T.truthy(has(ns, S, "PinnoUI windows @ Windows"), "a page's switch, by its tooltip")
     S.edit:SetText("target width")
     for _, row in ipairs(S.results) do
@@ -154,9 +155,9 @@ T.test("search: arrows move the pick, a click opens a result, on the page alread
     for _ = 1, 30 do key(S, "DOWN") end
     T.eq(S.sel, 31)
     local at = win.scroll:GetVerticalScroll() / ns.Geometry.Px(S.child, 1)
-    local y = S.top + 30 * S.pitch
+    local y = S:RowTop(31)
     T.truthy(y >= at and y + S.h <= at + S.viewH, "the pick is in view")
-    T.truthy(#S.slots <= S.viewH / S.pitch + 2, "only the rows in view are made")
+    T.truthy(#S.slots <= S.cols * (S.viewH / S.pitch + 2), "only the rows in view are made")
     key(S, "UP")
     T.eq(S.sel, 30)
     S.edit:SetText("player scale")

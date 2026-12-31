@@ -418,3 +418,10 @@ T.test("layout: step 11 hands a split key's value to each new key it lacks, then
     T.eq(rawget(done, "old"), true, "a store at the schema is not migrated again")
     T.isnil(rawget(done, "a"))
 end)
+
+T.test("layout: a half px rounds the same at a scale that reads a hair under what it is", function()
+    local _, ns = load()
+    T.eq(ns.Layout.Px(2.5, 1), 3)
+    T.eq(ns.Layout.Px(2.5, 1 - 1e-12), 3, "a preview's product of scales")
+    T.eq(ns.Layout.Px(2.49, 1), 2)
+end)

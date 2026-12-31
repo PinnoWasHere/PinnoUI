@@ -291,7 +291,7 @@ function HM.NewSample(parent)
     host:SetPoint("TOPLEFT", parent, "TOPLEFT")
     return { host = host, list = Panel.List(host, { material = "Flat" }) }
 end
-function HM.DrawSample(d) draw(d, HM.SAMPLES, true, HM.Settings()) end
+function HM.DrawSample(d) Geometry.KeepUnits({}, draw, d, HM.SAMPLES, true, HM.Settings()) end
 
 -- Draws the list for who heals now, in roster order.
 function HM.Update()

@@ -157,19 +157,6 @@ T.test("windows: off dresses nothing", function()
     noErrors()
 end)
 
-T.test("windows: the tokens are 044-045 B's export, the border the chat's", function()
-    local _, ns = load()
-    local d = ns.DEFAULTS.windows
-    local B = { body = 75, border = 100, rule = 40, side = 100, wash = 21, tab = 100, track = 30,
-        fill = 100, rarity = 100, footer = 30, shadow = 26, header = 0 }
-    for k, pct in pairs(B) do T.near(d[k .. "Alpha"], pct / 100, 1e-9, k) end
-    T.eq(d.borderSize, ns.Former.STORES.chat["window.border.size"]); T.eq(d.washSize, 3); T.eq(d.tabSize, 3); T.eq(d.raritySize, 2)
-    near(d.bodyColor, ns.Style.Hex("161819"), "body #161819")
-    for _, l in ipairs(ns.Style.WINDOW.layers) do
-        if l[6] == "accent" then T.eq(d[l[1] .. "Source"], "class", l[1] .. " follows the class") end
-    end
-end)
-
 T.test("windows: on dresses the Character window's shell and header through the paint, claiming nothing", function()
     local DUI, ns, C = load()
     local f = C.window
@@ -513,7 +500,7 @@ T.test("windows: Daylight UI's style change keeps the dressing", function()
     noErrors()
 end)
 
-T.test("windows: the page has a switch, a control a layer and its sizes; opening it writes nothing", function()
+T.test("windows: the page has its switches and one opacity; opening it writes nothing", function()
     local _, ns = load()
     local listed = false
     for _, id in ipairs(ns.Workspace.Listed()) do listed = listed or id == "windows" end
@@ -530,10 +517,8 @@ T.test("windows: the page has a switch, a control a layer and its sizes; opening
         end
     end
     T.truthy(labels["PinnoUI windows"], "the switch")
-    for _, l in ipairs(ns.Style.WINDOW.layers) do
-        T.truthy(labels[l[2] .. " (%)"], l[2])
-        if l[5] then T.truthy(labels[(l.sizeLabel or l[2] .. " size") .. " (px)"], l[2] .. " size") end
-    end
+    for _, s in ipairs(ns.Style.WINDOW.switches) do T.truthy(labels[s[2]], s[2]) end
+    T.truthy(labels["Window opacity (%)"], "the opacity")
     for k, v in pairs(stored) do T.eq(ns.mod.db.windows[k], v, "unchanged: " .. k) end
     noErrors()
 end)

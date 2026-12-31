@@ -175,26 +175,21 @@ end)
 -- Daylight UI's UI units at the owner's 1.2 px per unit (5120 x 1440 at UI scale 0.64), whole.
 local function at(units) return math.floor(units * 1.2 + 0.5) end
 
-T.test("scale: the tokens are Daylight UI's options sizes at 1.2 px per unit", function()
+T.test("scale: the tokens: Daylight UI's options sizes at 1.2 px per unit, and the comic page's own", function()
     local DUI, ns = load()
-    local K, F, TY, R = ns.Style.KIT, ns.Workspace.FRAME, ns.Workspace.TYPE, ns.WorkspaceSpine.ROW
+    local K, S, R = ns.Style.KIT, ns.Style.SHEET, ns.WorkspaceSpine.ROW
     local SIZE, Nav, Panel, W = DUI.Style.SIZE, DUI.OptionsNav, DUI.OptionsPanel, DUI.Widgets
     T.truthy(SIZE and Nav and Panel and W, "Daylight UI's options tables are loaded")
     T.eq(K.text, at(SIZE.body), "labels, values, spine and tabs: SIZE.body")
     T.eq(K.small, at(SIZE.small), "small values and the footer status: SIZE.small")
     T.eq(K.heading, at(SIZE.head), "section headings: SIZE.head")
-    T.eq(TY.subtitle, at(SIZE.small), "the subtitle: the page description's SIZE.small")
-    T.eq(TY.title, at(Panel.TITLE_SIZE), "the page title")
     T.eq(R.head, at(Nav.GROUP_H), "a group head")
     T.eq(R.item, at(Nav.PAGE_H), "a module row")
-    T.eq(F.spine, at(Nav.RAIL_W), "the spine's width")
-    -- The preview column has no Daylight UI counterpart: it holds the widest default preview
-    -- (p3-preview-fit), wider than 059-J's 388 css px times 1.2.
-    T.truthy(F.preview > at(388), "the preview column")
-    T.eq(F.preview, 507, "the preview column")
-    T.eq(K.control, at(W.INPUT_H), "a field, list row and button")
-    T.truthy(ns.Workspace.LOGO >= at(Nav.WORDMARK), "the logo is no smaller than Daylight UI's wordmark")
-    T.truthy(ns.Workspace.LOGO <= ns.Style.SHELL.title.height - ns.Style.SHELL.title.line, "and stands inside the title bar")
+    T.eq(S.rail, 190, "the page list's width")
+    T.eq(S.name.text .. "/" .. S.group.text .. "/" .. S.note.text .. "/" .. S.tabs.text, "23/16/15/17", "the name, its group, its line and the sections (Study 091 A)")
+    T.eq(K.control, 32, "a field and a list row: the comic page's, Study 091")
+    T.truthy(S.logo.high >= at(Nav.WORDMARK), "the logo is no smaller than Daylight UI's wordmark")
+    T.truthy(S.logo.high <= S.head - S.edge, "and stands inside the head")
 end)
 
 -- Every Render.Font size the window draws while laid out, by font string.
@@ -215,20 +210,15 @@ T.test("scale: the window draws each text and row at its token", function()
     local win = ns.Workspace.Window()
     local s = ns.Layout.Scale(win.p.frame)
     local function P(n) return ns.Layout.Px(n, s) end
-    local K, F, TY, R = ns.Style.KIT, ns.Workspace.FRAME, ns.Workspace.TYPE, ns.WorkspaceSpine.ROW
+    local K, S, R = ns.Style.KIT, ns.Style.SHEET, ns.WorkspaceSpine.ROW
     -- Layout's sliders; a General font change lays the window out again in full.
     ns.Workspace.SelectTab(2)
     local got = fonts(ns, function() ns.Workspace.GeneralChanged() end)
-    local logo, px = P(ns.Workspace.LOGO), ns.Geometry.Px(win.p.frame, 1)
-    T.eq(win.brand:GetTexture(), ns.Media.LOGO[logo <= 64 and 64 or 128], "the logo's file for its height")
-    T.eq(math.floor(win.brand:GetHeight() / px + 0.5), logo, "the logo's height")
-    T.eq(math.floor(win.brand:GetWidth() / px + 0.5), logo * 4, "and its width")
-    T.eq(got[win.crumb], P(K.small), "the page's place in the spine")
-    T.eq(got[win.title], P(TY.title), "title")
-    T.eq(got[win.subtitle], P(TY.subtitle), "subtitle")
+    T.eq(got[win.crumb], P(S.group.text), "the page's group")
+    T.eq(got[win.title], P(S.name.text), "its name")
+    T.eq(got[win.subtitle], P(S.note.text), "its line")
     T.eq(got[win.status], P(K.small), "footer status")
-    T.eq(got[win.sectionLabel], P(K.small), "the section Hinge's label")
-    T.eq(got[win.sections.value], P(K.text), "the section Hinge's value")
+    for i = 1, win.sections.shown do T.eq(got[win.sections.slots[i].text], P(S.tabs.text), "section " .. i) end
     T.eq(got[win.inputs.title], P(K.heading), "Live preview")
     T.eq(got[win.inputs.note], P(K.small), "the preview's note")
     for _, b in pairs(win.spine.buttons) do
@@ -237,7 +227,6 @@ T.test("scale: the window draws each text and row at its token", function()
     for _, r in ipairs(win.spine.rows) do
         T.eq(r.h, P(r.kind == "head" and R.head or R.item), "spine row " .. r.id)
     end
-    T.eq(win.column:GetWidth(), ns.Geometry.Px(win.p.frame, P(F.preview)), "the preview column")
     -- A slider's label and its bounds come from the kit.
     local seen = 0
     for _, row in ipairs(win.page.rows or {}) do
@@ -277,39 +266,36 @@ T.test("scale: at the smallest window nothing clips, at UI scales 0.64, 0.5333 a
         local needW, needH = W.Required(ns.mod.db.instances.workspace, s)
         T.eq(win.p.w .. "x" .. win.p.h, needW .. "x" .. needH, label .. ": drawn at its smallest")
 
-        -- The spine's tallest accordion above the footer, every group open in turn.
-        local S, sp = ns.WorkspaceSpine, win.spine
-        local bottom = win.p.h - P(W.FRAME.footer)
+        -- The page list's tallest accordion inside its panel, every group open in turn.
+        local S, sp, pl = ns.WorkspaceSpine, win.spine, win.pl
         for _, g in ipairs(S.Shown(sp.items)) do
             local rows = S.Rows(sp.items, g.id, s)
             local last = rows[#rows]
-            T.truthy(P(W.SPINE.top) + last.y + last.h <= bottom, label .. ": " .. g.label .. " open stays above the footer")
+            T.truthy(P(W.SPINE.pad) + last.y + last.h <= pl.rail.h, label .. ": " .. g.label .. " open stays inside its panel")
         end
 
-        -- The page head: its place, the title and the summary, one under the other, above the scroll.
-        local function down(fs) return -select(5, fs:GetPoint(1)) / ns.Geometry.Px(fs:GetParent(), 1) end
-        local TY = W.TYPE
-        T.truthy(down(win.crumb) + P(K.small) <= down(win.title), label .. ": the crumb above the title")
-        T.truthy(down(win.title) + P(TY.title) <= down(win.subtitle), label .. ": the title above the summary")
-        T.truthy(down(win.subtitle) + P(TY.subtitle) <= win.head.h, label .. ": the summary inside the head")
+        -- The panels one under the other inside the window, the tags and the switch across the splash.
+        T.truthy(pl.splash.y + pl.splash.h <= pl.strip.y and pl.strip.y + pl.strip.h <= pl.cards.y, label .. ": splash, strip, cards")
+        T.truthy(pl.cards.y + pl.cards.h <= win.p.h - P(ns.Style.SHEET.foot), label .. ": above the foot")
+        T.truthy(pl.splash.x + pl.splash.w < win.p.w, label .. ": inside the right edge")
+        local unit = ns.Geometry.Px(f, 1)
+        T.truthy(pl.splash.x + win.sheet:TagsPx(s) <= select(4, win.switch.frame:GetPoint(1)) / unit, label .. ": the switch clear of the tags")
+        T.truthy(select(4, win.switch.frame:GetPoint(2)) / unit <= pl.splash.x + pl.splash.w, label .. ": and on the splash")
 
-        -- The section Hinge inside the center; the preview column at its width, its inputs inside it
-        -- without a scroll at the least world.
-        local cx = P(W.FRAME.spine) + P(W.FRAME.pad)
-        local cw = win.p.w - P(W.FRAME.spine) - P(W.FRAME.preview) - 2 * P(W.FRAME.pad)
-        local _, _, _, hx = win.sections.frame:GetPoint(1)
-        hx = hx / ns.Geometry.Px(f, 1)
-        T.truthy(hx >= cx and hx + win.sections.fieldRect.w <= cx + cw + 1e-6, label .. ": the section Hinge in the center")
-        T.eq(win.sections.value:GetText(), "General", label .. ": the Hinge names the section shown")
-        local colH = win.p.h - ns.Panel.Top(win.p) - P(W.FRAME.footer)
-        T.truthy(win.columnH <= colH, label .. ": the column's inputs fit without a scroll")
-        -- One row at least its least width; the footer's button inside the window.
-        T.truthy(cw >= ns.Controls.RowNeed(s) - 1, label .. ": a row at its least")
+        -- The sections inside the strip, those with no room under More.
+        local last = win.sections.slots[win.sections.shown + (#win.sections.hidden > 0 and 1 or 0)]
+        T.truthy(select(4, last:GetPoint(1)) / ns.Geometry.Px(last:GetParent(), 1) + last.w <= pl.strip.w, label .. ": the sections inside the strip")
+        T.eq(win.sections.slots[1].text:GetText(), "General", label .. ": the first section")
+
+        -- No room beside the preview: its inputs stand in the box under Preview options.
+        T.isnil(pl.aside, label .. ": no inputs beside it")
+        T.truthy(win.options.button.frame:IsShown(), label .. ": Preview options")
+        T.truthy(pl.cards.w >= ns.Controls.RowNeed(s) - 1, label .. ": a row at its least")
         local r = win.close.rect
         local point, _, _, _, cy = win.close.frame:GetPoint(1)
         T.truthy(r and r.h == P(ns.Style.SHELL.button.height), label .. ": the footer button at 059-J's height")
         T.eq(point, "BOTTOMRIGHT", label .. ": it hangs from the window's corner")
-        T.truthy(cy >= 0 and cy / ns.Geometry.Px(f, 1) + r.h <= P(W.FRAME.footer), label .. ": inside the footer")
+        T.truthy(cy >= 0 and cy / ns.Geometry.Px(f, 1) + r.h <= P(ns.Style.SHEET.foot), label .. ": inside the footer")
         -- The status line ends before the footer's leftmost part, on the page with every action.
         W.SelectTab(4)
         T.truthy(win.actions.follow.frame:IsShown() and win.actions.reset.frame:IsShown(), label .. ": both actions show")

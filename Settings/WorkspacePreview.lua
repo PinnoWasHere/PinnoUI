@@ -18,11 +18,11 @@ ns.WorkspacePreview = WPv
 
 local floor, max, min = math.floor, math.max, math.min
 
--- 059-J's scenes (#scene); their colors are Style.PREVIEW_SCENES.
+-- The scenes behind the preview; their colors are Style.SHEET.splash's (Sheet.SplashColors).
 WPv.SCENES = {
-    { "mid", "Mid", Style.PREVIEW_SCENES.mid },
-    { "dark", "Dark", Style.PREVIEW_SCENES.dark },
-    { "bright", "Bright", Style.PREVIEW_SCENES.bright },
+    { "mid", "Mid" },
+    { "dark", "Dark" },
+    { "bright", "Bright" },
 }
 
 -- 059-J's health states (#states: data-hp) and the step Hit and Heal take.
@@ -96,6 +96,7 @@ WPv.NOTE = {
     theirMeters = "The main meter's look. Daylight UI draws the summary and threat windows.",
     theirs = "Daylight UI's own sample, without PinnoUI's look.",
     theirPets = "Daylight UI's own party member, for the bar of their pet.",
+    window = "A sample window. Its colors and borders are set in Global appearance.",
     unseen = "A sample. These settings show only in the game.",
     unseenBar = "Bar 1 and sample icons. The bag bar and the menu are not shown.",
     details = "Sample fight. Its tabs work here; Report and Close do not.",
@@ -490,6 +491,9 @@ function WPv.FitBegin(W, H, f, over, at, drawn, refit)
     for i = #d, 1, -1 do d[i] = nil end
 end
 
+-- Whether only the scale changed since the last draw, so a preview need not read its settings again.
+function WPv.Refit() return fit.refit end
+
 -- Whether the draw going on will be made again at another scale, from the frames placed so far.
 function WPv.FitAsk(fn) fit.again = fn end
 function WPv.FitAgain() return fit.again ~= nil and fit.again() ~= nil end
@@ -810,78 +814,19 @@ function WPv.Flash(p, kind)
     if p.stage then p.stage.At(p.Flash, what) else p.Flash(what) end
 end
 
--- == Scene ==
+-- == The preview's room and its inputs ==
 
--- The scene's backdrop as draw items on host, w x h px, for Render.Execute with WPv.SceneColors.
-function WPv.SceneItems(host, w, h)
-    local list
-    for _, s in ipairs(WPv.SCENES) do
-        if s[1] == state.scene then list = s[3] end
-    end
-    list = list or WPv.SCENES[1][3]
-    local function band(key, y, bh, from, to)
-        return { key = key, host = host, role = "body", layer = "BACKGROUND", sub = 0, x = 0, y = y, w = w, h = bh,
-            alpha = 1, tint = { a = to }, grad = { "VERTICAL", from = from, to = to } }
-    end
-    if not list[2] then
-        local out, L = { band("scene1", 0, h, "sceneBottom", "sceneTop") }, list.light
-        if L then
-            -- An ellipse to the far corner (CSS farthest-corner), cut at the light's reach.
-            local rx, ry = w * L.x * 2 ^ 0.5 * L.reach, h * (1 - L.y) * 2 ^ 0.5 * L.reach
-            out[2] = { key = "light", host = host, role = "body", layer = "BACKGROUND", sub = 1, x = floor(w * L.x - rx),
-                y = floor(h * L.y - ry), w = floor(2 * rx), h = floor(2 * ry), alpha = L.alpha, tint = { a = "sceneLight" },
-                file = Media.SHELL.lift }
-        end
-        return out
-    end
-    local half = floor(h / 2)
-    return { band("scene1", 0, half, "sceneMiddle", "sceneTop"), band("scene2", half, h - half, "sceneBottom", "sceneMiddle") }
-end
+-- world: the height asked for a preview that names none, inset: the room a default preview keeps from its edge. In px at scale 1.
+WPv.COLUMN = { world = 271, inset = 12 }
 
--- The scene's colors by the names SceneItems uses.
-function WPv.SceneColors()
-    for _, s in ipairs(WPv.SCENES) do
-        if s[1] == state.scene then
-            local c = s[3]
-            return { sceneTop = c[1], sceneMiddle = c[2] or c[1], sceneBottom = c[3],
-                sceneLight = c.light and c.light.color or nil }
-        end
-    end
-end
+-- The inputs (Study 091 A): in the slanted panel beside the preview, or under Preview options in a small window (width px wide there). They
+-- stand in one column whose left side follows the panel's slant. In px at scale 1: heading the middle of "Live preview", top the first
+-- row's top, pitch from one row of buttons to the next, field from one field to the next, after the gap under the buttons, gap between two
+-- buttons, label from a field's name to the field, left and right the room at the sides, note the room over the text and foot under it.
+WPv.INPUTS = { width = 340, heading = 23, top = 47, pitch = 38, field = 41, after = 5, gap = 5, label = 12, left = 13, right = 16, note = 9,
+    foot = 12 }
 
--- == Column ==
-
--- The right-hand preview column's parts around the world (059-J restored finish, .right): the
--- head ("Live preview" and the Scene field), the note under the world, the states row (Full,
--- Combat and Low as one Seal in boxes, then Hit and Heal) on unit pages, and the card: "Preview fixture"
--- with the Class row on unit pages, else "Native behavior". The window owns the world itself.
--- o (the page's inputs, Workspace.PreviewOf): class, type (the Target type the page starts with: the card's plate
--- has that input, and the row an NPC's Reaction, and with rank its Rank, in place of Class), states, note (a WPv.NOTE
--- name), desc (the card's line on a unit page without Class), parts (what a click opens, WorkspaceReveal.lua).
--- A page with none shows the head, the note and the card only.
-
--- 059-J's column numbers times 1.2 (px at scale 1; plan 1.2): padding down and across, the gap
--- under the head, the world's least height, the note's margins, the states' gap, the card's gap
--- above, the Scene field's width and the Class field's least width (059-J minmax(110px, 1fr)). inset is the room a default preview keeps from the
--- world's edge (059-J .previewworld padding 10); the column's width is set from it
--- (Workspace.FRAME.preview). noteGap is between the two lines of a preview with parts. share is each field's part
--- of its half of the row two inputs stand on, and type the width
--- Target type takes in the plate, its label with it, and its field's.
-WPv.COLUMN = { padY = 17, padX = 14, gap = 12, world = 271, inset = 12, noteTop = 10, noteGap = 3, noteBottom = 12, statesGap = 5,
-    card = 12, scene = 118, field = 118,
-    type = { row = 290, field = 196 }, share = { reaction = 0.66, rank = 0.78 } }
-
--- The card's wording (059-J previewControls), by page kind.
-WPv.CARD = {
-    fixture = "Preview fixture",
-    native = "Native behavior",
-    nativeDesc = "This material preview does not modify Daylight settings.",
-    petDesc = "A fixture pet, never your own.",
-    class = "Class",
-    type = "Target type",
-    reaction = "Reaction",
-    rank = "Rank",
-}
+WPv.LABEL = { class = "Class", type = "Target type", reaction = "Reaction", rank = "Rank", scene = "Scene" }
 
 local classChoices = { { WPv.OWN, "Your class" } }
 for _, c in ipairs(WPv.CLASSES) do classChoices[#classChoices + 1] = c end
@@ -891,169 +836,215 @@ for _, s in ipairs(WPv.STATES) do stateChoices[#stateChoices + 1] = { s[1], s[2]
 
 local function choicesOf(list) return function() return list end end
 
--- The card's height (px) at local scale s: its rim, the header plate, and the Class row or one
--- line of text. Target type stands in the plate.
-local function cardPx(s, o)
-    local C = Style.SHELL.card
-    local P = function(n) return Layout.Px(n, s) end
-    return 1 + P(C.head) + P(Controls.ROW.min) + P(C.framed.bottom)
+-- The fields a page's inputs o stand in now, top to bottom, and the most they take whatever Target type is picked.
+local function fieldsOf(o)
+    local out, most = {}, o.class and 2 or 1
+    if o.type then
+        out[1], most = "type", o.rank and 4 or 3
+        if WPv.Type(o.type) == "npc" then
+            out[2], out[3] = "reaction", o.rank and "rank" or nil
+        elseif o.class then
+            out[2] = "class"
+        end
+    elseif o.class then
+        out[1] = "class"
+    end
+    out[#out + 1] = "scene"
+    return out, most
 end
 
--- The world's top (px from the column's top) at local scale s.
-function WPv.WorldTop(s)
-    local C = WPv.COLUMN
-    return Layout.Px(C.padY, s) + Layout.Px(Style.KIT.control, s) + Layout.Px(C.gap, s)
+-- What the inputs o say of the preview: a WPv.NOTE by its name or their own words, then desc.
+local function noteOf(o)
+    local text = WPv.NOTE[o.note or (o.states and "unit") or "native"] or o.note
+    return o.desc and text .. " " .. o.desc or text
 end
 
--- The column's content height (px) at local scale s around a world worldH tall, for inputs o.
-function WPv.ColumnPx(s, worldH, o)
-    local K, C = Style.KIT, WPv.COLUMN
-    local P = function(n) return Layout.Px(n, s) end
-    local h = WPv.WorldTop(s) + worldH + P(C.noteTop) + P(K.small) + P(C.noteBottom)
-    if o.parts then h = h + P(C.noteGap) + P(K.small) end
-    if o.states then h = h + P(K.control) + P(C.card) end
-    return h + cardPx(s, o) + P(C.padY)
-end
-
+-- The inputs on parent. The o of Layout and Need are the page's (Workspace.PreviewOf): class, type (the Target type the page starts with:
+-- an NPC has a Reaction, and with rank its Rank, in place of Class), states (Full, Combat and Low, Hit and Heal), note (a WPv.NOTE name),
+-- desc (one more line) and parts (what a click opens, WorkspaceReveal.lua). Every page has Scene.
 function WPv.Column(parent)
     local frame = CreateFrame("Frame", nil, parent)
-    local col = { frame = frame }
+    local col, measured = { frame = frame, labels = {} }, {}
     col.title = Render.Text(frame, "GameFontHighlight", Style.SHELL.text)
     col.title:SetText("Live preview")
-    col.note = Render.Text(frame, "GameFontHighlightSmall", Style.SHELL.muted)
-    col.hint = Render.Text(frame, "GameFontHighlightSmall", Style.SHELL.muted)
+    for _, name in ipairs({ "note", "hint" }) do
+        local fs = Render.Text(frame, "GameFontHighlightSmall", Style.SHELL.muted)
+        fs:SetJustifyH("LEFT")
+        fs:SetJustifyV("TOP")
+        fs:SetWordWrap(true)
+        col[name] = fs
+    end
     col.hint:SetText(WPv.NOTE.parts)
-    col.scene = Controls.Dropdown(frame, { label = "Scene", bare = true, boxed = true, choices = choicesOf(sceneChoices),
-        get = WPv.Scene, set = WPv.SetScene })
-    col.health = Controls.Seal(frame, { label = "Health", bare = true, boxes = WPv.COLUMN.statesGap, choices = choicesOf(stateChoices),
+    col.health = Controls.Seal(frame, { label = "Health", bare = true, boxes = WPv.INPUTS.gap, choices = choicesOf(stateChoices),
         get = WPv.Health, set = WPv.SetHealth })
     col.hit = Controls.Button(frame, { label = "Hit", run = function() WPv.Hit() end })
     col.heal = Controls.Button(frame, { label = "Heal", run = function() WPv.Heal() end })
-    col.heading = Controls.Section(frame, { title = function() return col.cardTitle end, framed = true,
-        right = function() return Layout.Px(WPv.COLUMN.padX, col.heading.s) end })
 
-    -- An input of the card: its control, and its label as col[name .. "Label"].
+    -- A field: its control, and its name as col.labels[name].
     local function input(name, make, choices, get, set)
-        local label = Render.Text(col.heading.frame, "GameFontHighlightSmall", Style.SHELL.text)
-        label:SetText(WPv.CARD[name])
-        col[name .. "Label"] = label
-        col[name] = make(frame, { label = WPv.CARD[name], bare = true, boxed = true, boxes = WPv.COLUMN.statesGap,
+        local label = Render.Text(frame, "GameFontHighlightSmall", Style.SHELL.text)
+        label:SetText(WPv.LABEL[name])
+        col.labels[name] = label
+        col[name] = make(frame, { label = WPv.LABEL[name], bare = true, boxed = true, boxes = WPv.INPUTS.gap,
             choices = choicesOf(choices), get = get, set = set })
     end
+    input("scene", Controls.Dropdown, sceneChoices, WPv.Scene, WPv.SetScene)
     input("class", Controls.Dropdown, classChoices, WPv.Class, WPv.SetClass)
     input("type", Controls.Seal, WPv.TYPES, function() return WPv.Type(col.laid and col.laid.o.type) end, WPv.SetType)
     input("reaction", Controls.Dropdown, WPv.REACTIONS, WPv.Reaction, WPv.SetReaction)
     input("rank", Controls.Dropdown, WPv.RANKS, WPv.Rank, WPv.SetRank)
-    col.desc = Render.Text(col.heading.frame, "GameFontHighlightSmall", Style.SHELL.muted)
-    col.states = { col.health, col.hit, col.heal }
-    col.all = { col.scene, col.health, col.hit, col.heal, col.heading, col.type, col.class, col.reaction, col.rank }
+    col.all = { col.scene, col.health, col.hit, col.heal, col.type, col.class, col.reaction, col.rank }
 
-    -- Lays the column out w px wide at local scale s around a world worldH tall, for inputs o.
-    -- Returns the content's height; the world goes at WPv.WorldTop(s), padX in. The window
-    -- places col.frame.
-    function col:Layout(w, s, o, font, worldH)
-        local K, C = Style.KIT, WPv.COLUMN
-        local P = function(n) return Layout.Px(n, s) end
-        local padX, padY, cp = P(C.padX), P(C.padY), P(K.control)
-        local inner = max(1, w - 2 * padX)
-        for _, c in ipairs(self.all) do c.font = font end
-
-        -- Head: the title at the left, Scene at the right, on one control's height.
-        Render.Font(self.title, Media.HeadingKey(), P(K.heading), { shadow = Style.SHELL.titleShadow })
-        self.title:ClearAllPoints()
-        self.title:SetPoint("LEFT", frame, "TOPLEFT", Geometry.Px(frame, padX), -Geometry.Px(frame, padY + cp / 2))
-        local sw = min(P(C.scene), inner)
-        self.scene:Layout(w - padX - sw, padY, sw, s)
-
-        -- The note under the world.
-        local y = WPv.WorldTop(s) + worldH + P(C.noteTop)
-        Render.Font(self.note, font, P(K.small))
-        self.note:SetText(WPv.NOTE[o.note or (o.states and "unit") or "native"] or o.note)
-        self.note:ClearAllPoints()
-        self.note:SetPoint("TOPLEFT", frame, "TOPLEFT", Geometry.Px(frame, padX), -Geometry.Px(frame, y))
-        self.hint:SetShown(o.parts ~= nil)
-        if o.parts then
-            y = y + P(K.small) + P(C.noteGap)
-            Render.Font(self.hint, font, P(K.small))
-            self.hint:ClearAllPoints()
-            self.hint:SetPoint("TOPLEFT", frame, "TOPLEFT", Geometry.Px(frame, padX), -Geometry.Px(frame, y))
-        end
-        y = y + P(K.small) + P(C.noteBottom)
-
-        -- States: five equal parts, Full, Combat and Low taking three.
-        for _, c in ipairs(self.states) do c.frame:SetShown(o.states == true) end
-        if o.states then
-            local gap = P(C.statesGap)
-            local u = max(1, floor((inner - 4 * gap) / 5))
-            local sealW = 3 * u + 2 * gap
-            self.health:Layout(padX, y, sealW, s)
-            self.hit:Layout(padX + sealW + gap, y, u, s, cp)
-            local hx = padX + sealW + u + 2 * gap
-            self.heal:Layout(hx, y, padX + inner - hx, s, cp)
-            y = y + cp + P(C.card)
-        end
-
-        self.laid = { w = w, s = s, o = o, font = font, worldH = worldH }
-
-        -- The card: "Preview fixture" with its rows, or a line.
-        local unit = o.states == true
-        self.cardTitle = unit and WPv.CARD.fixture or WPv.CARD.native
-        local SC, ch = Style.SHELL.card, cardPx(s, o)
-        self.heading:Layout(padX, y, inner, s)
-        self.heading:Close(ch)
-        self.heading:Refresh()
-        local ix = P(SC.framed.accent) + P(SC.pad)
-        local iw = max(1, inner - ix - P(SC.pad))
-        local mid = 1 + P(SC.head) / 2
-        local host = self.heading.frame
-        for _, name in ipairs({ "type", "class", "reaction", "rank" }) do
-            self[name].frame:Hide()
-            self[name .. "Label"]:Hide()
-        end
-        local function text(fs, x, px)
-            Render.Font(fs, font, px)
-            fs:ClearAllPoints()
-            fs:SetPoint("LEFT", host, "TOPLEFT", Geometry.Px(host, x), -Geometry.Px(host, mid))
-            fs:Show()
-        end
-
-        -- Input name at x across rw px of the row at mid, its field fw px wide at the end.
-        local function put(name, x, rw, fw)
-            text(self[name .. "Label"], x, P(K.text))
-            self[name].frame:Show()
-            self[name]:Layout(padX + x + rw - fw, y + floor(mid - cp / 2), fw, s)
-        end
-        local half = max(min(P(C.field), iw), floor(iw / 2))
-        if o.type then
-            local rw = P(C.type.row)
-            put("type", ix + iw - rw, rw, P(C.type.field))
-        end
-        mid = 1 + P(SC.head) + P(Controls.ROW.min) / 2
-        local npc = o.type and WPv.Type(o.type) == "npc"
-        self.desc:SetShown(not (o.class or npc))
-        if npc and o.rank then
-            local gap = P(K.gap)
-            local rw = floor((iw - gap) / 2)
-            put("reaction", ix, rw, floor(rw * C.share.reaction))
-            put("rank", ix + iw - rw, rw, floor(rw * C.share.rank))
-        elseif npc then
-            put("reaction", ix, iw, half)
-        elseif o.class then
-            put("class", ix, iw, half)
-        else
-            text(self.desc, ix, P(K.small))
-            self.desc:SetText(o.desc or WPv.CARD.nativeDesc)
-            self.desc:SetWidth(Geometry.Px(host, iw))
-            self.desc:SetWordWrap(false)
-            self.desc:SetJustifyH("LEFT")
-        end
-        return y + ch + padY
+    -- The px text fs takes down, wrapped in w px, its font set.
+    local function tall(fs, w, s)
+        local unit, N = Geometry.Px(frame, 1), Style.SHELL.note
+        local wide = unit > 0 and (fs:GetUnboundedStringWidth() or 0) / unit or 0
+        return max(1, math.ceil(wide / (w * N.fill))) * Layout.Px(N.line, s)
     end
 
-    -- Every shown input shows its value again, and the card has the rows of the type now picked.
+    -- Sets the text under the fields for inputs o. Returns the px it takes in w px, with the room over and under it.
+    local function words(o, w, s, font)
+        local I = WPv.INPUTS
+        Render.Font(col.note, font, Layout.Px(Style.KIT.small, s))
+        Render.Font(col.hint, font, Layout.Px(Style.KIT.small, s))
+        col.note:SetText(noteOf(o))
+        col.noteH = tall(col.note, w, s)
+        col.hintH = o.parts and tall(col.hint, w, s) or 0
+        return Layout.Px(I.note, s) + col.noteH + col.hintH + Layout.Px(I.foot, s)
+    end
+
+    -- Where the first field stands, and the px the text has across in a panel w px wide that leans lean px.
+    local function places(o, w, s, lean)
+        local I = WPv.INPUTS
+        local y = Layout.Px(I.top, s) + (o.states and 2 * Layout.Px(I.pitch, s) + Layout.Px(I.after, s) or 0)
+        return y, max(1, w - lean - Layout.Px(I.left, s) - Layout.Px(I.right, s))
+    end
+
+    -- The least height for inputs o, whatever Target type is picked, in a panel w px wide that leans lean px.
+    function col:Need(w, s, o, font, lean)
+        local y, across = places(o, w, s, lean)
+        local _, most = fieldsOf(o)
+        local fields = y + most * Layout.Px(WPv.INPUTS.field, s)
+
+        -- The text is measured once for its words, font and width: a held grip asks each frame.
+
+        local key = table.concat({ noteOf(o), tostring(o.parts ~= nil), across, s, tostring(Media.FontFile(font)), Geometry.Px(frame, 1) }, "|")
+        if not measured[key] then
+            measured[key] = words(o, across, s, font)
+            if self.laid then words(self.laid.o, self.laid.across, self.laid.s, self.laid.font) end
+        end
+        return fields + measured[key]
+    end
+
+    -- How far right of its left inset a row y px down stands in a panel high px tall that leans lean px.
+    local function slant(y, high, lean) return max(0, floor(lean * (1 - y / high))) end
+
+    -- The panel's side slants anew as it grows (a grip drag step): moves each row that no longer stands by it, at the width it has. The
+    -- layout on release fits the widths.
+    function col:Follow(high)
+        local l = self.laid
+        for _, row in ipairs(l.rows) do
+            local x = slant(row.y, high, l.lean)
+            if x ~= row.x then
+                row.x = x
+                row.put(x + Layout.Px(WPv.INPUTS.left, l.s), true)
+            end
+        end
+    end
+
+    -- Lays control c out w px wide at x, y at scale s. live: only moves it there, as it was laid out.
+    local function stand(c, x, y, w, s, live)
+        if not live then
+            c:Layout(x, y, w, s, Layout.Px(Style.KIT.control, s))
+            c.stood = w
+            return
+        end
+        c.frame:ClearAllPoints()
+        Geometry.At(c.frame, frame, x, y, c.stood, Layout.Px(Style.KIT.control, s))
+    end
+
+    -- Lays the inputs o out in a panel w by high px at local scale s whose left side stands lean px further in at its top than at its foot.
+    -- Returns the height they take. The window places col.frame.
+    function col:Layout(w, s, o, font, high, lean)
+        local K, I = Style.KIT, WPv.INPUTS
+        local P = function(n) return Layout.Px(n, s) end
+        local unit, right, cp = Geometry.Px(frame, 1), w - P(I.right), P(K.control)
+        local rows = {}
+
+        -- Puts what stands y px down in its place: put(x, live) places it with its left end at x.
+
+        local function row(y, put)
+            local x = slant(y, high, lean)
+            rows[#rows + 1] = { y = y, x = x, put = put }
+            put(x + P(I.left))
+        end
+        local y, across = places(o, w, s, lean)
+        self.laid = { w = w, s = s, o = o, font = font, high = high, lean = lean, across = across, rows = rows }
+        for _, c in ipairs(self.all) do c.font = font end
+
+        local mid = P(I.heading)
+        Render.Font(self.title, Media.HeadingKey(), P(K.heading))
+        row(mid, function(x)
+            self.title:ClearAllPoints()
+            self.title:SetPoint("LEFT", frame, "TOPLEFT", x * unit, -mid * unit)
+        end)
+
+        for _, c in ipairs({ self.health, self.hit, self.heal }) do ns.Passage.Frame(c.frame, o.states == true) end
+        if o.states then
+            local top, gap = P(I.top), P(I.gap)
+            local under = top + P(I.pitch)
+            row(top, function(x, live) stand(self.health, x, top, right - x, s, live) end)
+            row(under, function(x, live)
+                local half = live and self.hit.stood or floor((right - x - gap) / 2)
+                stand(self.hit, x, under, half, s, live)
+                stand(self.heal, x + half + gap, under, right - x - half - gap, s, live)
+            end)
+        end
+
+        -- The fields start on one slant, past the widest name.
+
+        local fields, stands, widest = fieldsOf(o), {}, 0
+        for _, name in ipairs(fields) do
+            local label = self.labels[name]
+            stands[name] = true
+            Render.Font(label, font, P(K.text))
+            widest = max(widest, unit > 0 and math.ceil((label:GetUnboundedStringWidth() or 0) / unit) or 0)
+        end
+        for name, label in pairs(self.labels) do
+            ns.Passage.Frame(label, stands[name] == true)
+            ns.Passage.Frame(self[name].frame, stands[name] == true)
+        end
+        for _, name in ipairs(fields) do
+            local label, at = self.labels[name], y
+            row(at, function(x, live)
+                label:ClearAllPoints()
+                label:SetPoint("LEFT", frame, "TOPLEFT", x * unit, -(at + cp / 2) * unit)
+                local fx = x + widest + P(I.label)
+                stand(self[name], fx, at, max(1, right - fx), s, live)
+            end)
+            y = y + P(I.field)
+        end
+
+        local text = words(o, across, s, font)
+        ns.Passage.Frame(self.hint, o.parts ~= nil)
+        local ny = y + P(I.note)
+        for _, part in ipairs({ { self.note, self.noteH }, { self.hint, self.hintH } }) do
+            local at = ny
+            row(at, function(x)
+                part[1]:ClearAllPoints()
+                part[1]:SetPoint("TOPLEFT", frame, "TOPLEFT", x * unit, -at * unit)
+            end)
+            part[1]:SetWidth(across * unit)
+            part[1]:SetHeight(part[2] * unit)
+            ny = ny + part[2]
+        end
+        return y + text
+    end
+
+    -- Every shown input shows its value again, with the fields of the type now picked.
     function col:Refresh()
         local l = self.laid
-        if l and l.o.type then self:Layout(l.w, l.s, l.o, l.font, l.worldH) end
+        if l and l.o.type then self:Layout(l.w, l.s, l.o, l.font, l.high, l.lean) end
         for _, c in ipairs(self.all) do
             if c.frame:IsShown() then c:Refresh() end
         end

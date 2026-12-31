@@ -527,7 +527,7 @@ T.test("data bar: X and Y move the bar and its group as unlock mode's editor onc
     clean()
 end)
 
-T.test("data bar: the border's switch is here, rests while Everything else is off, and the bar's own switch is in the header", function()
+T.test("data bar: the border's switch is here, rests while Windows is off, and the bar's own switch is in the header", function()
     local w = L.load()
     w:put("databar", LINE, "Data bar border", true)
     T.eq(w.ns.Get("windows.dataBarBorder"), true, "its setting keeps its key")

@@ -4,7 +4,7 @@ local BW = require("bagworld")
 local NW = require("npcworld")
 local CW = require("charworld")
 
--- The Windows page's border size with the dressed windows open (docs/tasks/p3-window-reach-review1.md
+-- The Windows page's opacity with the dressed windows open (docs/tasks/p3-window-reach-review1.md
 -- finding 3). A release is the public setting write and the page's refresh, as the slider commits
 -- it; lag_drag_j measures the same release with the Character window alone.
 --
@@ -12,11 +12,7 @@ local CW = require("charworld")
 -- at once (the NPC window, Character, Bags, Bank). It is this file's own budget: lag_drag.lua
 -- holds the same page to 199000 (WINDOW_RELEASE) with the Character window alone and a surface's
 -- slider to 119000 (CLOSED_SURFACE_RELEASE) with its surface closed. The page's own refresh is
--- about 294000 of it. A square border is laid out
--- in work that does not grow with the window's size (Construct.BorderRing), so each open window
--- adds about the same small cost as an opacity change. Measured after the fix at most 331000 with
--- the NPC window open, 519000 with Character and Bags, 541000 with Character, Bags and Bank. Before
--- it the ring scan read every row of every open window: 2692200, 4654800 and 5580200.
+-- about 294000 of it.
 
 local POPULATED_RELEASE = 600000
 
@@ -103,23 +99,23 @@ local function release(ns, tab, label, v)
     return n
 end
 
-local SIZES = { 0, 1, 2, 3, 4 }
+local OPACITY, STEPS = "Window opacity (%)", { 0, 35, 70, 100 }
 
--- Every first release from each starting size to each other, each on a fresh fixture: the worst.
-local function firsts(load, key, tab, label, what)
+-- Every first release from each starting opacity to each other, each on a fresh fixture: the worst.
+local function firsts(load, what)
     local worst, at = 0, nil
-    for _, from in ipairs(SIZES) do
-        for _, to in ipairs(SIZES) do
+    for _, from in ipairs(STEPS) do
+        for _, to in ipairs(STEPS) do
             if from ~= to then
-                local ns = load(key, from)
-                local n = release(ns, tab, label, to)
-                print(("  %s, %s %d to %d: %d"):format(what, key, from, to, n))
+                local ns = load("bodyAlpha", from / 100)
+                local n = release(ns, 1, OPACITY, to)
+                print(("  %s, opacity %d to %d: %d"):format(what, from, to, n))
                 if n > worst then worst, at = n, ("%d to %d"):format(from, to) end
                 R.noErrors()
             end
         end
     end
-    T.truthy(worst <= POPULATED_RELEASE, ("%s: %s released in %d Lua instructions (%s), budget %d"):format(what, key, worst,
+    T.truthy(worst <= POPULATED_RELEASE, ("%s: the opacity released in %d Lua instructions (%s), budget %d"):format(what, worst,
         at, POPULATED_RELEASE))
 end
 
@@ -175,16 +171,16 @@ local function npcOpen(key, from)
     return ns
 end
 
-only("a", "windows reach perf: NPC window border sizes, each first release, in budget", function()
-    firsts(npcOpen, "borderSize", 1, "Border size (px)", "NPC")
+only("a", "windows reach perf: the opacity with the NPC window open, each first release, in budget", function()
+    firsts(npcOpen, "NPC")
 end)
 
-only("a", "windows reach perf: the border size with Character on Skills and Bags open, each first release, in budget", function()
-    firsts(charAndBags(false), "borderSize", 1, "Border size (px)", "Character and Bags")
+only("a", "windows reach perf: the opacity with Character on Skills and Bags open, each first release, in budget", function()
+    firsts(charAndBags(false), "Character and Bags")
 end)
 
-only("a", "windows reach perf: the border size with Character on Skills, Bags and Bank open, each first release, in budget", function()
-    firsts(charAndBags(true), "borderSize", 1, "Border size (px)", "Character, Bags and Bank")
+only("a", "windows reach perf: the opacity with Character on Skills, Bags and Bank open, each first release, in budget", function()
+    firsts(charAndBags(true), "Character, Bags and Bank")
 end)
 
 local function charAndBagsOpen()
@@ -232,9 +228,6 @@ end)
 -- release budgets hold after the Character window has visited other pages, and at the Settings
 -- scales a player sets (the window's own scale, 115% to 200%) on a 1080p and a 4K screen. Each
 -- release is the first on a fresh fixture, so the slider's reset mark appears for the first time.
--- Before the fix: Skills, Character, Skills, then the active tab line opacity 398900 (budget
--- 360000); the border size at 115% 375000; Skills, Bags and Bank on 4K at 175% 606400 and at
--- 200% 631600 (budget 600000).
 
 -- The release budget with the Character window alone, at any Settings scale and after any
 -- navigation: review 3's. lag_drag.lua's WINDOW_RELEASE (199000) holds Settings at 100% on a fresh
@@ -284,42 +277,25 @@ local function visited(opts)
     end
 end
 
-local function measured(load, key, from, label, to, budget, what)
-    local ns = load(key, from)
-    local n = release(ns, 1, label, to)
+local function measured(load, to, budget, what)
+    local ns = load()
+    local n = release(ns, 1, OPACITY, to)
     print(("  %s: %d"):format(what, n))
     T.truthy(n <= budget, ("%s released in %d Lua instructions, budget %d"):format(what, n, budget))
     R.noErrors()
-    return n
 end
 
-only("b", "windows reach perf: after Skills, Character and Skills, each General slider's first release is in budget", function()
-    local load = visited({ nav = true })
-    local worst, at = 0, nil
-    local _, ns0 = R.load(function() end)
-    for _, l in ipairs(ns0.Style.WINDOW.layers) do
-        local label, default = l[2], l[3]
-        local to = default >= 0.5 and 30 or 70
-        local n = measured(load, nil, nil, label .. " (%)", to, CHARACTER_RELEASE,
-            "visited, " .. label .. " opacity to " .. to)
-        if n > worst then worst, at = n, label .. " opacity" end
-        if l[5] then
-            local size = l[4] == 1 and 3 or 1
-            n = measured(load, nil, nil, (l.sizeLabel or label .. " size") .. " (px)", size, CHARACTER_RELEASE,
-                "visited, " .. label .. " size to " .. size)
-            if n > worst then worst, at = n, label .. " size" end
-        end
-    end
-    print(("  worst after the visit: %d (%s)"):format(worst, at))
+only("b", "windows reach perf: after Skills, Character and Skills, the opacity's first release is in budget", function()
+    measured(visited({ nav = true }), 30, CHARACTER_RELEASE, "visited, opacity to 30")
 end)
 
-only("b", "windows reach perf: the border size at Settings scales 115%, 175% and 200% on 1080p and 4K is in budget", function()
+only("b", "windows reach perf: the opacity at Settings scales 115%, 175% and 200% on 1080p and 4K is in budget", function()
     for _, screen in ipairs(SCREENS) do
         for _, scale in ipairs({ 1.15, 1.75, 2 }) do
             local what = ("%s at %d%%"):format(screen[4], math.floor(scale * 100 + 0.5))
-            measured(visited({ screen = screen, scale = scale }), "borderSize", 1, "Border size (px)", 3,
+            measured(visited({ screen = screen, scale = scale }), 30,
                 CHARACTER_RELEASE, "Character on Skills, " .. what)
-            measured(visited({ screen = screen, scale = scale, bags = true }), "borderSize", 1, "Border size (px)", 3,
+            measured(visited({ screen = screen, scale = scale, bags = true }), 30,
                 POPULATED_RELEASE, "Character on Skills, Bags and Bank, " .. what)
         end
     end

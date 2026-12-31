@@ -130,9 +130,10 @@ end
 function L.gives(ns, id, f, what)
     L.frame(90)
     local before = R.snapOf(ns, f)
-    for _, key in ipairs({ id .. "On", "enabled" }) do
+    local switch = ns.Style.WindowSwitch(id)
+    for _, key in ipairs({ switch, "enabled" }) do
         R.set(ns, "enabled", true)
-        R.set(ns, id .. "On", true)
+        R.set(ns, switch, true)
         L.frame(30)
         R.set(ns, key, false)
         L.frame(30)

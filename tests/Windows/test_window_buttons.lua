@@ -208,12 +208,12 @@ T.test("buttons: Daylight UI's settings and setup keep theirs, PinnoUI's frames 
     local b = button(DUI, frame("DaylightUISocial"))
     T.truthy(ns.WindowButtons.On(b), "in one of the 14 windows")
     stub.EnterCombat()
-    ns.Daylight.SetOwn("windows.socialOn", false)
+    ns.Daylight.SetOwn("windows.guildOn", false)
     T.falsy(ns.WindowButtons.On(b), "its window's switch off, at once")
     T.eq(why(b).id, "window", "the row")
     stub.LeaveCombat()
     stub.RunTimers()
-    ns.Daylight.SetOwn("windows.socialOn", true)
+    ns.Daylight.SetOwn("windows.guildOn", true)
     stub.RunTimers()
     T.truthy(ns.WindowButtons.On(b), "and on")
 
@@ -242,7 +242,7 @@ T.test("buttons: a vendor's footer button made while the look is on is Windows.l
     T.truthy(ns.WindowButtons.On(late), "in the window, and no footer button")
     ns.Windows.Kit.Button(late, "nshop")
     T.falsy(ns.WindowButtons.On(late) or ns.WindowButtons.Housing(late).well:IsShown(), "taken over: no second housing")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     for _, f in ipairs({ b, late }) do
         for i, t in ipairs(look(f)) do T.truthy(t:IsShown(), "Daylight UI's piece " .. i .. " is back") end
     end

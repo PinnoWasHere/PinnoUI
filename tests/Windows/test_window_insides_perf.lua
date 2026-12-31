@@ -4,7 +4,7 @@ local C = require("controls_world")
 local L = require("parts_lists")
 
 -- What the insides of the windows outside the 14 cost (docs/tasks/windows-insides.yaml): Lua instructions of the whole call with the JIT off,
--- Daylight UI's own among them, with Everything else off and on. Budgets are the measure plus a fifth.
+-- Daylight UI's own among them, with Windows off and on. Budgets are the measure plus a fifth.
 --
 -- Measured 2026-12-24, off and on: mail opened 2,061,400 and 2,325,500, refilled 502,000 and 524,200; the groups opened 646,500 and 829,700, a
 -- pick 66,900 and 99,400; the table's 40 scrolls 870,600 and 1,174,000, refilled 87,800 and 118,800.

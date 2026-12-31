@@ -634,11 +634,8 @@ function U.excused(w, id, d, known)
     return d
 end
 
--- The line and the card under the open preview.
-function W:told()
-    local c = self.ns.Workspace.Window().inputs
-    return tostring(c.note:GetText()) .. " " .. (c.desc:IsShown() and tostring(c.desc:GetText()) or "")
-end
+-- What the open preview's inputs say of it.
+function W:told() return tostring(self.ns.Workspace.Window().inputs.note:GetText()) end
 
 -- == Checks ==
 

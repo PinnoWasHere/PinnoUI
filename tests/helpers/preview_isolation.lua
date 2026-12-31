@@ -77,7 +77,7 @@ local COUNTS = { "layoutCount", "LayoutCount", "Body.Layout.layouts", "Skin.loca
 
     -- Which fade group each area is in, listed again after any setting.
 
-    "groupsNow^groupIndex", "slantNow", "DUI.Gradients.Invalidate^", "DUI.Gradients.RGB^rgbCache" }
+    "groupsNow^groupIndex", "slantNow", "^slantDepth", "DUI.Gradients.Invalidate^", "DUI.Gradients.RGB^rgbCache" }
 
 local function counted(line)
     for _, w in ipairs(COUNTS) do if line:find(w, 1, true) then return true end end

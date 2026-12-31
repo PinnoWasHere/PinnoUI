@@ -16,8 +16,28 @@ end
 -- Whether n is a plain number: never a secret, so it may be compared, kept and written back.
 Geometry.Readable = readable
 
+-- Each frame's physical pixel in its units, while a layout runs under Geometry.KeepUnits.
+local units
+
 -- n physical pixels in frame's units.
-function Geometry.Px(frame, n) return Pixel.Px(frame, n) end
+function Geometry.Px(frame, n)
+    if not (units and frame) then return Pixel.Px(frame, n) end
+    local unit = units[frame]
+    if not unit then
+        unit = Pixel.Unit(frame)
+        units[frame] = unit
+    end
+    return n * unit
+end
+
+-- Runs f(...), reading each frame's pixel once into kept: a drag that lays the same frames out each step passes the same table until it ends.
+-- No frame f lays out may change its scale in that time.
+function Geometry.KeepUnits(kept, f, ...)
+    local was = units
+    units = kept
+    ns.Daylight.Run(f, ...)
+    units = was
+end
 
 -- A frame's size in physical pixels, or nil when it can't be read (secret or unset).
 function Geometry.SizePx(frame)
@@ -153,7 +173,7 @@ function Geometry.Logical(n, scale, screenH) return n / Geometry.PxPerUnit(scale
 -- Places t on frame at x, y, w by h screen pixels from the top left of the box that frame
 -- sits in. ox, oy is where frame's own top left sits in that box (0, 0 for the box itself).
 function Geometry.At(t, frame, x, y, w, h, ox, oy)
-    Geometry.AtUnit(t, frame, Pixel.Px(frame, 1), x, y, w, h, ox, oy)
+    Geometry.AtUnit(t, frame, Geometry.Px(frame, 1), x, y, w, h, ox, oy)
 end
 
 -- Geometry.At with frame's physical pixel already read: unit is Geometry.Px(frame, 1). The

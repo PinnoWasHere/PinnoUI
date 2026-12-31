@@ -96,20 +96,20 @@ end
 
 local function saved(w) return { profiles = { Default = { modules = { PinnoUI = { windows = w } } } } } end
 
-T.test("windows map: one switch, on by default, schema 4; an old profile with the windows on keeps the map off", function()
+T.test("windows map: one switch, on by default, since schema 4; an old profile with the windows on keeps the map off", function()
     local _, ns = load()
     T.eq(ns.DEFAULTS.windows.mapOn, true, "on by default")
-    T.eq(ns.Style.WindowSince("map"), 4)
+    T.eq(ns.Style.WindowSwitch("journal"), "mapOn", "the quest journal goes with it")
     T.eq(ns.Style.WindowKind("map"), "gamewindow")
     T.eq(ns.Style.WINDOW.hosts.WorldMapFrame, "map")
-    T.eq(ns.Windows.SCHEMA, 8)
+    T.eq(ns.Windows.SCHEMA, 9)
 
     for _, schema in ipairs({ 3, 2 }) do
-        local DUI, n = load({ saved = saved({ enabled = true, schema = schema, journalOn = false }) })
+        local DUI, n = load({ saved = saved({ enabled = true, schema = schema, bagsOn = false }) })
         local w = n.mod.db.windows
-        T.eq(w.schema, 8, "schema " .. schema .. ": marked")
+        T.eq(w.schema, 9, "schema " .. schema .. ": marked")
         T.eq(w.mapOn, false, "schema " .. schema .. ": the map kept off")
-        T.eq(w.journalOn, false, "the player's own switch kept")
+        T.eq(w.bagsOn, false, "the player's own switch kept")
         T.eq(n.Windows.State(), "on")
         open()
         native(DUI, n, "schema " .. schema)
@@ -120,7 +120,7 @@ T.test("windows map: one switch, on by default, schema 4; an old profile with th
     T.eq(n1.mod.db.windows.characterOn, true, "the Character window kept")
 
     local DUI, n2 = load({ saved = saved({ enabled = false, schema = 3 }) })
-    T.eq(n2.mod.db.windows.schema, 8)
+    T.eq(n2.mod.db.windows.schema, 9)
     T.eq(n2.mod.db.windows.mapOn, true, "off: the shipped switch")
     open()
     R.set(n2, "enabled", true)
@@ -139,17 +139,11 @@ T.test("windows map: wears the shared look, gives itself back by its switch, by 
     T.truthy(ns.Windows.MapHook(), "the hole hook is made")
     T.eq(ns.Windows.Pending(), 0)
 
-    -- Each shared layer reaches the map: a background and a top line of the player's.
+    -- The opacity of the windows and Global appearance's border reach the map.
     R.set(ns, "bodyAlpha", 0.4)
     T.near(R.vc(b.housing.well)[4], 0.4, 1e-6, "background 40%")
-    R.set(ns, "topLineAlpha", 0.5)
-    T.near(R.vc(topLine(DUI))[4], 0.5, 1e-6, "top line 50%")
-    R.near(R.vc(topLine(DUI)), R.classColor(ns), "top line in the class color")
     R.set(ns, "borderSize", 3)
-    R.set(ns, "shadowAlpha", 0)
-    T.falsy(b.shade.top:IsShown(), "inner shadow at 0 draws nothing")
     R.set(ns, "bodyAlpha", 0.75)
-    R.set(ns, "shadowAlpha", 0.26)
 
     -- Its own switch off: as Daylight UI drew it, the paint stopped, the top line by Daylight UI's
     -- own repaint.
@@ -162,7 +156,6 @@ T.test("windows map: wears the shared look, gives itself back by its switch, by 
     T.truthy(DUI.APIReport.Painting("window"), "the window paint still runs for the other windows")
     R.set(ns, "mapOn", true)
     dressedAs(DUI, ns, "map on again")
-    T.near(R.vc(topLine(DUI))[4], 0.5, 1e-6, "the player's top line again")
 
     R.set(ns, "enabled", false)
     native(DUI, ns, "windows off")
@@ -254,42 +247,22 @@ T.test("windows map: beside the journal the body leaves the quest log's area fre
     R.noErrors()
 end)
 
-T.test("windows map: the journal and map switches in either order each give back only their own", function()
+T.test("windows map: its switch gives the map and the quest journal back together, and dresses both again", function()
     local DUI, ns, qns = load()
     local f = open(qns)
     local beforeMap, beforeJournal = snap(ns), R.snap(f.list)
-
-    -- Map first, then the journal. The journal's list is compared: its quest page has its own
-    -- switch (details), which stays on.
     R.set(ns, "enabled", true)
-    Q.set(ns, "journalOn", false)
-    dressedAs(DUI, ns, "map alone", true)
-    Q.journalNative(ns, f, "journal off")
-    Q.set(ns, "journalOn", true)
-    Q.bodyAs(ns, f, Q.values(ns, "journal"), "journal on")
-    dressedAs(DUI, ns, "map with the journal", true)
-    Q.set(ns, "mapOn", false)
-    native(DUI, ns, "map off, journal on")
-    R.sameSnap(beforeMap, snap(ns), "map off, journal on")
-    Q.bodyAs(ns, f, Q.values(ns, "journal"), "the journal stays dressed")
-    Q.set(ns, "journalOn", false)
-    Q.journalNative(ns, f, "both off")
-    R.sameSnap(beforeJournal, R.snap(f.list), "both off: the journal as found")
-    T.eq(ns.Windows.Pending(), 0)
-
-    -- The journal first, then the map.
-    Q.set(ns, "journalOn", true)
-    Q.bodyAs(ns, f, Q.values(ns, "journal"), "journal alone")
-    native(DUI, ns, "journal alone")
-    Q.set(ns, "mapOn", true)
-    dressedAs(DUI, ns, "map after the journal", true)
-    Q.set(ns, "journalOn", false)
-    Q.journalNative(ns, f, "journal off, map on")
-    dressedAs(DUI, ns, "the map stays dressed", true)
-    Q.set(ns, "mapOn", false)
-    R.sameSnap(beforeMap, snap(ns), "both off: the map as found")
-    R.sameSnap(beforeJournal, R.snap(f.list), "both off: the journal as found")
-    T.eq(ns.Windows.Pending(), 0)
+    for _ = 1, 2 do
+        Q.set(ns, "mapOn", false)
+        native(DUI, ns, "off")
+        Q.journalNative(ns, f, "off")
+        R.sameSnap(beforeMap, snap(ns), "off: the map as found")
+        R.sameSnap(beforeJournal, R.snap(f.list), "off: the journal as found")
+        T.eq(ns.Windows.Pending(), 0)
+        Q.set(ns, "mapOn", true)
+        Q.bodyAs(ns, f, Q.values(ns, "journal"), "on")
+        dressedAs(DUI, ns, "on", true)
+    end
     R.noErrors()
 end)
 
@@ -493,7 +466,7 @@ T.test("windows map: a map drag and the journal's follow cost PinnoUI nothing", 
     R.noErrors()
 end)
 
--- The General tab's border size slider released with the map open and dressed beside the
+-- The window opacity slider released with the map open and dressed beside the
 -- journal: the mouse-up's Lua instructions, within the populated release budget
 -- (test_windows_quests_perf.lua POPULATED_RELEASE).
 local POPULATED_RELEASE = 199000
@@ -531,15 +504,14 @@ local function release(ns, label, v)
     return n
 end
 
-T.test("windows map: a shared layer's release with the map open stays within the populated budget", function()
+T.test("windows map: the window opacity's release with the map open stays within the populated budget", function()
     local DUI, ns, qns = load()
     open(qns)
     R.set(ns, "enabled", true)
     Q.settle()
     dressedAs(DUI, ns, "fixture", true)
     local worst = 0
-    for _, s in ipairs({ { "Border size (px)", 3 }, { "Background (%)", 40 }, { "Inner shadow (%)", 20 },
-        { "Top line (%)", 50 } }) do
+    for _, s in ipairs({ { "Window opacity (%)", 40 } }) do
         local n = release(ns, s[1], s[2])
         print(("    %s to %d with the map open: %d Lua instructions"):format(s[1], s[2], n))
         worst = math.max(worst, n)

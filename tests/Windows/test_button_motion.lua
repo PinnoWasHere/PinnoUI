@@ -119,7 +119,7 @@ T.test("button motion: a press darkens and takes the shadow, letting go snaps an
     R.noErrors()
 end)
 
-T.test("button motion: a main action calls with the slash, or the pop lines once picked, and rests under the pointer", function()
+T.test("button motion: a main action calls with the slash, and rests under the pointer", function()
     local DUI, ns = load()
     local b, other = button(DUI, true), button(DUI)
     local m = ns.ButtonMotion.Of(b)
@@ -137,17 +137,8 @@ T.test("button motion: a main action calls with the slash, or the pop lines once
     end
     local s, high = seen(200)
     T.truthy(s.bright and s.thin and s.trail, "slash")
-    T.falsy(s.ring or s.tick11, "no pop lines")
     T.near(high.bright, 1, 1e-6, "at full strength")
     T.eq(next(ns.ButtonMotion.Of(other).parts), nil, "any other button does not call")
-
-    ns.Links.SetGlobal("panel.buttonGlow", "pop")
-    ns.Links.Changed("panel.buttonGlow")
-    stub.RunTimers()
-    b.Paint()
-    s = seen(200)
-    T.truthy(s.ring and s.tick11 and s.tick23, "pop lines")
-    T.falsy(s.bright, "no slash")
 
     b:GetScript("OnEnter")(b)
     run(1)
@@ -155,7 +146,7 @@ T.test("button motion: a main action calls with the slash, or the pop lines once
     run(30)
     T.eq(m.call.at, 0, "rests")
     s = seen(120)
-    T.falsy(s.ring or s.tick11, "nothing under the pointer")
+    T.falsy(s.bright or s.thin, "nothing under the pointer")
     b:GetScript("OnLeave")(b)
     run(60)
     T.eq(m.call.at, 1, "and comes back")

@@ -26,7 +26,7 @@ def daylight_root():
     env = os.environ.get("DUI_ROOT")
     candidates = [env] if env else [
         os.path.join(ROOT, ".daylight", "DaylightUI"),
-        os.path.join(ROOT, "..", "..", "DaylightUI-worktrees", "pinlineui-pin-3.5", "DaylightUI"),
+        os.path.join(ROOT, "..", "..", "DaylightUI-worktrees", "pinlineui-pin-3.5.2", "DaylightUI"),
     ]
     for path in candidates:
         if path and os.path.isfile(os.path.join(path, "DaylightUI.toc")):

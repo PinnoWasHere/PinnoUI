@@ -74,17 +74,15 @@ local function oldProfile()
     return sv
 end
 
-T.test("windows reach review 1: a profile saved before the switches, with the windows on, keeps the Character window alone", function()
+T.test("windows reach review 1: a profile saved before the switches, with the windows on, keeps the bags off", function()
     local DUI, ns = loadSaved(oldProfile())
     T.eq(ns.Windows.State(), "on", "the windows on, as saved")
     local f = openBags()
     R.native(DUI, ns, f, "the bags stay Daylight UI's")
-    DaylightUINpc:Show()
-    R.native(DUI, ns, DaylightUINpc, "the NPC window stays Daylight UI's")
-    DaylightUINpc:Hide()
-    for _, win in ipairs(ns.Style.WINDOW.windows) do
-        -- "Everything else" came with the look everywhere (D19), so it is on for a saved profile too.
-        T.eq(ns.mod.db.windows[win[1] .. "On"], win[1] == "character" or win[1] == "other", win[1] .. "'s switch")
+    -- The Windows switch came with the look everywhere (D19), so it is on for a saved profile too.
+
+    for _, s in ipairs(ns.Style.WINDOW.switches) do
+        T.eq(ns.mod.db.windows[s[1] .. "On"], s[1] == "character" or s[1] == "other", s[2] .. "'s switch")
     end
     T.near(R.dressedOnShow(DUI, ns, DaylightUICharacter, "character"), 0.34, 1e-6,
         "the Character window keeps its saved background")
@@ -133,8 +131,10 @@ end)
 T.test("windows reach review 1: a peer's flat top line after Daylight UI's gradient does not repaint the windows again and again", function()
     local DUI, ns = R.load(NW.world({}))
     local calls = 0
-    DUI.API.For("Peer").Paint("window", function(_, parts)
+    local seen, windows = {}, 0
+    DUI.API.For("Peer").Paint("window", function(w, parts)
         calls = calls + 1
+        if not seen[w] then seen[w], windows = true, windows + 1 end
         if type(parts.topLine) == "table" then parts.topLine:SetVertexColor(0.2, 0.4, 0.6, 1) end
     end)
     R.set(ns, "enabled", true)
@@ -142,14 +142,17 @@ T.test("windows reach review 1: a peer's flat top line after Daylight UI's gradi
     frame(30)
     R.dressedAs(DUI, ns, DaylightUINpc, R.NPC, "fixture: npc dressed")
     calls = 0
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     for _ = 1, 60 do stub.RunTimersOnce() end
     local first = calls
     R.native(DUI, ns, DaylightUINpc, "npc given back")
     T.eq(ns.Windows.Pending(), 0, "nothing owed")
     for _ = 1, 60 do stub.RunTimersOnce() end
     print(("  peer callbacks: %d over the switch and 60 ticks, %d over 60 more"):format(first, calls - first))
-    T.truthy(first <= 30, ("one repaint of the windows, %d peer callbacks"):format(first))
+
+    -- PinnoUI asks one repaint. Daylight UI repaints them itself as each of the switch's own paints ends.
+
+    T.truthy(first <= 4 * windows, ("%d peer callbacks for %d windows"):format(first, windows))
     T.eq(calls - first, 0, "no more repaints")
     R.noErrors()
 end)
@@ -176,7 +179,7 @@ T.test("windows reach review 1: a line that stays owed asks Daylight UI's repain
         if h ~= tiles then offs = offs + 1 end
         return off(h, ...)
     end
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     for _ = 1, 200 do stub.RunTimersOnce() end
     DUI.API.Off = off
     top.SetGradient = grad
@@ -244,7 +247,7 @@ T.test("windows reach review 1: a secret window switch or NPC color reads as its
     w.borderColor = stub.Secret({ 1, 0, 0 })
     w.ruleColor = { stub.Secret(1), 0, 0 }
     w.ruleSource = stub.Secret("custom")
-    w.npcOn = stub.Secret(false)
+    w.otherOn = stub.Secret(false)
     R.set(ns, "enabled", true)
     NW.Quest("COMPLETE", NW.Candles())
     frame(30)

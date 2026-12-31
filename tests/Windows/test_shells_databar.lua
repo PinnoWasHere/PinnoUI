@@ -83,7 +83,7 @@ T.test("data bar border: straight ends take side edges, and Daylight UI's layout
     R.noErrors()
 end)
 
-T.test("data bar border: off, on, and the windows or Everything else off, each at once in a fight", function()
+T.test("data bar border: off, on, and the windows or Windows off, each at once in a fight", function()
     for _, path in ipairs({ "windows.dataBarBorder", "windows.otherOn", "windows.enabled", "enabled" }) do
         local _, ns, s = load()
         R.set(ns, "dataBarBorder", true)

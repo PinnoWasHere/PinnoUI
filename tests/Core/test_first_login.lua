@@ -36,8 +36,8 @@ end)
 -- The switches of the windows that are off, by id.
 local function dark(ns)
     local out = {}
-    for _, w in ipairs(ns.Style.WINDOW.windows) do
-        if not ns.IsOn("windows." .. ns.Style.WindowSwitch(w[1])) then out[#out + 1] = w[1] end
+    for _, w in ipairs(ns.Style.WINDOW.switches) do
+        if not ns.IsOn("windows." .. w[1] .. "On") then out[#out + 1] = w[1] end
     end
     return table.concat(out, " ")
 end
@@ -54,13 +54,14 @@ T.test("every window is dressed for a Daylight UI player new to PinnoUI and with
 end)
 
 T.test("a tester whose windows a test version turned off gets them back once; any other choice stays", function()
-    local ALL = "npc craft bags bank viewer book guild social journal tracker details card map"
+    local SAVED = "npc craft bags bank viewer book guild social journal tracker details card map"
+    local ALL = "bags book craft guild map tracker"
     local clean = login(daylightOnly()) and W.logout()
     local function tested(start, change)
         local file = W.copy(clean)
         local mod = file.profileData["DPS/Tank"].modules.PinnoUI
         mod.start, mod.windows = start, { schema = 7 }
-        for id in ALL:gmatch("%a+") do mod.windows[id .. "On"] = false end
+        for id in SAVED:gmatch("%a+") do mod.windows[id .. "On"] = false end
         if change then change(mod.windows) end
         return file
     end
@@ -74,7 +75,7 @@ T.test("a tester whose windows a test version turned off gets them back once; an
     DUI, ns = login(tested(1, function(w) w.bagsOn = nil end))
     T.eq(dark(ns), (ALL:gsub("bags ", "")), "one was turned back on: the rest stay as they are")
     DUI, ns = login(tested(1, function(w) w.otherOn = false end))
-    T.eq(dark(ns), ALL .. " other", "one more was turned off: all stay as they are")
+    T.eq(dark(ns), "other " .. ALL, "one more was turned off: all stay as they are")
     DUI, ns = login(tested(0))
     T.eq(dark(ns), ALL, "a player from before the new defaults")
 end)

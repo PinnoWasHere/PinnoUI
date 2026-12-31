@@ -1437,16 +1437,24 @@ function Render.Ink(host, layer, sub)
     return { host = host, layer = layer or "ARTWORK", sub = sub or 2, quads = {} }
 end
 
--- Sets texture t to quad q on region at (W by H px): its corners in px from at's top left, y down.
-local function inkQuad(t, at, W, H, q, unit)
+-- Whether two lists of numbers as long as each other are the same, but for less than off.
+local function alike(a, b, off)
+    for i = 1, #b do
+        local d = a[i] - b[i]
+        if d > off or d < -off then return false end
+    end
+    return true
+end
+
+-- Sets texture t to quad q on region at (W by H px): its corners in px from at's top left, y down. keep: nothing else places t, so it is
+-- left alone while its corners hang within a 50th of a px of where they did, as most do when at grows.
+local function inkQuad(t, at, W, H, q, unit, keep)
     local ul, ll, ur, lr
     if q[5] then
         local up = q[1][2] > q[2][2]
         ul, ll, ur, lr = q[up and 2 or 4], q[up and 1 or 3], q[up and 3 or 1], q[up and 4 or 2]
-        t:SetTexCoord(0, 0, 1, 0, 0, 1, 1, 1)
     else
         if q[1][1] < q[2][1] then ul, ur, lr, ll = q[1], q[2], q[3], q[4] else ur, ul, ll, lr = q[4], q[3], q[2], q[1] end
-        t:SetTexCoord(0, 1, 0, 1)
     end
     local mx, my = W / 2, H / 2
     local right0, right1 = (ul[1] + ll[1]) / 2 > mx, (ur[1] + lr[1]) / 2 > mx
@@ -1459,6 +1467,11 @@ local function inkQuad(t, at, W, H, q, unit)
     local bottom = math.min(y(ll, low1), y(lr, low1))
     if right0 == right1 then r = math.max(r, l + unit) end
     if low0 == low1 then bottom = math.min(bottom, top - unit) end
+    local hang = keep and { (q[5] and 16 or 0) + (right0 and 8 or 0) + (right1 and 4 or 0) + (low0 and 2 or 0) + (low1 and 1 or 0), l, top, r, bottom,
+        x(ul, right0), y(ul, low0), x(ll, right0), y(ll, low1), x(ur, right1), y(ur, low0), x(lr, right1), y(lr, low1) } or nil
+    if hang and t.hang and t.hangAt == at and alike(t.hang, hang, unit / 50) then return end
+    t.hang, t.hangAt = hang, at
+    if q[5] then t:SetTexCoord(0, 0, 1, 0, 0, 1, 1, 1) else t:SetTexCoord(0, 1, 0, 1) end
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", at, (low0 and "BOTTOM" or "TOP") .. (right0 and "RIGHT" or "LEFT"), l, top)
     t:SetPoint("BOTTOMRIGHT", at, (low1 and "BOTTOM" or "TOP") .. (right1 and "RIGHT" or "LEFT"), r, bottom)
@@ -1498,6 +1511,28 @@ local function softQuad(t, at, W, H, q, unit)
 end
 
 Render.SoftQuad = softQuad
+
+-- Lays texture t of frame host over the four corners pts (top left, top right, bottom right, bottom left; px from region at's top left, y
+-- down; at is W by H px). Each corner hangs from at's nearest side, so the shape follows at as it grows. box: where t's picture lies, { x, y,
+-- w, h } in the same px, w or h below 0 to turn it over. The corners cut the picture and never bend it. nil: a flat fill. unit: a px in host's
+-- units, for a caller that has read it.
+function Render.Patch(t, host, at, W, H, pts, box, unit)
+    unit = unit or Geometry.Px(host, 1)
+    local key = { W, H, unit }
+    for _, p in ipairs(pts) do key[#key + 1], key[#key + 2] = p[1], p[2] end
+    for i = 1, box and 4 or 0 do key[#key + 1] = box[i] end
+    key = table.concat(key, ":")
+    if t.patch == key and t.patchAt == at then return end
+    if not t.patch then Render.Unsnapped(t) end
+    t.patch, t.patchAt = key, at
+    inkQuad(t, at, W, H, pts, unit, true)
+    if not box then return end
+    local c = {}
+    for i, p in ipairs({ pts[1], pts[4], pts[2], pts[3] }) do
+        c[2 * i - 1], c[2 * i] = (p[1] - box[1]) / box[3], (p[2] - box[2]) / box[4]
+    end
+    t:SetTexCoord(unpack(c))
+end
 
 -- Draws texture t as a straight stroke at any angle, w0 px wide at point a and w1 at b (px from region at's top left, y down), its long
 -- sides smooth. unit: a px in the texture's units.
@@ -1570,7 +1605,7 @@ function Render.InkPaint(o, at, W, H, pts, inner, outer, c, a)
                 t.wide = true
                 t:SetTexture(Media.CLASS_LINES.file, "CLAMP", "CLAMP", "NEAREST")
             end
-            inkQuad(t, at, W, H, q, unit)
+            inkQuad(t, at, W, H, q, unit, true)
         end
     end
     o.on = true

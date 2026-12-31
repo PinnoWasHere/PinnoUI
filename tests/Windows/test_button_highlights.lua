@@ -222,9 +222,8 @@ T.test("highlights: off gives Daylight UI's colors back at once in a fight, mid-
     end
 end)
 
-T.test("highlights: a footer button of the 14 windows too, with Everything else off, and at once in a fight", function()
+T.test("highlights: a footer button of a window PinnoUI dresses too, and at once in a fight", function()
     local DUI, ns = R.load(NW.world({}))
-    R.set(ns, "otherOn", false)
     R.set(ns, "enabled", true)
     NW.Merchant()
     for _ = 1, 30 do stub.RunTimers() end
@@ -237,7 +236,7 @@ T.test("highlights: a footer button of the 14 windows too, with Everything else 
     run(DUI, 40, 0.02)
     traced(b.trace, class, true, "the line")
     glows(b, class, true, "the lights")
-    for _, path in ipairs({ "windows.npcOn", "windows.enabled" }) do
+    for _, path in ipairs({ "windows.otherOn", "windows.enabled" }) do
         stub.EnterCombat()
         ns.Daylight.SetOwn(path, false)
         traced(b.trace, class, false, path .. " off in a fight")
@@ -301,10 +300,9 @@ T.test("highlights: a glow run round a button takes the color, and one with its 
 end)
 
 -- A vendor's window with its footer button b lit and glowing, and a button of Daylight UI's own beside it, in the same state.
-local function bothKinds(otherOn)
+local function bothKinds()
     local DUI, ns = R.load(NW.world({}))
-    R.set(ns, "otherOn", otherOn)
-    if otherOn then turnOn(ns) else R.set(ns, "enabled", true) end
+    turnOn(ns)
     NW.Merchant()
     for _ = 1, 30 do stub.RunTimers() end
     local foot, own = DaylightUINpc.pages.shop.foot.buttons[1], button(DUI, true)
@@ -318,7 +316,7 @@ local function bothKinds(otherOn)
 end
 
 T.test("highlights: a color picked or reset in a fight reaches both kinds of button at once, and stays as they are drawn again", function()
-    local DUI, ns, foot, own = bothKinds(true)
+    local DUI, ns, foot, own = bothKinds()
     local class = R.classColor(ns)
     local function all(color, what)
         for name, b in pairs({ ["the vendor's"] = foot, ["Daylight UI's own"] = own }) do
@@ -404,7 +402,7 @@ T.test("highlights: a settings page Daylight UI builds off the screen in control
 end)
 
 T.test("highlights: in a fight only a switch or the color itself has the footer buttons asked again", function()
-    local _, ns, foot = bothKinds(false)
+    local _, ns, foot = bothKinds()
     local asked, chain = 0, ns.Daylight.Shells.Chain
     ns.Daylight.Shells.Chain = function(f)
         if f == foot then asked = asked + 1 end
@@ -415,7 +413,7 @@ T.test("highlights: in a fight only a switch or the color itself has the footer 
         ns.Daylight.SetOwn(e[1], e[2])
         T.eq(asked, 0, e[1])
     end
-    ns.Daylight.SetOwn("windows.npcOn", false)
+    ns.Daylight.SetOwn("windows.otherOn", false)
     T.truthy(asked > 0, "the window's switch")
     R.noErrors()
 end)

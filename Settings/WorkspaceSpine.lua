@@ -40,11 +40,8 @@ Spine.UNBUILT = {
 }
 
 -- Sizes in px at scale 1: a group head, a module row, a module row's indent, the marker's inset
--- from the band's sides, the marker's accent line, the chevron, the gap after a group and a
--- label's pad. Heads and rows match Daylight UI's rail (Options/Nav.lua GROUP_H 28, PAGE_H 24)
--- at the owner's 1.2 px per UI unit; the rest are 1.2 times the 059-J ones
--- (docs/tasks/p3-settings-scale.yaml).
-Spine.ROW = { head = 34, item = 29, indent = 14, inset = 10, line = 2, chevron = 8, gap = 5, labelPad = 10 }
+-- from the panel's sides, the chevron, the gap after a group and a label's pad (Study 091 A).
+Spine.ROW = { head = 34, item = 29, indent = 14, inset = 8, chevron = 8, gap = 5, labelPad = 8 }
 
 -- The marker's glide (059-J railDuration): 320 ms, 0 with motion off.
 Spine.DURATION = 320
@@ -179,11 +176,8 @@ end
 
 -- == Drawing ==
 
--- The spine's own colors by tint name (059-J .accordion-chevron, .accordion-inner:before).
-local COLORS = { dim = Style.SHELL.muted, spineEdge = Style.SHELL.edge, rule = Style.SHELL.spineRule.color }
-
 local function inContext(list, accent)
-    local ctx = Style.PanelContext(COLORS, accent)
+    local ctx = Style.PanelContext(nil, accent)
     for i, it in ipairs(list) do ctx[i] = it end
     return ctx
 end
@@ -193,22 +187,7 @@ local function item(host, key, tint, x, y, w, h, alpha, layer, sub)
         alpha = alpha, tint = { a = tint } }
 end
 
--- The marker w by h px (Shell.Marker's box in the accent), drawn in its own frame; the list
--- stretches down with it.
-function Spine.MarkerList(w, h, s)
-    if w <= 0 or h <= 0 then return {} end
-    local list = {}
-    ns.Shell.Marker(function(key, x, y, iw, ih, alpha, sub, o)
-        if iw <= 0 or ih <= 0 then return end
-        local it = item("marker", key, "accent", x, y, iw, ih, alpha, "BACKGROUND", 3 + sub)
-        if o then it.grad, it.file = o.grad, o.file end
-        list[#list + 1] = it
-    end, 0, 0, w, h, Layout.Px(Spine.ROW.line, s), s)
-    return list
-end
-
--- Chevrons on the heads (pointing right when closed, down when open), a rule between groups, the guide line beside an
--- open group's rows, and the focus line around the focused row.
+-- Chevrons on the heads (pointing right when closed, down when open) and the focus line around the focused row.
 local function staticList(sp)
     local g = sp.geo
     local list = {}
@@ -217,38 +196,23 @@ local function staticList(sp)
     local x, y, w = g.x, g.y, g.w
     local cv = P(Spine.ROW.chevron)
     local half = floor(cv / 2)
-    local first, last
     for i, r in ipairs(sp.rows) do
         if r.kind == "head" then
             -- A V of 1 px steps pointing down when open, right when closed, centered in a cv box.
             local open = r.id == sp.open
-            local tint, a = open and "accent" or "dim", open and 1 or 0.7
             local bx = x + w - P(Spine.ROW.inset) - P(Spine.ROW.labelPad) - cv
             local by = y + r.y + floor((r.h - cv) / 2)
             local lead = floor((cv - half - 1) / 2)
-            -- The rule under the group before this one.
-            if i > 1 then
-                list[#list + 1] = item("static", "rule" .. i, "rule", x + P(Spine.ROW.inset), y + r.y - ceil(P(Spine.ROW.gap) / 2),
-                    w - 2 * P(Spine.ROW.inset), 1, Style.SHELL.spineRule.alpha, "ARTWORK", 0)
-            end
             for k = 0, half do
                 if open then
-                    list[#list + 1] = item("static", "c" .. i .. "a" .. k, tint, bx + k, by + lead + k, 1, 1, a, "ARTWORK", 1)
-                    list[#list + 1] = item("static", "c" .. i .. "b" .. k, tint, bx + cv - 1 - k, by + lead + k, 1, 1, a, "ARTWORK", 1)
+                    list[#list + 1] = item("static", "c" .. i .. "a" .. k, "accent", bx + k, by + lead + k, 1, 2, 1, "ARTWORK", 1)
+                    list[#list + 1] = item("static", "c" .. i .. "b" .. k, "accent", bx + cv - 1 - k, by + lead + k, 1, 2, 1, "ARTWORK", 1)
                 else
-                    list[#list + 1] = item("static", "c" .. i .. "a" .. k, tint, bx + lead + k, by + k, 1, 1, a, "ARTWORK", 1)
-                    list[#list + 1] = item("static", "c" .. i .. "b" .. k, tint, bx + lead + k, by + cv - 1 - k, 1, 1, a, "ARTWORK", 1)
+                    list[#list + 1] = item("static", "c" .. i .. "a" .. k, "accent", bx + lead + k, by + k, 2, 1, 1, "ARTWORK", 1)
+                    list[#list + 1] = item("static", "c" .. i .. "b" .. k, "accent", bx + lead + k, by + cv - 1 - k, 2, 1, 1, "ARTWORK", 1)
                 end
             end
-        elseif r.kind == "item" then
-            first = first or r
-            last = r
         end
-    end
-    if first then
-        local gx = x + P(Spine.ROW.inset) + floor(P(Spine.ROW.indent) / 2)
-        list[#list + 1] = item("static", "guide", "spineEdge", gx, y + first.y + P(3), 1,
-            last.y + last.h - first.y - P(8), 1, "ARTWORK", 0)
     end
     local fr = sp.focusVisible and sp.engaged and Spine.FocusRow(sp)
     if fr then
@@ -262,8 +226,7 @@ local function staticList(sp)
     return list
 end
 
--- Puts the marker over span { a, b } (px from the rows' top), or hides it. Its art is drawn once
--- for a width, scale and accent, at a row's height; a glide only places its frame. The drawn span
+-- Puts the marker, a leaning plate in the accent, over span { a, b } (px from the rows' top), or hides it. The drawn span
 -- is kept only once it is drawn.
 function Spine.DrawMarker(sp, span)
     sp.draws = (sp.draws or 0) + 1
@@ -275,15 +238,15 @@ function Spine.DrawMarker(sp, span)
     end
     local ins = Layout.Px(Spine.ROW.inset, g.s)
     local w = g.w - 2 * ins
-    if sp.artW ~= w or sp.artS ~= g.s or sp.artUnit ~= g.unit or sp.artAccent ~= sp.accent then
-        local h = Layout.Px(Spine.ROW.item, g.s) - 2 * Layout.Px(2, g.s)
-        local ctx = inContext(Spine.MarkerList(w, h, g.s), sp.accent)
-        ctx.pinH, ctx.pinAtY = h, floor(h / 2)
-        Render.Execute(sp.markerView, ctx)
-        sp.artW, sp.artS, sp.artUnit, sp.artAccent = w, g.s, g.unit, sp.accent
-    end
     local a, b = floor(span[1] + 0.5), floor(span[2] + 0.5)
     Geometry.AtUnit(f, sp.parent, Geometry.Px(f, 1), g.x + ins, g.y + a, w, max(1, b - a))
+
+    -- On its way the plate stretches with the marker; it is painted at both ends.
+
+    if not sp.motion then
+        ns.Controls.PlatePaint(sp.plate, f, { x = 0, y = 0, w = w, h = max(1, b - a) }, g.s, sp.accent or Style.Accent(), 0)
+        sp.plate.cell.box:SetAllPoints(f)
+    end
     if not f:IsShown() then f:Show() end
     sp.drawn = { span[1], span[2] }
 end
@@ -317,8 +280,8 @@ function Spine.Step(sp, elapsed)
     local m = sp.motion
     if not m then return stop(sp) end
     m.ms = m.ms + (elapsed or 0) * 1000
-    local ok = ns.Daylight.Run(Spine.DrawMarker, sp, Spine.SpanAt(m, m.ms))
-    if not ok or m.ms >= m.duration then stop(sp) end
+    if m.ms >= m.duration then stop(sp) end
+    if not ns.Daylight.Run(Spine.DrawMarker, sp, Spine.SpanAt(m, m.ms)) then stop(sp) end
 end
 
 -- Draws the marker at its target now and stops any glide (a held grip, motion turned off).
@@ -339,7 +302,7 @@ end
 -- at once (snap, the spine hidden, nothing drawn yet, or motion off). An unchanged target keeps
 -- a glide under way while motion is on, and moves a marker a failed draw left elsewhere.
 function Spine.Retarget(sp, snap)
-    local to = Spine.SpanOf(sp.rows[Spine.ActiveRow(sp.rows, sp.current, sp.open) or 0], sp.geo and sp.geo.s)
+    local to = Spine.SpanOf(sp.active, sp.geo and sp.geo.s)
     if not to then
         stop(sp)
         sp.target = nil
@@ -547,14 +510,15 @@ end
 
 -- == Window parts ==
 
--- Text colors: the current group's head and the current module's row in the text color, the other
--- heads in the accent, the other rows secondary; a hovered row lit.
+-- Text colors: the marked row's in the letters that read on the accent, the heads in the text color, the other rows muted; a hovered row lit.
 local function paintLabels(sp)
-    local curGroup = sp.current and Spine.GroupId(sp.current)
-    local head, S = Style.AccentInk(), Style.SHELL
+    local S, marked = Style.SHELL, sp.active
     for _, b in pairs(sp.buttons) do
-        local on = (b.kind == "head" and b.id == curGroup) or (b.kind == "item" and b.id == sp.current)
-        Render.TextColor(b.text, Style.Toward(b.kind == "head" and head or S.secondary, S.text, on and 1 or b.light or 0))
+        if marked and b.kind == marked.kind and b.id == marked.id then
+            Render.TextColor(b.text, Style.Letters(sp.accent or Style.Accent()))
+        else
+            Render.TextColor(b.text, Style.Toward(S.muted, S.text, b.kind == "head" and 1 or b.light or 0))
+        end
     end
 end
 
@@ -656,6 +620,7 @@ function Spine.Reflow(sp, snap)
     sp.reflows = (sp.reflows or 0) + 1
     local s = sp.geo and sp.geo.s or 1
     sp.rows = Spine.Rows(sp.items, sp.open, s)
+    sp.active = sp.rows[Spine.ActiveRow(sp.rows, sp.current, sp.open) or 0]
     keepFocus(sp)
     placeButtons(sp)
     dressLabels(sp)
@@ -672,7 +637,7 @@ function Spine.New(parent, o)
     sp.staticView = Render.NewView(parent, { id = "static", level = L + 2 })
     sp.marker = CreateFrame("Frame", nil, parent)
     sp.marker:SetFrameLevel(L + 2)
-    sp.markerView = Render.NewView(sp.marker, { id = "marker", level = L + 2 })
+    sp.plate = ns.Controls.Plate(sp.marker)
     sp.driver = CreateFrame("Frame", nil, parent)
     sp.step = function(_, elapsed) Spine.Step(sp, elapsed) end
     local k = CreateFrame("Frame", nil, parent)

@@ -40,7 +40,7 @@ end
 local function findDaylight()
     local env = os.getenv("DUI_ROOT")
     if env and env ~= "" then return slash(env) end
-    for _, dir in ipairs({ H.ROOT .. ".daylight/DaylightUI/", H.ROOT .. "../../DaylightUI-worktrees/pinlineui-pin-3.5/DaylightUI/" }) do
+    for _, dir in ipairs({ H.ROOT .. ".daylight/DaylightUI/", H.ROOT .. "../../DaylightUI-worktrees/pinlineui-pin-3.5.2/DaylightUI/" }) do
         if onDisk(dir .. "DaylightUI.toc") then return dir end
     end
     error(string.format("Daylight UI not found. Clone it at the pinned tag:\n"
@@ -892,15 +892,20 @@ end
 -- does that natively, so a test that counts Lua instructions leaves the check out of its count.
 -- The check still runs and still refuses.
 local function fitAnchorCount()
-    local found = H.locals({ _G.CreateFrame("Frame").SetPoint }).checkAnchor
-    if not found then error("Daylight UI's SetPoint no longer reaches a local \"checkAnchor\": re-fit tests/pu_harness.lua", 0) end
-    local at = debug.getinfo(found.value, "S")
+    local reached, parts = H.locals({ _G.CreateFrame("Frame").SetPoint }), {}
+    for i, name in ipairs({ "checkAnchor", "hangsOff" }) do
+        if not reached[name] then error(("Daylight UI's SetPoint no longer reaches a local %q: re-fit tests/pu_harness.lua"):format(name), 0) end
+        parts[i] = debug.getinfo(reached[name].value, "S")
+    end
     local sethook, gethook, getinfo = debug.sethook, debug.gethook, debug.getinfo
     local own = setmetatable({}, { __mode = "k" })   -- the hook a test gave, by the one set for it
     local inCheck = setmetatable({}, { __mode = "k" })   -- function -> whether it is the check's code
     local function isCheck(fn)
         local d = getinfo(fn, "S")
-        local is = d.source == at.source and d.linedefined >= at.linedefined and d.linedefined <= at.lastlinedefined
+        local is = false
+        for _, at in ipairs(parts) do
+            if d.source == at.source and d.linedefined >= at.linedefined and d.linedefined <= at.lastlinedefined then is = true end
+        end
         inCheck[fn] = is
         return is
     end

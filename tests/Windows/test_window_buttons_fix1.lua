@@ -51,14 +51,14 @@ end
 
 local function edge(ns, b, side) return R.vc(ns.WindowButtons.Housing(b).edges[side or "left"])[4] end
 
-T.test("buttons fix1: the quest page's follow Quest details, turned off before a quest is open", function()
+T.test("buttons fix1: the quest page's are Daylight UI's with the windows off before a quest is open", function()
     local Q = require("quests_world")
     local DUI, ns, qns = Q.load()
     if DUI.IS_RETAIL then return end                -- the journal is the game's own there
-    Q.set(ns, "detailsOn", false)
+    Q.set(ns, "otherOn", false)
     Q.set(ns, "enabled", true)
     search(ns)
-    local f = Q.open(qns)
+    Q.open(qns)
     qns.Journal.ShowQuest(1)
     Q.settle()
     local foot = qns.Journal.frame.quest.footer.buttons
@@ -67,7 +67,6 @@ T.test("buttons fix1: the quest page's follow Quest details, turned off before a
         T.falsy(ns.WindowButtons.On(b), "button " .. i .. " is Daylight UI's")
         T.truthy(b.outline:IsShown() and b.fill:IsShown(), "and drawn by it")
     end
-    T.truthy(f ~= nil and ns.WindowButtons.Why(foot[1]).id == "window", "its window's switch is the reason")
     R.noErrors()
 end)
 
@@ -205,12 +204,12 @@ end)
 T.test("buttons fix2: one dressed for the first time under the pointer is drawn lit", function()
     local DUI, ns, Kit = load()
     local host = CreateFrame("Frame", "DaylightUISocial", UIParent)
-    ns.Daylight.SetOwn("windows.socialOn", false)
+    ns.Daylight.SetOwn("windows.guildOn", false)
     local own, theirs = button(DUI, host), game(host)
     Kit.Button(theirs)
     stub.RunTimers()
     stub.EnterCombat()
-    ns.Daylight.SetOwn("windows.socialOn", true)
+    ns.Daylight.SetOwn("windows.guildOn", true)
     for _, b in ipairs({ own, theirs }) do b:GetScript("OnEnter")(b) end
 
     -- A picked button's trace stays lit with the pointer elsewhere, here on a window over it.

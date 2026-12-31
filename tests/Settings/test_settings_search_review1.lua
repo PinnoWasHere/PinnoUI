@@ -202,7 +202,7 @@ end)
 -- What the center shows, for one look at it whole.
 local function center(win)
     return table.concat({ win.title:GetText(), tostring(win.switch.frame:IsVisible()), tostring(win.sections.frame:IsVisible()),
-        tostring(win.sectionLabel:IsVisible()), tostring(win.actions.reset.frame:IsVisible()), tostring(win.page.child:IsVisible()),
+        tostring(win.actions.reset.frame:IsVisible()), tostring(win.page.child:IsVisible()),
         tostring(win.scroll:GetScrollChild() == win.page.child), win.scroll:GetVerticalScroll() }, " ")
 end
 
@@ -211,7 +211,7 @@ T.test("search fix: the UI hidden and shown keeps the search as it was, and clea
     ns.Workspace.SelectTab(4)
     win.scroll:SetVerticalScroll(40)
     local whole = center(win)
-    T.truthy(whole:find("true true true true true true 40", 1, true), "fixture: " .. whole)
+    T.truthy(whole:find("true true true true true 40", 1, true), "fixture: " .. whole)
     search(S, "opacity")
     local n = #S.results
     for _ = 1, 30 do key(S, "DOWN") end

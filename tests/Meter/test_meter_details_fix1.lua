@@ -73,31 +73,16 @@ T.test("meter details: a General numbers font picked in Settings reaches the pla
     T.eq(fonts[w.side.rows[1].value], file, "the players' amounts")
 end)
 
-T.test("meter details: Overall dims the open tab's line once, and Label opacity takes the resting tabs", function()
+T.test("meter details: Overall dims the open tab's line once, and the fight line's opacity takes the resting tabs", function()
     local ns, w = open()
-    ns.MeterDetails.Set("look", "own")
-    ns.MeterDetails.Set("overall", 0.5)
+    ns.Meter.Set("main", "overall", 0.5)
     local line = w.tabs.top.jk["line:1"]
     local _, _, _, tint = line:GetVertexColor()
     T.near(line:GetAlpha() * (tint or 1) * w.top:GetAlpha(), 0.5, 1e-6, "the line beside the picked player's mark at 50%")
-    ns.MeterDetails.Set("labels.alpha", 0)
+    ns.Meter.Set("main", "fight.alpha", 0)
     local function alpha(i) return select(4, w.tabs.buttons[i].text:GetTextColor()) end
     T.near(alpha(2), 0, 1e-9, "a resting tab")
     T.near(alpha(1), 1, 1e-9, "the open one keeps the row text's")
-end)
-
-T.test("meter details profiles: a look brings where each color comes from and the text shadow", function()
-    local PW = require("profiles_world")
-    local _, ns = PW.fresh()
-    local key = ns.MeterDetails.KEY
-    local own = { barColor = "custom", barCustom = { 0.1, 0.2, 0.3 }, spellBars = "bar", shadow = false, ["accent.source"] = "custom",
-        ["name.source"] = "custom", ["border.source"] = "custom" }
-    ns.mod.db.instances = { [key] = PW.deep(own) }
-    ns.Profiles.Copy(PW.id(ns, "Default"), "Raid")
-    ns.mod.db.instances[key] = { barColor = "gradient" }
-    T.eq(ns.Profiles.Use(PW.id(ns, "Raid")), true)
-    local s = PW.db(ns).instances[key]
-    for k, v in pairs(own) do T.eq(PW.text(s[k]), PW.text(v), k) end
 end)
 
 T.test("meter details settings: Escape puts an older table back as it was, its copies too", function()

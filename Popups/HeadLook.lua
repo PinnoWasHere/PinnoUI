@@ -357,7 +357,7 @@ function Look.PaintSample(f)
     local room = d.H - f.d.LINE - 2 * d.TEXT_AIR
     f.text:SetWidth(d.W - d.TEXT_X - d.TEXT_RIGHT)
     f.text:SetText(SAID)
-    for size = ns.Banners.Get("headWordsSize"), H.least, -1 do
+    for size = values().Words.size, H.least, -1 do
         Render.Font(f.text, ns.Banners.Get("words"), size * Daylight.Banners.TextScale() / px, { outline = "", shadow = false })
         if (f.text:GetStringHeight() or 0) <= room then break end
     end
@@ -373,7 +373,7 @@ local function wanted() return ROW ~= nil and ns.ModuleOn("banners") and ns.Bann
 
 local function sizes()
     local out = {}
-    for size = ns.Banners.Get("headWordsSize"), H.least, -1 do out[#out + 1] = size end
+    for size = values().Words.size, H.least, -1 do out[#out + 1] = size end
     return out[1] and out or { H.least }
 end
 
@@ -401,7 +401,7 @@ if not ROW then return end
 
 Daylight.Windows.OnSetting(function(scope, path)
     if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path == "banners.enabled" or path == "banners.font" or path == "banners.words"
-        or path:find("^banners%.head")) then
+        or path == "banners.size" or path:find("^banners%.head")) then
         Look.Apply()
     end
 end)

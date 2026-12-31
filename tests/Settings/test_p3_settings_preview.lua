@@ -70,18 +70,16 @@ T.test("p3 preview: the Player page shows Scene, Class, Health, Hit and Heal wit
     T.eq(b.title:GetText(), "Live preview")
     T.eq(b.note:GetText(), "A sample, never faded. Weapon icons stand in. No spell lists, druid bars or moved parts.")
     T.eq(b.scene.value:GetText(), "Mid")
-    T.eq(b.classLabel:GetText(), "Class")
-    T.eq(b.heading.heading:GetText(), "Preview fixture")
+    T.eq(b.labels.class:GetText(), "Class")
     T.eq(b.hit.text:GetText(), "Hit")
     T.eq(b.heal.text:GetText(), "Heal")
 
-    -- Top to bottom in the column: the head, the world, the note, the states, the card.
-    local u = ns.Geometry.Px(win.column, 1)
+    -- Top to bottom beside the world: the states, Hit and Heal, the class, the scene, the note.
+    local u = ns.Geometry.Px(b.frame, 1)
     local function top(f) return -select(5, f:GetPoint(1)) / u end
-    T.truthy(top(b.scene.frame) < top(win.specimen), "Scene above the world")
-    T.truthy(top(win.specimen) + win.specH <= top(b.health.frame), "the states under the world")
-    T.truthy(top(b.health.frame) < top(b.heading.frame), "the card under the states")
-    T.eq(select(2, win.specimen:GetPoint(1)), win.column, "the world hangs in the column")
+    T.truthy(top(b.health.frame) < top(b.hit.frame) and top(b.hit.frame) < top(b.class.frame), "the states first")
+    T.truthy(top(b.class.frame) < top(b.scene.frame) and top(b.scene.frame) < top(b.note), "then the fields and the note")
+    T.eq(select(2, win.specimen:GetPoint(1)), win.column, "the world hangs on the splash")
     ns.Workspace.Close()
 end)
 
@@ -92,14 +90,11 @@ T.test("p3 preview: the Target starts as an NPC; Typography shows Scene only; ev
     T.truthy(shown(b.scene) and shown(b.health) and shown(b.hit) and shown(b.heal), "scene and states")
     T.falsy(shown(b.class), "a ranked NPC has no class")
     T.truthy(shown(b.type) and shown(b.reaction) and shown(b.rank), "its type, reaction and rank")
-    T.eq(b.heading.heading:GetText(), "Preview fixture")
     openTab(ns, "general", 1)
     T.truthy(shown(b.scene), "scene")
     T.falsy(shown(b.class) or shown(b.type) or shown(b.reaction) or shown(b.rank) or shown(b.health) or shown(b.hit),
         "no unit inputs on Typography")
     T.eq(b.note:GetText(), "Shared appearance sample. Local overrides remain independent.")
-    T.eq(b.heading.heading:GetText(), "Native behavior")
-    T.eq(b.desc:GetText(), "This material preview does not modify Daylight settings.")
     openTab(ns, "general", 2)
     T.truthy(shown(b.class) and shown(b.health) and shown(b.hit), "unit inputs on Unit frames")
     T.eq(b.note:GetText(), "Shared health material.")
@@ -118,7 +113,7 @@ T.test("p3 preview: the Target starts as an NPC; Typography shows Scene only; ev
     T.truthy(shown(b.scene) and not shown(b.health), "the meters page: scene, no states")
     T.eq(b.note:GetText(), "Live sample. Native layout and behavior are not simulated.")
     local win = ns.Workspace.Window()
-    T.truthy(win.specimenView.jk.scene1 and win.specimenView.jk.scene1:IsShown(), "the scene behind the meter")
+    T.truthy(win.sheet.splash.fill:IsVisible(), "the splash behind the meter")
     ns.Workspace.Close()
 end)
 
@@ -211,19 +206,16 @@ end)
 
 -- == Scene ==
 
-T.test("p3 preview: the scene draws 059-J's backdrop behind the preview", function()
+T.test("p3 preview: the scene colors the splash behind the preview", function()
     local _, ns = load()
     openTab(ns, "player", 1)
     local win, b = ns.Workspace.Window(), band(ns)
-    local jk = win.specimenView.jk
-    T.truthy(jk.scene1 and jk.scene1:IsShown() and jk.light and jk.light:IsShown(), "Mid: its backdrop and its light")
-    local rim = win.worldView.jk
-    T.truthy(rim.linerimT and rim.linerimT:IsShown() and rim.rimTR and rim.rimTR:IsShown(), "the world's rounded 1 px rim")
-    T.truthy(win.worldFrame:GetFrameLevel() > win.specimen:GetFrameLevel(), "over the preview")
-    ns.Controls.Set(b.scene, "bright")
-    T.eq(ns.WorkspacePreview.Scene(), "bright")
-    T.truthy(jk.scene1:IsShown(), "the backdrop")
-    T.falsy(jk.light and jk.light:IsShown(), "no light on Bright")
+    local function fill() return { win.sheet.splash.fill:GetVertexColor() } end
+    for _, scene in ipairs({ "mid", "bright", "dark" }) do
+        ns.Controls.Set(b.scene, scene)
+        T.eq(ns.WorkspacePreview.Scene(), scene)
+        T.rgb(fill(), (ns.Sheet.SplashColors(scene)), scene)
+    end
     ns.Workspace.Close()
 end)
 

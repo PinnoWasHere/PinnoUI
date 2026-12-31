@@ -35,10 +35,10 @@ local function check(key, label, desc, parts)
     end
 end
 
-local function slider(key, label, lo, hi, step, desc)
+local function slider(key, label, lo, hi)
     return function(parent)
         local set, reset, keep = own(key)
-        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step or 1, desc = desc, get = function() return get(key) end,
+        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = 1, get = function() return get(key) end,
             set = set, keep = keep, reset = reset })
     end
 end
@@ -90,16 +90,15 @@ local function tint(b, l)
     }
 end
 
--- One row: the color's square where the color is PinnoUI's, and the opacity where the layer has one.
+-- One row: the color's square where the color is PinnoUI's, and on a banner of its own the opacity where the layer has one.
 local function paint(b, l)
     return function(parent)
         local color, resetColor, desc
         if not l.setting then
             color, resetColor = tint(b, l)
             desc = FOLLOWS[l.from]
-            if l[3] == "glow" then desc = desc .. " At 100% it is as strong as Daylight UI's own, which fades in and out." end
         end
-        if not l[4] then
+        if not (b.own and l[4]) then
             return Controls.Swatch(parent, { label = l[2] .. " color", desc = desc, get = color.get, set = color.set, keep = color.keep, reset = resetColor })
         end
         local key = b[1] .. l[1] .. "Alpha"
@@ -123,13 +122,15 @@ local function consumed(scope, path, label, kind, desc)
         reason = function() return not Daylight.SettingInfo(scope, path) and "That module of Daylight UI's is off." or nil end })
 end
 
+-- A layer's controls. Without an opacity, one whose color is Daylight UI's setting has none.
 local function layerRows(b, l)
-    local key, out = b[1] .. l[1], { paint(b, l) }
-    if l[3] == "bar" then out[2] = dropdown(key .. "Texture", "Bar texture", Media.BarChoices) end
-    if l[5] then
-        out[2] = slider(key .. "Size", l[2] .. " text size", 6, l[6])
+    local key, out = b[1] .. l[1], {}
+    if b.own or not l.setting then out[1] = paint(b, l) end
+    if l[3] == "bar" then out[#out + 1] = dropdown(key .. "Texture", "Bar texture", Media.BarChoices) end
+    if b.own and l[5] then
+        out[#out + 1] = slider(key .. "Size", l[2] .. " text size", 6, l[6])
     elseif key == "pullLast" then
-        out[2] = slider(key, "Last seconds: how many", 0, 10)
+        out[#out + 1] = slider(key, "Last seconds: how many", 0, 10)
     end
     return out
 end
@@ -177,11 +178,12 @@ local function section(b)
         rows[#rows + 1] = "Size"
         rows[#rows + 1] = SIZES[id]
     end
-    for _, part in ipairs({ { "Words", { name = true, words = true } }, { "Card and colors", { card = true, tag = true, burst = true, bar = true, tint = true, glow = true } } }) do
+    for _, part in ipairs({ { "Words", { name = true, words = true } }, { "Card and colors", { card = true, tag = true, burst = true, bar = true, tint = true } } }) do
         rows[#rows + 1] = part[1]
         for _, l in ipairs(b[3]) do
             if part[2][l[3]] then
-                rows[#rows + 1] = layerRows(b, l)
+                local row = layerRows(b, l)
+                if row[1] then rows[#rows + 1] = row end
                 if id == "zone" and l.setting then rows[#rows + 1] = zoneColor(l) end
             end
         end
@@ -195,7 +197,15 @@ local function section(b)
     return rows
 end
 
-local shadow = { "", "", { { "shadow", "Shadow", "words", 1 } } }
+local shadow = { "", "", { { "shadow", "Shadow", "words", 1 } }, own = true }
+
+-- The size every banner but those of its own takes.
+local function size(parent)
+    local set, reset, keep = own("size")
+    return Controls.Slider(parent, { label = "Size", min = 50, max = 200, step = 1, unit = "%",
+        desc = "How big the words and their cards are, on every banner. What shows in a fight has sizes of its own.",
+        get = function() return get("size") * 100 end, set = function(v) set(v / 100) end, keep = keep, reset = reset })
+end
 
 local function fonts() return Media.FontChoices() end
 local function headingFonts() return Media.FontChoices("heading") end
@@ -204,7 +214,8 @@ local function outlines() return Style.OUTLINES end
 local shared = {
     "Text",
     { dropdown("font", "Names and numbers font", headingFonts), dropdown("words", "Words font", fonts) },
-    { dropdown("outline", "Outline", outlines), paint(shadow, shadow[3][1]) },
+    { size, dropdown("outline", "Outline", outlines) },
+    { paint(shadow, shadow[3][1]) },
 }
 
 local function rows(list)
@@ -227,7 +238,7 @@ local CARDS = {
 local draw, height = BP.Of("level")
 local tabs = { { id = "general", label = "All banners", rows = rows(shared), specimen = draw, specimenHeight = height, preview = NOTE } }
 for _, b in ipairs(Style.BANNERS.banners) do
-    if not (b[1] == "flight" and Daylight.Retail()) then           -- Daylight UI has no flight timer on retail
+    if b[1] ~= "flight" or Daylight.Flight.Here() then
         draw, height = BP.Of(b[1])
         tabs[#tabs + 1] = { id = b[1], label = b[2], rows = Theirs.Rows(rows(section(b)), CARDS[b[1]] or {}), specimen = draw, specimenHeight = height, preview = NOTE }
     end

@@ -43,12 +43,16 @@ jobs:
     needs: game-code
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # The whole suite is about four hours of CPU time for each game, so each of a game's 16 jobs runs every 16th file.
+    # GitHub runs 20 jobs at once, so there are 20: more would wait for a second round. The whole suite takes longer as
+    # retail, so retail has 11. tools/shares.py gives each job files that take equally long (tests/times.txt).
     strategy:
       fail-fast: false
       matrix:
         game: [forever, retail]
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        exclude:
+          - { game: forever, part: 9 }
+          - { game: forever, part: 10 }
     env:
       PINNOUI_GAME: ${{ matrix.game }}
       PINNOUI_PROCESSES: "4"
@@ -80,5 +84,14 @@ jobs:
 
       - name: Run the suite
         run: |
-          files=$(find tests -name 'test_*.lua' | sort | awk 'NR % 16 == ${{ matrix.part }}' | xargs -n1 basename | sed 's/\.lua$//')
-          luajit tests/run.lua --par --only $files
+          files=$(python3 tools/shares.py --game ${{ matrix.game }} --part ${{ matrix.part }} --of ${{ matrix.game == 'retail' && 11 || 9 }})
+          PINNOUI_CPU_LOG="times-${{ matrix.game }}-${{ matrix.part }}.txt" luajit tests/run.lua --par --only $files
+
+      # What each file took, for tools/shares.py --learn.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: times-${{ matrix.game }}-${{ matrix.part }}
+          path: times-*.txt
+          retention-days: 14
+          if-no-files-found: ignore

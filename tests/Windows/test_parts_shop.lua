@@ -102,7 +102,7 @@ end
 
 T.test("parts shop: the tab line, track and fill are layers of the NPC window, at the shared look's values", function()
     local _, ns = load()
-    local d = ns.DEFAULTS.windows
+    local d = ns.Style.WindowDefaults()
     T.near(d.tabAlpha, 1, 1e-9); T.eq(d.tabSize, 3); T.eq(d.tabSource, "class")
     T.near(d.trackAlpha, 0.30, 1e-9); R.near(d.trackColor, ns.Style.Hex("777980"), "track #777980")
     T.near(d.fillAlpha, 1, 1e-9); T.eq(d.fillSource, "class")
@@ -364,9 +364,9 @@ local function gives(open, what)
     frame(90)   -- the portrait's opening flare ends
     local f = DaylightUINpc
     local before = R.snapOf(ns, f)
-    for _, key in ipairs({ "npcOn", "enabled" }) do
+    for _, key in ipairs({ "otherOn", "enabled" }) do
         R.set(ns, "enabled", true)
-        R.set(ns, "npcOn", true)
+        R.set(ns, "otherOn", true)
         T.eq(page.foot.frame.line:IsShown(), false, "fixture: " .. what .. " dressed")
         R.set(ns, key, false)
         frame(30)
@@ -387,7 +387,7 @@ T.test("parts shop: a switch off mid-glow gives the wash back, and a later buy i
     local b = tiles(vendor())[1]
     b:GetScript("OnClick")(b, "LeftButton")
     paints(b.pick, R.classColor(ns), 0.21, "fixture: the glow")
-    R.set(ns, "npcOn", false)
+    R.set(ns, "otherOn", false)
     T.near(R.vc(b.pick)[4], 0.16, 1e-6, "Daylight UI's glow")
     frame(30)
     b:GetScript("OnClick")(b, "LeftButton")
@@ -412,7 +412,7 @@ T.test("parts shop: a vendor or trainer Daylight UI no longer builds the same wa
     R.noErrors()
 end)
 
-T.test("parts shop: an Auction House window's tile, line and tabs wear the look as the vendor's do, behind Everything else", function()
+T.test("parts shop: an Auction House window's tile, line and tabs wear the look as the vendor's do, behind the same switch", function()
     local DUI, ns = load(true)
     vendor()
     local f = DUI.Win.New({ name = "DaylightUIAuctionHouse", w = 600, h = 500 })
@@ -433,9 +433,6 @@ T.test("parts shop: an Auction House window's tile, line and tabs wear the look 
     T.near(R.vc(tile.pick)[4], v.wash.alpha, 1e-6, "its tile wash")
     T.near(R.vc(l.pick)[4], v.wash.alpha, 1e-6, "its line wash")
     T.near(l.pickEdge:GetWidth(), ns.Geometry.Px(l, v.edge.size), 1e-6, "its line edge")
-    R.set(ns, "npcOn", false)
-    frame(5)
-    T.eq(tile.bg:IsShown(), false, "the vendor's switch does not reach it")
     R.set(ns, "otherOn", false)
     frame(5)
     T.eq(tile.bg:IsShown(), true, "off: Daylight UI's tile")
@@ -454,7 +451,7 @@ T.test("parts shop: Daylight UI's NPC window switched on late in a session gets 
         DaylightUIDB = { profileData = { ["DPS/Tank"] = { modules = { NPC = { enabled = false } } } } }
     end }))
     T.isnil(_G.DaylightUINpc, "fixture: the NPC window not built")
-    for _, key in ipairs({ "journalOn", "trackerOn", "cardOn", "detailsOn" }) do R.set(ns, key, false) end
+    for _, key in ipairs({ "mapOn", "trackerOn" }) do R.set(ns, key, false) end
     R.set(ns, "enabled", true)
     frame(40)   -- every timed look for the internals runs out
     T.isnil(ns.Windows.QuestHooks().nshop, "fixture: no vendor hook")
