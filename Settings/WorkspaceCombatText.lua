@@ -117,7 +117,7 @@ local function layer(l)
     local function idle()
         if l.source then return get(l.source) ~= "custom" and "Short messages are in your class color." or nil end
         local w = l.when
-        if w and get(w[1]) ~= w[2] and w.but ~= Text.Look() then return "Nothing is drawn that way now." end
+        if w and get(w[1]) ~= w[2] and not (" " .. (w.but or "") .. " "):find(" " .. Text.Look() .. " ", 1, true) then return "Nothing is drawn that way now." end
         return not (" " .. l[4] .. " "):find(" " .. Text.Look() .. " ", 1, true) and "This look has no such part." or nil
     end
     return function(parent)
@@ -135,22 +135,22 @@ local CARD = { all = "All numbers", crit = "Critical hits", foe = "Your hits", y
 local text = {
     CARD.all,
     { warning },
-    { pick("look", "Combat text look", S.looks, "Ink letters: outlined letters. Paper tags: each number on a leaning paper tag. Bursts: each number "
-            .. "on a comic burst, in the burst's own letters."),
+    { pick("look", "Combat text look", S.looks, "Ink letters: outlined letters. Paper tags: each number on a leaning paper tag. Basic: letters "
+            .. "alone, for less on the screen. A dodge, a parry and the like stand on a small dark burst in each."),
         pick("numbers", "Combat text amounts", S.numbers) },
     { amount("size", "Combat text size", S.size, 100, 5, "%", "Of every number, beside a nameplate and around your character."),
         amount("time", "Combat text time on screen", S.time, 1, 0.05, "s", "How long a number stays, and so how fast it moves on.") },
     { amount("alpha", "Combat text opacity", { 0, 1 }, 100, 1, "%"),
         check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies.") },
     { Workspace.Consumed("general", "damage.sctFont", { name = "Combat text font", kind = "dropdown", fonts = true,
-            desc = "Of every number and short message. Automatic is PinnoUI's comic letters. Numbers on a burst keep the burst's own." }),
+            desc = "Of every number and short message. Automatic is PinnoUI's comic letters. Words and numbers on a burst keep the burst's own." }),
         Workspace.Consumed("general", "sct.signs", { name = "Plus and minus signs", kind = "toggle",
             desc = "A - before the damage you take and a + before healing." }) },
     { check("schools", "Color hits by magic school", "Fire, Frost, Shadow and the others each have a color, on what you deal and what you take. "
             .. "The Colors tab has them. Critical hits keep theirs."), try },
     CARD.crit,
-    { pick("crits", "Critical hit look", S.crits, "Beating burst: the number stands on a jagged comic burst that beats while it stays. Slam: it drops in huge "
-            .. "and shakes, in the look of your other numbers."),
+    { pick("crits", "Critical hit look", S.crits, "The look's own: on a beating burst in Ink letters, on a ripped tag in Paper tags, and larger with a few strokes in "
+            .. "Basic. Slam: it drops in huge and shakes, in the look of your other numbers."),
         amount("critSize", "Critical hit size", S.critSize, 100, 5, "%", "How large a critical hit or heal is, on top of the size of every number.") },
     { amount("critTime", "Critical hit time on screen", S.critTime, 1, 0.05, "s", "Beside a nameplate one critical hit shows at a time, so the next one "
             .. "knocks it out sooner.") },

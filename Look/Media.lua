@@ -217,6 +217,16 @@ Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8]
     pow = { near = { file = ROOT .. "Media\\Comic\\Pow.tga", cols = 4, rows = 1 }, wide = { file = ROOT .. "Media\\Comic\\PowWide.tga", cols = 2, rows = 2 },
         cloud = { file = ROOT .. "Media\\Comic\\Cloud.tga", cols = 2, rows = 2, half = 0.9, high = 1.05 } },
     star = { fill = ROOT .. "Media\\Comic\\StarFill.tga", wide = 1.62, high = 1.25 },
+
+    -- In letter heights. half and high: half a cell's width and height, number: half the width of the number it is drawn for.
+
+    ripped = { file = ROOT .. "Media\\Comic\\Ripped.tga", cols = 2, rows = 2, half = 3.3, high = 1.15, number = 0.8 },
+    call = { file = ROOT .. "Media\\Comic\\Call.tga", half = 0.78, high = 0.39 },
+
+    -- from: how far past the number a cell begins, and wide: its width.
+
+    strokes = { file = ROOT .. "Media\\Comic\\Strokes.tga", cols = 2, from = 0.44, wide = 0.64, high = 0.54 },
+
     panel = { left = ROOT .. "Media\\Comic\\Panel-L.tga", right = ROOT .. "Media\\Comic\\Panel-R.tga" },
     corner = ROOT .. "Media\\Comic\\Corner.tga",
     sun = { file = ROOT .. "Media\\Comic\\Sunburst.tga", aspect = 2 },
@@ -258,7 +268,8 @@ for _, n in ipairs(Media.DATA_ICONS.sizes) do Media.DATA_ICONS.file[n] = ROOT ..
 
 -- An action button's shapes (tools/comic_assets.py; ActionKeys.lua) by their box's width in px: file its inside, hole its outside, sweep a
 -- cooldown's dots over it.
-Media.KEYS = { lean = {}, cut = {} }
+local BOX = ROOT .. "Media\\Comic\\KeyBox.tga"
+Media.KEYS = { lean = {}, cut = {}, box = { sizes = { 128 }, [128] = { file = BOX, hole = ROOT .. "Media\\Comic\\KeyBoxHole.tga", sweep = BOX } } }
 for shape, name in pairs({ lean = "KeyLean", cut = "KeyCut" }) do
     Media.KEYS[shape].sizes = steps(24, 128, 1.08)
     for _, n in ipairs(Media.KEYS[shape].sizes) do

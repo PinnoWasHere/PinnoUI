@@ -36,29 +36,31 @@ local COPIES = { { "span", "BACKGROUND", 0, "face" }, { "ink", "ARTWORK", 0, "in
 
 local function letters(p, key) return key == "span" and p.fs or p.copies[key] end
 
--- Dresses p for letters z units high in color text, on a burst in color fill. wide: it is drawn for words, or a sheet of another shape
--- (Media.COMIC.pow). dots: their color, else a darker fill.
-function Pow.Paint(p, z, text, fill, wide, dots)
-    p.on = true
-    Render.FontFace(p.fs, Media.POW.face, z, "")
-    p.fs:SetShadowOffset(0, 0)
-    p.fs:SetRotation(S.tilt)
-    Render.TextColor(p.fs, text)
+-- Whether p was last painted this way. Notes the way when it was not.
+local function painted(p, z, text, fill, wide, dots)
+    local was, d = p.was, dots or fill
+    if was and was[1] == z and was[2] == text[1] and was[3] == text[2] and was[4] == text[3] and was[5] == fill[1] and was[6] == fill[2]
+        and was[7] == fill[3] and was[8] == wide and was[9] == (dots ~= nil) and was[10] == d[1] and was[11] == d[2] and was[12] == d[3] then
+        return true
+    end
+    p.was = { z, text[1], text[2], text[3], fill[1], fill[2], fill[3], wide, dots ~= nil, d[1], d[2], d[3] }
+    return false
+end
+
+-- Dresses its copies of the text and its picture, as Pow.Paint says.
+local function dress(p, z, text, fill, wide, dots)
     for _, c in ipairs(COPIES) do
-        local t = p.copies[c[1]]
+        local t, span = p.copies[c[1]], c[1] == "span"
         if not t then
             t = Render.Text(p.front, nil, nil, c[2])
             t:SetDrawLayer(c[2], c[3])
             t:SetWordWrap(false)
+            t:SetPoint("CENTER", p.fs, "CENTER")
+            t:SetRotation(span and 0 or S.tilt)
+            t:SetAlpha(span and 0 or 1)
             p.copies[c[1]] = t
         end
-        local span = c[1] == "span"
         Render.FontFace(t, Media.POW[c[4]], span and z * S.box or z, "")
-        t:ClearAllPoints()
-        t:SetPoint("CENTER", p.fs, "CENTER")
-        t:SetRotation(span and 0 or S.tilt)
-        t:SetAlpha(span and 0 or 1)
-        t:Show()
     end
     Render.TextColor(letters(p, "ink"), Style.COMIC.ink)
     Render.TextColor(letters(p, "shine"), Style.Mix(text, Style.COMIC.white, S.shine))
@@ -72,16 +74,31 @@ function Pow.Paint(p, z, text, fill, wide, dots)
             t = Render.Unsnapped(Render.Solid(p.back, "BACKGROUND", i))
             p.art[i] = t
         end
-        t:SetTexture(sheet.file)
-        local col, row = (i - 1) % sheet.cols, math.floor((i - 1) / sheet.cols)
-        t:SetTexCoord(col / sheet.cols, (col + 1) / sheet.cols, row / sheet.rows, (row + 1) / sheet.rows)
+        if p.sheet ~= sheet then
+            t:SetTexture(sheet.file)
+            local col, row = (i - 1) % sheet.cols, math.floor((i - 1) / sheet.cols)
+            t:SetTexCoord(col / sheet.cols, (col + 1) / sheet.cols, row / sheet.rows, (row + 1) / sheet.rows)
+        end
         t:ClearAllPoints()
         t:SetPoint("LEFT", span, "LEFT", -half * S.box * z, 0)
         t:SetPoint("RIGHT", span, "RIGHT", half * S.box * z, 0)
         t:SetHeight(2 * high * S.box * z)
         Render.Paint(t, colors[i])
-        t:Show()
     end
+    p.sheet = sheet
+end
+
+-- Dresses p for letters z units high in color text, on a burst in color fill. wide: it is drawn for words, or a sheet of another shape
+-- (Media.COMIC.pow). dots: their color, else a darker fill.
+function Pow.Paint(p, z, text, fill, wide, dots)
+    p.on = true
+    Render.FontFace(p.fs, Media.POW.face, z, "")
+    p.fs:SetShadowOffset(0, 0)
+    p.fs:SetRotation(S.tilt)
+    Render.TextColor(p.fs, text)
+    if not painted(p, z, text, fill, wide, dots) then dress(p, z, text, fill, wide, dots) end
+    for _, t in pairs(p.copies) do t:Show() end
+    for _, t in ipairs(p.art) do t:Show() end
 end
 
 -- Has its copies say what form and the rest do, as SetFormattedText takes them.

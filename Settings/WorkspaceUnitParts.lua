@@ -314,8 +314,8 @@ end
 -- A group member's row for its fixture's auras, in place of the live tile's me.AuraRow: the same groups, icons and
 -- borders (Daylight.GroupAuras.Plan) on buttons of the preview's own, in the same holder. opts are
 -- Daylight.AuraRow's. list: takes the container, for UP.Reread. class(): the token the player is shown as, nil for
--- the player's own. Nil when Daylight UI has no such row.
-function UP.MemberRow(parent, unit, opts, auras, list, class)
+-- the player's own. It shows nothing before its SetUnit. Nil when Daylight UI has no such row.
+function UP.MemberRow(parent, opts, auras, list, class)
     local GA = Daylight.GroupAuras
     local plan = GA.Plan(opts.kind, opts.size, opts.which) or opts.kind ~= "cc" and GA.Plan(opts.kind, opts.size)
     if not plan then return nil end
@@ -386,7 +386,6 @@ function UP.MemberRow(parent, unit, opts, auras, list, class)
     holder:SetSize(w, h)
     c:SetPoint(corner, holder, corner, 0, 0)
     c:SetSize(w, h)
-    c.unit = unit
     holder.container, list[#list + 1] = c, c
     function holder.SetUnit(u) c:SetUnit(u) end
     return holder

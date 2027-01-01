@@ -68,7 +68,7 @@ return {
         ["arena / Rail / Rail background opacity (%)|1024200"] = 430700, -- measured 422200, 18% Daylight UI's
         ["arena / Rail / Rail bevel (px)|989400"] = 451200, -- measured 442300, 18% Daylight UI's
         ["arena / Rail / Rail border opacity (%)|952600"] = 436500, -- measured 427900, 19% Daylight UI's
-        ["arena / Rail / Rail border thickness (px)|1951800"] = 512000, -- measured 501900, 15% Daylight UI's
+        ["arena / Rail / Rail border thickness (px)|1024600"] = 512000, -- measured 501900, 15% Daylight UI's
         ["arena / Rail / Rail glow opacity (%)|1301200"] = 556100, -- measured 545100, 16% Daylight UI's
         ["arena / Rail / Rail glow size (px)|1028800"] = 431800, -- measured 423300, 19% Daylight UI's
         ["arena / Rail / Rail glow softness|1028800"] = 432900, -- measured 424400, 18% Daylight UI's

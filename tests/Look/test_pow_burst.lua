@@ -52,6 +52,27 @@ T.test("beating burst: it lands, beats, snaps shut in its time and is away, and 
     noErrors()
 end)
 
+T.test("beating burst: one painted again as it was is whole, and a new color or size shows at once", function()
+    local ns = load()
+    local p = new(ns)
+    local P = ns.Style.POW
+    local function whole()
+        for _, t in pairs(p.copies) do T.truthy(t:IsShown()) end
+        for _, t in ipairs(p.art) do T.truthy(t:IsShown()) end
+    end
+    ns.Pow.Paint(p, 40, P.letters, P.blue)
+    ns.Pow.Off(p)
+    ns.Pow.Paint(p, 40, P.letters, P.blue)
+    whole()
+    local high = p.art[2]:GetHeight()
+    ns.Pow.Off(p)
+    ns.Pow.Paint(p, 80, P.letters, P.red)
+    whole()
+    T.eq(p.art[2]:GetHeight(), 2 * high)
+    T.eq((p.art[2]:GetVertexColor()), P.red[1])
+    noErrors()
+end)
+
 T.test("beating burst: it beats for the seconds it is given, and no longer", function()
     local ns = load()
     local p, f = new(ns)

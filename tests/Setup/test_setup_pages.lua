@@ -239,7 +239,7 @@ T.test("setup pages: the samples' outer lines are wide enough to show at half si
     back()
 end)
 
-T.test("setup pages: with Daylight UI's info panel off, the map's pictures are drawn without its texts, and the page says why", function()
+T.test("setup pages: with Daylight UI's info panel off, the live map's picture is drawn without its texts, and the page says why", function()
     for _, off in ipairs({ false, true }) do
         local DUI, ns = F.login(F.daylightOnly())
         stub.units.player = { name = "Pinno", class = "WARLOCK", isPlayer = true }
@@ -259,12 +259,16 @@ T.test("setup pages: with Daylight UI's info panel off, the map's pictures are d
         counted(ns.WindowPreview, "NewList", function() lists = lists + 1 end)
         counted(ns.WorkspaceMeter, "DrawSample", function() meters = meters + 1 end)
         counted(ns.Minimap, "DressSample", function() strips = strips + 1 end)
+        local host = CreateFrame("Frame", nil, UIParent)
+        host:SetSize(260, 190)
+        host:SetPoint("CENTER")
+        ns.SetupPictures.Draw(host, "map", 260, 190)
+        T.eq(lists, 1, "its quest list")
+        T.eq(meters, 1, "its meter")
+        T.eq(strips, off and 0 or 1, "its strip of texts")
         local win = ns.Setup.Window()
         ns.Setup.Go("style")
         while win.pages.style.topic.id ~= "map" do ns.Setup.Turn(1) end
-        T.eq(lists, 4, "a quest list in each picture")
-        T.eq(meters, 4, "a meter in each picture")
-        T.eq(strips, off and 0 or 4, "a strip of texts in each picture")
         local said = false
         for _, r in ipairs({ win.pages.style.panes.map:GetRegions() }) do
             said = said or r.GetText and r:GetText() == "The map and meter show once Daylight UI's info panel is on."
@@ -274,26 +278,95 @@ T.test("setup pages: with Daylight UI's info panel off, the map's pictures are d
     end
 end)
 
-T.test("setup pages: the threat window and the meter's drawer slide in and out through the live placement", function()
-    for _, c in ipairs({ { "threat", function(ns) return ns.Threat end, "PlaceSlide", 7 }, { "map", function(ns) return ns.Column end, "PlaceDrawer", 5 } }) do
-        local ns, f, calls, back = spied(c[1], c[2], c[3])
-        T.truthy(#calls > 0, c[1] .. " is placed as it is drawn")
-        T.eq(calls[1][c[4]], 1, c[1] .. " starts out")
-        local still = #calls
-        ns.Passage.Moves = function() return false end
-        for _ = 1, 40 do play(f.panes[c[1]], 0.1) end
-        T.eq(#calls, still, c[1] .. " stands still with motion off")
-        ns.Passage.Moves = function() return true end
-        for _ = 1, 80 do play(f.panes[c[1]], 0.05) end
-        local least, between = 1, false
-        for _, call in ipairs(calls) do
-            least = math.min(least, call[c[4]])
-            between = between or call[c[4]] > 0 and call[c[4]] < 1
-        end
-        T.eq(least, 0, c[1] .. " slides all the way in")
-        T.truthy(between, c[1] .. " and is seen on its way")
-        back()
+T.test("setup pages: the threat window slides in and out through the live placement", function()
+    local ns, f, calls, back = spied("threat", function(ns) return ns.Threat end, "PlaceSlide")
+    T.truthy(#calls > 0, "placed as it is drawn")
+    T.eq(calls[1][7], 1, "it starts out")
+    local still = #calls
+    ns.Passage.Moves = function() return false end
+    for _ = 1, 40 do play(f.panes.threat, 0.1) end
+    T.eq(#calls, still, "it stands still with motion off")
+    ns.Passage.Moves = function() return true end
+    for _ = 1, 80 do play(f.panes.threat, 0.05) end
+    local least, between = 1, false
+    for _, call in ipairs(calls) do
+        least = math.min(least, call[7])
+        between = between or call[7] > 0 and call[7] < 1
     end
+    T.eq(least, 0, "it slides all the way in")
+    T.truthy(between, "and is seen on its way")
+    back()
+end)
+
+-- The map picture of option, with its borders' places and the words on it in the order they are drawn.
+local function joining(ns, option, tight)
+    local boxes, words, Pen = {}, {}, getmetatable(ns.SetupPictures.Pen(UIParent, 1)).__index
+    local box, text = Pen.Box, Pen.Text
+    Pen.Box = function(self, x, y, w, h, ...)
+        boxes[#boxes + 1] = { y = y, h = h }
+        return box(self, x, y, w, h, ...)
+    end
+    Pen.Text = function(self, says, ...)
+        words[#words + 1] = says
+        return text(self, says, ...)
+    end
+    local host = CreateFrame("Frame", nil, UIParent)
+    host:SetSize(284, 612)
+    host:SetPoint("CENTER")
+    local p = ns.SetupPictures.Draw(host, "column", 284, 612, { option = option, tight = tight })
+    Pen.Box, Pen.Text = box, text
+    return p, boxes, words
+end
+
+T.test("setup pages: each way to join the map, the quests and the meter shows as many borders as it has windows", function()
+    local _, ns = F.login(F.daylightOnly())
+    for option, n in pairs({ apart = 3, quests = 2, all = 1, drawer = 2 }) do
+        local _, boxes, words = joining(ns, option)
+        T.eq(#boxes, n, option)
+        T.eq(table.concat(words, " "), "MAP QUESTS METER", option)
+        local _, tight = joining(ns, option, true)
+        local function total(list)
+            local h = 0
+            for _, b in ipairs(list) do h = h + b.h end
+            return h
+        end
+        T.truthy(total(tight) < total(boxes), option .. " is shorter with the compact quest list")
+        if option ~= "drawer" then
+            for i = 2, n do T.truthy(boxes[i].y > boxes[i - 1].y + boxes[i - 1].h, option .. ": window " .. i .. " stands clear") end
+        end
+    end
+end)
+
+T.test("setup pages: the meter's drawer slides in and out while its card shows, and stands part way out with motion off", function()
+    local _, ns = F.login(F.daylightOnly())
+    local moves, At, tops = ns.Passage.Moves, ns.Geometry.At, {}
+    ns.Geometry.At = function(r, on, x, y, w, h, ...)
+        if y <= 0 then tops[#tops + 1] = { r, y } end
+        return At(r, on, x, y, w, h, ...)
+    end
+    local function run(on)
+        tops = {}
+        ns.Passage.Moves = function() return on end
+        local p = joining(ns, "drawer")
+        local box = tops[#tops][1]
+        for _ = 1, 80 do play(p.frame, 0.05) end
+        local seen, least, most = {}, 0, -1000
+        for _, t in ipairs(tops) do
+            if t[1] == box and not seen[t[2]] then
+                seen[t[2]], seen[#seen + 1] = true, t[2]
+                least, most = math.min(least, t[2]), math.max(most, t[2])
+            end
+        end
+        return tops[#tops][2], #seen, least, most
+    end
+    local at, places = run(false)
+    T.truthy(at < 0 and at > -150, "part way out, at " .. at)
+    T.eq(places, 2, "and it stays there")
+    local _, count, least, most = run(true)
+    T.eq(most, 0, "all the way out")
+    T.eq(least, -150, "and all the way in")
+    T.truthy(count > 4, "seen on its way")
+    ns.Passage.Moves, ns.Geometry.At = moves, At
 end)
 
 T.test("setup pages: each look of the action bars is drawn by the live keys in that look", function()
@@ -378,7 +451,7 @@ T.test("setup pages: combat text plays on cards as tall as the page, in each car
         T.eq(tile.h, pane.h, id .. " is as tall as the page")
         looks[id] = true
     end
-    T.truthy(looks.ink and looks.tags and looks.bursts)
+    T.truthy(looks.ink and looks.tags and looks.basic)
 
     -- The view's own clock is its host's first child; the lines and their streams come after it.
 

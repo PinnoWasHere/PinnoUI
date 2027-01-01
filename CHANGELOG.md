@@ -2,6 +2,8 @@
 
 - First scaffold.
 - The first-time setup shows the real thing: action bars, the meter, the map with its quests, the threat window and combat text look as they do in play, drawers slide out and numbers fly. A step or a style gets its check once you are past it or picked something.
+- Two action bar looks are redrawn. Comic page is inked panels, each in a white line with a gold tag, on a dark blue page whose color and opacity you can set. Plain is a clean ink border with the key on a paper tag in the corner, and it lights up gold when a spell does.
+- The setup's map, quests and meter choices are clear drawings with the three parts named, and the meter slides out as a drawer.
 - The Enemy nameplates page opens on your target's plate. All the sizes are on one card, under Size and place, and each size is there once.
 - The personal display, your health and power under your character, has PinnoUI's look: your class color for health, blue for mana, yellow for energy and red for rage, printed dots, and one leaning border round both bars. Combo points stand in the same ink. Its place, sizes and what it shows are the settings you had. Combat > Personal display has the switch and a Look section.
 - The druid form bars are drawn the same way: one leaning border round the bars that stand together, with a thin line between them. The Druid bars page, Look, has how far they lean, the white line and the dots.

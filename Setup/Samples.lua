@@ -1,6 +1,6 @@
 -- The first-time setup's pictures of windows that move or join (Study 093): the action bars, the damage meter, the map with its quests, the
 -- threat window and the combat text. Each is made by the code that draws the live one, on frames of its own, so it looks as the live one does
--- and no live frame is touched. What it says is made up here.
+-- and no live frame is touched. What it says is made up here. How the map, the quests and the meter join is a plain drawing.
 --
 -- A sample is laid out at the screen's scale and then shown smaller, as the settings' previews are. What slides or rises plays over and over
 -- while its card shows, and stands still with motion off.
@@ -10,7 +10,7 @@ if not ns.ready then return end
 
 local Render, Style, Geometry, Media, Passage, Layout = ns.Render, ns.Style, ns.Geometry, ns.Media, ns.Passage, ns.Layout
 local Daylight, Pictures, WPv, MM, Meter, Threat = ns.Daylight, ns.SetupPictures, ns.WorkspacePreview, ns.Minimap, ns.Meter, ns.Threat
-local Column, Text, ActionBars = ns.Column, ns.CombatText, ns.ActionBars
+local Text, ActionBars = ns.CombatText, ns.ActionBars
 local WM, WT = ns.WorkspaceMeter, ns.WorkspaceThreat
 local C, S = Style.COMIC, Style.SETUP.picture
 local DRAW, newPen = Pictures.DRAW, Pictures.Pen
@@ -82,25 +82,16 @@ local BP = ns.WorkspaceBarPreview
 -- Daylight UI's action bars at their own sizes, in units: a button's side, the gap between two and the key's letters.
 local BAR = { side = 45, gap = 3, key = 12 }
 
--- Dresses button b, its key's name key, as Daylight.ActionBars.DrawSample does, in PinnoUI's part of the look alone. values: ActionBars.Values,
--- keys: ActionBars.Keys.
-local function dress(b, key, values, keys)
+-- Dresses button b, its key's name key, as Daylight.ActionBars.DrawSample does, in PinnoUI's part of the look alone. keys:
+-- ActionBars.Keys.
+local function dress(b, key, keys)
     local under, letters = frame(b, -1), Render.Text(b.TextOverlayContainer, nil, C.paper)
     Render.Face(letters, Media.FontFile(Style.KEYS.font), BAR.key)
     letters:SetText(key)
-    local shape = keys and keys.shape
-    local inset = Geometry.Px(b, shape and keys.line + keys.ink or values["look.border"])
+    local inset = Geometry.Px(b, keys.line + keys.ink)
     b.icon:ClearAllPoints()
     b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", inset, -inset)
     b.icon:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -inset, inset)
-    if not shape then
-        local ink = Render.Solid(under, "BORDER", 0)
-        ink:SetAllPoints(b)
-        Render.Paint(ink, values["look.borderCustom"])
-        b.icon:SetTexCoord(unpack(Render.ICON_CROP))
-        letters:SetPoint("TOPRIGHT", b, "TOPRIGHT", -2, -2)
-        return
-    end
     local st = { key = letters, shapeShadow = Render.Solid(under, "BACKGROUND", -8), shapeOuter = Render.Solid(under, "BORDER", 0),
         shapeBand = Render.Solid(under, "BORDER", 1), shapeBg = Render.Solid(under, "BORDER", 2) }
     st.shapeHole = Render.Cutter(under, { st.shapeOuter, st.shapeBand })
@@ -113,14 +104,14 @@ local function dress(b, key, values, keys)
 end
 
 -- The bar of d in rows rows while Daylight UI's action bars are off, as DrawSample draws it while they are on. Its page's panel, or nil.
-local function loose(d, rows, values, over, keys)
+local function loose(d, rows, over, keys)
     local across, step = math.ceil(#d.buttons / rows), BAR.side + BAR.gap
     d.holder:SetSize(across * step - BAR.gap, rows * step - BAR.gap)
     for i, b in ipairs(d.buttons) do
         b:SetPoint("TOPLEFT", d.holder, "TOPLEFT", (i - 1) % across * step, -math.floor((i - 1) / across) * step)
-        dress(b, d.slots[i].key, values, keys)
+        dress(b, d.slots[i].key, keys)
     end
-    if not (over and over.back) then return nil end
+    if not over.back then return nil end
     local panel, pad, c = frame(d.holder, 1), over.backPad, over.backColor
     panel:SetPoint("TOPLEFT", d.holder, "TOPLEFT", -pad, pad)
     panel:SetPoint("BOTTOMRIGHT", d.holder, "BOTTOMRIGHT", pad, -pad)
@@ -149,14 +140,14 @@ local function bars(p, host, w, h, style, count, rows)
             { icons = count, rows = rows, vertical = false, corner = "topleft", height = 100 })
         if not drawn then return end
     else
-        panel = loose(d, rows, values, over, keys)
+        panel = loose(d, rows, over, keys)
     end
     if panel then ActionBars.PaintSample(panel, token, style) end
 
     -- A leaning key and a page reach past the bar's own ends.
 
     local k, wide, tall = Layout.Scale(d.holder) * Layout.PxPerUnit(), Geometry.SizePx(d.holder)
-    local out = ((over and over.backPad or 0) + (keys and keys.shape == "lean" and BAR.side * Style.KEYS.lean.wide or 0)) * k
+    local out = ((over.backPad or 0) + BAR.side * Style.KEYS[keys.shape].wide) * k
     st.Fit(wide + 2 * out, tall + 2 * out)
     d.holder:SetPoint("TOPLEFT", st.frame, "TOPLEFT", Geometry.Px(d.holder, out), -Geometry.Px(d.holder, out))
 end
@@ -231,7 +222,7 @@ local QUESTS = { { "The People's Militia", "Defias Trappers slain", "5/15", over
     { "Poor Old Blanchy", "Sacks of Oats", "3/8", over = -2 } }
 local LAND = 128                        -- the map's ground is drawn in a square this wide
 
--- The ground of a zone, drawn over map frame mm, side px wide: the game's own map cannot be shown twice.
+-- The ground of a zone, drawn over map frame mm, side px wide: the game's own map cannot be shown twice. Its pen.
 local function land(mm, side)
     local k = side / LAND
     local g = newPen(mm, k)
@@ -253,19 +244,19 @@ local function land(mm, side)
         g:At(t, d[1], d[2], d[3], d[4])
         Render.Paint(t, d[5], 1)
     end
-    g:On():Shape({ { 63, 54 }, { 69, 70 }, { 63, 66 }, { 57, 70 } }, C.white, 1.5)
+    return g
 end
 
--- The map with its texts and the strip under it, at the stage's corner. Its frame, its width and how far down it all reaches, px. Daylight UI's
+-- The map with its texts and the strip under it, joined to what stands below, at the stage's corner. Its frame, its width and how far down it all reaches, px. Daylight UI's
 -- info panel writes the texts and the strip, so while it is off the map is drawn without them.
-local function map(st, token, joined)
+local function map(st, token)
     local mm = frame(st.frame, 2)
     local side = MM.MapSize()
     mm:SetScale(Daylight.Minimap.PanelScale())
     mm:SetSize(side, side)
     mm:SetPoint("TOPLEFT", st.frame, "TOPLEFT", 0, 0)
     local w = math.floor(Geometry.SizePx(mm) + 0.5)
-    land(mm, w)
+    land(mm, w):On():Shape({ { 63, 54 }, { 69, 70 }, { 63, 66 }, { 57, 70 } }, C.white, 1.5)
     local set, texts = MM.NewSample(st.frame), {}
     set.strip:SetFrameLevel(mm:GetFrameLevel() + 20)
     Daylight.Minimap.DrawMapTexts(texts, mm, token)
@@ -275,59 +266,149 @@ local function map(st, token, joined)
     -- Their sizes are set too: a border drawn before the client has worked its place out draws nothing.
 
     for _, f in ipairs({ set.ring, set.shade, set.strip }) do f:SetSize(Geometry.Px(f, w), Geometry.Px(f, w)) end
-    MM.PaintSample(set, mm, mm, token, zone or nil, joined)
-    local gap = joined and MM.Joint() or ns.Get("minimap.gap")
+    MM.PaintSample(set, mm, mm, token, zone or nil, true)
     local strip = MM.StripOn() and Daylight.Minimap.SampleAvailable()
     set.strip:SetShown(strip)
     if not strip then return mm, w, w end
     local words, least = Daylight.Minimap.SampleTexts(MM.PANEL, MM.SPEC, token)
     MM.DressSample(set, words, least, Geometry.Px(set.strip, w), set.strip:GetHeight())
-    return mm, w, w + gap + ns.Get("minimap.height")
+    return mm, w, w + MM.Joint() + ns.Get("minimap.height")
 end
 
--- The quest list at top px, w px wide. joined: it is a part of the window. Its height in px.
-local function quests(st, top, w, tight, joined)
-    local f = frame(st.frame, joined and 1 or 2)
+-- The quest list at top px, w px wide, a part of the map's window. Its height in px.
+local function quests(st, top, w)
+    local f = frame(st.frame, 1)
     local _, _, look = ns.WindowPreview.TrackerSize()
     local s = Layout.PxPerUnit() * look.live
     put(f, st, 0, top)
     f:SetSize(Geometry.Px(f, w), 1)
-    local h = ns.WindowPreview.NewList(f, { w = w / s, quests = QUESTS, bare = joined }).Lay(s, tight)
+    local h = ns.WindowPreview.NewList(f, { w = w / s, quests = QUESTS, bare = true }).Lay(s, false)
     f:SetHeight(Geometry.Px(f, h))
-    if joined then
-        local r = MM.JoinedLook("top")
-        r.w, r.h, r.cut = w, h, 0
-        Render.HousingPaint(Render.Housing(f, { id = "log" }), r)
+    local r = MM.JoinedLook("top")
+    r.w, r.h, r.cut = w, h, 0
+    Render.HousingPaint(Render.Housing(f, { id = "log" }), r)
+    return h
+end
+
+-- The map, the quests and the meter as one window, its foot cut by the picture's.
+local function column(p, host, w, h)
+    local st = newStage(p, host, w, h)
+    local _, wide, foot = map(st, WPv.OwnClass())
+    local top = foot + MM.Joint()
+    local at = top + quests(st, top, wide) + MM.Joint()
+    local high = meterHigh(Meter.Settings("main"), #ROWS)
+    put(meter(st.frame, wide, high, { join = MM.JoinedLook("top") }).frame, st, 0, at)
+    st.Fit(wide, at + high, 0.68)
+end
+
+-- == How the map, the quests and the meter join ==
+--
+-- A plain drawing in the picture's own units: which of the three share one border reads at a glance, as live windows this small do not.
+
+local JOIN = { size = { 142, 306 }, w = 118, map = 95, quests = 75, tight = 61, meter = 75, seam = 2.5, white = 2, near = 17, far = 34,
+    row = { from = 30, step = 14, tight = 9.5 }, bar = { from = 24, step = 12, h = 8.5 }, tag = { h = 17, size = 12.5, x = 6, room = 18 },
+    tab = { w = 24, h = 10, y = 2.5 }, arrow = 20, time = 0.5,
+    still = 0.6 }                       -- the share of the drawer that is out while motion is off
+
+local function tag(p, x, y, text)
+    local J, over = JOIN.tag, p:On():On()
+    local fs = over:Text(text, "LEFT", x + J.x, y + J.h / 2 - 1, J.size, { face = "AsapCondensed700Italic", color = C.ink })
+    p:On():Tag(x, y, (fs:GetStringWidth() or 0) / Geometry.Px(over.frame, 1) / over.k + J.room, J.h, C.gold)
+end
+
+-- Each part draws itself at x, y in pen p and has its height in units.
+local function parts(tight)
+    local w = JOIN.w
+    return {
+        map = { h = JOIN.map, draw = function(p, x, y)
+            local clip = frame(p.frame)
+            clip:SetClipsChildren(true)
+            p:At(clip, x, y, w, JOIN.map)
+            local ground, side = frame(clip), p:Px(w)
+            Geometry.At(ground, clip, 0, 0, side, side)
+            land(ground, side)
+            tag(p:On(), x, y, "MAP")
+        end },
+        quests = { h = tight and JOIN.tight or JOIN.quests, draw = function(p, x, y)
+            p:Fill(x, y, w, tight and JOIN.tight or JOIN.quests, S.quests, 1, 0)
+            for i, long in ipairs({ 60, 46, 54 }) do
+                local at = y + JOIN.row.from + (i - 1) * (tight and JOIN.row.tight or JOIN.row.step)
+                p:Fill(x + 10, at, long, 4.5, C.text, 1, 1)
+                p:Fill(x + w - 23, at, 14, 4.5, S.dim, 1, 1)
+            end
+            tag(p, x, y, "QUESTS")
+        end },
+        meter = { h = JOIN.meter, draw = function(p, x, y)
+            p:Fill(x, y, w, JOIN.meter, S.meter, 1, 0)
+            for i, f in ipairs(FIGHTERS) do
+                p:Fill(x + 7, y + JOIN.bar.from + (i - 1) * JOIN.bar.step, (w - 14) * f[3] / FIGHTERS[1][3], JOIN.bar.h, Style.M028.classes[f[2]][1], 1, 1)
+            end
+            tag(p, x, y, "METER")
+        end },
+    }
+end
+
+-- Parts of ids in one border at x, y. Its height in units.
+local function joined(p, x, y, part, ids)
+    local h = (#ids - 1) * JOIN.seam
+    for _, id in ipairs(ids) do h = h + part[id].h end
+    p:Box(x, y, JOIN.w, h, C.ink, nil, JOIN.white)
+    local over, at = p:On(), y
+    for _, id in ipairs(ids) do
+        part[id].draw(over, x, at)
+        at = at + part[id].h + JOIN.seam
     end
     return h
 end
 
--- how: "apart", "quests", "all" or "drawer". least: as the stage's Fit takes it.
-local function column(p, host, w, h, how, tight, least)
-    local st, joined = newStage(p, host, w, h), how ~= "apart"
-    local mm, wide, foot = map(st, WPv.OwnClass(), joined)
-    local joint, apart = MM.Joint(), ns.Get("minimap.gap") + 6
-    local top = foot + (joined and joint or apart)
-    local log = top + quests(st, top, wide, tight, joined)
-    local high = meterHigh(Meter.Settings("main"), #ROWS)
-    if how == "drawer" then
-        local D, clip = Column.DRAWER, frame(st.frame)
-        clip:SetClipsChildren(true)
-        local m = meter(clip, wide, high, { join = MM.JoinedLook("top") })
-        local tab = frame(st.frame, 40)
-        local view, was = Render.NewView(tab, { id = "tab", level = tab:GetFrameLevel() }), nil
-        slides(st, D.time, function(k, open)
-            if open ~= was then Column.PaintTab(tab, view, open) end
-            was = open
-            Column.PlaceDrawer(clip, m.frame, tab, mm, k,
-                { w = wide, meter = high, joint = joint, foot = log + math.floor(k * (joint + high) + 0.5), lifted = false })
-        end)
-        return st.Fit(wide, log + joint + high + D.tabGap + D.tabH)
+-- The windows of each way to join them, and the units between two.
+local WAYS = {
+    apart = { { "map" }, { "quests" }, { "meter" }, gap = JOIN.near },
+    quests = { { "map", "quests" }, { "meter" }, gap = JOIN.far },
+    all = { { "map", "quests", "meter" }, gap = 0 },
+    drawer = { { "map", "quests" }, gap = 0, drawer = true },
+}
+
+-- The meter's drawer under a window that ends at y: it slides out from behind it and in again. Dashes and an arrow show where it goes, and
+-- fade as it gets there.
+local function drawer(p, x, y, part)
+    local J, w, h = JOIN, JOIN.w, JOIN.meter
+    local hint = p:On()
+    for side = 0, 1 do
+        for at = 2, h - 4, 7 do hint:Fill(x - 1.5 + side * (w + 1.5), y + at, 1.5, 4, S.dim, 1, 0) end
     end
-    local m = meter(st.frame, wide, high, how == "all" and { join = MM.JoinedLook("top") } or nil)
-    local at = log + (how == "all" and joint or how == "quests" and FREE or apart)
-    put(m.frame, st, 0, at)
-    st.Fit(wide, at + high, least)
+    for at = 0, w - 4, 7 do hint:Fill(x + at, y + h, 4, 1.5, S.dim, 1, 0) end
+    local a, m = y + h + 4 - J.arrow, x + w / 2
+    hint:On():Shape({ { m - 6, a }, { m + 6, a }, { m + 6, a + 15 }, { m + 14, a + 15 }, { m, a + 31 }, { m - 14, a + 15 }, { m - 6, a + 15 } }, C.gold, 2)
+    local clip = frame(p.frame, 6)
+    clip:SetClipsChildren(true)
+    p:At(clip, 0, y, J.size[1], J.size[2] - y)
+    local box = frame(clip)
+    local on = newPen(box, p.k, x * p.k, 0)
+    on:Box(0, 0, w, h, C.ink, nil, JOIN.white)
+    part.meter.draw(on:On(), 0, 0)
+    local t = on:On()
+    t:Fill(w / 2 - J.tab.w / 2, h + J.tab.y, J.tab.w, J.tab.h, C.ink, 1, 0)
+    t:Fill(w / 2 - J.tab.w / 2 + 2, h + J.tab.y + 2, J.tab.w - 4, J.tab.h - 4, C.gold, 1, 1)
+    local function place(share)
+        Geometry.At(box, clip, 0, -math.floor((1 - share) * p:Px(h) + 0.5), p:Px(J.size[1]), p:Px(h))
+        hint.frame:SetAlpha(1 - share)
+    end
+    slides({ root = p.frame, At = function(fn, ...) fn(...) end }, J.time, place)
+    if not Passage.Moves() then place(J.still) end
+end
+
+local function joins(p, o)
+    local part, way = parts(o.tight), WAYS[o.option]
+    local tall = (#way - 1) * way.gap
+    for _, ids in ipairs(way) do
+        tall = tall + (#ids - 1) * JOIN.seam
+        for _, id in ipairs(ids) do tall = tall + part[id].h end
+    end
+    if way.drawer then tall = tall + JOIN.meter + JOIN.seam + JOIN.arrow end
+    local x, y = (JOIN.size[1] - JOIN.w) / 2, (JOIN.size[2] - tall) / 2
+    for _, ids in ipairs(way) do y = y + joined(p, x, y, part, ids) + way.gap end
+    if way.drawer then drawer(p, x, y + S.line + JOIN.white, part) end
 end
 
 -- == The combat text ==
@@ -399,7 +480,7 @@ DRAW.chat = live(MODULE, function(p, _, host, w, h)
     put(meter(st.frame, wide, high).frame, st, 0, 0)
     st.Fit(wide, high)
 end)
-DRAW.map = live(MODULE, function(p, _, host, w, h) column(p, host, w, h, "all", false, 0.68) end)
-DRAW.column = live(MODULE, function(p, o, host, w, h) column(p, host, w, h, o.option, o.tight) end)
+DRAW.map = live(MODULE, function(p, _, host, w, h) column(p, host, w, h) end)
+DRAW.column = { JOIN.size, joins }
 DRAW.threat = live(MODULE, function(p, o, host, w, h) threat(p, host, w, h, o.option) end)
 DRAW.text = live(MODULE, function(p, o, host, w, h) fight(p, host, w, h, o.option) end)

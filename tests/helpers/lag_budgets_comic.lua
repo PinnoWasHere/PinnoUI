@@ -383,7 +383,7 @@ return {
         ["party / Health / Dots spacing"] = 584700, -- measured 556800
         ["party / Health / Fill opacity (%)"] = 305500, -- measured 305500 with the color presets
         ["party / Health / Inset from end"] = 559300, -- measured 532600
-        ["party / Health / Line opacity (%)"] = 651200, -- measured 620100
+        ["party / Health / Line opacity (%)"] = 597300, -- measured 568800
         ["party / Health / Line thickness"] = 650500, -- measured 619500
         ["party / Health / Lost health dots opacity (%)"] = 585400, -- measured 557500
         ["party / Health / Lost health dots width"] = 949600, -- measured 904300
@@ -415,7 +415,7 @@ return {
         ["party / States / Dead fill opacity (%)"] = 278200, -- measured 278200 with the color presets
         ["party / States / Distance from body"] = 1474800, -- measured 1404500
         ["party / States / Ghost fill opacity (%)"] = 278200, -- measured 278200 with the color presets
-        ["party / States / Line opacity (%)"] = 1505700, -- measured 1434000
+        ["party / States / Line opacity (%)"] = 780200, -- measured 743000
         ["party / States / Line thickness"] = 1593400, -- measured 1517500
         ["party / States / Offline fill opacity (%)"] = 278200, -- measured 278200 with the color presets
         ["party / States / Outline distance"] = 1238700, -- measured 1179700

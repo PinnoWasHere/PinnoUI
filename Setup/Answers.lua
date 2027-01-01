@@ -76,9 +76,9 @@ Answers.STYLE = {
         { id = "none", label = "Just the bars", desc = "No art at all", sets = { { "portraits.party", false } } } } },
     { id = "map", label = "Map, quests, meter", module = "map", options = {
         { id = "apart", label = "Apart", desc = "Three windows", sets = map(true, false, "anchor") },
-        { id = "quests", label = "Quests joined", desc = "Meter on its own", sets = map(true, true, "own") },
+        { id = "quests", label = "Quests joined", desc = "Two windows", sets = map(true, true, "own") },
         { id = "all", label = "All joined", desc = "One window", sets = map(true, true, "anchor") },
-        { id = "drawer", label = "Meter in a drawer", desc = "Slides out under quests", sets = map(true, true, "drawer") } } },
+        { id = "drawer", label = "Meter in a drawer", desc = "One window, meter slides out", sets = map(true, true, "drawer") } } },
     { id = "quests", label = "Quest list", module = "map", with = "map", options = {
         { id = "roomy", label = "Roomy", sets = { { "windows.trackerTight", false } } },
         { id = "compact", label = "Compact", sets = { { "windows.trackerTight", true } } } } },
@@ -90,12 +90,12 @@ Answers.STYLE = {
     { id = "text", label = "Combat text", module = "windows", theirs = "text", options = {
         { id = "ink", label = "Ink letters", desc = "Lettered like a comic", sets = { { "combattext.look", "ink" } } },
         { id = "tags", label = "Paper tags", desc = "On a slip of paper", sets = { { "combattext.look", "tags" } } },
-        { id = "bursts", label = "Bursts", desc = "In a comic burst", sets = { { "combattext.look", "bursts" } } } } },
+        { id = "basic", label = "Basic", desc = "Letters, no art", sets = { { "combattext.look", "basic" } } } } },
     { id = "buttons", label = "Action bars", module = "bars", options = {
         { id = "lean", label = "Leaning keys", desc = "Slanted, with a tag", sets = { { "actionbars.style", "lean" } } },
         { id = "page", label = "Comic page", desc = "Panels on a page", sets = { { "actionbars.style", "page" } } },
         { id = "cut", label = "Cut corners", desc = "One corner cut off", sets = { { "actionbars.style", "cut" } } },
-        { id = "plain", label = "Plain", desc = "An ink border alone", sets = { { "actionbars.style", "plain" } } } } },
+        { id = "plain", label = "Plain", desc = "Ink border, paper tag", sets = { { "actionbars.style", "plain" } } } } },
 }
 
 local function byId(list, id)

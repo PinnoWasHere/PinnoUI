@@ -1,3 +1,5 @@
 local sweep = require("escape_sweep")
 
-sweep("banners", 80)
+-- The banners share one size and keep every color (D42). Retail adds its talking head and boss timeline.
+
+sweep("banners", os.getenv("PINNOUI_GAME") == "retail" and 102 or 71)

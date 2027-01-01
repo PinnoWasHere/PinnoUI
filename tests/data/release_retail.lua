@@ -12546,7 +12546,7 @@ return {
            [2]=0.5,
            [3]=0.75,
           },
-          ["cast.width"]=264,
+          ["cast.width"]=236.54999999999998,
           ["castAccent.custom"]={
            [1]=0.25,
            [2]=0.5,
@@ -13841,7 +13841,7 @@ return {
            [2]=0.5,
            [3]=0.75,
           },
-          ["cast.width"]=264,
+          ["cast.width"]=236.54999999999998,
           ["castAccent.custom"]={
            [1]=0.25,
            [2]=0.5,
@@ -16091,7 +16091,7 @@ return {
     ["instances/player/cast.height"]="18",
     ["instances/player/cast.interruptedColor"]="0.25 0.5 0.75",
     ["instances/player/cast.lockedColor"]="0.25 0.5 0.75",
-    ["instances/player/cast.width"]="264",
+    ["instances/player/cast.width"]="236.55",
     ["instances/player/castAccent.custom"]="0.25 0.5 0.75",
     ["instances/player/castAccent.headAlpha"]="0.9",
     ["instances/player/castAccent.strength"]="90",
@@ -16578,7 +16578,7 @@ return {
     ["instances/target/cast.height"]="18",
     ["instances/target/cast.interruptedColor"]="0.25 0.5 0.75",
     ["instances/target/cast.lockedColor"]="0.25 0.5 0.75",
-    ["instances/target/cast.width"]="264",
+    ["instances/target/cast.width"]="236.55",
     ["instances/target/castAccent.custom"]="0.25 0.5 0.75",
     ["instances/target/castAccent.headAlpha"]="0.9",
     ["instances/target/castAccent.strength"]="90",
@@ -17219,5 +17219,5 @@ return {
    },
   },
  },
- ["version"]="0.1.0-beta19",
+ ["version"]="0.1.0-beta20",
 }

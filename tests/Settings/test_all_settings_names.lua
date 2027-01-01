@@ -85,7 +85,7 @@ T.test("all settings: a bar's look rows show where they do something", function(
     pick("bar5")
     T.falsy(shown("Border thickness"), "PinnoUI's keys are over each bar's own look")
     ns.Daylight.SetOwn("actionbars.style", "plain")
-    T.truthy(shown("Border thickness"), "a bar's own border is over PinnoUI's plain one")
+    T.falsy(shown("Border thickness"), "the plain border is over each bar's own too")
     pick("all")
     T.falsy(shown("Border thickness"), "all bars have PinnoUI's")
 end)

@@ -99,16 +99,58 @@ T.test("action keys: cut corners has its own art and a gold tag, and does not wi
     T.eq(select(2, ns.ActionBars.Keys()).tag[1], ns.Style.COMIC.gold[1])
 end)
 
-T.test("action keys: a comic page is square buttons on an ink panel with a white frame", function()
+T.test("action keys: a comic page is inked panels with a white line and a gold tag, on a ground of its own in a white frame", function()
     local _, ns, AB = load("page")
-    local _, st = first(AB)
-    T.isnil(st.shape, "no shape")
+    local C, btn, st = ns.Style.COMIC, first(AB)
+    T.truthy(st.shapeOuter:GetTexture():find("KeyBox.tga", 1, true), "square")
+    T.near(offset(btn.icon, 4), 0, 1e-6, "the picture is no wider")
+    near(st.shapeOuter, C.white, "line")
+    near(st.shapeBand, C.ink, "ink")
+    T.truthy(st.shapeBand:IsShown())
+    local _, K = ns.ActionBars.Keys()
+    T.eq(K.tag[1], C.gold[1])
     local L = AB.Skin.LookFor("main")
     T.eq(L.back, true)
-    T.eq(L.backColor[4], 1)
+    for i = 1, 3 do T.eq(L.backColor[i], ns.Style.SHEET.raised[i], "the windows' raised blue") end
     T.eq(ns.ActionBars.BorderState(), "on")
-    T.eq(ns.ActionBars.PanelBorder().color[1], 1)
+    local v = ns.ActionBars.PanelBorder()
+    T.eq(v.color, C.ink)
+    T.eq(v.keyline.color[1], 1)
+    T.truthy(v.shadow.y < 0, "a shadow under the page")
     T.eq(AB.Skin.LookFor("cdm").back, false)
+    T.isnil(ns.ActionBars.CooldownKeys(), "the Cooldown Manager keeps the shared look")
+end)
+
+T.test("action keys: a comic page has its own color and opacity, whatever the other looks' panel is set to", function()
+    local _, ns, AB = load("page")
+    ns.mod.db.actionbars.panelAlpha = 0
+    ns.ActionBars.Apply()
+    stub.RunTimers()
+    T.eq(AB.Skin.LookFor("main").backColor[4], 1, "still there with the panels off")
+    ns.mod.db.actionbars.pageColor, ns.mod.db.actionbars.pageAlpha = { 0.1, 0.2, 0.3 }, 0.5
+    ns.ActionBars.Apply()
+    stub.RunTimers()
+    local c = AB.Skin.LookFor("main").backColor
+    T.eq(c[1], 0.1)
+    T.eq(c[4], 0.5)
+end)
+
+T.test("action keys: a plain button is an ink border at the player's size that lights up, its paper tag in the very corner", function()
+    local _, ns, AB = load("plain")
+    local C, btn, st = ns.Style.COMIC, first(AB)
+    near(st.shapeOuter, C.ink, "border")
+    T.falsy(st.shapeBand:IsShown(), "no second line")
+    local _, _, _, x = st.shapeBg:GetPoint(1)
+    T.near(x, ns.Geometry.Px(btn, ns.Get("actionbars.borderSize")), 1e-6, "as wide as set")
+    local _, K = ns.ActionBars.Keys()
+    for i = 1, 3 do T.eq(K.tag[i], C.paper[i], "paper") end
+    local _, _, _, _, y = st.key:GetPoint(1)
+    T.near(y, 0, 1e-6, "from the button's corner")
+    st.proc = true
+    AB.Skin.PaintBorder(btn, st)
+    near(st.shapeOuter, C.gold, "lit")
+    ns.mod.db.actionbars.tagColor = { 1, 0, 0 }
+    T.eq(select(2, ns.ActionBars.Keys()).tag[2], 0, "the player's tag color")
 end)
 
 T.test("action keys: each look follows the last, and off gives Daylight UI's button back", function()
@@ -118,7 +160,7 @@ T.test("action keys: each look follows the last, and off gives Daylight UI's but
         ns.mod.db.actionbars.style = style
         ns.ActionBars.Apply()
         stub.RunTimers()
-        T.eq(st.shape ~= nil, style == "lean" or style == "cut", style)
+        T.truthy(st.shape, style)
         T.eq(offset(btn.icon, 4) > 0, style == "lean", style)
     end
     ns.mod.db.actionbars.enabled = false
@@ -132,10 +174,13 @@ T.test("action keys: each look follows the last, and off gives Daylight UI's but
 end)
 
 T.test("action keys: a fight waits, then the look goes on", function()
-    local _, ns, AB = load("plain")
+    local _, ns, AB = load()
     local _, st = first(AB)
+    ns.mod.db.actionbars.enabled = false
+    ns.ActionBars.Apply()
+    stub.RunTimers()
     stub.EnterCombat()
-    ns.mod.db.actionbars.style = "lean"
+    ns.mod.db.actionbars.enabled = true
     ns.ActionBars.Apply()
     T.isnil(st.shape, "nothing changes in the fight")
     stub.LeaveCombat()
@@ -328,7 +373,7 @@ end)
 T.test("action keys: the list's empty choice is a whole button", function()
     local _, AB, wear = totemBar()
     local st = AB.Skin.GetParts(MultiCastFlyoutButton1)
-    wear("plain", true)
+    wear("plain", false)
     T.near(st.egB, AB.Skin.EMPTY_ALPHA, 1e-6, "Daylight UI's is see-through")
     wear("lean", true)
     T.eq(st.egB, 1)

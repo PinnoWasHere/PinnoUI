@@ -353,6 +353,10 @@ T.test("immediate: a section that comes back keeps its rows and its preview, unt
         DUI:Set("UnitFrames", "range.enabled", not DUI:Get("UnitFrames", "range.enabled"))
         stub.RunTimers()
         T.truthy(work(ns, function() W.Pick("party"); stub.RunTimers() end) > 0, "a change is drawn")
+        W.Pick("general")
+        T.truthy(ns.Player.Set("health.custom", { 0.1, 0.8, 0.3 }), "stored by no control of the page")
+        stub.RunTimers()
+        T.truthy(work(ns, function() W.Pick("party"); stub.RunTimers() end) > 0, "one of PinnoUI's own is too")
 
         -- A new layout of the window lays every page out again.
 
@@ -680,4 +684,35 @@ T.test("immediate: a preview drawn smaller keeps its scale each time its page op
             W.Close()
         end
     end)
+end)
+
+T.test("immediate: a preview's frames read their live frame's scale as it is at every zoom, and no other frame does", function()
+    local _, ns = load()
+    local Layout, key = ns.Layout, ns.Player.KEY
+    local real, mover = stub.Widget.GetEffectiveScale, Layout.MoverScale
+    local cell = require("ffi").new("float[1]")
+
+    -- The client answers a scale in 32 bits.
+
+    stub.Widget.GetEffectiveScale = function(self)
+        cell[0] = real(self)
+        return tonumber(cell[0])
+    end
+    Layout.MoverScale = function() return 0.9765625 end
+    local world, other = CreateFrame("Frame", nil, UIParent), CreateFrame("Frame", nil, UIParent)
+    other:SetScale(0.9765625 * 1.0000003)
+    local ok, why = pcall(function()
+        local stage = ns.WorkspacePreview.NewStage({ key })
+        local alone, read = Layout.Scale(other), {}
+        for _, zoom in ipairs({ 1, 0.991, 0.97, 0.813, 0.711, 0.633, 0.517, 0.309 }) do
+            world:SetScale(zoom)
+            stage.Show(world)
+            stage.At(function() read[zoom] = Layout.Scale(stage.frame) end)
+            T.eq(read[zoom], 0.9765625, "at zoom " .. zoom)
+            T.eq(Layout.Scale(other), alone, "a live frame after it")
+        end
+        stage.Rest()
+    end)
+    stub.Widget.GetEffectiveScale, Layout.MoverScale = real, mover
+    if not ok then error(why, 0) end
 end)

@@ -111,14 +111,22 @@ function Pen:Shape(pts, color, line, white)
     Render.InkPaint(Render.Ink(self.frame, "ARTWORK", 2), at, W, H, out, -0.5, line, C.ink, 1)
 end
 
--- A window's box: its shadow, its white and ink lines and its ground. open: the side another box goes on from.
-function Pen:Box(x, y, w, h, ground, open)
-    local l, o = S.line, S.white
-    local top = open == "top" and 0 or l + o
-    self:Fill(x - l - o + S.drop, y - top + S.drop, w + 2 * (l + o), h + top + l + o, C.drop.color, C.drop.alpha, -4)
-    self:Fill(x - l - o, y - top, w + 2 * (l + o), h + top + l + o, C.white, 1, -3)
-    self:Fill(x - l, y - (open == "top" and 0 or l), w + 2 * l, h + l + (open == "top" and 0 or l), C.ink, 1, -2)
-    self:Fill(x, y, w, h, ground or C.panel, 1, -1)
+-- A window's box: its shadow, its white and ink lines and its ground. open: the side another box goes on from. Its lines are whole px round
+-- the ground's own, so each is as wide on every side. white: the white line's width, where it is not the pictures' own.
+function Pen:Box(x, y, w, h, ground, open, white)
+    local l, drop = math.max(1, self:Px(S.line)), self:Px(S.drop)
+    local o = l + math.max(1, self:Px(white or S.white))
+    local left, top = math.floor(self.x + x * self.k + 0.5), math.floor(self.y + y * self.k + 0.5)
+    local wide, tall = math.max(1, self:Px(w)), math.max(1, self:Px(h))
+    local function fill(out, by, c, a, sub)
+        local t, over = Render.Solid(self.frame, "BACKGROUND", sub), open == "top" and 0 or out
+        Geometry.At(t, self.frame, left - out + by, top - over + by, wide + 2 * out, tall + over + out)
+        Render.Paint(t, c, a)
+    end
+    fill(o, drop, C.drop.color, C.drop.alpha, -4)
+    fill(o, 0, C.white, 1, -3)
+    fill(l, 0, C.ink, 1, -2)
+    fill(0, 0, ground or C.panel, 1, -1)
 end
 
 function Pen:Tag(x, y, w, h, color, shape)

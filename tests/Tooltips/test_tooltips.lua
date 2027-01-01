@@ -504,6 +504,27 @@ T.test("tooltips: the settings page has the switch and no look of its own; openi
     noErrors()
 end)
 
+T.test("tooltips: the settings page's Tooltip style picks Rich, Simple or Very simple, and the next tooltip wears it", function()
+    local DUI, ns, TT = W.load()
+    on(ns)
+    local style = W.page(ns)["Tooltip style"]
+    T.truthy(style, "the row")
+    local function wears(value)
+        style.o.set(value)
+        stub.RunTimers()
+        T.eq(DUI:Get("Tooltip", "style"), value, "saved")
+        T.eq(style.o.get(), value, "the row reads it")
+        GameTooltip:Hide()
+        local tip = hover()
+        local card, box = TT.RichPanel.Get(tip), TT.Tooltip.Shell(tip)
+        T.eq(card ~= nil and card:IsShown(), value == "rich", value .. ": the card")
+        T.eq(box:IsShown(), value ~= "rich", value .. ": the plain box")
+        T.eq(box.tipLight ~= nil and box.tipLight:IsShown(), value == "verysimple", value .. ": Very simple's thin frame")
+    end
+    for _, value in ipairs({ "simple", "verysimple", "rich" }) do wears(value) end
+    noErrors()
+end)
+
 -- == Schema ==
 
 T.test("tooltips: the schema mark; an existing profile, windows on, stays off", function()

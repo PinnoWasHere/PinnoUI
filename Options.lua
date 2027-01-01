@@ -32,8 +32,9 @@ local DEFAULTS = {
     -- The action button border: on means Daylight UI's action bar look is held at a flat
     -- edge (ActionBars.lua). border is "ink", "graphite", "class" or "custom" (borderCustom),
     -- borderSize whole px. style is the bars' own look (Study 071): "lean" (Leaning keys), "page" (Comic page), "cut" (Cut corners)
-    -- or "plain", that border alone. lineColor and lineSize (px) are the white line round a key or a page, inkSize the ink inside
-    -- a key's line, litColor the line of a spell that lights up, tagText the key on its tag; tagColor, unset, is gold.
+    -- or "plain", that border with a paper tag. lineColor and lineSize (px) are the white line round a key or a page, inkSize the ink inside
+    -- a key's line, litColor the line of a spell that lights up, tagText the key on its tag; tagColor, unset, is gold, and paper on a plain button.
+    -- pageColor and pageAlpha are the comic page's ground; the color, unset, is the blue of a raised strip in PinnoUI's windows.
     -- cdm draws the Cooldown Manager's icons in the same shape (CooldownKeys.lua): buffColor the line while a buff runs, tabColor, tabText
     -- and tabSize (a share of the icon) the tab with its time, buffSweep the sweep under it, raySize (times the drawn size), rayAlpha and
     -- rayTime (ms) a lit spell's rays, flashColor, flashAlpha and flashTime (ms) the light of one that is ready, leftColor and leftSize
@@ -42,7 +43,7 @@ local DEFAULTS = {
     -- the player's own Daylight UI fill stands. panelBorder draws PinnoUI's border round each
     -- panel: panelBorderColor "ink", "graphite", "class" or "custom" (panelBorderCustom), its opacity
     -- (0-1) and size (px).
-    actionbars = { enabled = true, style = "lean", lineColor = copy(Style.COMIC.white), lineSize = 2, inkSize = 2,
+    actionbars = { enabled = true, style = "lean", lineColor = copy(Style.COMIC.white), lineSize = 2, inkSize = 2, pageAlpha = 1,
         litColor = copy(Style.COMIC.gold), tagText = copy(Style.COMIC.ink), border = "ink", borderCustom = copy(Style.COMIC.ink), borderSize = Style.COMIC.slot,
         panelBorder = false, panelBorderColor = "ink", panelBorderCustom = copy(Style.COMIC.ink),
         panelBorderAlpha = 1, panelBorderSize = BORDER,

@@ -94,12 +94,12 @@ end
 
 -- == A preview ==
 
--- One on frame parent. what: "numbers", "messages" or "game".
+-- One on frame parent. what: "numbers", "messages" or "game". at(fn, ...) runs fn at the scale the preview is laid out at.
 local Preview = {}
 Preview.__index = Preview
 
-function CP.New(parent, what)
-    local p = setmetatable({ what = what or "numbers", now = 0, streams = {}, notes = {}, says = {}, spots = {}, areas = {}, rings = {} }, Preview)
+function CP.New(parent, what, at)
+    local p = setmetatable({ what = what or "numbers", at = at, now = 0, streams = {}, notes = {}, says = {}, spots = {}, areas = {}, rings = {} }, Preview)
 
     -- The plate and the figure stand under the numbers.
 
@@ -243,7 +243,7 @@ function Preview:Play(dt)
     if self.what == "messages" then return self.sample and self:Tell(dt) end
     local from = self.now
     self.now = from + dt
-    self:Since(from, function(s, e) self.view:Play(s, e) end)
+    self:Since(from, function(s, e) self.at(self.view.Play, self.view, s, e) end)
     self:Speak()
 end
 
@@ -512,7 +512,7 @@ CP.Draw = {}
 for _, what in ipairs({ "numbers", "messages", "game" }) do
     local stage = WPv.NewStage({}, true)            -- the text has no scale of its own
     local function lay()
-        made[what] = made[what] or CP.New(stage.frame, what)
+        made[what] = made[what] or CP.New(stage.frame, what, stage.At)
         return made[what]:Lay()
     end
     CP.Draw[what] = function(frame) stage.Draw(frame, lay) end

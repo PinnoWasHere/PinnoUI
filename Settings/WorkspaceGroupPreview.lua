@@ -114,7 +114,7 @@ local function fixture(group, base, o)
         UP.Reread(boxes)
     end
 
-    function fx.auraRow(parent, unit, opts) return UP.MemberRow(parent, unit, opts, auras, boxes, group.Player) end
+    function fx.auraRow(parent, unit, opts) return UP.MemberRow(parent, opts, auras, boxes, group.Player) end
     function fx.auraBox(parent) return UP.MemberBox(parent, auras, boxes) end
 
     setmetatable(fx, { __index = function(_, k)

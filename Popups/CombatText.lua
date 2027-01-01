@@ -36,15 +36,18 @@ local function get(key)
 end
 Text.Get = get
 
--- Whether a critical hit is a beating burst, and a ready ability's name.
-function Text.Pow() return get("crits") == "pow" and Pow.Speaks() end
+-- What a critical hit is in look (Style.COMBAT_TEXT.own), nil for a slam. Where a burst's letters cannot write the language it has strokes.
+function Text.Own(look)
+    if get("crits") ~= "pow" then return nil end
+    local own = S.drawn[look].own
+    return own == "pow" and not Pow.Speaks() and "strokes" or own
+end
+
+-- Whether a ready ability's name is a beating burst.
 function Text.PowWords() return get("words") == "pow" and Pow.Speaks() end
 
--- The look the numbers are drawn in: look, else the player's. Where a burst's letters cannot write the language, Bursts is Ink letters.
-function Text.Look(look)
-    look = look or get("look")
-    return look == "bursts" and not Pow.Speaks() and "ink" or look
-end
+-- The look the numbers are drawn in.
+function Text.Look() return get("look") end
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 
@@ -109,12 +112,13 @@ local function hang(line, r, past, high)
 end
 
 local LOOKS = {}
-local INKS = { hit = "Hit", heal = "Heal", hurt = "Hurt", miss = "Miss" }
+local INKS = { hit = "Hit", heal = "Heal", hurt = "Hurt", miss = "MissText" }
 
 function LOOKS.ink(line)
     local c = color(line.crit and line.kind == "hit" and "Crit" or line.school or INKS[line.kind])
     face(line, "outlined", line.z, c)
 end
+LOOKS.basic = LOOKS.ink
 
 -- A leaning paper tag behind the letters.
 function LOOKS.tags(line)
@@ -138,22 +142,105 @@ function LOOKS.tags(line)
     Render.PlacardPaint(card, 8 * high, high, lean, lean, { color = color(paper), alpha = 1 }, S.lines)
 end
 
--- Every number on a comic burst (PowBurst.lua). One that is not critical keeps still.
-function LOOKS.bursts(line)
-    local kind = line.kind
-    local p = line.pow or Pow.New(line.frame, line.back, line.text)
-    line.pow = p
-    line.pad = Style.POW.half * Style.POW.box * line.z
-    local fill = line.school or kind == "heal" and "Heal" or kind == "hurt" and "HurtTag" or kind == "miss" and "MissTag" or line.crit and "PowBurst" or "HitBurst"
-    local text = line.crit and "Crit" or kind == "miss" and "MissText" or kind == "hit" and "Hit" or "HurtText"
-    Pow.Paint(p, line.z * line.unit, color(text), color(fill))
+local function onBurst(line, text, fill)
+    line.pow = line.pow or Pow.New(line.frame, line.back, line.text)
+    Pow.Paint(line.pow, line.z * line.unit, color(text), color(fill))
 end
 
--- A critical one as a beating burst: red for your hit and one on you, green for a heal.
-local function pow(line)
-    local p = line.pow or Pow.New(line.frame, line.back, line.text)
-    line.pow = p
-    Pow.Paint(p, line.z * line.unit, color("Crit"), color(line.kind == "heal" and "Heal" or line.kind == "hurt" and "HurtTag" or "PowBurst"))
+-- A miss on a dark burst that keeps still.
+local function missed(line)
+    line.pad = Style.POW.half * Style.POW.box * line.z
+    onBurst(line, "MissText", "MissTag")
+end
+
+-- == A critical hit as its look has it ==
+
+-- What is behind one: red for your hit and one on you, green for a heal.
+local function behind(line) return line.kind == "heal" and "Heal" or line.kind == "hurt" and "HurtTag" or "PowBurst" end
+
+-- A texture of a line's drawing, kept as its bits[key].
+local function piece(line, kept, key, file, layer, sub)
+    local t = kept[key]
+    if not t then
+        t = Render.Unsnapped(Render.Solid(line.frame, layer, sub))
+        t:SetTexture(file)
+        kept[key] = t
+    end
+    t:Show()
+    return t
+end
+
+local OWN = {}
+
+function OWN.pow(line) onBurst(line, "Crit", behind(line)) end
+
+-- A torn tag in the critical hits' color, slapped over a red one, with a small word at its corner. Its two ends keep their shape, and what is
+-- between them is as wide as the number.
+function OWN.ripped(line)
+    local A, d, z = Media.COMIC.ripped, S.own.ripped, line.z * line.unit
+    face(line, "plain", line.z, color("Ink"))
+    line.text:SetRotation(d.tilt)
+    line.torn = line.torn or {}
+    local ends, cut = (A.half - A.number) * z, (A.half - A.number) / (2 * A.half)
+    for i, c in ipairs({ S.lines.inkColor, color(behind(line)), Style.COMIC.white, color("Crit") }) do
+        local u, v = (i - 1) % A.cols / A.cols, math.floor((i - 1) / A.cols) / A.rows
+        for part = 1, 3 do
+            local t = piece(line, line.torn, i * 3 + part, A.file, "BACKGROUND", i)
+            local from, to = part == 1 and 0 or part == 2 and cut or 1 - cut, part == 1 and cut or part == 2 and 1 - cut or 1
+            t:SetTexCoord(u + from / A.cols, u + to / A.cols, v, v + 1 / A.rows)
+            t:ClearAllPoints()
+            if part < 3 then t:SetPoint("RIGHT", line.text, part == 1 and "LEFT" or "RIGHT") end
+            if part > 1 then t:SetPoint("LEFT", line.text, part == 3 and "RIGHT" or "LEFT") end
+            if part ~= 2 then t:SetWidth(ends) end
+            t:SetHeight(2 * A.high * z)
+            Render.Paint(t, c)
+        end
+    end
+    local B, w = Media.COMIC.call, d.call
+    local t = piece(line, line.torn, "call", B.file, "ARTWORK", 0)
+    t:ClearAllPoints()
+    t:SetPoint("CENTER", line.text, "RIGHT", w.x * z, w.y * z)
+    t:SetSize(2 * B.half * z, 2 * B.high * z)
+    Render.Paint(t, Style.COMIC.white)
+    local fs = line.torn.words
+    if not fs then
+        fs = Render.Text(line.frame)
+        fs:SetWordWrap(false)
+        fs:SetPoint("CENTER", t)
+        line.torn.words = fs
+    end
+    Render.Font(fs, Text.Face(), line.z * w.z, { outline = "" })
+    Render.TextColor(fs, Style.COMIC.white)
+    fs:SetRotation(w.turn)
+    fs:SetText(w.words)
+    fs:Show()
+end
+
+-- Letters alone, with three strokes at each side in their color.
+function OWN.strokes(line)
+    local A, z = Media.COMIC.strokes, line.z * line.unit
+    LOOKS.ink(line)
+    line.strokes = line.strokes or {}
+    for i, c in ipairs({ S.lines.inkColor, { line.text:GetTextColor() } }) do
+        local u, far = (i - 1) / A.cols, i / A.cols
+        for side = -1, 1, 2 do
+            local t = piece(line, line.strokes, side * i, A.file, "BACKGROUND", i)
+            t:SetTexCoord(side < 0 and far or u, side < 0 and u or far, 0, 1)
+            t:ClearAllPoints()
+            t:SetPoint(side < 0 and "RIGHT" or "LEFT", line.text, side < 0 and "LEFT" or "RIGHT", side * A.from * z, 0)
+            t:SetSize(A.wide * z, 2 * A.high * z)
+            Render.Paint(t, c)
+        end
+    end
+end
+
+-- Takes the drawings of its own off a critical hit, and the burst off a miss.
+local function bare(line)
+    if line.pow then Pow.Off(line.pow) end
+    local kept = line.own == "ripped" and line.torn or line.own == "strokes" and line.strokes
+    if not kept then return end
+    for _, t in pairs(kept) do t:Hide() end
+    line.text:SetRotation(0)
 end
 
 -- == The burst a critical hit knocks out as it lands ==
@@ -207,7 +294,7 @@ end
 local COPIES = 8
 
 local function heavy(line, form, ...)
-    local share = line.crit and not line.pows and S.drawn[line.look].heavy
+    local share = line.crit and line.own ~= "pow" and S.drawn[line.look].heavy
     if not share then return end
     local far = share * line.z * line.unit
     for i = 1, COPIES do
@@ -233,12 +320,15 @@ View.__index = View
 
 local LEVELS = 40                   -- the frame levels lines take in turn, so a newer one stands over the older, and a critical one over both
 
--- Slams line down: a slam drops in huge, hits, goes flat, springs back and settles, and a beating burst beats on after it. The client's own
+-- The seconds line has to beat in, none for one that keeps still once it is down.
+local function beats(line)
+    return function() return S.own[line.own].beats and line.lasts - line.t - Pow.Leaves() or 0 end
+end
+
+-- Slams line down: a slam drops in huge, hits, goes flat, springs back and settles, and a beating one beats on after it. The client's own
 -- animation does it.
 local function land(line)
-    if line.pows then
-        return Pow.Land(line.moves, line.frame, function() return line.lasts - line.t - Pow.Leaves() end)
-    end
+    if line.own then return Pow.Land(line.moves, line.frame, beats(line)) end
     Pow.Sized(line.moves, line.frame, "slam", SLAM.steps, pace()):Play()
 end
 
@@ -254,7 +344,7 @@ end
 local function rest(view, line)
     unburst(line)
     Pow.Still(line.moves)
-    if line.pow then Pow.Off(line.pow) end
+    bare(line)
     line.frame:Hide()
     line.text:SetText("")
 
@@ -290,11 +380,12 @@ end
 -- How high the letters of a line of kind are, and how high a line, in px as drawn. side: it is around the character.
 local function sizes(look, kind, crit, side)
     local d = S.drawn[look]
-    if crit and Text.Pow() then
-        local z = S.pow.z * (side and S.pow.beside or 1)
-        return z, 2 * Style.POW.high * z
+    local own = crit and S.own[Text.Own(look)]
+    if own then
+        local z = own.z * (side and own.beside or 1)
+        return z, 2 * own.high * z
     end
-    local at = crit and d.crit or kind == "miss" and d.miss or d.hit
+    local at = crit and d.crit or kind == "miss" and (Pow.Speaks() and S.miss or d.miss) or d.hit
     return at[1], at[2]
 end
 
@@ -305,9 +396,12 @@ local function tall(look, kind, crit, side, wide, z)
     z, room = z or size * (crit and get("critSize") or 1), room / size
     room = room * z
     if not crit then return room, 0, 0 end
-    if Text.Pow() then
+    local own = Text.Own(look)
+    if own == "pow" then
         local far, down = Pow.Reach(z, wide or S.fits * z)
         return room, far, down
+    elseif own then
+        return room, (wide or Text.Fits() * z) / 2 + S.own[own].side * z, room / 2
     end
     local far = reach(look, wide or Text.Fits() * z, z)
     return math.max(room, SLAM.body * far), far, SLAM.flat * far
@@ -317,13 +411,12 @@ Text.Tall = tall
 -- How wide a hit in a look is taken to be, with what it stands on, px as drawn.
 function Text.Wide(look)
     local z = S.drawn[look].hit[1]
-    if look == "bursts" then return 2 * (Pow.Reach(z, S.fits * z)) end
     return Text.Fits() * z + (look == "tags" and 2 * S.drawn.tags.tag[1] or 0)
 end
 
 -- The share of itself a line shows t s after it came, by how fast it goes.
 local function shown(line, speed)
-    return math.min(1, span(line.t * speed, 0, line.pows and Style.POW.come or line.crit and SLAM.come or M.come), (line.lasts - line.t) * speed / M.fade)
+    return math.min(1, span(line.t * speed, 0, line.own and Style.POW.come or line.crit and SLAM.come or M.come), (line.lasts - line.t) * speed / M.fade)
 end
 
 local function drop(view, list, i) rest(view, table.remove(list, i)) end
@@ -347,7 +440,7 @@ local function around(view, s, moves, speed)
             drop(view, list, i)
         else
             local room = line.room
-            if line.crit and (line.pows or line.bursting) then
+            if line.crit and (line.own or line.bursting) then
                 local _, down
                 room, _, down = tall(line.look, line.kind, true, true, line.wide, line.z)
                 if foot == 0 then line.stands = down end        -- no spike goes under the stream's foot
@@ -358,13 +451,13 @@ local function around(view, s, moves, speed)
             local y = math.max(line.y, (line.stands or room / 2) + rise, room / 2 + foot)
             local x, over = path(s, y, line.k)
             line.y, foot = y, y + room * (come - 0.5)
-            if moves and line.crit and not line.pows then
+            if moves and line.crit and not line.own then
                 local dx, dy = shaken(line, t * speed)
                 x, over = x + dx, over + dy
             end
             line.frame:SetPoint("CENTER", s.frame, "CENTER", x * line.unit, over * line.unit)
             line.frame:SetAlpha(math.max(0, a) * view.alpha)
-            if line.bursting and not line.pows then burst(line, t * speed) end
+            if line.bursting and not line.own then burst(line, t * speed) end
         end
     end
 end
@@ -420,11 +513,11 @@ local function spot(view, s, moves, speed)
                 line.going = true
                 Pow.Go(line.moves, line.frame)
             end
-            if moves and not line.pows then x, y = shaken(line, line.t * speed) end
+            if moves and not line.own then x, y = shaken(line, line.t * speed) end
             line.frame:SetPoint("CENTER", s.frame, "CENTER", x * line.unit, y * line.unit)
             q = math.max(0, q)
-            line.frame:SetAlpha((moves and span(line.t * speed, 0, line.pows and Style.POW.come or SLAM.come) * (1 - q * q) or 1) * view.alpha)
-            if line.bursting and not line.pows then burst(line, line.t * speed) end
+            line.frame:SetAlpha((moves and span(line.t * speed, 0, line.own and Style.POW.come or SLAM.come) * (1 - q * q) or 1) * view.alpha)
+            if line.bursting and not line.own then burst(line, line.t * speed) end
         end
     end
 end
@@ -523,8 +616,8 @@ function View:Say(s, kind, crit, school, word, form, ...)
     if s.at then s = streamOf(s, crit) end
     local line = table.remove(self.free) or newLine(self)
     local f = line.frame
-    line.kind, line.crit, line.look, line.t, line.y = kind, crit == true, Text.Look(self.look), 0, 0
-    line.stands, line.p, line.gone, line.going, line.pad, line.pows = nil, nil, nil, nil, 0, line.crit and Text.Pow()
+    line.kind, line.crit, line.look, line.t, line.y = kind, crit == true, self.look or Text.Look(), 0, 0
+    line.stands, line.p, line.gone, line.going, line.pad, line.own = nil, nil, nil, nil, 0, line.crit and Text.Own(line.look) or nil
     line.school = not line.crit and school or nil
     line.k = share() * (s.scale and s.scale() or 1)
     line.unit = Geometry.Px(f, 1)
@@ -538,7 +631,13 @@ function View:Say(s, kind, crit, school, word, form, ...)
     line.holds = line.crit and Passage.Moves() and SLAM.holds or 0
     line.lasts = get(line.crit and "critTime" or "time")
     self.alpha = get("alpha")
-    if line.pows then pow(line) else LOOKS[line.look](line) end
+    if line.own then
+        OWN[line.own](line)
+    elseif kind == "miss" and Pow.Speaks() then
+        missed(line)
+    else
+        LOOKS[line.look](line)
+    end
     line.text:SetFormattedText(form, ...)
     if line.pow and line.pow.on then Pow.Say(line.pow, form, ...) end
     heavy(line, form, ...)
@@ -615,7 +714,7 @@ function View:Landed()
         for _, line in ipairs(s.lines) do
             if line.crit and line.t > 0.3 and not line.going then
                 Pow.Still(line.moves)
-                if line.pows then Pow.Beat(line.moves, line.frame, function() return line.lasts - line.t - Pow.Leaves() end) end
+                if line.own then Pow.Beat(line.moves, line.frame, beats(line)) end
             end
         end
     end

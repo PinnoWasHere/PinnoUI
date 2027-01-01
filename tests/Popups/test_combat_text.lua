@@ -107,7 +107,7 @@ T.test("combat text: off, nothing shows or is taken", function()
     clean()
 end)
 
-for _, look in ipairs({ "ink", "tags", "bursts" }) do
+for _, look in ipairs({ "ink", "tags", "basic" }) do
     T.test("combat text: every kind of line in " .. look .. ", with hidden amounts", function()
         local _, _, L = load({ set = { look = look } })
         for _, unit in ipairs({ "nameplate1", "player" }) do
@@ -203,14 +203,13 @@ T.test("combat text: the plus and minus signs go with Daylight UI's own setting"
 end)
 
 T.test("combat text: hits are in their school's color once the player asks for it, critical ones never", function()
-    for _, look in ipairs({ "ink", "tags", "bursts" }) do
+    for _, look in ipairs({ "ink", "tags", "basic" }) do
         local _, ns, L = load({ set = { look = look } })
         local function inks(...)
             L.Clear()
             hit(...)
             local l = lines(L)[1]
             local r, g, b = l.text:GetTextColor()
-            if look == "bursts" then r, g, b = l.pow.art[2]:GetVertexColor() end
             return table.concat({ r, g, b }, " "), l.school
         end
         local plain = inks("nameplate1", "WOUND", "", stub.Secret(5), 4)
@@ -235,28 +234,83 @@ T.test("combat text: hits are in their school's color once the player asks for i
     end
 end)
 
-T.test("combat text: Bursts has every number on a burst in its kind's color, with a critical one the largest", function()
-    local _, ns, L = load({ set = { look = "bursts", crits = "slam" } })
-    local function drawn(...)
+local function inked(tx) return table.concat({ tx:GetVertexColor() }, " ", 1, 3) end
+local function colored(L, key) return table.concat(L.Get(key .. "Color"), " ", 1, 3) end
+local function up(kept)
+    local n = 0
+    for _, t in pairs(kept or {}) do if t:IsShown() then n = n + 1 end end
+    return n
+end
+
+T.test("combat text: a miss is on a dark burst that keeps still, in every look and on both sides", function()
+    for _, look in ipairs({ "ink", "tags", "basic" }) do
+        local _, ns, L = load({ set = { look = look } })
+        for _, unit in ipairs({ "nameplate1", "player" }) do
+            L.Clear()
+            hit(unit, "PARRY")
+            local l = lines(L)[1]
+            T.truthy(l.pow.on and l.pow.art[2]:IsShown(), look)
+            T.eq(inked(l.pow.art[2]), colored(L, "MissTag"))
+            for _, t in pairs(l.pow.copies) do T.eq(t:GetText(), l.text:GetText()) end
+            for _, g in pairs(l.moves) do T.falsy(g:IsPlaying(), "it keeps still") end
+            L.Clear()
+            hit(unit, "WOUND", "", 5)
+            T.falsy(lines(L)[1].pow.on, "a plain hit has none")
+        end
+        ns.Pow.Speaks = function() return false end
         L.Clear()
-        hit(...)
+        hit("nameplate1", "PARRY")
+        T.falsy(lines(L)[1].pow.on, "letters alone where a burst's cannot write the language")
+        clean()
+    end
+end)
+
+T.test("combat text: a critical one of Paper tags is a torn tag over a red one, green for a heal, in whole with a hidden amount", function()
+    local _, _, L = load({ set = { look = "tags" } })
+    for _, e in ipairs({ { "PowBurst", "nameplate1", "WOUND" }, { "HurtTag", "player", "WOUND" }, { "Heal", "player", "HEAL" } }) do
+        L.Clear()
+        hit(e[2], e[3], "CRITICAL", stub.Secret(1386))
         local l = lines(L)[1]
-        T.truthy(l.pow.on and l.pow.art[2]:IsShown())
-        for _, t in pairs(l.pow.copies) do T.eq(t:GetText(), l.text:GetText()) end
-        return table.concat({ l.pow.art[2]:GetVertexColor() }, " ", 1, 3), l.z
+        T.eq(up(l.torn), 14, "four layers of three parts, and the small tag with its word")
+        for part = 1, 3 do
+            T.eq(inked(l.torn[6 + part]), colored(L, e[1]), e[1])
+            T.eq(inked(l.torn[12 + part]), colored(L, "Crit"))
+        end
+        T.eq(l.torn.words:GetText(), "CRIT!")
+        T.truthy(l.moves.land:IsPlaying())
+        T.falsy(l.pow and l.pow.on)
     end
-    local small, large
-    for _, e in ipairs({ { "HitBurst", "nameplate1", "WOUND", "", 5 }, { "HurtTag", "player", "WOUND", "", 5 }, { "Heal", "player", "HEAL", "", 5 },
-        { "MissTag", "nameplate1", "DODGE" }, { "PowBurst", "nameplate1", "WOUND", "CRITICAL", 5 } }) do
-        local got, z = drawn(unpack(e, 2))
-        T.eq(got, table.concat(L.Get(e[1] .. "Color"), " ", 1, 3), e[1])
-        if e[1] == "HitBurst" then small = z elseif e[1] == "PowBurst" then large = z end
-    end
-    T.truthy(large > 1.8 * small)
-    ns.Pow.Speaks = function() return false end
     L.Clear()
+    hit("player", "WOUND", "", 5)
+    local l = lines(L)[1]
+    T.eq(up(l.torn), 0, "a plain hit has none of it")
+    clean()
+end)
+
+T.test("combat text: a critical one of Basic is large letters with strokes at both sides in their color, and keeps still once it is down", function()
+    local _, _, L = load({ set = { look = "basic" } })
     hit("nameplate1", "WOUND", "", 5)
-    T.eq(lines(L)[1].look, "ink", "letters alone where a burst's cannot write the language")
+    local small = lines(L)[1].z
+    L.Clear()
+    hit("nameplate1", "WOUND", "CRITICAL", stub.Secret(1386))
+    local l = lines(L)[1]
+    T.truthy(l.z > 1.8 * small)
+    T.eq(up(l.strokes), 4)
+    for _, side in ipairs({ -2, 2 }) do T.eq(inked(l.strokes[side]), colored(L, "Crit")) end
+    T.eq(#l.copies, 8, "a heavy line round the letters")
+    l.moves.land:Stop()
+    l.moves.land:GetScript("OnFinished")(l.moves.land)
+    T.falsy(l.moves.beat and l.moves.beat:IsPlaying())
+    L.Clear()
+    hit("player", "HEAL", "", 5)
+    T.eq(up(lines(L)[1].strokes), 0)
+    clean()
+end)
+
+T.test("combat text: a player who had Bursts has Ink letters", function()
+    local _, _, L = load({ set = { look = "bursts" } })
+    hit("nameplate1", "WOUND", "", 5)
+    T.eq(lines(L)[1].look, "ink")
     clean()
 end)
 
@@ -655,7 +709,7 @@ for _, word in ipairs({ "MISS", "DODGE", "PARRY", "BLOCK", "RESIST", "IMMUNE", "
     REPORTS[#REPORTS + 1] = { word, "", 0 }
 end
 
-for _, look in ipairs({ "ink", "tags", "bursts" }) do
+for _, look in ipairs({ "ink", "tags", "basic" }) do
     T.test("combat text: each report, place and setting in " .. look .. ", alone, in a group and in an instance", function()
         local _, ns, L = load({ set = { look = look } })
         local function walk(where)
@@ -724,6 +778,24 @@ T.test("combat text: the preview plays every kind over and over, and is never em
     end)
     for _, kind in ipairs({ "hit", "hit critical", "hurt", "hurt critical", "heal", "heal critical", "miss" }) do T.truthy(seen[kind], kind) end
     T.truthy(least >= 2, "at its emptiest it shows " .. least)
+    ns.Workspace.Close()
+    clean()
+end)
+
+T.test("combat text: in a window too small for the preview, a number that comes later is as large as those that were up", function()
+    local _, ns = load()
+    local view = preview(ns)
+    local unit = played(view)[1].unit
+    local world = ns.WorkspaceCombatTextPreview.Shown("numbers").host:GetParent():GetParent():GetParent()
+    world:SetScale(world:GetScale() / 2)
+    local n = 0
+    run(view, 6, function()
+        for _, l in ipairs(played(view)) do
+            T.truthy(math.abs(l.unit - unit) < 1e-6, l.unit .. " for " .. unit)
+            n = n + 1
+        end
+    end)
+    T.truthy(n > 0)
     ns.Workspace.Close()
     clean()
 end)
@@ -960,7 +1032,7 @@ T.test("combat text: a critical one is on a beating burst, red for a hit and gre
     hit("player", "HEAL", "CRITICAL", stub.Secret(1918))
     local POW = ns.Style.POW
     for _, l in ipairs(lines(L)) do
-        T.truthy(l.pows)
+        T.eq(l.own, "pow")
         for _, key in ipairs({ "span", "ink", "shine" }) do T.eq(tostring(stub.Plain(stub.Text(l.pow.copies[key]))), said(l), key) end
         local r, g = l.pow.art[2]:GetVertexColor()
         local want = l.kind == "heal" and ns.CombatText.Get("HealColor") or POW.red
@@ -996,15 +1068,15 @@ T.test("combat text: a beating burst beats while it stays, stops before it goes 
     clean()
 end)
 
-T.test("combat text: where the burst's letters cannot write the language, a critical one slams", function()
+T.test("combat text: where the burst's letters cannot write the language, a critical one of Ink letters has strokes", function()
     local _, ns, L = load()
     ns.Pow.Speaks = function() return false end
     hit("nameplate1", "WOUND", "CRITICAL", 5)
-    T.falsy(lines(L)[1].pows)
+    T.eq(lines(L)[1].own, "strokes")
     clean()
 end)
 
-for _, look in ipairs({ "ink", "tags", "bursts" }) do
+for _, look in ipairs({ "ink", "tags", "basic" }) do
     T.test("combat text: a critical one slams in " .. look .. ": larger, a burst as it lands, a shake, a hold and then the rise", function()
         local _, _, L = load({ set = { look = look, crits = "slam" } })
         hit("player", "WOUND", "CRITICAL", stub.Secret(1386))
@@ -1026,7 +1098,7 @@ for _, look in ipairs({ "ink", "tags", "bursts" }) do
         T.truthy(y3 > y2 + 2, "then it rises")
         T.falsy(l.bits[1]:IsShown(), "the burst is gone")
         T.eq(L.View().bursts, 0)
-        T.eq(#l.copies, look == "ink" and 8 or 0)
+        T.eq(#l.copies, look == "tags" and 0 or 8)
         clean()
     end)
 end

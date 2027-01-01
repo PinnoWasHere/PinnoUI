@@ -68,8 +68,8 @@ function ActionBars.PanelFill()
     return { rgb[1], rgb[2], rgb[3], a }
 end
 
--- The values to hold, one entry per Daylight UI setting path. class: the player's, asked when left out.
-function ActionBars.Values(class)
+-- The color of a button's ink border, and how Daylight UI is told of it. class: the player's, asked when left out.
+local function borderInk(class)
     local choice = ns.Get("actionbars.border")
     local color, mode = named(choice, "actionbars.borderCustom") or ActionBars.COLORS.ink, "custom"
     if choice == "class" then
@@ -79,9 +79,17 @@ function ActionBars.Values(class)
             if same then mode = "class" end
         end
     end
+    return color, mode
+end
+
+local function borderPx() return tonumber(ns.Get("actionbars.borderSize")) or ns.DEFAULTS.actionbars.borderSize end
+
+-- The values to hold, one entry per Daylight UI setting path. class: as for borderInk.
+function ActionBars.Values(class)
+    local color, mode = borderInk(class)
     return {
         ["look.borderStyle"] = "flat",
-        ["look.border"] = tonumber(ns.Get("actionbars.borderSize")) or ns.DEFAULTS.actionbars.borderSize,
+        ["look.border"] = borderPx(),
         ["look.borderColor"] = mode,
         ["look.borderCustom"] = { color[1], color[2], color[3] },
         ["look.corners"] = "square",
@@ -97,7 +105,7 @@ function ActionBars.State() return state end
 
 -- == The bars' own look (Study 071) ==
 
-ActionBars.STYLES = { { "lean", "Leaning keys" }, { "page", "Comic page" }, { "cut", "Cut corners" }, { "plain", "Border only" } }
+ActionBars.STYLES = { { "lean", "Leaning keys" }, { "page", "Comic page" }, { "cut", "Cut corners" }, { "plain", "Plain" } }
 
 local function rgb(key, d)
     local v = ns.Get("actionbars." .. key)
@@ -107,29 +115,37 @@ local function px(key)
     return math.max(0, math.floor((tonumber(ns.Get("actionbars." .. key)) or ns.DEFAULTS.actionbars[key]) + 0.5))
 end
 
+-- Each look's shape (ActionKeys). A comic page's panels and plain buttons are square.
+local SHAPE = { lean = "lean", cut = "cut", page = "box", plain = "box" }
+
+local function tagOf(style) return style == "plain" and Style.COMIC.paper or Style.COMIC.gold end
+
 local function styleOf() return ns.Get("actionbars.style") or ns.DEFAULTS.actionbars.style end
 
 -- What the bars alone wear over the held look (Daylight.ActionBars.SetKeys): Daylight UI's look fields, and the look ActionKeys
--- dresses a button in. nil for the border only. Daylight UI draws only shapes it knows, so a key names one of those and takes
--- its art from ActionKeys. A pressed key darkens and does not sink, since the client would shrink its picture as a hard box.
+-- dresses a button in. Daylight UI draws only shapes it knows, so a key names one of those and takes its art from ActionKeys. A
+-- pressed key darkens and does not sink, since the client would shrink its picture as a hard box.
 -- style: another than the player's, for a sample.
 function ActionBars.Keys(style)
     local C = Style.COMIC
     style = style or styleOf()
-    if style == "plain" then return nil end
     local lit = rgb("litColor", C.gold)
-    local K = { line = px("lineSize"), ink = px("inkSize"), lineColor = rgb("lineColor", C.white),
+    local K = { shape = SHAPE[style], line = px("lineSize"), ink = px("inkSize"), lineColor = rgb("lineColor", C.white),
         inkColor = named(ns.Get("actionbars.border"), "actionbars.borderCustom") or C.ink,
-        lit = lit, tag = rgb("tagColor", C.gold), tagText = rgb("tagText", C.ink) }
+        lit = lit, tag = rgb("tagColor", tagOf(style)), tagText = rgb("tagText", C.ink) }
     local over = { proc = "custom", procColor = lit, checkedBorder = true, checkedBorderMode = "custom", checkedBorderColor = lit }
     if style == "page" then
-        over.back, over.backBorder, over.backPad = true, false, Style.KEYS.pagePad
-        local c, a = ns.Get("actionbars.panelColor"), ns.Get("actionbars.panelAlpha")
-        c = type(c) == "table" and c or C.ink
-        over.backColor = { c[1], c[2], c[3], type(a) == "number" and a or 1 }
-        return over, K
+        local c = rgb("pageColor", Style.SHEET.raised)
+        over.back, over.backBorder, over.backPad, over.shadow = true, false, Style.KEYS.pagePad, false
+        over.backColor = { c[1], c[2], c[3], tonumber(ns.Get("actionbars.pageAlpha")) or 1 }
+    elseif style == "plain" then
+
+        -- The ink border is the line, so it lights up as the other looks' lines do. The tag starts at the button's own corner.
+
+        local ink = borderInk()
+        K.line, K.ink, K.corner = borderPx(), 0, 0
+        K.lineColor, K.inkColor = { ink[1], ink[2], ink[3] }, ink
     end
-    K.shape = style
     over.shape, over.border, over.borderStyle = "octagon", K.line + K.ink, "flat"
     over.borderColor, over.borderCustom = "custom", K.lineColor
     over.glowPart, over.dip = "off", false
@@ -141,11 +157,11 @@ ActionBars.ICON_KEYS = {}
 for _, key in ipairs({ "cdm", "buffColor", "tabColor", "tabText", "tabSize", "buffSweep", "raySize", "rayAlpha", "rayTime", "flashColor", "flashAlpha",
     "flashTime", "leftColor", "leftSize" }) do ActionBars.ICON_KEYS["actionbars." .. key] = true end
 
--- What the Cooldown Manager's icons wear (Daylight.Cooldowns.SetKeys): the shape, line, ink and tag of the keys. nil with a look that
--- has no shape, or with the switch off.
+-- What the Cooldown Manager's icons wear (Daylight.Cooldowns.SetKeys): the shape, line, ink and tag of the keys. nil with a look of
+-- square buttons, or with the switch off.
 function ActionBars.CooldownKeys()
     local over, K = ActionBars.Keys()
-    if not (over and K.shape and ns.IsOn("actionbars.cdm")) then return nil end
+    if K.shape == "box" or not ns.IsOn("actionbars.cdm") then return nil end
     local C, D = Style.COMIC, ns.DEFAULTS.actionbars
     local function num(key) return math.max(0, tonumber(ns.Get("actionbars." .. key)) or D[key]) end
     K.buff, K.tab, K.tabText, K.tabSize = rgb("buffColor", C.gold), rgb("tabColor", C.paper), rgb("tabText", C.ink), num("tabSize")
@@ -178,9 +194,15 @@ function ActionBars.Borders() return borders end
 local function borderOn(style) return paged(style) or ns.IsOn("actionbars.panelBorder") end
 local function borderWanted() return state == "held" and borderOn() end
 
--- The border's values: color { r, g, b }, alpha 0-1 and size in px. class: as for Values, style: as for Keys.
+-- The border's values: color { r, g, b }, alpha 0-1 and size in px, and a page's line outside it and flat shadow.
+-- class: as for Values, style: as for Keys.
 function ActionBars.PanelBorder(class, style)
-    if paged(style) then return { color = rgb("lineColor", Style.COMIC.white), alpha = 1, size = px("lineSize") } end
+    if paged(style) then
+        local C = Style.COMIC
+        return { color = named(ns.Get("actionbars.border"), "actionbars.borderCustom") or C.ink, alpha = 1, size = px("inkSize") + Style.KEYS.pageInk,
+            keyline = { color = rgb("lineColor", C.white), alpha = 1, size = px("lineSize") },
+            shadow = { color = C.drop.color, alpha = C.drop.alpha, sigma = 0, x = C.drop.x, y = -C.drop.y } }
+    end
     local choice = ns.Get("actionbars.panelBorderColor")
     local c = named(choice, "actionbars.panelBorderCustom") or ActionBars.COLORS.ink
     if choice == "class" then
@@ -216,7 +238,7 @@ local function drawBorder(f, on, token, style)
     f:SetShown(on)
     if not on then return Render.HousingAway(f.housing) end
     local v = ActionBars.PanelBorder(token, style)
-    Render.HousingPaint(f.housing, { cut = 0, border = { color = v.color, alpha = v.alpha, size = v.size } })
+    Render.HousingPaint(f.housing, { cut = 0, border = { color = v.color, alpha = v.alpha, size = v.size, keyline = v.keyline }, shadow = v.shadow })
 end
 
 function paintPanel(panel)
@@ -379,13 +401,16 @@ local function noPanelsReason()
     return "Daylight UI's bar panels cannot be found, so PinnoUI cannot draw round them."
 end
 
+local function noFill() return noHold() or paged() end
+local function noFillReason() return noHold() and noPanelsReason() or "A comic page has its own color and opacity, under Buttons." end
+
 -- Unset here, the fill controls show the player's own Daylight UI fill.
 local function fillColor(parent)
     local get, set, reset, keep = own("panelColor")
     return Controls.Swatch(parent, { label = "Panel fill color",
         get = function() local c = get() or ActionBars.TheirFill() or Style.SWATCH_FALLBACK; return { c[1], c[2], c[3] } end,
         set = function(v) set({ v[1], v[2], v[3] }) end,
-        disabled = noHold, reason = noPanelsReason, keep = keep, reset = reset })
+        disabled = noFill, reason = noFillReason, keep = keep, reset = reset })
 end
 
 local function fillOpacity(parent)
@@ -396,7 +421,7 @@ local function fillOpacity(parent)
             return (get() or theirs and theirs[4] or 1) * 100
         end,
         set = function(v) set(v / 100) end,
-        disabled = noHold, reason = noPanelsReason, keep = keep, reset = reset })
+        disabled = noFill, reason = noFillReason, keep = keep, reset = reset })
 end
 
 local function borderCheck(parent)
@@ -492,8 +517,16 @@ local function keySize(label, key, off)
     end
 end
 
-local SHAPED, FRAMED = keyed("lean", "cut"), keyed("lean", "cut", "page")
+local SHAPED, FRAMED, PAGED = keyed("lean", "cut"), keyed("lean", "cut", "page"), keyed("page")
 local function white() return Style.COMIC.white end
+local function gold() return Style.COMIC.gold end
+
+local function pageOpacity(parent)
+    local get, set, reset, keep = own("pageAlpha")
+    return Controls.Slider(parent, { label = "Page opacity", min = 0, max = 100, step = 5, unit = "%",
+        get = function() return get() * 100 end, set = function(v) set(v / 100) end,
+        disabled = PAGED, reason = keyedReason, keep = keep, reset = reset })
+end
 
 -- == The Cooldown Manager's icons ==
 
@@ -545,8 +578,9 @@ end
 ActionBars.Rows = B.rows({
     "Buttons",
     { styleRow, keyColor("Line color", "lineColor", FRAMED, white), keySize("Line thickness (px)", "lineSize", FRAMED) },
-    { keySize("Ink inside the line (px)", "inkSize", SHAPED), keyColor("Lit line color", "litColor", FRAMED, function() return Style.COMIC.gold end) },
-    { keyColor("Key tag color", "tagColor", SHAPED, function() return Style.COMIC.gold end), keyColor("Key text color", "tagText", SHAPED, function() return Style.COMIC.ink end) },
+    { keySize("Ink inside the line (px)", "inkSize", FRAMED), keyColor("Lit line color", "litColor", noHold, gold) },
+    { keyColor("Key tag color", "tagColor", noHold, function() return tagOf(styleOf()) end), keyColor("Key text color", "tagText", noHold, function() return Style.COMIC.ink end) },
+    { keyColor("Page color", "pageColor", PAGED, function() return Style.SHEET.raised end), pageOpacity },
     "Cooldown Manager icons",
     { iconCheck("Match the buttons", "Daylight UI's Cooldown Manager icons take the shape, line, ink and key tag picked above.", "cdm", noIcons),
         iconColor("Line color while a buff runs", "buffColor") },

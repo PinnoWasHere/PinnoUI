@@ -3,12 +3,13 @@ if not ns.ready then return end
 
 local Style, Media, Geometry, Render, Daylight = ns.Style, ns.Media, ns.Geometry, ns.Render, ns.Daylight
 
--- The shapes of an action button (Study 071): Leaning keys and Cut corners. Daylight UI draws a shaped button already: its border,
--- band, background, shadow and masks, their colors and every ease between them (ActionBars Skin.Shape, PaintShape). This gives
+-- The shapes of an action button (Study 071): Leaning keys, Cut corners and a square, which a comic page and plain buttons wear.
+-- Daylight UI draws a shaped button already: its border, band, background, shadow and masks, their colors and every ease between them (ActionBars Skin.Shape, PaintShape). This gives
 -- those pieces PinnoUI's art and places, and puts the key on a tag. So a proc, a press, the pointer, range and an empty slot
 -- stay Daylight UI's to show.
 --
--- K, a look (ActionBars.Keys): { shape ("lean", "cut" or nil), line and ink (px), lineColor, inkColor, lit, tag, tagText }.
+-- K, a look (ActionBars.Keys): { shape ("lean", "cut" or "box"), line and ink (px), lineColor, inkColor, lit, tag, tagText, corner (the px
+-- in from the button's corner its tag starts: inside the line unless given) }.
 
 local ActionKeys = {}
 ns.ActionKeys = ActionKeys
@@ -97,7 +98,8 @@ local function dressTag(btn, key, w, K, H)
     -- The tag fills the corner inside the line. A leaning button's side runs in by slope for each unit down, and the tag's with it: the tag
     -- reaches a little past it, and the mask cuts it along the line.
 
-    local lean, pad, line, out = z * S.lean, z * S.pad, Geometry.Px(btn, K.line), Geometry.Px(btn, K.ink)
+    local corner = K.corner or K.line
+    local lean, pad, line, out = z * S.lean, z * S.pad, Geometry.Px(btn, corner), Geometry.Px(btn, K.ink)
     local slope = 2 * wide / H
     local side = slope * z / 2
     key:ClearAllPoints()
@@ -109,8 +111,8 @@ local function dressTag(btn, key, w, K, H)
         K.inkColor[1], K.inkColor[2], K.inkColor[3] }
     if same(w.tag.drawn, now) then return tagShown(w, key) end
     w.tag.drawn = now
-    w.tag.mask:SetTexture(artOf(w, K.line).file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    place(w.tag.mask, btn, wide, K.line)
+    w.tag.mask:SetTexture(artOf(w, corner).file, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    place(w.tag.mask, btn, wide, corner)
     local fill, ink = w.tag.fill, w.tag.ink
     fill:ClearAllPoints()
     fill:SetPoint("TOPLEFT", key, "TOPLEFT", -pad, 0)
@@ -211,10 +213,6 @@ function ActionKeys.Dress(btn, o, K, stands)
     w.K, w.made = K, nil
     face(o.count, true)
     for _, cd in ipairs(o.cds) do face(cd.GetCountdownFontString and cd:GetCountdownFontString(), true) end
-    if not K.shape then
-        face(st.key, true)
-        return
-    end
 
     local W, H = btn:GetSize()
     local S, edge = Style.KEYS[K.shape], K.line + K.ink

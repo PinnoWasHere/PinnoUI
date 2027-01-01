@@ -10,7 +10,8 @@ local UNITS = { player = true, target = true, targettarget = true, focus = true,
 
 -- The Daylight UI modules a page's own rows need, on top of the info panel and the chat.
 local NEEDS = { plates = { nameplates = true }, actionbars = { actionbars = true }, buffs = { buffs = true },
-    totems = { actionbars = true }, banners = { qol = true, quests = true } }
+    totems = { actionbars = true }, banners = { qol = true, quests = true }, tooltips = { tooltip = true },
+    windows = { quests = true } }
 
 local function mob(name, class, player)
     return { name = name, class = class, isPlayer = player, health = 640, maxHealth = 1000, pct = 64, mana = 300,

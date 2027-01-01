@@ -375,7 +375,7 @@ return {
     ["player / Appearance / Power lit edge thickness (px)|15000"] = 554800, -- measured 528300
     ["player / Appearance / Power opacity|14000"] = 310500, -- measured 258700 with the Player, Target and group previews together, was 14000
     ["player / Appearance / Power rim opacity|598800"] = 401700, -- measured 401700 with the color presets
-    ["player / Appearance / Power rim thickness (px)|556000"] = 683800, -- measured 569800 laid out at the live scale, was 556000
+    ["player / Appearance / Power rim thickness (px)|556000"] = 343700, -- measured 327300
     ["player / Appearance / Power saturation %|13000"] = 371200, -- measured 363900 with the shared text's links, plus 2 percent
     ["player / Appearance / Power shadow X (px)|266000"] = 367000, -- measured 305800 with the Player, Target and group previews together, was 266000
     ["player / Appearance / Power shadow Y (px)|250000"] = 347200, -- measured 289300 with the Player, Target and group previews together, was 250000
@@ -657,7 +657,7 @@ return {
     ["target / Appearance / Power grain opacity|229000"] = 309300, -- measured 257700 with the Player, Target and group previews together, was 229000
     ["target / Appearance / Power opacity|15000"] = 297800, -- measured 248100 laid out at the live scale, was 15000
     ["target / Appearance / Power rim opacity|600500"] = 744800, -- measured 620600 laid out at the live scale, was 600500
-    ["target / Appearance / Power rim thickness (px)|564000"] = 699300, -- measured 582700 laid out at the live scale, was 564000
+    ["target / Appearance / Power rim thickness (px)|564000"] = 338500, -- measured 322400
     ["target / Appearance / Power saturation %|13000"] = 442000, -- measured 442000 with the color presets
     ["target / Appearance / Power shadow X (px)|275000"] = 363300, -- measured 302700 with the Player, Target and group previews together, was 275000
     ["target / Appearance / Power shadow Y (px)|259000"] = 343800, -- measured 286500 with the Player, Target and group previews together, was 259000
@@ -679,7 +679,7 @@ return {
     ["target / Appearance / Rail height (px)|15000"] = 1218200, -- measured 1015100, was 15000
     ["target / Appearance / Rail level opacity|11400"] = 419300, -- measured 349400 with the threat and damage signals, was 346500
     ["target / Appearance / Rail level size (px)|15600"] = 445000, -- measured 427200 with the D28 frames and shared text joined, plus 2 percent; 436200 with last names on the samples
-    ["target / Appearance / Rail name opacity|14000"] = 907200, -- measured 756000, was 14000
+    ["target / Appearance / Rail name opacity|14000"] = 438500, -- measured 417600
     ["target / Appearance / Rail name size (px)|15600"] = 452100, -- measured 434200 with the D28 frames and shared text joined, plus 2 percent; 443200 with last names on the samples
     ["target / Appearance / Saturation %|13000"] = 564600, -- measured 470500, was 13000
     ["target / Appearance / Shadow X (px)|310000"] = 407200, -- measured 407200 with the color presets
@@ -922,8 +922,8 @@ return {
     ["xp / Appearance / Fill strength|41000"] = 45100, -- measured 42100
     ["meters / Appearance / Primary corner weight|480000"] = 233100, -- measured 222000
     ["raid / Auras / Icon size|207800"] = { 207800, 45900 }, -- the page has two, 91800 and 197900
+    ["party / Health / Line opacity (%)|597300"] = { 597300, 157000 }, -- the page has two, 314000 and 568800
     ["raid / Health / Line opacity (%)|612000"] = { 612000, 110600 }, -- the page has two, 221200 and 582800
     ["player / Appearance / Rail background opacity|421000"] = 477700, -- measured 454900
-    ["player / Appearance / Power angle size (px)|843000"] = { 843000, 370000 }, -- 397600 in the druid's pass
     ["threat / Appearance / Primary corner weight|67100"] = 70600, -- measured 67200
 }

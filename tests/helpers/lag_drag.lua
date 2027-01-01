@@ -305,7 +305,7 @@ local SLIDERS = {
     -- corrections round two): every Player and Target row, here and in RAIL_TEXT_SLIDERS, and
     -- both pages' grips stand at their measure plus 5 percent, or at their earlier budget where
     -- that was lower.
-    ["player / Appearance / Angle size (px)"] = { "pinno", 1196000, "" },
+    ["player / Appearance / Angle size (px)"] = { "pinno", 619900, "" },
     ["player / Appearance / Both middle at %"] = { "pinno", 323000, "" },
     ["player / Appearance / Ghost opacity"] = { "pinno", 251000, "" },
     ["player / Appearance / Ghost wait"] = { "pinno", 233000, "" },
@@ -1084,7 +1084,7 @@ local ARENA_SLIDERS = {
     ["arena / Rail / Rail background opacity (%)"] = { "pinno", 921400, "" },
     ["arena / Rail / Rail bevel (px)"] = { "pinno", 989400, "" },
     ["arena / Rail / Rail border opacity (%)"] = { "pinno", 1902400, "" },
-    ["arena / Rail / Rail border thickness (px)"] = { "pinno", 1951800, "" },
+    ["arena / Rail / Rail border thickness (px)"] = { "pinno", 1024600, "" },
     ["arena / Rail / Rail glow opacity (%)"] = { "pinno", 905000, "" },
     ["arena / Rail / Rail glow size (px)"] = { "pinno", 918900, "" },
     ["arena / Rail / Rail glow softness"] = { "pinno", 911000, "" },
@@ -1323,7 +1323,7 @@ for tab, names in pairs({
         "Tag height (% of the icon)", "Tag opacity (%)" },
     ["Cast bar"] = { "Burst opacity (%)", "Burst size (% of the bar)", "Cast dots opacity (%)" },
 }) do
-    for _, name in ipairs(names) do SLIDERS["plates / " .. tab .. " / " .. name] = { "pinno", 15800, "" } end
+    for _, name in ipairs(names) do SLIDERS["plates / " .. tab .. " / " .. name] = { "pinno", 16000, "" } end
 end
 
 -- The Windows page's sliders: the windows' one opacity and the quest tracker's own rows. Each change saves, refreshes its row,
@@ -1497,7 +1497,7 @@ local GRIP_BUDGET = { general = 255200, actionbars = 491500, profiles = 102100, 
     targettarget = 235000, focus = 74800, focustarget = 255400, pet = 125700, arena = 103500, boss = 125100, party = 147300, raid = 225700, plates = 118800, minimap = 584200,
     buffs = 522000, totems = 219500, portraits = 242900, windows = 155700, tooltips = 34000, banners = 106000, afk = 48000, healermana = 188100, datatexts = 355100, loot = 368800,
     flight = 402000, databar = 219700, druidbars = 124200,
-    allunits = 54000, personal = 301000, combattext = 224300, cooldowns = 207100, procs = 402700,
+    allunits = 54000, personal = 301000, combattext = 224300, cooldowns = 123800, procs = 402700,
     questtracker = 36200, questjournal = 39600, character = 191300, bags = 39700, npc = 171000, auction = 39600, life = 36800 }
 
 -- A budget check: problems when ticks is over budget, or under half of it.
@@ -3032,8 +3032,8 @@ local DRUID_CAT_BUDGET = {
     ["player / Appearance / Y"] = 310000, -- 257500
     ["player / Appearance / Health fill opacity"] = 426000, -- 354200
     ["player / Appearance / Hit flash thickness (px)"] = 478000, -- 398000
-    ["player / Appearance / Power angle size (px)"] = 843000, -- 702600
-    ["player / Appearance / Power rim thickness (px)"] = 686000, -- 571300
+    ["player / Appearance / Power angle size (px)"] = 356700, -- 339700
+    ["player / Appearance / Power rim thickness (px)"] = 355700, -- 338800
     ["player / Appearance / Bloom softness (px)"] = 568000, -- 472900
     ["player / Appearance / Shadow softness (px)"] = 566000, -- 471400
 }
@@ -3899,6 +3899,10 @@ end
 -- newTurns): one for each but the first, and one to stop.
 local TURNS = { party = 4, raid = 10, portraits = 5 }
 
+-- The frames a typed value may take to reach every live frame: a color draws the rest of PinnoUI on the next one
+-- (Palette.Changed), and the chat's own run is the one after (ChatPanel.Request).
+local TYPED = { general = 2 }
+
 -- One slider: a held drag, then a value typed in its number box. Returns its record, or nil when
 -- it takes no input.
 local function liveOne(ns, n, module, s)
@@ -3929,6 +3933,7 @@ local function liveOne(ns, n, module, s)
     local now = o.get()
     local stored = type(typed) == "number" and type(now) == "number" and math.abs(now - typed) < 1e-6
     local held = rested(first)
+    local tall = win.world.box and win.world.box.h
     stretch = {}
     local later = stretch
     button(false)
@@ -3937,6 +3942,10 @@ local function liveOne(ns, n, module, s)
     liveFrame()
     stretch = nil
     local drag = verdict(ns, win, first, held, later, quiet)
+
+    -- The column takes a new height once the slider is let go, so no row moves under the pointer, and a preview that fills it
+    -- grows with it then.
+    if drag.preview == "both" and win.world.box and win.world.box.h ~= tall then drag.preview = "step" end
     local public = {}
     for _, x in ipairs(n.last) do public[#public + 1] = x end
     local problems = putBack(ns, n, public, set, v0)
@@ -3955,7 +3964,7 @@ local function liveOne(ns, n, module, s)
         f:SetText((o.format and o.format(key)) or tostring(key))
         local changed = f:GetScript("OnTextChanged")
         if changed then changed(f, true) end
-        liveFrame()
+        for _ = 1, TYPED[module] or 1 do liveFrame() end
         held = rested(first)
         stretch = {}
         later = stretch

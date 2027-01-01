@@ -1097,15 +1097,17 @@ Style.MOVES = {
 -- An action button's shapes (Study 071, ActionKeys.lua). Sizes are shares: of the button's width, wide how much further the shape
 -- reaches on each side, count how far the count moves in, dropX and dropY the shadow's place; of the key's text size, lean how far
 -- the tag's right end leans each way and pad the room past the text. empty is the tag's opacity on a slot
--- with nothing in it. pagePad is the room round the buttons on a comic page, in px. corners is the shape's outline from its top left,
+-- with nothing in it. box is a square button, on a comic page or plain. pagePad is the room round the buttons on a page, in units, and
+-- pageInk how much wider than a button's its frame's ink is. corners is the shape's outline from its top left,
 -- clockwise, as shares of its box (tools/comic_assets.py KEYS).
 --
 -- For a Cooldown Manager icon (CooldownKeys.lua): tab is a buff's time, over how far it starts above the icon's foot, inset how far in
 -- from its sides, as shares of the icon, and text the number's size as a share of the tab. beat is how small the rays start, and dip how
 -- small the icon goes as its cooldown starts, and in how many seconds it is back.
 Style.KEYS = {
-    font = "pinlineDisplay", dropX = 0.045, dropY = 0.055, empty = 0.5, pagePad = 6,
+    font = "pinlineDisplay", dropX = 0.045, dropY = 0.055, empty = 0.5, pagePad = 6, pageInk = 2,
     lean = { wide = 0.1, count = 0.1, lean = 0.13, pad = 0.3, corners = { { 1 / 6, 0 }, { 1, 0 }, { 5 / 6, 1 }, { 0, 1 } } },
+    box = { wide = 0, count = 0, lean = 0.13, pad = 0.3 },
     cut = { wide = 0, count = 0.13, lean = 0.13, pad = 0.3, corners = { { 0, 0 }, { 1, 0 }, { 1, 0.76 }, { 0.76, 1 }, { 0, 1 } } },
     tab = { over = 0.043, inset = 0.05, text = 0.98 },
     beat = 0.9, dip = { to = 0.9, time = 0.2 },
@@ -4165,48 +4167,45 @@ Style.ROLL_WON = { word = "Mine!", letters = 0.15, x = 0, y = 0.35 }
 -- Preset.lua's places have: off the outer end of the player frame, clear of every bar. over: how far the lines on an enemy start over the
 -- middle of its nameplate.
 --
--- drawn, by look: hit, crit and miss each { letters, the room a line takes, how it lands }. pop: { from, past, seconds }: its size as it
--- lands, how far it swings over and how long it takes. tag: { side, height } added to the letters. burst: the drawing's room beside the
--- letters and half its height, in letter heights.
+-- drawn, by look: hit, crit and miss each { letters, the room a line takes }, crit a slam's and miss one with no burst. tag: { side, height }
+-- added to the letters. burst: a slam's room beside the letters and half its height, in letter heights. own: what a critical hit is there.
 
 do
 local C = Style.COMIC
 local WHITE, GOLD, GREEN = Style.Hex("ffffff"), C.gold, Style.Hex("6fe07a")
 
 Style.COMBAT_TEXT = {
-    looks = { { "ink", "Ink letters" }, { "tags", "Paper tags" }, { "bursts", "Bursts" } },
+    looks = { { "ink", "Ink letters" }, { "tags", "Paper tags" }, { "basic", "Basic" } },
     foes = { { "target", "At your target's nameplate" }, { "all", "At every enemy's nameplate" }, { "spot", "At one spot on the screen" },
         { "off", "Off" } },
     beside = { { "sides", "Left and right in turn" }, { "right", "Out to the right" }, { "list", "A list at the right" } },
-    crits = { { "pow", "Beating burst" }, { "slam", "Slam" } }, words = { { "pow", "Beating burst" }, { "plain", "Letters" } },
+    crits = { { "pow", "The look's own" }, { "slam", "Slam" } }, words = { { "pow", "Beating burst" }, { "plain", "Letters" } },
     numbers = { { "full", "Full (1,230)" }, { "short", "Short (1.2K)" } },
     size = { 0.5, 2 }, critSize = { 0.5, 2 }, time = { 0.6, 4 }, critTime = { 0.6, 6 }, over = { -60, 200 },
     layers = {
-        { "Hit", "Your hits", WHITE, "ink bursts" },
+        { "Hit", "Your hits", WHITE, "ink basic" },
         { "HitTag", "Your hits' tag", C.paper, "tags" },
-        { "HitBurst", "Your hits' burst", Style.Hex("ff8f1f"), "bursts" },
-        { "Crit", "Critical hits", GOLD, "ink tags bursts" },
-        { "PowBurst", "Critical hits' beating burst", Style.POW.red, "ink tags bursts", when = { "crits", "pow", but = "bursts" } },
-        { "WordBurst", "Ready abilities' beating burst", Style.POW.blue, "ink tags bursts", when = { "words", "pow" } },
-        { "CritBurst", "Critical hits' slam", Style.Hex("ff7a1a"), "ink tags bursts", when = { "crits", "slam" } },
-        { "CritHeart", "Inside of critical hits' slam", Style.Hex("fff3a8"), "ink tags bursts", when = { "crits", "slam" } },
-        { "Heal", "Healing", GREEN, "ink tags bursts" },
-        { "Hurt", "Damage you take", Style.Hex("ff6a5c"), "ink" },
-        { "HurtTag", "Damage you take, tag and burst", C.plate.color, "tags bursts" },
-        { "HurtText", "Words on what you take", WHITE, "tags bursts" },
-        { "Miss", "Misses", Style.Hex("ece6d6"), "ink" },
-        { "MissTag", "Misses' tag and burst", C.well, "tags bursts" },
-        { "MissText", "Words on misses", Style.Hex("d8d2c2"), "tags bursts" },
-        { "Heart", "Inside of slams on you", Style.Hex("fffdf4"), "ink tags bursts", when = { "crits", "slam" } },
+        { "Crit", "Critical hits", GOLD, "ink tags basic" },
+        { "PowBurst", "Critical hits' burst and back tag", Style.POW.red, "ink tags", when = { "crits", "pow" } },
+        { "WordBurst", "Ready abilities' beating burst", Style.POW.blue, "ink tags basic", when = { "words", "pow" } },
+        { "CritBurst", "Critical hits' slam", Style.Hex("ff7a1a"), "ink tags basic", when = { "crits", "slam" } },
+        { "CritHeart", "Inside of critical hits' slam", Style.Hex("fff3a8"), "ink tags basic", when = { "crits", "slam" } },
+        { "Heal", "Healing", GREEN, "ink tags basic" },
+        { "Hurt", "Damage you take", Style.Hex("ff6a5c"), "ink basic" },
+        { "HurtTag", "Damage you take, tag and burst", C.plate.color, "ink tags basic", when = { "crits", "slam", but = "ink tags" } },
+        { "HurtText", "Words on what you take", WHITE, "tags" },
+        { "MissTag", "Misses' burst", C.well, "ink tags basic" },
+        { "MissText", "Words on misses", Style.Hex("d8d2c2"), "ink tags basic" },
+        { "Heart", "Inside of slams on you", Style.Hex("fffdf4"), "ink tags basic", when = { "crits", "slam" } },
         { "Ink", "Words on tags", C.ink, "tags" },
-        { "Holy", "Holy hits", Style.Hex("fff08a"), "ink tags bursts", when = { "schools", true } },
-        { "Fire", "Fire hits", Style.Hex("ff8a2b"), "ink tags bursts", when = { "schools", true } },
-        { "Nature", "Nature hits", Style.Hex("a6e64a"), "ink tags bursts", when = { "schools", true } },
-        { "Frost", "Frost hits", Style.Hex("6cc8ff"), "ink tags bursts", when = { "schools", true } },
-        { "Shadow", "Shadow hits", Style.Hex("b088ff"), "ink tags bursts", when = { "schools", true } },
-        { "Arcane", "Arcane hits", Style.Hex("ff8fe0"), "ink tags bursts", when = { "schools", true } },
-        { "Note", "Short messages", WHITE, "ink tags bursts", source = "noteSource" },
-        { "Warn", "Warnings", C.plate.color, "ink tags bursts" },
+        { "Holy", "Holy hits", Style.Hex("fff08a"), "ink tags basic", when = { "schools", true } },
+        { "Fire", "Fire hits", Style.Hex("ff8a2b"), "ink tags basic", when = { "schools", true } },
+        { "Nature", "Nature hits", Style.Hex("a6e64a"), "ink tags basic", when = { "schools", true } },
+        { "Frost", "Frost hits", Style.Hex("6cc8ff"), "ink tags basic", when = { "schools", true } },
+        { "Shadow", "Shadow hits", Style.Hex("b088ff"), "ink tags basic", when = { "schools", true } },
+        { "Arcane", "Arcane hits", Style.Hex("ff8fe0"), "ink tags basic", when = { "schools", true } },
+        { "Note", "Short messages", WHITE, "ink tags basic", source = "noteSource" },
+        { "Warn", "Warnings", C.plate.color, "ink tags basic" },
     },
     -- The bit the game gives each kind of magic in a report. A hit of more than one is in the first one's color.
     schools = { { 2, "Holy" }, { 4, "Fire" }, { 8, "Nature" }, { 16, "Frost" }, { 32, "Shadow" }, { 64, "Arcane" } },
@@ -4227,16 +4226,26 @@ Style.COMBAT_TEXT = {
     },
     -- How far out and up a hit is at share p of a way: out[1] p + out[2] p², and up alike. still: it moves only to make room.
     ways = { bow = { out = { 0, 34 }, up = { 150, 0 } }, over = { out = { 140, 0 }, up = { 170, -270 } }, list = { out = { 18, 0 }, up = { 150, 0 }, still = true } },
-    -- A beating burst (Style.POW): z a critical hit's letters in px, beside that of one on you, word a ready ability's over its plain size.
-    pow = { z = 50, beside = 0.62, word = 1.18 },
+    -- A ready ability's beating burst: its letters over its plain size.
+    pow = { word = 1.18 },
+    -- A critical hit as its look has it: z its letters in px, and beside that of one on you. In letter heights, high: half its height, and side: how
+    -- far it goes past the number. beats: it beats on once it has landed. A ripped tag's number and its small word are turned by tilt and turn, and
+    -- that word stands x right of the number and y up, z high.
+    own = {
+        pow = { z = 50, beside = 0.62, high = Style.POW.high, beats = true },
+        ripped = { z = 44, beside = 0.62, high = 0.98, side = 1.25, beats = true, tilt = 0.087, call = { words = "CRIT!", x = 0.66, y = 0.84, z = 0.34, turn = -0.122 } },
+        strokes = { z = 48, beside = 0.62, high = 0.62, side = 1.05 },
+    },
+    -- A miss on its dark burst, in every look: its letters and the room it takes.
+    miss = { 16, 46 },
     streams = { foe = { side = 0 }, hit = { home = { x = 0, y = 230 } }, hurt = { side = -1, home = { x = -150, y = 98.5 } },
         heal = { side = 1, home = { x = 150, y = 98.5 } } },
     arc = { high = 180, bow = 44 },
     box = { 130, 30 },
     drawn = {
-        ink = { hit = { 26, 29 }, crit = { 58, 70 }, miss = { 21, 25 }, outline = "THICKOUTLINE", heavy = 0.095, burst = { 0.5, 0 } },
-        tags = { hit = { 20, 33 }, crit = { 42, 62 }, miss = { 17, 29 }, outline = "", tag = { 10, 7 }, critTag = { 19, 13 }, burst = { 0.45, 0.5 } },
-        bursts = { hit = { 21, 60 }, crit = { 42, 120 }, miss = { 16, 46 }, burst = { 0.25, 1.15 } },
+        ink = { hit = { 26, 29 }, crit = { 58, 70 }, miss = { 21, 25 }, outline = "THICKOUTLINE", heavy = 0.095, burst = { 0.5, 0 }, own = "pow" },
+        tags = { hit = { 20, 33 }, crit = { 42, 62 }, miss = { 17, 29 }, outline = "", tag = { 10, 7 }, critTag = { 19, 13 }, burst = { 0.45, 0.5 }, own = "ripped" },
+        basic = { hit = { 24, 27 }, crit = { 54, 66 }, miss = { 19, 23 }, outline = "THICKOUTLINE", heavy = 0.08, burst = { 0.5, 0 }, own = "strokes" },
     },
     lines = { ink = 2.5, white = 0, x = 3, y = 4, lean = 0.32, inkColor = C.ink, whiteColor = C.white, shadow = C.drop.color, shadowAlpha = C.drop.alpha },
     slam = { steps = { { 3.1, 1, 0.1, "IN" }, { 1, 0.86, 0.05, "OUT" }, { 0.86, 1.06, 0.08, "IN_OUT" }, { 1.06, 1, 0.07, "IN_OUT" } }, come = 0.05, lands = 0.1,
@@ -4255,14 +4264,14 @@ end
 -- == The first-time setup (Setup/; Study 093) ==
 --
 -- tile: the one flat color behind every picture. picture: what the sample things in them are drawn in: grass, road, lake and tree the map's,
--- enemy a hostile bar, well the empty part of a bar, line a sample's ink line and white the white one outside it, px as
+-- enemy a hostile bar, well the empty part of a bar, quests and meter the grounds of those windows, line a sample's ink line and white the white one outside it, px as
 -- drawn. corner: the side of the area a shape's points are measured from.
 do
 local H, C = Style.Hex, Style.COMIC
 Style.SETUP = {
     tile = H("29396f"),
     picture = { grass = H("55693a"), road = H("b99a62"), lake = H("3c608a"), tree = H("405030"), enemy = H("e0331c"), well = C.well, dim = H("aeb6d8"),
-        line = 2.5, white = 1, drop = 4, corner = 8 },
+        quests = H("26356c"), meter = H("141c40"), line = 2.5, white = 1, drop = 4, corner = 8 },
 }
 end
 

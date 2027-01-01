@@ -158,10 +158,11 @@ function WPv.Restyle()
     if ns.Player then ns.Player.PredictionChanged() end
 end
 
--- A setting is being changed: its key, nil for a reset.
+-- A setting is being changed: its key, nil for a reset. No preview drawn before it is kept (Workspace.News), whoever stores it.
 local edits = {}
 function WPv.Edited(key)
     lastEdit = key or false
+    ns.Workspace.News()
     for _, fn in ipairs(edits) do fn() end
 end
 
@@ -172,6 +173,7 @@ function WPv.LastEdit() return lastEdit end
 -- One of Daylight UI's settings changed.
 function WPv.Set(scope, path)
     lastEdit = false
+    ns.Workspace.News()
     if scope == "UnitFrames" and type(path) == "string" and path:find("^colors%.") then WPv.Restyle() end
 end
 
@@ -637,9 +639,12 @@ function WPv.NewStage(movers, applied)
     local saw = {}         -- mover -> the scale it had as the last draw began
     local watches          -- the movers' watches, while Settings shows
 
+    -- The live frame's scale on the screen.
+    local function live() return movers and (applied and 1 or saw[movers[1]]) or nil end
+
     local function shown(f)
         if not movers then return end
-        local k = (applied and 1 or saw[movers[1]]) / Layout.Scale(s.host) * f
+        local k = live() / Layout.Scale(s.host) * f
         if s.frame:GetScale() ~= k then s.frame:SetScale(k) end
     end
 
@@ -649,7 +654,9 @@ function WPv.NewStage(movers, applied)
         if inside or not s.host then return fn(...) end
         inside = true
         shown(1)
+        Layout.Staged(live())
         local _, a, b = ns.Daylight.Run(fn, ...)
+        Layout.Staged(nil)
         shown(s.world:GetScale())
         inside = false
         return a, b
