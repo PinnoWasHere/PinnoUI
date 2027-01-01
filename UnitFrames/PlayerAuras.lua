@@ -822,8 +822,11 @@ end
 -- A row of n icons' width.
 local function lineFor(w, gap, n) return math.max(1, n) * (w + gap) - gap end
 
+-- A line made for n icons is exactly as wide as they are, so a rounding in the sum would send the last one to the next line.
+local SLACK = 0.01
+
 -- How many icons fit on a line of width line.
-local function perLine(w, gap, line) return math.max(1, math.floor((line + gap) / (w + gap))) end
+local function perLine(w, gap, line) return math.max(1, math.floor((line + SLACK + gap) / (w + gap))) end
 
 -- The rows' lines, counts, heights and places from the settings alone, relative to the frame's
 -- top left in its units (fw wide, fh tall): Daylight UI's paired line while both lines and two
@@ -948,7 +951,7 @@ local function place(c, r, frame)
     if fd then
         Daylight.Guarded(c.SetFlowLayoutGrowthDirection, c, r.grow == "right" and fd.Right or fd.Left, up and fd.Up or fd.Down)
     end
-    Daylight.Guarded(c.SetFlowLayoutMaximumLineSize, c, r.line)
+    Daylight.Guarded(c.SetFlowLayoutMaximumLineSize, c, r.line + SLACK)
     c:ClearAllPoints()
     point(c, r, frame)
 

@@ -290,6 +290,10 @@ function U.load(o)
     ns.Combo.Apply()
     stub.RunTimers()
 
+    -- The preview's cast is colored as while the player's interrupt is on cooldown, so that Interrupt colors shows.
+
+    DUI.Interrupt.Ready = function() return false end
+
     DUI.Threat.Shared = function() return w:signaled() end
     DUI.Dots.Left = function(unit) return unit == "target" and w:signaled() and 3000 or nil end
 

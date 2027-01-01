@@ -798,7 +798,7 @@ T.test("player auras: both rows on, debuffs one group of at most 8, buffs 5, eac
     T.eq(d.__groups.all.filter, "HARMFUL")
     T.eq(d.__groups.all.max, 8, "a true total of 8")
     T.isnil(d.__groups.dispel, "one group")
-    T.near(d.__lineSize, 290, 1e-6, "as long as the frame")
+    T.near(d.__lineSize, 290, 0.02, "as long as the frame, and the hair that keeps its last icon in the line")
     T.eq(b.__groups.all.filter, "HELPFUL")
     T.eq(b.__groups.all.max, 5)
     local btn = d.__groups.all.button

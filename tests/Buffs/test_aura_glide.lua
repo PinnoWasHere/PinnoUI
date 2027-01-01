@@ -279,6 +279,29 @@ T.test("aura glide: a frame first laid out in a fight (/reload) has its rows on 
     back()
 end)
 
+T.test("aura rows: five buffs in a line made for five stay in it at any size", function()
+    local list = {}
+    for i = 1, 5 do list[i] = { id = i, icon = "renew", spellId = i, left = 15 + i, dur = 30, mine = true } end
+    local w = world("target", list)
+    w.inst.Set("auras.debuffGrow", "left")
+    w.inst.Set("auras.buffGrow", "right")
+    for size = 14, 30 do
+        for spacing = 3, 9 do
+            w.inst.Set("auras.buffSize", size)
+            w.inst.Set("auras.buffSpacing", spacing)
+            w.Auras(list)
+            local placed = Client.Placed(w.set.buff)
+            local y
+            for _, btn in ipairs(placed) do
+                local at = select(5, btn:GetPoint(1))
+                T.near(at, y or at, 1e-6, ("size %d, spacing %d"):format(size, spacing))
+                y = y or at
+            end
+        end
+    end
+    w.back()
+end)
+
 T.test("party line: the buffs hang off the last debuff, stay put when the debuffs are moved, and leave them for two lines", function()
     local _, ns = P.Load()
     local tile = ns.Party.Tile(1)

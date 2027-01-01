@@ -6,6 +6,4 @@
 -- failing test gives. The release script empties it when it
 -- writes the release's snapshot.
 return {
-    -- owner, 2027-01-01: titles are in the comic letters, which are all capitals, and players' names keep small letters.
-    { to = "pinnoName", names = { "^instances/%w+/name%.font$", "^instances/healermana/font$" } },
 }

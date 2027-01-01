@@ -1,6 +1,7 @@
 # PinnoUI 0.1.0
 
 - First scaffold.
+- The last buff or debuff of a full line stays in it. At some sizes it dropped to a line of its own.
 - Your frame and your target's have one Portrait dropdown: eyes, a figure in a fight, a figure always, the round portrait or none. They no longer stand on top of each other, each keeps its settings for when you pick it again, and a change fades in. If you had the round portrait on with the eyes, the round portrait stays.
 - Buffs, debuffs, the eyes or figure and the round portrait each have a Layer: Background, Low, Medium, High or Dialog. They start on Low with the frame, so the map and other windows cover them.
 - The AFK screen's fun fact has its number on a gold comic burst, and the rest on a leaning paper tag.
