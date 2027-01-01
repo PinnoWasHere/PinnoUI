@@ -32,7 +32,7 @@ local function load(o)
     return DUI, ns, ns.CombatText
 end
 
-local function hit(unit, action, flag, amount) stub.FireEvent("UNIT_COMBAT", unit, action, flag or "", amount or 0, 1) end
+local function hit(unit, action, flag, amount, school) stub.FireEvent("UNIT_COMBAT", unit, action, flag or "", amount or 0, school or 1) end
 local function fire(...)
     stub.FireEvent(...)
     stub.RunTimers()
@@ -186,6 +186,126 @@ T.test("combat text: a hit fades in, goes up its side, makes room for the next t
     end
     local a = first.frame:GetAlpha()
     T.truthy(a > 0 and a < 1, "on its way out: " .. a)
+    clean()
+end)
+
+T.test("combat text: the plus and minus signs go with Daylight UI's own setting", function()
+    local DUI, _, L = load()
+    local function says(unit, action)
+        L.Clear()
+        hit(unit, action, "", 298)
+        return said(lines(L)[1])
+    end
+    T.eq(says("player", "WOUND") .. " " .. says("player", "HEAL") .. " " .. says("nameplate1", "WOUND"), "-298 +298 298")
+    DUI:Set("general", "sct.signs", false)
+    T.eq(says("player", "WOUND") .. " " .. says("player", "HEAL"), "298 298")
+    clean()
+end)
+
+T.test("combat text: hits are in their school's color once the player asks for it, critical ones never", function()
+    for _, look in ipairs({ "ink", "tags", "bursts" }) do
+        local _, ns, L = load({ set = { look = look } })
+        local function inks(...)
+            L.Clear()
+            hit(...)
+            local l = lines(L)[1]
+            local r, g, b = l.text:GetTextColor()
+            if look == "bursts" then r, g, b = l.pow.art[2]:GetVertexColor() end
+            return table.concat({ r, g, b }, " "), l.school
+        end
+        local plain = inks("nameplate1", "WOUND", "", stub.Secret(5), 4)
+        T.eq(plain, (inks("nameplate1", "WOUND", "", stub.Secret(5), 1)), "off, one color: " .. look)
+        ns.Daylight.SetOwn("combattext.schools", true)
+        for bits, key in pairs({ [2] = "Holy", [4] = "Fire", [8] = "Nature", [16] = "Frost", [32] = "Shadow", [64] = "Arcane", [36] = "Fire" }) do
+            for _, unit in ipairs({ "nameplate1", "player" }) do
+                local ink, school = inks(unit, "WOUND", "", stub.Secret(5), bits)
+                T.eq(school, key, unit .. " " .. bits)
+                local want = look == "tags" and L.Get("InkColor") or L.Get(key .. "Color")
+                T.eq(ink, table.concat(want, " ", 1, 3), look .. " " .. key)
+            end
+        end
+        for _, bits in ipairs({ 1, stub.Secret(4) }) do
+            local ink, school = inks("nameplate1", "WOUND", "", 5, bits)
+            T.eq(ink, plain)
+            T.eq(school, nil)
+        end
+        T.eq(select(2, inks("nameplate1", "WOUND", "CRITICAL", 5, 4)), nil)
+        T.eq(select(2, inks("player", "HEAL", "", 5, 2)), nil, "a heal is a heal")
+        clean()
+    end
+end)
+
+T.test("combat text: Bursts has every number on a burst in its kind's color, with a critical one the largest", function()
+    local _, ns, L = load({ set = { look = "bursts", crits = "slam" } })
+    local function drawn(...)
+        L.Clear()
+        hit(...)
+        local l = lines(L)[1]
+        T.truthy(l.pow.on and l.pow.art[2]:IsShown())
+        for _, t in pairs(l.pow.copies) do T.eq(t:GetText(), l.text:GetText()) end
+        return table.concat({ l.pow.art[2]:GetVertexColor() }, " ", 1, 3), l.z
+    end
+    local small, large
+    for _, e in ipairs({ { "HitBurst", "nameplate1", "WOUND", "", 5 }, { "HurtTag", "player", "WOUND", "", 5 }, { "Heal", "player", "HEAL", "", 5 },
+        { "MissTag", "nameplate1", "DODGE" }, { "PowBurst", "nameplate1", "WOUND", "CRITICAL", 5 } }) do
+        local got, z = drawn(unpack(e, 2))
+        T.eq(got, table.concat(L.Get(e[1] .. "Color"), " ", 1, 3), e[1])
+        if e[1] == "HitBurst" then small = z elseif e[1] == "PowBurst" then large = z end
+    end
+    T.truthy(large > 1.8 * small)
+    ns.Pow.Speaks = function() return false end
+    L.Clear()
+    hit("nameplate1", "WOUND", "", 5)
+    T.eq(lines(L)[1].look, "ink", "letters alone where a burst's cannot write the language")
+    clean()
+end)
+
+T.test("combat text: each school's color is its own in every color preset, not one of the shared colors", function()
+    local _, ns = load()
+    local seen = {}
+    for _, one in ipairs({ "Hurt", "Warn", "Heal", "Crit" }) do seen[ns.Style.ToHex(ns.DEFAULTS.combattext[one .. "Color"])] = one end
+    for _, one in ipairs(ns.Style.COMBAT_TEXT.schools) do
+        local hex = ns.Style.ToHex(ns.DEFAULTS.combattext[one[2] .. "Color"])
+        T.eq(seen[hex], nil, one[2] .. " is " .. hex)
+        seen[hex] = one[2]
+    end
+end)
+
+T.test("combat text: a font the player picks is on the numbers and the short messages, and a wide one gets more room", function()
+    local DUI, ns, L = load()
+    local face
+    local font = ns.Render.Font
+    ns.Render.Font = function(fs, key, ...)
+        face = key
+        return font(fs, key, ...)
+    end
+    local function file(kind)
+        L.Clear()
+        face = nil
+        hit("nameplate1", "WOUND", kind or "", stub.Secret(412))
+        return face and ns.Media.FontFile(face) or (lines(L)[1].text:GetFont()), lines(L)[1]
+    end
+    local comic, burst = ns.Media.FontFile(ns.Style.COMBAT_TEXT.face), file("CRITICAL")
+    T.eq((file()), comic, "automatic is the comic letters")
+    T.eq(L.Fits(), ns.Style.COMBAT_TEXT.fits)
+    DUI:Set("general", "damage.sctFont", "lsm:Pinno Test")
+    local fontFile, wide = ns.Media.FontFile, "Interface\\Fonts\\Wide.ttf"
+    ns.Media.FontFile = function(key) return key == "lsm:Pinno Test" and wide or fontFile(key) end
+    local text = ns.Render.Text
+    ns.Render.Text = function(...)
+        local fs = text(...)
+        local width = fs.GetStringWidth
+        fs.GetStringWidth = function() return width(fs) * (fs:GetFont() == wide and 2 or 1) end
+        return fs
+    end
+    local got, line = file()
+    T.eq(got, wide)
+    T.near(L.Fits(), 2 * ns.Style.COMBAT_TEXT.fits, 1e-6)
+    T.near(line.wide, L.Fits() * line.z, 1e-6)
+    T.eq((file("CRITICAL")), burst, "a beating burst keeps its own")
+    local fs = ns.Render.Text(CreateFrame("Frame", nil, UIParent))
+    ns.ShortMessages.Letters(fs, 20)
+    T.eq((fs:GetFont()), wide)
     clean()
 end)
 
@@ -654,11 +774,11 @@ T.test("combat text: Daylight UI's settings that do nothing meanwhile have no ro
     for _, name in ipairs({ "Procs you can use", "Absorb shields gained", "Text size right of you", "Text size above you", "Ready spell size above you",
         "Message amounts", "Names of who shields you", "Damage number font" }) do T.truthy(on[name], name) end
     for name in pairs(on) do T.falsy(name:lower():find("stream", 1, true), name) end
-    for _, name in ipairs({ "Melee and ranged hits", "Heals", "Combat text preset", "Crit style", "Text size left of you", "Message font", "Message outline",
+    for _, name in ipairs({ "Melee and ranged hits", "Heals", "Combat text preset", "Crit style", "Text size left of you", "Message outline",
         "Message shadow", "Message slanted mark", "Plus and minus signs", "Ready spell size right of you", "Travel distance above you" }) do T.falsy(on[name], name) end
     ns.Daylight.SetOwn("combattext.notes", false)
     local plain = shown()
-    for _, name in ipairs({ "Message font", "Message outline", "Message shadow", "Message slanted mark", "Crit style" }) do T.truthy(plain[name], name) end
+    for _, name in ipairs({ "Message outline", "Message shadow", "Message slanted mark", "Crit style" }) do T.truthy(plain[name], name) end
     ns.Daylight.SetOwn("combattext.notes", true)
     DUI:Set("general", "sct.kinds.shield.on", false)
     local bare = shown()
@@ -757,6 +877,41 @@ T.test("combat text: the game's numbers have the same enemy and figure in their 
     local _, ns = load()
     local p = stage(ns, 4, "game")
     T.truthy(p.game and p.enemy:IsShown() and p.figure.frame:IsShown())
+    ns.Workspace.Close()
+    clean()
+end)
+
+T.test("combat text: the preview has your character and a dummy the game knows, and your class's figure until yours is there", function()
+    local _, ns = load()
+    local asked, units, make, goal, fade = {}, {}, CreateFrame, {}, ns.Daylight.Fade
+    ns.Daylight.Fade = function(f, to, ...) goal[f] = to return fade(f, to, ...) end
+    CreateFrame = function(kind, ...)
+        local f = make(kind, ...)
+        if kind == "PlayerModel" then
+            f.SetCreature = function(_, id) asked[#asked + 1] = id end
+            f.SetUnit = function(_, unit) units[#units + 1] = unit end
+        end
+        return f
+    end
+    local p = stage(ns, 1, "numbers")
+    CreateFrame = make
+    local function wait(s) for _ = 1, s * 30 do stub.RunOnUpdate(p.clock, 1 / 30) end end
+    T.eq(units[1], "player")
+    T.eq(p.body:GetAlpha(), 0, "nothing to see before it is loaded")
+    T.truthy(p.figure.frame:GetAlpha() > 0, "the figure stands in")
+    p.body:GetScript("OnModelLoaded")(p.body)
+    p.dummy.id = #asked
+    wait(2)
+    T.eq(#asked, p.dummy.id + 1, "the first dummy never came, so the next one is asked for")
+    p.dummy:GetScript("OnModelLoaded")(p.dummy)
+    local last = #asked
+    wait(6)
+    T.eq(#asked, last, "a dummy that came stays")
+    T.eq(goal[p.body], 1)
+    T.eq(goal[p.dummy], 1)
+    T.eq(goal[p.figure.frame], 0, "the figure goes")
+    ns.Daylight.Fade = fade
+    T.truthy(select(5, p.enemy:GetPoint()) - p.plate:GetHeight() / 2 > p.dummy:GetHeight(), "the nameplate is over the dummy's head")
     ns.Workspace.Close()
     clean()
 end)

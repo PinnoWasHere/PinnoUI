@@ -81,7 +81,7 @@ local function typed() return (page.name:gsub("^%s+", ""):gsub("%s+$", "")) end
 -- A switch closes this window, so one that failed after that is said in chat too.
 local function switched(ok, why)
     page.said, page.failed = nil, why
-    if ok then page.picked = nil elseif Workspace.IsOpen() then changed() elseif why then ns.Daylight.Print("PinnoUI: " .. why) end
+    if ok then page.picked = nil elseif Workspace.IsOpen() then changed() elseif why then ns.Say(why, "warn") end
 end
 
 local function inUse() local p = read() return p == nil or p.active end

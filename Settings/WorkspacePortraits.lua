@@ -12,12 +12,6 @@ local Workspace, Controls, Daylight, Media, Portrait = ns.Workspace, ns.Controls
 
 local function changed() Workspace.Refresh() end
 
-local function sameValue(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return false end end
-    return true
-end
-
 -- One portraits setting: get, set, and its reset mark back to the shipped default. Both read
 -- through Portrait.Get, which never hands on a secret, so the mark compares plain values only.
 local function own(key)
@@ -26,15 +20,8 @@ local function own(key)
         Daylight.SetOwn(path, v)
         Workspace.Changed(key, changed)
     end
-    local function default()
-        local v = ns.DEFAULTS.portraits[key]
-        if type(v) == "table" then return { v[1], v[2], v[3] } end
-        return v
-    end
-    return function() return Portrait.Get(key) end, set, {
-        isDefault = function() return sameValue(Portrait.Get(key), default()) end,
-        run = function() set(default()) end,
-    }, Workspace.OwnKeep(path, changed)
+    local function get() return Portrait.Get(key) end
+    return get, set, Workspace.OwnReset(ns.DEFAULTS.portraits[key], get, set), Workspace.OwnKeep(path, changed)
 end
 
 local function check(label, key, desc, off)
@@ -152,7 +139,7 @@ Workspace.AddModule({
     subtitle = "Class portraits beside the player, target, party and PvP frames",
     tabs = {
         { id = "general", label = "General", rows = general, specimen = GP.DrawArt, build = GP.BuildArt,
-            preview = { note = "Class art and a creature, at the player's size." } },
+            preview = { note = "Class art and a creature, at the player's size.", parts = GP.ART_PARTS } },
         { id = "player", label = "Player", rows = unitRows("player", "the player"), specimen = drawPlayer,
             preview = playerInputs },
         { id = "target", label = "Target", rows = unitRows("target", "the target"), specimen = drawTarget,

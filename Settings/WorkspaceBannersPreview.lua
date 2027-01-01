@@ -12,10 +12,10 @@ local BP = {}
 ns.WorkspaceBannersPreview = BP
 
 -- Each sample's height in Daylight UI's units, for the world to be tall enough before it is drawn.
-local TALL = { level = 260, zone = 150, quest = 130, pull = 190, rep = 70, death = 90, flight = 95, cc = 90, head = 170 }
+local TALL = { level = 290, zone = 150, quest = 130, pull = 230, boss = 260, rep = 70, death = 90, flight = 95, cc = 90, head = 170 }
 
 -- The banners whose look a file of its own draws.
-local APART = { head = ns.HeadLook, timeline = ns.TimelineLook }
+local APART = { head = ns.HeadLook, timeline = ns.TimelineLook, boss = ns.BossDown }
 
 local views = {}
 
@@ -25,6 +25,7 @@ function BP.Last(id) return views[id] and views[id].parts end
 local function scaleOf(id)
     if id == "cc" then return DB.AlertScale() end
     if id == "head" then return 1 end
+    if id == "boss" then return ns.Layout.MoverScale(ns.BossDown.KEY) end
     local k = Daylight.Mover.Scale(DB.MOVER[id])
     if id ~= "quest" then return k end
     local own = Daylight.Setting("Quests", "progressScale")
@@ -67,9 +68,31 @@ local function lay(id)
     return math.ceil(r) - l, t - math.floor(b)
 end
 
+-- What a click on each part of banner id's preview opens (WorkspaceReveal.lua). words: the place of its texts, nil for its own section's.
+function BP.Parts(id, words)
+    local part = ns.WorkspaceReveal.Part
+    local function each(region)
+        return function(add)
+            for _, p in ipairs(BP.Last(id) or {}) do region(add, p) end
+        end
+    end
+    local out = {
+        part(words and words[1] or "banners", words and words[2] or id, words and words[3] or "Words", each(function(add, p)
+            for _, fs in pairs(p.texts or {}) do add(fs) end
+            add(p.text)
+        end)),
+        part("banners", id, "Card and colors", each(function(add, p)
+            for _, s in pairs(p.shapes or {}) do add(s.frame) end
+            add(p.panel or not p.texts and p.frame or nil)
+        end)),
+    }
+    if id == "cc" then out[3] = part("banners", id, "Size", each(function(add, p) add(p.alert and p.alert.art) end)) end
+    return out
+end
+
 -- The draw and height functions of banner id's preview.
 function BP.Of(id)
-    views[id] = views[id] or { stage = ns.WorkspacePreview.NewStage({ DB.MOVER[id] }, true) }
+    views[id] = views[id] or { stage = ns.WorkspacePreview.NewStage({ id == "boss" and ns.Layout.MoverKey(ns.BossDown.KEY) or DB.MOVER[id] }, true) }
     return function(frame) views[id].stage.Draw(frame, lay, id) end, function(s)
         return ns.WorkspacePreview.Tall(math.floor((TALL[id] or APART[id].Tall()) * scaleOf(id) / Geometry.Px(UIParent, 1) + 0.5), 5, s)
     end

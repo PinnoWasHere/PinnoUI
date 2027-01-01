@@ -297,24 +297,22 @@ local function specimenHeight(s)
 end
 WT.SpecimenHeight = specimenHeight
 
-local function drawSpecimen(frame, w, h, s)
-    local S = st()
-    if not specimen then
-        specimen = Panel.New({ parent = frame, title = "Torol Sadeas", noDrag = true, sample = true, w = 200, h = 80 })
-        specimen.frame:EnableMouse(false)
-    end
-    -- The window's stored width, shown smaller when it would not fit the world (D15); its
-    -- height follows the world's.
-    local o, g = specimenOptions(S, s, Layout.Px(S.w, s), h - Layout.Px(16, s))
+-- A threat window of sample rows in frame parent, named title.
+function WT.NewSample(parent, title)
+    local p = Panel.New({ parent = parent, title = title, noDrag = true, sample = true, w = 200, h = 80 })
+    p.frame:EnableMouse(false)
+    return p
+end
+
+-- Draws sample specimen as the threat window with settings S would look, w x h px at local scale s, with rows as WT.FIXTURE has them.
+-- Returns its size in px.
+function WT.DrawSample(specimen, S, s, w, h, rows)
+    local o, g = specimenOptions(S, s, w, h)
     Threat.Shell(specimen, S, s, o, g)
-    local f = specimen.frame
-    ns.WorkspacePreview.Place(f, frame, o.w, o.h, "x")
-    local me = ns.WorkspacePreview.Me()
-    WT.FIXTURE[1][1], WT.FIXTURE[1][2] = me.name, me.token
-    local fit = math.min(#WT.FIXTURE, Panel.RowsThatFit(specimen) + 1)
+    local fit = math.min(#rows, Panel.RowsThatFit(specimen) + 1)
     local ink = Panel.RowTextAlpha(specimen)
     for i = 1, fit do
-        local r = WT.FIXTURE[i]
+        local r = rows[i]
         local tc, vc = ns.Meter.TextColors("threat", r[2])
         local c, stops = Threat.RowColors(S, r[2], r[3], false)
         Panel.SetRow(specimen, i, r[3], 100 * 1.3, r[1], ("%d%%"):format(r[3]), c, stops, tc, vc)
@@ -330,14 +328,26 @@ local function drawSpecimen(frame, w, h, s)
     end
     local so = specimen.o
     local tank
-    for i = 1, fit do if WT.FIXTURE[i][5] then tank = i; break end end
+    for i = 1, fit do if rows[i][5] then tank = i; break end end
     local x
     if fit > 0 and Daylight.Threat.Setting("pullLine") ~= false then
         local cw = specimen.w - 2 * so.pad
         x = math.min(cw - Threat.PULL_PX, math.floor(cw * (100 / (100 * 1.3)) + 0.5))
     end
     Threat.DrawMarks(specimen.marks, so, x, fit * (so.rowHeight + so.rowGap) - so.rowGap, tank)
-    f:Show()
+    specimen.frame:Show()
+    return o.w, o.h
+end
+
+local function drawSpecimen(frame, w, h, s)
+    local S = st()
+    specimen = specimen or WT.NewSample(frame, "Torol Sadeas")
+    local me = ns.WorkspacePreview.Me()
+    WT.FIXTURE[1][1], WT.FIXTURE[1][2] = me.name, me.token
+    -- The window's stored width, shown smaller when it would not fit the world (D15); its
+    -- height follows the world's.
+    local pw, ph = WT.DrawSample(specimen, S, s, Layout.Px(S.w, s), h - Layout.Px(16, s), WT.FIXTURE)
+    ns.WorkspacePreview.Place(specimen.frame, frame, pw, ph, "x")
 end
 WT.DrawSpecimen = drawSpecimen
 function WT.Specimen() return specimen end

@@ -35,6 +35,7 @@ end
 PP.MOBS = {
     elite = mob({ called = "Dark Iron Sapper", level = 58, hard = 2, classification = "elite", title = "Quartermaster", health = 62, was = 80, most = 5000,
         power = 70, powerToken = "MANA", powerValue = 2100 }),
+    dummy = mob({ called = "Training Dummy", level = 58, hard = 2, classification = "normal", health = 62, most = 5000 }),
     threat = mob({ called = "Firegut Brute", level = 57, hard = 2, classification = "normal", health = 74, most = 3000, threat = "aggro" }),
     quest = mob({ called = "Quarry Slave", level = 55, hard = 1, classification = "normal", health = 100, most = 2600, questMob = true, quest = "4/10" }),
     full = mob({ called = "Dark Iron Sapper", level = 58, hard = 2, classification = "elite", title = "Quartermaster", health = 62, most = 5000,
@@ -114,24 +115,26 @@ end
 
 local views, singles = {}, {}
 
--- Whether the player is a tank, whose own threat colors do not pulse, and whether he is in a dungeon, where a mob's
--- title does not show. Read as Settings opens and as the game tells of a change while it shows, never as a draw goes,
--- and asked of the game, since Daylight UI's own answer would be kept in its cache.
+-- Whether the player is a tank, whose own threat colors do not pulse, whether he is in a dungeon, where a mob's title does
+-- not show, and whether his class shows points now (retail). Read as Settings opens and as the game tells of a change while
+-- it shows, never as a draw goes, and asked of the game, since Daylight UI's own answer would be kept in its cache.
 local facts = {}
 
 local function readFacts()
     local tank, inside = Daylight.Plates.PlayerTank(), Daylight.Plates.PlayerInside()
-    if tank == facts.tank and inside == facts.inside then return end
-    facts.tank, facts.inside = tank, inside
+    local pointed = Daylight.Retail() and Daylight.Plates.RetailPoints(ns.WorkspacePreview.OwnClass()) or false
+    if tank == facts.tank and inside == facts.inside and pointed == facts.pointed then return end
+    facts.tank, facts.inside, facts.pointed = tank, inside, pointed
     for _, v in pairs(views) do ns.WorkspacePreview.LookChanged(v.stage) end
 end
 
 local listener = CreateFrame("Frame")
 listener:SetScript("OnEvent", readFacts)
 local TOLD = { "PLAYER_ROLES_ASSIGNED", "GROUP_ROSTER_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_SPECIALIZATION_CHANGED",
-    "PLAYER_ENTERING_WORLD" }
+    "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }
 ns.WorkspacePreview.WhileOpen(function()
     for _, e in ipairs(TOLD) do listener:RegisterEvent(e) end
+    if Daylight.Retail() then listener:RegisterUnitEvent("UNIT_DISPLAYPOWER", "player") end
     readFacts()
 end, function()
     listener:UnregisterAllEvents()
@@ -145,14 +148,16 @@ end)
 -- cat form, on retail every class resource counted in points. The Combo points tab shows it on any class.
 local function pointed(tab)
     local WPv = ns.WorkspacePreview
-    if Daylight.Retail() then return tab.points or Daylight.Plates.RetailPoints(WPv.OwnClass()) end
+    if Daylight.Retail() then return tab.points or facts.pointed end
     return tab.points or WPv.OwnClass() == "ROGUE" or WPv.OwnForm() == "cat"
 end
 
+-- The row of points of d as the target's plate. d.seated: PinnoUI seats it, so the next draw needs no layout of Daylight UI's own for it.
 local function points(d, target)
+    d.seated = false
     local row = target and Daylight.Plates.SampleRow(d)
     if not (row and d.skin) then return end
-    Daylight.Privately(d.frame, ns.WorkspacePreview.OwnClass(), function() ns.Combo.PlateSample(row, d.p, d.skin, d.pips) end)
+    Daylight.Privately(d.frame, ns.WorkspacePreview.OwnClass(), function() d.seated = ns.Combo.PlateSample(row, d.p, d.skin, d.pips) end)
 end
 
 local function drawPlate(d, tab)
@@ -170,10 +175,14 @@ local function drawPlate(d, tab)
     end
     d.drawn = target
     local o = { unit = u, target = target, page = tab.page, full = u.full, levelColor = function() return gameColor(u) end, threat = u.threat, quest = u.questMob,
-        combo = target and pointed(tab), always = tab.points, tank = facts.tank, inside = facts.inside, class = ns.WorkspacePreview.OwnClass() }
+        combo = target and pointed(tab), always = tab.points, seats = d.seated, tank = facts.tank, inside = facts.inside, class = ns.WorkspacePreview.OwnClass() }
     if not Daylight.Plates.DrawSample(d, o) then return false end
     if d.skin then Daylight.Run(Plates.DrawSample, d.skin, u.was) end
     points(d, target)
+
+    -- A row PinnoUI seats no more goes back to Daylight UI's place.
+
+    if o.seats and not d.seated then return drawPlate(d, tab) end
     return true
 end
 
@@ -215,6 +224,10 @@ function PP.One(host, key)
     local d = plateOf(host, PP.MOBS[key])
     if not d then return nil end
     singles[#singles + 1] = d
+
+    -- The first-time setup shows one with Settings closed.
+
+    if facts.tank == nil then readFacts() end
     return function()
         if drawPlate(d, ONE) then return Geometry.SizePx(d.frame) end
     end, d.frame

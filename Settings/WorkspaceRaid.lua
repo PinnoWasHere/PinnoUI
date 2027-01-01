@@ -406,9 +406,9 @@ local tabs = GP.Tabs(group, GP.RAID, {
     { id = "dispel", label = "Dispel", rows = dispel },
     { id = "icons", label = "Icons", rows = sized(B.rows(ns.WorkspaceIcons.Rows("raid", setup))) },
 }, { "states", "icons" })
-local petsDraw, petsHeight = Theirs.Sample("UnitFrames.raid", 200, 420)
+local petsDraw, petsHeight, petsWhole = Theirs.Sample("UnitFrames.raid", 200, 420)
 tabs[#tabs + 1] = { id = "pets", label = "Pets", rows = Theirs.Rows(sized(function() return {} end), sizes("Pets")), specimen = petsDraw,
-    specimenHeight = petsHeight, preview = { note = "theirs" } }
+    specimenHeight = petsHeight, preview = { note = "theirs", parts = { ns.WorkspaceReveal.Part("raid", "pets", "Pets", petsWhole) } } }
 
 Workspace.AddModule({
     id = "raid", label = "Raid",

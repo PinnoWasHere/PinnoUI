@@ -108,7 +108,7 @@ return {
           test_druid_page = { "*" },
           test_druid_detached = { "*" },
           test_druid = {
-              "druid bars: on dresses every shown row as 042-B A, cut at the far end, the faces on the fill",
+              "druid bars: on dresses every shown row, in one leaning shell, the faces on the fill",
               "druid bars: every form and the model stay Daylight UI's, value for value",
               "druid bars: under, over, pills, detached, reversed and grown up are all dressed",
               "druid bars: secret Energy in a fight is dressed with no math on a secret",
@@ -121,7 +121,7 @@ return {
               "druid bars: in a fight a shift into a form with the mana row shows no nested mana",
               "druid bars: without Daylight UI's ShowsMana the nested mana works as before",
               "druid bars: Daylight UI's many-color pieces hide under the face and come back on release",
-              "druid bars: hung under the frame, a full fill reaches the housing's far end",
+              "druid bars: hung under the frame, a full fill reaches the shell's far end",
               "druid bars: switched off while a hung row fades out, its anchors and secret widths are Daylight UI's",
               "druid bars: reversed, the secret base's colors run its own way into the gain",
               "druid bars: switched off while a row fades out, its gain is Daylight UI's again",
@@ -280,6 +280,7 @@ return {
               "tracker: the heading's words stand on its block over Daylight UI's own, at any size",
               "tracker: the heading is seen once, whatever opacity or color Daylight UI gives its own",
               "tracker: with its badge off the live heading is Daylight UI's own text again",
+              "tracker: the live list's title bar is as strong as its badge",
           },
       } },
     { why = "strikes that a dodge or parry opens are Forever only", -- Daylight UI: CdmWindow.lua's FAMILIES are empty on retail

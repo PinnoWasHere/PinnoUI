@@ -1402,7 +1402,14 @@ local function build(Player, WP)
     -- The Target's Combo points section has a preview of its own, so the points it always shows
     -- never move the other sections' frame.
     local drawCombo
-    if D.unit == "target" then drawCombo, WP.ComboPreview = previewOf(".combopreview", { combo = true }) end
+    if D.unit == "target" then
+        drawCombo, WP.ComboPreview = previewOf(".combopreview", { combo = true })
+
+        -- Not raised: Health height (and other sliders that change the Target's own footprint)
+        -- only finishes its resize on release, not every held step, once the Target can grow
+        -- past native size (owner, 2026-12-31; test_live_drag_j, the build thread's slider
+        -- budgets). The Target stays at native size until the live redraw is made to keep up.
+    end
 
     return { pick = pick, toggle = toggle, color = color, amount = amount, opacity = opacity, general = general, layout = layout, content = content, appearance = appearance, visibility = visibility,
         icons = D.unit == "target" and rows(ns.WorkspaceIcons.Rows("target")) or nil,
@@ -1429,6 +1436,7 @@ end
 local Theirs = ns.WorkspaceTheirs
 WP.PLACES = placesOf("player")
 WP.PLACES.swing = { page = "player", section = "swing", row = "Swing timer" }
+WP.PARTS = Reveal.Unit(Reveal.One(WP.Preview), WP.PLACES)
 
 -- Retail's class resources (UnitFrames Resources.lua): a card for each your class has, and skyriding's charges.
 -- Where a row on the frame stands and what it takes its height from are PinnoUI's own.
@@ -1500,7 +1508,7 @@ if Daylight.Retail() then
 
     resources = { id = "resources", label = "Class resources",
         rows = Theirs.Rows(look, { { "UnitFrames.player", Theirs.REST, tab = "Resources", after = after, shown = shown, as = as, labels = labels } }),
-        specimen = drawSpecimen, preview = { class = true, states = true, instance = WP.Preview, note = "unseen" } }
+        specimen = drawSpecimen, preview = { class = true, states = true, instance = WP.Preview, note = "unseen", parts = WP.PARTS } }
 end
 
 -- Sections without the one named skip on retail, where Daylight UI has nothing for it to set.
@@ -1517,7 +1525,7 @@ Workspace.AddModule({
     switch = Workspace.ModuleSwitch("player.enabled", "PinnoUI player frame",
         "PinnoUI's player frame in place of Daylight UI's. Off gives Daylight UI's back as it was."),
     preview = { class = true, states = true, instance = WP.Preview, note = "player",
-        parts = Reveal.Unit(Reveal.One(WP.Preview), WP.PLACES) },
+        parts = WP.PARTS },
     tabs = onRetailWithout("swing", {
         { id = "general", label = "General", rows = pages.general, specimen = drawSpecimen },
         { id = "layout", label = "Layout", rows = pages.layout, specimen = drawSpecimen },

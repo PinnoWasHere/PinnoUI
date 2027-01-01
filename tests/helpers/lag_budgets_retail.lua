@@ -66,7 +66,7 @@ return {
         ["arena / Rail / Rail X|157700"] = 74200, -- measured 72700, 31% Daylight UI's
         ["arena / Rail / Rail Y|156300"] = 73000, -- measured 71500, 32% Daylight UI's
         ["arena / Rail / Rail background opacity (%)|1024200"] = 430700, -- measured 422200, 18% Daylight UI's
-        ["arena / Rail / Rail bevel (px)|1947600"] = 451200, -- measured 442300, 18% Daylight UI's
+        ["arena / Rail / Rail bevel (px)|989400"] = 451200, -- measured 442300, 18% Daylight UI's
         ["arena / Rail / Rail border opacity (%)|952600"] = 436500, -- measured 427900, 19% Daylight UI's
         ["arena / Rail / Rail border thickness (px)|1951800"] = 512000, -- measured 501900, 15% Daylight UI's
         ["arena / Rail / Rail glow opacity (%)|1301200"] = 556100, -- measured 545100, 16% Daylight UI's
@@ -107,9 +107,6 @@ return {
         ["focus / Icons / PvP flag size|2790000"] = 3318800, -- measured 3253700, 72% Daylight UI's
         ["focus / Icons / Raid marker size|2790000"] = 3317000, -- measured 3251900, 72% Daylight UI's
         ["loot / Loot rolls / Result time|102100"] = 108700, -- measured 106500, 89% Daylight UI's
-        ["minimap / General / Clock size|1891400"] = 1953800, -- measured 1915400, 92% Daylight UI's
-        ["minimap / General / Coordinates size|1891400"] = 1954600, -- measured 1916200, 92% Daylight UI's
-        ["minimap / General / Zone name size|1891400"] = 1952600, -- measured 1914300, 92% Daylight UI's
         ["party / Icons / Leader crown left / right|7310000"] = 12123600, -- measured 11885800, 96% Daylight UI's
         ["party / Icons / Leader crown pixel size|7310000"] = 12125200, -- measured 11887400, 96% Daylight UI's
         ["party / Icons / Leader crown size|7310000"] = 12132900, -- measured 11895000, 96% Daylight UI's
@@ -175,7 +172,7 @@ return {
         ["windows / Quest tracker / Tracked quest plate (%)|112600"] = 129200, -- measured 126600, 19% Daylight UI's
         ["windows / Quest tracker / Zone name tag (%)|117000"] = 134700, -- measured 132000, 19% Daylight UI's
         ["allunits grip|54000"] = 60800, -- measured 59600
-        ["xp grip|213000"] = 112500, -- measured 110300
+        ["druidbars grip|124200"] = 246700, -- measured 205600
     },
 
     -- The sliders only retail has.
@@ -334,21 +331,21 @@ return {
         ["boss / Text / Percent shadow Y (px)"] = { "pinno", 1718000, "" }, -- measured 1684300
         ["boss / Text / Percent shadow opacity (%)"] = { "pinno", 1716500, "" }, -- measured 1682800
         ["boss / Text / Percent size (px)"] = { "pinno", 1852600, "" }, -- measured 1816200
-        ["plates / Class points / Plate X (px)"] = { "pinno", 12700, "" }, -- measured 12400
-        ["plates / Class points / Plate Y (px)"] = { "pinno", 12700, "" }, -- measured 12400
-        ["plates / Class points / Plate edge opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate X (px)"] = { "pinno", 13600, "" }, -- measured 13300
+        ["plates / Class points / Plate Y (px)"] = { "pinno", 13600, "" }, -- measured 13300
+        ["plates / Class points / Plate edge opacity (%)"] = { "pinno", 13600, "" }, -- measured 13300
         ["plates / Class points / Plate edge size (px)"] = { "pinno", 77100, "" }, -- measured 75500
-        ["plates / Class points / Plate fill height (% of the pip)"] = { "pinno", 12600, "" }, -- measured 12300
-        ["plates / Class points / Plate fill opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate fill height (% of the pip)"] = { "pinno", 13600, "" }, -- measured 13300
+        ["plates / Class points / Plate fill opacity (%)"] = { "pinno", 13600, "" }, -- measured 13300
         ["plates / Class points / Plate hatch opacity (%)"] = { "pinno", 77500, "" }, -- measured 75900
-        ["plates / Class points / Plate hatch spacing (px)"] = { "pinno", 13200, "" }, -- measured 12900
-        ["plates / Class points / Plate housing opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate hatch spacing (px)"] = { "pinno", 14300, "" }, -- measured 14000
+        ["plates / Class points / Plate housing opacity (%)"] = { "pinno", 13600, "" }, -- measured 13300
         ["plates / Class points / Plate shadow drop (px)"] = { "pinno", 77100, "" }, -- measured 75500
-        ["plates / Class points / Plate shadow opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
-        ["plates / Class points / Plate shadow spread (px)"] = { "pinno", 12700, "" }, -- measured 12400
-        ["plates / Class points / Plate stroke opacity (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Plate shadow opacity (%)"] = { "pinno", 13600, "" }, -- measured 13300
+        ["plates / Class points / Plate shadow spread (px)"] = { "pinno", 13600, "" }, -- measured 13300
+        ["plates / Class points / Plate stroke opacity (%)"] = { "pinno", 13600, "" }, -- measured 13300
         ["plates / Class points / Plate stroke size (px)"] = { "pinno", 77100, "" }, -- measured 75500
-        ["plates / Class points / Row width (%)"] = { "pinno", 12600, "" }, -- measured 12300
+        ["plates / Class points / Row width (%)"] = { "pinno", 13600, "" }, -- measured 13300
         ["player / Class resources / Class resource light height"] = { "pinno", 461800, "" }, -- measured 452700, 14% Daylight UI's
         ["player / Class resources / Class resource light opacity"] = { "pinno", 462300, "" }, -- measured 453200, 14% Daylight UI's
         ["player / Class resources / Class resource line opacity"] = { "pinno", 462300, "" }, -- measured 453200, 14% Daylight UI's

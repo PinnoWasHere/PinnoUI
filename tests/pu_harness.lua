@@ -413,6 +413,9 @@ local function loadPlugin(opts)
         end
         -- A General setting's redraw is done in one frame unless the test sets a slice.
         if ns.Daylight and ns.Daylight.REDRAW_SLICE then ns.Daylight.REDRAW_SLICE, ns.Daylight.HIDDEN_SLICE, ns.Daylight.FIRST_SLICE = math.huge, math.huge, math.huge end
+        -- So are a settings page's rows under the fold and a preview made over frames: a slow PC leaves none waiting.
+        if ns.Controls and ns.Controls.LATER_MS then ns.Controls.LATER_MS = false end
+        if ns.Workspace and ns.Workspace.GROW_MS then ns.Workspace.GROW_MS = math.huge end
         if stub.pluginLoaded then stub.pluginLoaded(ns) end
         stub.FireEvent("ADDON_LOADED", addon)
     end

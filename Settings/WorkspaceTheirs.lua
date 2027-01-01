@@ -20,7 +20,9 @@ Theirs.BANKS = { "bank", "viewer" }
 
 -- What PinnoUI's pages leave to Daylight UI's own options (DECISIONS D42), by scope: patterns of the setting's path. A window takes its look
 -- from Global appearance and its switch from the Windows page, and the bank and the alts' items take the bags' icon switches.
-local LEFT = { Character = { "^colors%.", "^glow$", "^gradient$", "^zebra$", "^footColors$" }, Skins = { "^windows%." }, Bags = {} }
+-- A plate's name has PinnoUI's size for each set, and the other plates' width and height are every plate's.
+local LEFT = { Character = { "^colors%.", "^glow$", "^gradient$", "^zebra$", "^footColors$" }, Skins = { "^windows%." }, Bags = {},
+    Nameplates = { "^target%.nameSize$", "^others%.width$", "^others%.height$" } }
 for _, scope in ipairs({ "Achievements", "AuctionHouse", "Bags", "Book", "Character", "GroupFinder", "Guild", "Inspect", "Legacy", "Mailbox", "NPC",
     "Professions", "Skins", "Social", "Tooltip" }) do
     LEFT[scope] = LEFT[scope] or {}
@@ -184,6 +186,7 @@ Workspace.PlaceTheirs(Theirs.Rows)
 
 -- A sample's draw and height functions. make(root) gives lay(), which lays the sample out under root and answers its width and
 -- height in root's units, or nil. scale() is what it is drawn at beside General's; tall is its height before it is first drawn.
+-- The third answer is whole(add), for the sample as one part (WorkspaceReveal.lua).
 function Theirs.Preview(movers, scale, tall, make)
     local WPv = ns.WorkspacePreview
     local stage, root, lay = WPv.NewStage(movers, true), nil, nil
@@ -203,7 +206,7 @@ function Theirs.Preview(movers, scale, tall, make)
     end
     return function(frame) stage.Draw(frame, draw) end, function(s)
         return WPv.Tall(math.floor(tall * scale() / Geometry.Px(UIParent, 1) + 0.5), 5, s)
-    end
+    end, function(add) add(root) end
 end
 
 -- The same for the sample Daylight UI draws over page id's settings, tall high at most, and width wide (nil: as it comes).
@@ -211,6 +214,14 @@ function Theirs.Sample(id, tall, width)
     return Theirs.Preview({}, function() return 1 end, tall, function(root)
         local frame, lay = Daylight.Rows.Sample(id, root, width, tall)
         if frame then frame:SetPoint("TOPLEFT", root, "TOPLEFT") end
-        return lay
+        if not lay then return nil end
+        local w, h
+        return function()
+
+            -- A held slider of PinnoUI's own moves nothing of Daylight UI's: its look repaints the sample itself, out of combat.
+
+            if not (w and ns.Workspace.HeldKey()) or InCombatLockdown() then w, h = lay() end
+            return w, h
+        end
     end)
 end

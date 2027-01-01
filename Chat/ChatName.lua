@@ -1,6 +1,7 @@
 -- The player's name in what others say in the chat: on a small gold tag in dark letters. Daylight UI finds the name, or one of the
 -- player's alert words, colors it and lays its band behind the line (DaylightUI_Chat/Extras.lua, alert; Box.lua, Box.Glows). The tag
 -- goes over that word, on frames of PinnoUI's own in the lines' clip, and the line is never written to.
+-- PinnoUI's own lines (Say.lua) have a tag on their name in the color of their kind, with a white line round it.
 -- The game says where the word stands (CalculateScreenAreaFromCharacterSpan, which its own text selection uses). A word that stands on
 -- two rows, or whose place cannot be read, keeps Daylight UI's look.
 
@@ -39,6 +40,14 @@ function ChatName.Marks(text, known)
     return out
 end
 
+-- The name at the start of a line of PinnoUI's own, as a mark, with the color it is written in. Only an addon can put a color in a line, so
+-- no player can write one.
+local function ours(text)
+    local from, hex, words, to = text:match("()|c%x%x(%x%x%x%x%x%x)(PinnoUI[%a ]*):()|r")
+    if not from then return nil end
+    return { from = from + 10, to = to, words = words, color = Style.ParseHex(hex) }
+end
+
 -- == The tags ==
 
 local tags = setmetatable({}, { __mode = "k" })     -- lines frame -> its tags
@@ -52,6 +61,7 @@ end
 local function newTag(clip)
     local t = CreateFrame("Frame", nil, clip)
     t:SetAllPoints(clip)
+    t.edge = Render.Cell(t, "BORDER", 0)
     t.cell = Render.Cell(t, "ARTWORK", 0)
     t.words = Render.Text(t, nil, Style.COMIC.ink)
     t.words:SetPoint("CENTER", t.cell.box, "CENTER")
@@ -62,16 +72,27 @@ local function newTag(clip)
     return t
 end
 
--- Sets the words in the heavy title face where they fit the place, else in the line's own. False when neither is as wide as the place.
-local function write(fs, words, line, wide)
+-- Sets mark m's words in the heavy title face where they fit the place, else in the line's own. False when neither is as wide as the place.
+-- A name of PinnoUI's own may be narrower: its colon is under the tag too.
+local function write(fs, m, line, wide)
     local file, size = line:GetFont()
     for _, face in ipairs({ ns.Media.FontFile(Style.TYPE.title.font), file }) do
         Render.FontFace(fs, face, size, "", true)
-        Render.TextColor(fs, Style.Letters(Style.COMIC.gold))
-        fs:SetText(words)
-        if math.abs(fs:GetStringWidth() - wide) <= Style.CHAT_NAME.slack * size then return true end
+        Render.TextColor(fs, Style.Letters(m.color or Style.COMIC.gold))
+        fs:SetText(m.words)
+        local over, slack = fs:GetStringWidth() - wide, Style.CHAT_NAME.slack * size
+        if over <= slack and (m.color or over >= -slack) then return true end
     end
     return false
+end
+
+-- A name of PinnoUI's own: how far its tag reaches past the place at left and right, and its lean, for a tag h px high. The tag stays inside
+-- the line, which starts room px before the place.
+local function reach(h, room)
+    local S = Style.SAY
+    local left = math.max(0, math.min(h * S.lean + S.pad, room - S.edge))
+    local lean = math.min(h * S.lean, left)
+    return left, lean / 2 + S.pad, lean
 end
 
 -- Lays tag t over mark m of a line. False when the game does not say where the word is.
@@ -79,19 +100,33 @@ local function lay(t, line, m)
     local areas = line.CalculateScreenAreaFromCharacterSpan and line:CalculateScreenAreaFromCharacterSpan(m.from, m.to)
     local at = type(areas) == "table" and #areas == 1 and areas[1]
     if not at or secret(at.left) or secret(at.bottom) or secret(at.width) or secret(at.height) then return false end
-    if not write(t.words, m.words, line, at.width) then return false end
+    if not write(t.words, m, line, at.width) then return false end
 
     local N = Style.CHAT_NAME
     local px = Geometry.Px(t, 1)
-    local h = math.floor(at.height / px + 0.5)
+    local h, up = math.floor(at.height / px + 0.5), 0
     local lean = m.left and m.right and h * N.lean or 0
     local left, right = m.left and h * N.left + lean / 2 or 0, m.right and h * N.right + lean / 2 or 0
+    if m.color then
+        up = Style.SAY.edge
+        h = h - 2 * up
+        left, right, lean = reach(h, at.left / px)
+    end
     local w = at.width / px + left + right
     t.cell.box:ClearAllPoints()
-    t.cell.box:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", at.left - left * px, at.bottom)
+    t.cell.box:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", at.left - left * px, at.bottom + up * px)
     t.cell.box:SetSize(w * px, h * px)
-    t.words:SetPoint("CENTER", t.cell.box, "CENTER", (left - right) / 2 * px, 0)
-    Render.CellPaint(t.cell, w, h, lean, "plate", { color = Style.COMIC.gold, alpha = 1 }, { color = Style.COMIC.ink, alpha = 1, size = N.line })
+    t.words:SetPoint("CENTER", t.cell.box, "CENTER", m.color and 0 or (left - right) / 2 * px, 0)
+    Render.CellPaint(t.cell, w, h, lean, "plate", { color = m.color or Style.COMIC.gold, alpha = 1 }, { color = Style.COMIC.ink, alpha = 1, size = N.line })
+    if m.color then
+        local e, white = Style.SAY.edge, { color = Style.COMIC.white, alpha = 1, size = Style.SAY.edge }
+        t.edge.box:ClearAllPoints()
+        t.edge.box:SetPoint("TOPLEFT", t.cell.box, "TOPLEFT", -e * px, e * px)
+        t.edge.box:SetSize((w + 2 * e) * px, (h + 2 * e) * px)
+        Render.CellPaint(t.edge, w + 2 * e, h + 2 * e, lean, "plate", white, white)
+    else
+        Render.CellAway(t.edge)
+    end
     t.line = line
     follow(t)
     return true
@@ -107,14 +142,19 @@ function ChatName.Draw(f)
     if not (clip and f.visibleLines) then return end
     local set = tags[f] or {}
     tags[f] = set
-    local used, known = 0, nil
-    for _, line in ipairs(ns.ChatPanel.Settings()["name.tag"] and f.visibleLines or {}) do
+    local used, known, named = 0, nil, ns.ChatPanel.Settings()["name.tag"]
+    for _, line in ipairs(f.visibleLines) do
         local info = line.messageInfo
         local extra = type(info) == "table" and info.extraData
-        local text = type(extra) == "table" and extra[1] == "alert" and line:IsShown() and line:GetText()
+        local text = line:IsShown() and line:GetText()
         if type(text) == "string" and not secret(text) then
-            known = known or Daylight.Chat.AlertWords()
-            for _, m in ipairs(ChatName.Marks(text, known)) do
+            local own = ours(text)
+            local marks = own and { own } or {}
+            if not own and named and type(extra) == "table" and extra[1] == "alert" then
+                known = known or Daylight.Chat.AlertWords()
+                marks = ChatName.Marks(text, known)
+            end
+            for _, m in ipairs(marks) do
                 local t = set[used + 1] or newTag(clip)
                 set[used + 1] = t
                 if lay(t, line, m) then

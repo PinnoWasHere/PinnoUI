@@ -257,27 +257,24 @@ T.test("fix1: every color control of the Portraits page shows in its section", f
     T.eq(n, 7)
 end)
 
-T.test("fix1: the previews made ahead make one portrait a step", function()
+T.test("fix1: the Portraits page picked in an open window makes one portrait a step", function()
     local _, ns = load()
     ns.Workspace.Open("general")
+    ns.Workspace.GROW_MS = 0
     stub.RunTimers()
     local made, most, all, real = 0, 0, 0, ns.Render.Housing
     ns.Render.Housing = function(box, o, ...)
         if not box.housing and o.id:find(":portrait$") then made = made + 1 end
         return real(box, o, ...)
     end
-    for _ = 1, 200 do
+    ns.Workspace.Pick("portraits")
+    for _ = 1, 60 do
         made = 0
-        local more = ns.Workspace.StepAhead()
-        stub.RunTimers()
+        stub.RunTimersOnce()
         most, all = math.max(most, made), all + made
-        if not more then break end
     end
-    T.eq(most, 1, "portraits made in a step")
-    made = 0
-    open(ns, "portraits")
     ns.Render.Housing = real
-    T.eq(made, 0, "none left for the page")
+    T.eq(most, 1, "portraits made in a step")
     T.eq(#ns.WorkspaceGroupPreview.Art(), 5)
     T.truthy(all >= 5, "all of the row: " .. all)
 end)

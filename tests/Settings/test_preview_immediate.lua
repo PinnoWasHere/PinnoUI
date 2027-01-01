@@ -4,7 +4,8 @@ local drawn = require("drawn")
 
 -- Settings opens with its art, fonts and preview ready (docs/tasks/preview-immediate.yaml): files
 -- load once before the window opens and never in a fight, a preview is first seen at its measured
--- scale and place, and the other pages' previews are made ahead while the window is open.
+-- scale and place, and the previews of the open page's other sections are made ahead while the pointer rests. A section or a page
+-- that comes back keeps the preview and the rows nothing changed.
 
 local PLAYER = { name = "Pinno", class = "DRUID", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
     maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
@@ -232,13 +233,19 @@ T.test("immediate: a page picked while the last one still fades in ends that fad
     end)
 end)
 
-T.test("immediate: previews are made ahead, one a step, and their pages open whole", function()
+T.test("immediate: the open page's previews are made ahead, one a step, and its sections open whole", function()
     local _, ns = load()
     measured(function()
         local W = ns.Workspace
-        W.Open("player")
+        W.Open("banners")
         stub.RunTimers()
         local win = W.Window()
+        local function place()
+            local w, out = win.world, {}
+            for f, at in pairs(w.at) do out[#out + 1] = tostring(f) .. "@" .. at[1] .. "," .. at[2] end
+            table.sort(out)
+            return w.scale .. "|" .. table.concat(out, ";")
+        end
         local function step(dt) win.aheadDriver:GetScript("OnUpdate")(win.aheadDriver, dt or 1) end
         local function made()
             local n = 0
@@ -246,19 +253,26 @@ T.test("immediate: previews are made ahead, one a step, and their pages open who
             return n
         end
         T.eq(made(), 1, "the page shown")
+        local cursor, x = GetCursorPosition, 0
+        _G.GetCursorPosition = function() x = x + 1; return x, 0 end
+        for _ = 1, 5 do step() end
+        T.eq(win.ahead, nil, "not while the pointer moves")
+        x = x + 1
+        _G.GetCursorPosition = function() return x, 0 end
+        step()
         step(0.01)
-        T.eq(win.ahead, nil, "not every frame")
+        T.eq(win.ahead, nil, "not before it rested")
         stub.combat = true
         step()
         T.eq(win.ahead, nil, "not in a fight")
         stub.combat = false
-        local open = where(ns)
+        local open = place()
         step()
         T.truthy(win.ahead and win.ahead.frame:GetAlpha() == W.HELD, "one is drawn unseen")
         T.eq(win.specimen:GetAlpha(), 1, "the open one stays")
         stub.RunTimers()
         T.eq(made(), 2)
-        T.eq(where(ns), open, "and does not move")
+        T.eq(place(), open, "and does not move")
         local n = 0
         while win.aheadDriver:GetScript("OnUpdate") do
             n = n + 1
@@ -273,7 +287,11 @@ T.test("immediate: previews are made ahead, one a step, and their pages open who
         end
         T.eq(shown, 1, "one world shows")
 
-        for _, id in ipairs({ "target", "focus", "pet" }) do
+        _G.GetCursorPosition = cursor
+        local waits = {}
+        for k in pairs(win.fits) do waits[k] = type(k) == "function" or nil end
+        for i = 1, #W.TabLabels("banners") do
+            local id = "section " .. i
             local make, count = stub.Widget.CreateTexture, 0
             stub.Widget.CreateTexture = function(self, ...)
                 local p = self
@@ -283,16 +301,131 @@ T.test("immediate: previews are made ahead, one a step, and their pages open who
                 end
                 return make(self, ...)
             end
-            W.Pick(id)
+            W.SelectTab(i)
             stub.Widget.CreateTexture = make
-            T.eq(win.shown, id)
             T.eq(count, 0, id .. ": nothing made")
+            waits[win.pageTab.specimen] = nil
             T.eq(win.scroll:GetAlpha(), 1, id .. ": the page at once")
             T.eq(win.specimen:GetAlpha(), 1, id .. ": the preview with it")
-            local at = where(ns)
+            local at = place()
             stub.RunTimers()
-            T.eq(where(ns), at, id .. ": where it stays")
+            T.eq(place(), at, id .. ": where it stays")
         end
+        T.isnil(next(waits), "another page's waits for its page")
+    end)
+end)
+
+-- How often a preview is drawn and a page's rows are laid out while fn runs.
+local function work(ns, fn)
+    local WPv, C = ns.WorkspacePreview, ns.Controls
+    local begin, grid, n = WPv.FitBegin, C.Grid, { draws = 0, grids = 0 }
+    WPv.FitBegin = function(...) n.draws = n.draws + 1; return begin(...) end
+    C.Grid = function(...) n.grids = n.grids + 1; return grid(...) end
+    local ok, err = pcall(fn)
+    WPv.FitBegin, C.Grid = begin, grid
+    if not ok then error(err, 0) end
+    return n.draws, n.grids
+end
+
+T.test("immediate: a section that comes back keeps its rows and its preview, until something changed", function()
+    local DUI, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("party")
+        stub.RunTimers()
+        local function turn(i) return function() W.SelectTab(i); stub.RunTimers() end end
+        turn(2)()
+        turn(1)()
+        local draws, grids = work(ns, turn(2))
+        T.eq(draws, 0, "the preview stands")
+        T.eq(grids, 0, "and so do the rows")
+
+        -- A setting changed anywhere draws it again once its section opens; the rows read their settings and stay.
+
+        W.Pick("general")
+        stub.RunTimers()
+        W.Pick("party")
+        stub.RunTimers()
+        W.Pick("general")
+        stub.RunTimers()
+        T.eq(work(ns, function() W.Pick("party"); stub.RunTimers() end), 0, "back from another page: kept")
+        W.Pick("general")
+        DUI:Set("UnitFrames", "range.enabled", not DUI:Get("UnitFrames", "range.enabled"))
+        stub.RunTimers()
+        T.truthy(work(ns, function() W.Pick("party"); stub.RunTimers() end) > 0, "a change is drawn")
+
+        -- A new layout of the window lays every page out again.
+
+        turn(1)()
+        W.Layout()
+        stub.RunTimers()
+        draws, grids = work(ns, turn(2))
+        T.truthy(grids > 0, "laid out again")
+        turn(1)()
+        W.Close()
+        stub.RunTimers()
+        draws, grids = work(ns, function() W.Open("party"); stub.RunTimers() end)
+        T.truthy(draws > 0 and grids > 0, "a new opening draws all")
+    end)
+end)
+
+T.test("immediate: a control's value changed while its section was away shows as it comes back", function()
+    local _, ns = load()
+    local W = ns.Workspace
+    W.Open("party")
+    stub.RunTimers()
+    local function check()
+        for _, row in ipairs(W.Window().page.rows) do
+            for _, c in ipairs(row.controls or {}) do if c and c.kind == "check" and c.shown then return c end end
+        end
+    end
+    local c = check()
+    T.truthy(c, "a switch")
+    local was, seen = c.o.get(), nil
+    W.SelectTab(2)
+    c.o.get = function() seen = true; return not was end
+    W.SelectTab(1)
+    T.truthy(seen, "read again")
+    T.eq(c.state:GetText(), ns.Controls.SWITCH[was and "off" or "on"])
+end)
+
+T.test("immediate: a group's preview is made over frames in an open window, its page held until it is whole", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("general")
+        stub.RunTimers()
+        W.GROW_MS = 0
+        W.Pick("raid")
+        local win, frames = W.Window(), 0
+        T.eq(win.world.ready, nil)
+        T.eq(win.scroll:GetAlpha(), W.HELD, "held")
+        local made, most, real = 0, 0, ns.Player.New
+        ns.Player.New = function(...) made = made + 1; return real(...) end
+        while win.growing do
+            made, frames = 0, frames + 1
+            T.truthy(frames < 60, "comes to an end")
+            if frames == 3 then W.Refresh() end
+            stub.RunTimersOnce()
+            most = math.max(most, made)
+        end
+        ns.Player.New = real
+        T.eq(most, 1, "one member a frame")
+        T.truthy(frames >= 10, "frames: " .. frames)
+        stub.RunTimers()
+        T.eq(win.world.ready, true)
+        T.eq(win.scroll:GetAlpha(), 1)
+
+        -- Another page picked meanwhile ends it.
+
+        W.Pick("party")
+        T.truthy(win.growing)
+        W.Pick("general")
+        T.eq(win.growing, nil)
+        stub.RunTimers()
+        W.Pick("party")
+        stub.RunTimers()
+        T.eq(win.world.ready, true, "whole later")
     end)
 end)
 

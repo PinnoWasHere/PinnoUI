@@ -358,6 +358,9 @@ end)
 local samples = setmetatable({}, { __mode = "k" })
 function B.PaintSample(btn, parts, info) dress(btn, parts, info, samples) end
 
+-- The paper look's parts on the sample btn, or nil. Read only.
+function B.SamplePaper(btn) return samples[btn] and samples[btn].paper end
+
 -- == Restore: PinnoUI's own pieces back as Daylight UI made them ==
 --
 -- Daylight UI's repaint after API.Off resets the fonts, sizes and the edge. The drop, the text

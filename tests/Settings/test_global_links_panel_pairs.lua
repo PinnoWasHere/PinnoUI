@@ -14,7 +14,7 @@ local BORDERS = {
     { "threat", "border.source", "border.color", "threat", "appearance", "Custom border color" },
     { "xp", "borderColor", "borderCustom", "xp", "appearance", "Custom border color" },
     { "minimap", "mapBorderColor", "mapBorderCustom", "minimap", "general", "Map border custom color" },
-    { "minimap", "stripBorderColor", "stripBorderCustom", "minimap", "general", "Strip border custom color" },
+    { "minimap", "stripBorderColor", "stripBorderCustom", "datatexts", "texts", "Border custom color" },
     { "tooltips", "borderSource", "borderColor" },
     { "windows", "borderSource", "borderColor" },
 }

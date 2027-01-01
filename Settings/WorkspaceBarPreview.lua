@@ -32,7 +32,7 @@ BP.ICON = { size = 36, gap = 12 }     -- units: Daylight UI's own size, and room
 -- The parts of ActionButtonTemplate.xml (Blizzard_ActionBar/Mainline) that show on a button at rest, in their
 -- layers. Its level leaves room under it for its shell and the bar's panel.
 
-local function button(holder, s, icon)
+function BP.Button(holder, s, icon)
     local b = CreateFrame("CheckButton", nil, holder)
     b:SetSize(45, 45)
     b:EnableMouse(false)
@@ -79,9 +79,24 @@ function BP.IconButtons(add)
     for _, b in ipairs(icons and icons.holder:IsShown() and icons.buttons or {}) do add(b) end
 end
 
+local function texts(key)
+    return function(add)
+        for _, b in ipairs(bar and bar.buttons or {}) do add(b[key]) end
+    end
+end
+
+-- Workspace.lua's pages show this preview too, and load first: their list is filled here.
+local part = ns.WorkspaceReveal.Part
+BP.PARTS = ns.Workspace.BAR_PARTS
+for _, p in ipairs({
+    part("actionbars", "look", "Bar panel", BP.Panel), part("actionbars", "look", "Action button border", BP.Buttons),
+    part("actionbars", "look", "Cooldown Manager icons", BP.IconButtons),
+    part("actionbars", "text", "Text", texts("Count")), part("actionbars", "text", "Text", texts("Name")),
+}) do BP.PARTS[#BP.PARTS + 1] = p end
+
 local function row(slots)
     local d = { holder = CreateFrame("Frame", nil, stage.frame), buttons = {}, slots = slots }
-    for i, s in ipairs(slots) do d.buttons[i] = button(d.holder, s, s.icon or i) end
+    for i, s in ipairs(slots) do d.buttons[i] = BP.Button(d.holder, s, s.icon or i) end
     return d
 end
 

@@ -16,13 +16,7 @@ local function own(key)
         Daylight.SetOwn(path, v)
         changed()
     end
-    local function isDefault()
-        local v = get(key)
-        if type(v) ~= "table" then return v == default end
-        return v[1] == default[1] and v[2] == default[2] and v[3] == default[3]
-    end
-    local function reset() set(type(default) == "table" and { unpack(default) } or default) end
-    return set, { isDefault = isDefault, run = reset }, Workspace.OwnKeep(path, changed)
+    return set, Workspace.OwnReset(default, function() return get(key) end, set), Workspace.OwnKeep(path, changed)
 end
 
 -- parts: the parts of the look the switch turns on (Daylight.Fit).
@@ -125,7 +119,7 @@ end
 -- A layer's controls. Without an opacity, one whose color is Daylight UI's setting has none.
 local function layerRows(b, l)
     local key, out = b[1] .. l[1], {}
-    if b.own or not l.setting then out[1] = paint(b, l) end
+    if b.own or not (l.setting or l.color) then out[1] = paint(b, l) end
     if l[3] == "bar" then out[#out + 1] = dropdown(key .. "Texture", "Bar texture", Media.BarChoices) end
     if b.own and l[5] then
         out[#out + 1] = slider(key .. "Size", l[2] .. " text size", 6, l[6])
@@ -173,12 +167,14 @@ local SIZES = { cc = { slider("ccIconSize", "Icon size", 8, 120), slider("ccBarH
 
 local function section(b)
     local id = b[1]
-    local rows = { { check(id .. "On", "PinnoUI's look", "PinnoUI's font, cards and colors on this banner. Off gives Daylight UI's back at once.", { "banner." .. id }) } }
+    local rows = { { id == "boss" and check("bossOn", "Boss down", "K.O.! with the boss's name after a dungeon or raid boss dies, in place of the game's banner. "
+        .. "The game's list of who got what stays.", {})
+        or check(id .. "On", "PinnoUI's look", "PinnoUI's font, cards and colors on this banner. Off gives Daylight UI's back at once.", { "banner." .. id }) } }
     if SIZES[id] then
         rows[#rows + 1] = "Size"
         rows[#rows + 1] = SIZES[id]
     end
-    for _, part in ipairs({ { "Words", { name = true, words = true } }, { "Card and colors", { card = true, tag = true, burst = true, bar = true, tint = true } } }) do
+    for _, part in ipairs({ { "Words", { name = true, words = true } }, { "Card and colors", { card = true, tag = true, burst = true, pow = true, bar = true, tint = true } } }) do
         rows[#rows + 1] = part[1]
         for _, l in ipairs(b[3]) do
             if part[2][l[3]] then
@@ -224,9 +220,9 @@ local function rows(list)
 end
 
 local IDS = {}
-for i, b in ipairs(Style.BANNERS.banners) do IDS[i] = "banner." .. b[1] end
+for _, b in ipairs(Style.BANNERS.banners) do if b[1] ~= "boss" then IDS[#IDS + 1] = "banner." .. b[1] end end
 
-local Theirs, NOTE = ns.WorkspaceTheirs, { note = "banner" }
+local Theirs, NOTE = ns.WorkspaceTheirs, "banner"
 
 -- Daylight UI's cards on a banner's section. The level up and the reputation banner share one.
 local SHARED = "Level up, zone and reputation"
@@ -236,11 +232,13 @@ local CARDS = {
     rep = { { "QoL.qol", SHARED, without = { ["Preview the level-up animation"] = true } } },
 }
 local draw, height = BP.Of("level")
-local tabs = { { id = "general", label = "All banners", rows = rows(shared), specimen = draw, specimenHeight = height, preview = NOTE } }
+local tabs = { { id = "general", label = "All banners", rows = rows(shared), specimen = draw, specimenHeight = height,
+    preview = { note = NOTE, parts = BP.Parts("level", { "banners", "general", "Text" }) } } }
 for _, b in ipairs(Style.BANNERS.banners) do
     if b[1] ~= "flight" or Daylight.Flight.Here() then
         draw, height = BP.Of(b[1])
-        tabs[#tabs + 1] = { id = b[1], label = b[2], rows = Theirs.Rows(rows(section(b)), CARDS[b[1]] or {}), specimen = draw, specimenHeight = height, preview = NOTE }
+        tabs[#tabs + 1] = { id = b[1], label = b[2], rows = Theirs.Rows(rows(section(b)), CARDS[b[1]] or {}), specimen = draw, specimenHeight = height,
+            preview = { note = NOTE, parts = BP.Parts(b[1]) } }
     end
 end
 

@@ -46,6 +46,10 @@ local draw, preview = WS.Preview(P, WS.Fixture({ UnitName = "Frostweaver", UnitL
     icons = ns.WorkspaceIcons.Sample({ marker = 4, leader = true, pvp = true, faction = "Alliance" }) }),
     { class = true, type = "player" })
 
+-- Not raised: several of its sliders cost too many Lua instructions a redraw at the larger
+-- scale (owner, 2026-12-31; the build thread's slider budgets, Threat opacity and Cast bar
+-- sliders over their limit). Focus stays at native size until that cost is brought back down.
+
 local parts = WS.Parts("focus", preview, ns.WorkspaceIcons.Places("focus", {
     rail = { page = "focus", section = "rail", row = "Name rail" },
     cast = { page = "focus", section = "cast", row = "Cast bar" },

@@ -27,7 +27,7 @@ Shortcuts.PLACES = {
     ["unitframes.raidPets"] = "raid/pets", ["unitframes.combo"] = "target/combo", ["unitframes.pull"] = "banners/pull",
 
     ["plugin.PinnoUI.combattext.hurt"] = "combattext/text", ["plugin.PinnoUI.combattext.heal"] = "combattext/text",
-    ["plugin.PinnoUI.combattext.hit"] = "combattext/text",
+    ["plugin.PinnoUI.combattext.hit"] = "combattext/text", ["plugin.PinnoUI.bossdown"] = "banners/boss",
     ["plugin.PinnoUI.xp"] = "xp/layout", ["plugin.PinnoUI.threat"] = "threat/layout", ["plugin.PinnoUI.meterDetails"] = "meters/details",
     ["plugin.PinnoUI.party"] = "party/general", ["plugin.PinnoUI.raid10"] = "raid/general", ["plugin.PinnoUI.raid20"] = "raid/general",
     ["plugin.PinnoUI.raid40"] = "raid/general",

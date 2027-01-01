@@ -213,6 +213,7 @@ T.test("scale: the window draws each text and row at its token", function()
     local K, S, R = ns.Style.KIT, ns.Style.SHEET, ns.WorkspaceSpine.ROW
     -- Layout's sliders; a General font change lays the window out again in full.
     ns.Workspace.SelectTab(2)
+    stub.RunTimers()
     local got = fonts(ns, function() ns.Workspace.GeneralChanged() end)
     T.eq(got[win.crumb], P(S.group.text), "the page's group")
     T.eq(got[win.title], P(S.name.text), "its name")

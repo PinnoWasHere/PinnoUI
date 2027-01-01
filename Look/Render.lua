@@ -1459,29 +1459,31 @@ local function inkQuad(t, at, W, H, q, unit, keep)
     else
         if q[1][1] < q[2][1] then ul, ur, lr, ll = q[1], q[2], q[3], q[4] else ur, ul, ll, lr = q[4], q[3], q[2], q[1] end
     end
+    local ax, ay, bx, by, cx, cy, dx, dy = ul[1], ul[2], ll[1], ll[2], ur[1], ur[2], lr[1], lr[2]
     local mx, my = W / 2, H / 2
-    local right0, right1 = (ul[1] + ll[1]) / 2 > mx, (ur[1] + lr[1]) / 2 > mx
-    local low0, low1 = (ul[2] + ur[2]) / 2 > my, (ll[2] + lr[2]) / 2 > my
-    local function x(p, right) return (p[1] - (right and W or 0)) * unit end
-    local function y(p, low) return ((low and H or 0) - p[2]) * unit end
-    local l = math.min(x(ul, right0), x(ll, right0))
-    local r = math.max(x(ur, right1), x(lr, right1))
-    local top = math.max(y(ul, low0), y(ur, low0))
-    local bottom = math.min(y(ll, low1), y(lr, low1))
+    local right0, right1 = (ax + bx) / 2 > mx, (cx + dx) / 2 > mx
+    local low0, low1 = (ay + cy) / 2 > my, (by + dy) / 2 > my
+
+    -- Each corner from the side of at it hangs on, in units, y up.
+
+    local x0, x1, y0, y1 = right0 and W or 0, right1 and W or 0, low0 and H or 0, low1 and H or 0
+    ax, bx, cx, dx = (ax - x0) * unit, (bx - x0) * unit, (cx - x1) * unit, (dx - x1) * unit
+    ay, by, cy, dy = (y0 - ay) * unit, (y1 - by) * unit, (y0 - cy) * unit, (y1 - dy) * unit
+    local l, r, top, bottom = math.min(ax, bx), math.max(cx, dx), math.max(ay, cy), math.min(by, dy)
     if right0 == right1 then r = math.max(r, l + unit) end
     if low0 == low1 then bottom = math.min(bottom, top - unit) end
     local hang = keep and { (q[5] and 16 or 0) + (right0 and 8 or 0) + (right1 and 4 or 0) + (low0 and 2 or 0) + (low1 and 1 or 0), l, top, r, bottom,
-        x(ul, right0), y(ul, low0), x(ll, right0), y(ll, low1), x(ur, right1), y(ur, low0), x(lr, right1), y(lr, low1) } or nil
+        ax, ay, bx, by, cx, cy, dx, dy } or nil
     if hang and t.hang and t.hangAt == at and alike(t.hang, hang, unit / 50) then return end
     t.hang, t.hangAt = hang, at
     if q[5] then t:SetTexCoord(0, 0, 1, 0, 0, 1, 1, 1) else t:SetTexCoord(0, 1, 0, 1) end
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", at, (low0 and "BOTTOM" or "TOP") .. (right0 and "RIGHT" or "LEFT"), l, top)
     t:SetPoint("BOTTOMRIGHT", at, (low1 and "BOTTOM" or "TOP") .. (right1 and "RIGHT" or "LEFT"), r, bottom)
-    t:SetVertexOffset(1, x(ul, right0) - l, y(ul, low0) - top)
-    t:SetVertexOffset(2, x(ll, right0) - l, y(ll, low1) - bottom)
-    t:SetVertexOffset(3, x(ur, right1) - r, y(ur, low0) - top)
-    t:SetVertexOffset(4, x(lr, right1) - r, y(lr, low1) - bottom)
+    t:SetVertexOffset(1, ax - l, ay - top)
+    t:SetVertexOffset(2, bx - l, by - bottom)
+    t:SetVertexOffset(3, cx - r, cy - top)
+    t:SetVertexOffset(4, dx - r, dy - bottom)
 end
 
 -- Sets texture t to the quad of corners pts, top left, bottom left, top right and bottom right as its picture has them: px from region at's
@@ -1934,13 +1936,13 @@ local OPEN = { corner = 3, tab = 4, close = 3 }                -- a cell's first
 
 -- Paints cell o over its box, W by H px: its right end leans lean px in to the bottom. shape "corner" stands in a box's top left corner
 -- with a line under it and along its end, its foot rising to that end, "tab" leans at both ends and has none on top, "plate" has all four, "end"
--- too, its right end upright, "close" is "corner" in a box's top right corner, leaning at its left end, "last" stands upright at the end of a box whose border goes round it, with one line at its left. look { color, alpha },
+-- too, its right end upright, "slip" too, its left end upright, "close" is "corner" in a box's top right corner, leaning at its left end, "last" stands upright at the end of a box whose border goes round it, with one line at its left. look { color, alpha },
 -- ink { color, alpha, size } in px, the line inside the cell. The fill ends under the middle of its line: the line's edge is soft, and a
 -- fill that reached it would show through as a stepped rim.
 function Render.CellPaint(o, W, H, lean, shape, look, ink)
     local px = Geometry.Px(o.host, 1)
     local last = shape == "last"
-    local lead, low = (last or shape == "corner") and 0 or lean, shape == "corner" and H * (1 - Style.COMIC.tag.lift) or H
+    local lead, low = (last or shape == "corner" or shape == "slip") and 0 or lean, shape == "corner" and H * (1 - Style.COMIC.tag.lift) or H
     local pts = { { W, 0 }, { shape == "end" and W or W - lean, low }, { 0, H }, { lead, 0 }, open = OPEN[shape] }
     local close = shape == "close"
     if close then pts = { { W, H }, { 0, H * (1 - Style.COMIC.tag.lift) }, { lean, 0 }, { W, 0 }, open = OPEN.close } end
@@ -2682,9 +2684,9 @@ function Ink.Print(m, W, H, k, right, c, fr, fg, fb, a)
     end
     p.shine:SetShown(shineOn)
 
-    -- The darker band along its foot (Style.Foot).
+    -- The darker band along its foot (Style.Foot), unless c.foot is false.
 
-    local foot = Style.Foot
+    local foot = c.foot ~= false and Style.Foot or nil
     local fh = foot and H * foot.size * unit
     if foot then
         local t = p.foot
@@ -4073,6 +4075,7 @@ end
 --             by h and follows any larger frame by its anchors.
 --   open      "top" or "bottom": the side that meets another box, with no outer line and no flat
 --             shadow on it
+--   over      with open "top": the px over the box its side lines start at, where the other box's line ends (0)
 -- A square housing's border may have a keyline { color, alpha, size }, a line outside it. Its shadow
 -- with sigma 0 is flat: the box moved x right and -y down (Render.BoxPrint).
 -- A layer left out, at alpha 0, or a soft one at size or sigma 0 draws nothing and makes no texture.
@@ -4167,7 +4170,7 @@ function Render.HousingPaint(h, r)
         h.print = h.print or Render.BoxPrint(h.view.layer, h.host, h.on or h.host)
         local line = border.keyline and { color = border.keyline.color, alpha = border.keyline.alpha, size = border.keyline.size * k }
         Render.BoxPrintLay(h.print, bc and ba > 0 and (border.size or 0) > 0 and math.max(0, Construct.Band(border.size * k, false, true).to) or 0,
-            line, flat, nil, r.open)
+            line, flat, nil, r.open, r.over)
     else
         Render.BoxPrintAway(h.print)
     end
@@ -7433,7 +7436,7 @@ function Render.PlatePieces(bar, host)
     t.ghost = bar:CreateTexture(nil, "ARTWORK", nil, -1)
     t.ghost:SetTexture(WHITE)
 
-    -- The ghost's leaning end can pass the bar's, where the angle masks repeat their soft edge.
+    -- The ghost's and the hatch's leaning ends can pass the bar's, where the angle masks repeat their soft edge.
 
     t.inside = bar:CreateMaskTexture()
     t.inside:SetTexture(WHITE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -7504,6 +7507,7 @@ end
 local function leanEnds(t, tex, reverse, unit)
     local lean = (t.endCut or 0) * unit
     local top, bottom = reverse and 0 or lean, reverse and -lean or 0
+    if t.low then top, bottom = reverse and -lean or 0, reverse and 0 or lean end
     local last = t.leaned[tex]
     if last and last[1] == top and last[2] == bottom then return top, bottom end
     t.leaned[tex] = { top, bottom }
@@ -7524,6 +7528,22 @@ function Render.PlateShadePaint(t, d, h, reverse, line)
     local half = thick / 2 * math.sqrt(1 + lean * lean)
     Render.Angled(d.line, d.damage, thick, lean, -1, "BOTTOM" .. side, bottom + half, 0, false, "TOP" .. side, top + half, 0, false)
     d.line:SetVertexColor(line.color[1], line.color[2], line.color[3], line.alpha)
+end
+
+-- Leans tex, a texture between a fill's end and a place past it, as the printed end of pieces t does, painted before it (on), or gives it
+-- upright ends again.
+function Render.PlateLean(t, tex, on, reverse)
+    if on then return leanEnds(t, tex, reverse, Geometry.Px(t.bar, 1)) end
+    t.leaned[tex] = nil
+    for i = 1, 4 do tex:SetVertexOffset(i, 0, 0) end
+end
+
+-- Colors the fill of pieces t, painted before it, in one color alone. The channels may be secret.
+function Render.PlateFlat(t, r, g, b, a)
+    local p = t.print
+    t.face:SetVertexColor(r, g, b, a)
+    p.end_:SetVertexColor(r, g, b, a)
+    p.fade:SetVertexColor(r, g, b, a * (p.fadeAlpha or 1))
 end
 
 -- Lays band d on pieces t, painted before it. unit: a px in the bar's units.
@@ -7560,6 +7580,7 @@ end
 --   well    { color, alpha }
 --   w, h    the body in px, scale px per reference px, cut its ends' slant in reference px (nil: square); both
 --           ends lean the same way
+--   left, right  each end's own slant in px instead of cut: how far it leans as "/", below 0 as "\", 0 square
 --   reverse the fill grows from the right
 --   comic   the printed layers (Ink.Print) over a face that starts at the fill's top, or nil. A
 --           secret tapped answer leaves out those past the fill, which take the face's own color.
@@ -7569,17 +7590,22 @@ end
 --           client shows one face from the flag; each keeps its own gradient.
 --           With a hidden class's color as hi, the class layers (Render.ClassLayers) stand in for
 --           the face, from lo, or the class pair's own start when lo is hidden too.
---   hatch   { color, alpha } or nil
+--   hatch   { color, alpha } or nil: lines over the face, up to the printed fill's leaning end
 --   ghost   { on, fill, reverse, color, alpha } or nil: the lost health, from the fill's moving
 --           end to the helper fill's (reverse: the bars fill from the right), from the face's
 --           top down, its ends leaning as the printed fill's end does
--- t.endCut is how far that end leans, in px: 0 while it is not drawn.
+-- t.endCut is how far that end leans, in px: 0 while it is not drawn. t.low: it reaches out at the bottom.
 function Render.PlatePaint(t, o)
     local fill, top = t.fill, o.top or 0
-    local cut = o.cut and math.min(o.cut * o.scale, o.w) or 0
-    t.shape = t.shape or { lean = "bottom", tail = { lean = "top" } }
-    t.shape.tail.cut = cut
-    layAngle(t, cut, o.h)
+    local even = o.cut and math.min(o.cut * o.scale, o.w) or 0
+    local left, right = o.left or even, o.right or even
+    t.shape = t.shape or { tail = {} }
+    t.shape.lean, t.shape.tail.lean = right < 0 and "top" or "bottom", left < 0 and "bottom" or "top"
+    t.shape.tail.cut = math.abs(left)
+    layAngle(t, math.abs(right), o.h)
+    local ending = o.reverse == true and left or right
+    local cut = math.abs(ending)
+    t.low = ending < 0
     platePast(t, o.reverse == true)
     t.face:ClearAllPoints()
     t.face:SetPoint("TOPLEFT", fill, "TOPLEFT", 0, -top)
@@ -7643,6 +7669,12 @@ function Render.PlatePaint(t, o)
     end
     local h = o.hatch
     if h and h.alpha > 0 and a > 0 then
+        leanEnds(t, t.hatch, o.reverse == true, Geometry.Px(t.bar, 1))
+
+        if t.endCut > 0 and not t.hatchInside then
+            t.hatchInside = true
+            t.hatch:AddMaskTexture(t.inside)
+        end
         t.hatch:SetVertexColor(h.color[1], h.color[2], h.color[3], h.alpha)
         t.hatch:Show()
     else
@@ -7678,34 +7710,77 @@ function Render.PlateAway(t)
 end
 end
 
--- == Corner clip: a housing's corner cut on textures of another frame (docs/tasks/p2-druid.yaml) ==
+-- == Bars stacked in one leaning shell (Study 102: the personal display and the druid form bars) ==
 --
--- A mask on owner, white past its own rect, cutting a 45 degree corner off the top of host's
--- right or left end, as a housing with corner = true cuts it. Pieces drawn on a status bar
--- inside a housing wear it, so a full fill keeps to the housing's outline. A mask cuts only
--- textures of its own frame, so each frame with pieces gets its own clip.
+-- One background, one ink border and one white line round one or more status bars, with an ink seam between two. The
+-- bars stay where they are, each cut to the shell's ends by its own pieces (Render.PlatePieces).
 
-function Render.CornerClip(owner, host, textures)
-    local mk = owner:CreateMaskTexture()
-    mk:SetTexture(WHITE, "CLAMPTOWHITE", "CLAMPTOWHITE")
-    for _, t in ipairs(textures) do t:AddMaskTexture(mk) end
-    return { mask = mk, host = host, worn = textures, on = true }
+-- The left and right end of the inside of stack o at y px down it, in px from its left.
+local function stackAt(o, y)
+    local left = o.left >= 0 and o.left * (o.h - y) or -o.left * y
+    local right = o.right >= 0 and o.right * y or -o.right * (o.h - y)
+    return left, o.w - right
 end
 
--- Lays clip c for a cut px corner on host's right end, or its left when not right; 0 cuts
--- nothing. Returns false when the client refused the mask's image.
-function Render.CornerClipLay(c, cut, right)
-    return layCorner(c.host, { c.mask }, nil, math.max(0, cut or 0), right ~= false, true)
+-- How far from the left of the inside of stack o a bar from y0 to y1 px down it starts and ends, each where it reaches furthest.
+function Render.StackSpan(o, y0, y1)
+    local l0, r0 = stackAt(o, y0)
+    local l1, r1 = stackAt(o, y1)
+    return math.min(l0, l1), math.max(r0, r1)
 end
 
--- Takes clip c off its textures (on false) or puts it back.
-function Render.CornerClipWear(c, on)
-    on = on ~= false
-    if c.on == on then return end
-    c.on = on
-    for _, t in ipairs(c.worn) do
-        if on then t:AddMaskTexture(c.mask) else t:RemoveMaskTexture(c.mask) end
+-- How much wider than its inside an ink line of size px makes the shell at an end leaning by lean.
+function Render.StackReach(lean, size)
+    lean = math.abs(lean)
+    return size * (lean + math.sqrt(1 + lean * lean))
+end
+
+-- Builds a stack's shell on frame, under what that frame holds. id names its border's view.
+function Render.Stack(frame, id)
+    local box = CreateFrame("Frame", nil, frame)
+    box:EnableMouse(false)
+    return { frame = frame, box = box, housing = Render.Housing(box, { id = id }), seams = {} }
+end
+
+-- Paints stack s from o, all in px:
+--   x, y, w, h   its inside on the frame, from the frame's top left, y down
+--   left, right  how far each end leans, across over down: above 0 as "/", below 0 as "\", 0 upright
+--   ink          { color, alpha, size }: the border outside that, and the seams
+--   line         { color, alpha, size }: the white line outside the ink
+--   well         { color, alpha }
+--   seams        { { from, to }, ... } down the inside
+--   glow, shadow Render.HousingPaint's, or nil
+function Render.StackPaint(s, o)
+    local unit, size = Geometry.Px(s.frame, 1), o.ink.size
+
+    -- The border is drawn centered on the box, with its outside on a whole px.
+
+    local out = size - math.floor(size / 2 + 0.5)
+    local gl, gr = Render.StackReach(o.left, out), Render.StackReach(o.right, out)
+    local W, H = o.w + gl + gr, o.h + 2 * out
+    s.box:ClearAllPoints()
+    s.box:SetPoint("TOPLEFT", s.frame, "TOPLEFT", (o.x - gl) * unit, (out - o.y) * unit)
+    s.box:SetSize(W * unit, H * unit)
+    Render.HousingPaint(s.housing, { w = W, h = H, side = "right", cut = math.abs(o.right) * H, lean = o.right < 0 and "top" or "bottom",
+        tail = { cut = math.abs(o.left) * H, lean = o.left < 0 and "bottom" or "top" },
+        well = o.well, border = o.ink, glow = o.glow, shadow = o.shadow, comic = { inked = true, keyline = o.line } })
+    for i, seam in ipairs(o.seams) do
+        local t = s.seams[i] or Render.Unsnapped(Render.Solid(s.box, "BORDER", 0))
+        s.seams[i] = t
+        local l0, r0 = stackAt(o, seam[1])
+        local l1, r1 = stackAt(o, seam[2])
+        Render.Quad(t, s.box, { { l0 + gl, seam[1] + out }, { l1 + gl, seam[2] + out }, { r0 + gl, seam[1] + out }, { r1 + gl, seam[2] + out } }, unit)
+        Render.Paint(t, o.ink.color, o.ink.alpha)
+        t:Show()
     end
+    for i = #o.seams + 1, #s.seams do s.seams[i]:Hide() end
+    s.box:Show()
+end
+
+function Render.StackAway(s)
+    Render.HousingAway(s.housing)
+    for _, t in ipairs(s.seams) do t:Hide() end
+    s.box:Hide()
 end
 
 -- == Window pieces (docs/tasks/p3-window-shell.yaml) ==
@@ -8097,8 +8172,8 @@ end
 -- The bar moves to the track inside the edge; Daylight UI's full-color bar follows it.
 -- slope: how far the pip's ends lean, across over down, the bottom to the left (0: upright). A pip
 -- with one is drawn as one leaning cell, and the lean of its track comes back in units, for the
--- bars' own cut (Daylight.PlateCombo.Square). nil: a plain box.
-function Render.ComboPaint(t, o, h, w, slope)
+-- bars' own cut (Daylight.PlateCombo.Square). nil: a plain box. upright: only the right end leans.
+function Render.ComboPaint(t, o, h, w, slope, upright)
     local pip, bar = t.pip, t.bar
     local px = Geometry.Px(pip, 1)
     local W, H = math.max(1, Geometry.Snap(w / px)), math.max(1, Geometry.Snap(h / px))
@@ -8116,10 +8191,10 @@ function Render.ComboPaint(t, o, h, w, slope)
         cut = math.min(slope * H, W / 2)
         slope = cut / H
         local side = E * math.sqrt(1 + slope * slope)
-        from = (slope * E + side) * px
+        from = upright and e or (slope * E + side) * px
         to = (slope * (H - E - track / px) + side) * px
         lean = slope * track
-        t.d.pts, t.d.W, t.d.H, t.d.E, t.d.G = { { cut, 0 }, { W, 0 }, { W - cut, H }, { 0, H } }, W, H, E, G
+        t.d.pts, t.d.W, t.d.H, t.d.E, t.d.G = { { upright and 0 or cut, 0 }, { W, 0 }, { W - cut, H }, { 0, H } }, W, H, E, G
     end
 
     local s, d = Geometry.Px(pip, o.shadow.spread or 0), Geometry.Px(pip, o.shadow.drop or 0)
@@ -8132,8 +8207,14 @@ function Render.ComboPaint(t, o, h, w, slope)
         end
         cast = t.drop
         local more = 2 * (o.shadow.spread or 0)
-        Render.Slab(t.shadow, t.skin, t.drop, W + more, H + more, slope * (H + more), 0)
-        Render.Slab(t.housing, t.skin, pip, W, H, cut, E)
+        if upright then
+            local w2, h2 = W + more, H + more
+            Render.Quad(t.shadow, t.drop, { { 0, 0 }, { 0, h2 }, { w2, 0 }, { w2 - slope * h2, h2 } }, px)
+            Render.Quad(t.housing, pip, { { 0, 0 }, { 0, H }, { W, 0 }, { W - cut, H } }, px)
+        else
+            Render.Slab(t.shadow, t.skin, t.drop, W + more, H + more, slope * (H + more), 0)
+            Render.Slab(t.housing, t.skin, pip, W, H, cut, E)
+        end
     end
     cast:ClearAllPoints()
     cast:SetPoint("TOPLEFT", pip, "TOPLEFT", -s, s - d)
@@ -8202,7 +8283,7 @@ function Render.ComboPaint(t, o, h, w, slope)
         paintLines(t.glow, o.glow.color, G > 0 and o.glow.alpha or 0)
     end
 
-    if slope then comboLean(t, lean / px, track / px) end
+    if slope then comboLean(t, upright and 0 or lean / px, track / px) end
     t.dressed = true
     Render.ComboFull(t)
     return lean
@@ -8644,26 +8725,27 @@ end
 
 -- Lays print o round a border that reaches `reach` px outside the box. keyline { color, alpha, size } and drop { color, alpha, size, y } in
 -- physical px, y down (nil: a sixth more than size, which is how far right), either below 0 for the other way; either table may be nil. corner: the box's cut bottom right corner, in the
--- host's units (nil: square). open: "top" or "bottom", the side that meets another box, with nothing on it.
-function Render.BoxPrintLay(o, reach, keyline, drop, corner, open)
+-- host's units (nil: square). open: "top" or "bottom", the side that meets another box, with nothing on it. over: with "top", the px over
+-- the box its sides start at (nil: 0).
+function Render.BoxPrintLay(o, reach, keyline, drop, corner, open, over)
     local px = Geometry.Px(o.host, 1)
     local n = Render.BoxLines(keyline) and keyline.size or 0
     local dx, dy = 0, 0
     if Render.BoxDrops(drop) then dx, dy = drop.size, drop.y or math.floor(drop.size * 7 / 6 + 0.5) end
     corner = corner and corner > 0 and corner / px or 0
-    if o.px ~= px or o.reach ~= reach or o.n ~= n or o.dx ~= dx or o.dy ~= dy or o.corner ~= corner or o.open ~= open then
-        o.px, o.reach, o.n, o.dx, o.dy, o.corner, o.open = px, reach, n, dx, dy, corner, open
+    if o.px ~= px or o.reach ~= reach or o.n ~= n or o.dx ~= dx or o.dy ~= dy or o.corner ~= corner or o.open ~= open or o.over ~= over then
+        o.px, o.reach, o.n, o.dx, o.dy, o.corner, o.open, o.over = px, reach, n, dx, dy, corner, open, over
         local K = reach + n
         local cut = corner > 0 and corner - n * ROOT2 or 0
         local short = corner > 0 and cut + K or 0
-        local top, bottom = open == "top" and 0 or -K, open == "bottom" and 0 or K
+        local top, bottom = open == "top" and -(over or 0) or -K, open == "bottom" and 0 or K
         layEdge(o.line.top, o.at, "top", -K * px, -reach * px, -K * px, K * px, px)
         layEdge(o.line.bottom, o.at, "bottom", reach * px, K * px, -K * px, (K - (corner > 0 and short + K or 0)) * px, px)
         layEdge(o.line.left, o.at, "left", -K * px, -reach * px, top * px, bottom * px, px)
         layEdge(o.line.right, o.at, "right", reach * px, K * px, top * px, (corner > 0 and -short or bottom) * px, px)
         for k, t in pairs(o.line) do t:SetShown(n > 0 and k ~= open) end
         -- The strip beside the box has the shadow's corners. The one above or under it runs to where that one starts.
-        local from, to = open == "top" and 0 or dy - K, open == "bottom" and 0 or K + dy
+        local from, to = open == "top" and top or dy - K, open == "bottom" and 0 or K + dy
         if dx < 0 then
             layEdge(o.drop.right, o.at, "left", (dx - K) * px, -K * px, from * px, to * px, px)
         else

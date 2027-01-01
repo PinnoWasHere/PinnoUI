@@ -131,3 +131,19 @@ T.test("the chat's unread counts and the words in the accent read on the header 
     T.eq(hex(ns.ChatPanel.UnreadLook(st)), "000080", "the player's own color stays")
     clean()
 end)
+
+T.test("a changed color says the settings window is drawn, so its row need not draw it again", function()
+    local ns = load()
+    local drawn, refresh = 0, ns.Workspace.Refresh
+    ns.Workspace.Refresh = function(...) drawn = drawn + 1 return refresh(...) end
+    ns.Links.SetGlobal("foot.opacity", 0.55)
+    T.eq(ns.Links.Changed("foot.opacity"), true, "drawn")
+    T.eq(drawn, 1, "once")
+    T.falsy(ns.Links.Changed("foot.opacity"), "nothing changed")
+    stub.combat = true
+    ns.Links.SetGlobal("foot.opacity", 0.65)
+    T.falsy(ns.Links.Changed("foot.opacity"), "the colors wait for the end of the fight")
+    stub.combat = false
+    T.eq(drawn, 1)
+    clean()
+end)

@@ -299,7 +299,7 @@ T.test("review1 seal rows: exactly the rows plan 2.4 names are Seals", function(
         "general / Panels / Panel border color",
         "meters / Appearance / Border color",
         "minimap / General / Map border color",
-        "minimap / General / Strip border color",
+        "datatexts / Texts / Border color",
         "party / Health / Color source",
         "pet / Health / Chromatic colors",
         "player / Appearance / Chromatic colors",

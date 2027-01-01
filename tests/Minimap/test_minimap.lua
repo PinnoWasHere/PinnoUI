@@ -363,7 +363,7 @@ T.test("minimap: the envelope and the tracking button's magnifier trade places w
     local search = ns.Minimap.Frames().search
     T.eq(search.face.icon, "search")
     T.truthy(search:IsShown() and not d.glyph:IsShown())
-    T.eq(ns.Style.ToHex({ search.face.fill:GetVertexColor() }), ns.Style.ToHex(ns.Get("minimap.textColor")), "at rest")
+    T.eq(ns.Style.ToHex({ search.face.fill:GetVertexColor() }), ns.Style.ToHex(ns.Get("minimap.buttonColor")), "at rest")
     d.btn.IsMouseOver = function() return true end
     DUI.DB.General().motion = false
     M.PaintButton(d)

@@ -40,6 +40,7 @@ local function sized(ns, w, h)
     local st = saved(ns)
     st.w, st.h = w, h
     ns.Workspace.Layout()
+    stub.RunTimers()
 end
 
 -- Takes hold of the grip; step(dw, dh) moves it to that far from where it was taken, in px.

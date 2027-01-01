@@ -75,7 +75,7 @@ local SLIDERS = {
     ["meters / Details window / Player list width"] = { "pinno", 337200, "" }, -- measured 327400
     ["meters / Layout / Width"] = { "pinno", 552900, "" }, -- measured 536800
     ["meters / Layout / Height"] = { "pinno", 254600, "" }, -- measured 247200
-    ["meters / Layout / Header height"] = { "pinno", 449000, "" }, -- measured 435900
+    ["meters / Layout / Header height"] = { "pinno", 156800, "" }, -- measured 153700
     ["meters / Layout / Scale %"] = { "pinno", 14000, "" },
     ["meters / Layout / Row height"] = { "pinno", 244000, "" },
     ["meters / Layout / Row spacing"] = { "pinno", 318000, "" }, -- measured 264600 with the sample's icons and header, was 250000
@@ -260,7 +260,7 @@ local SLIDERS = {
     -- Its shared text sizes (docs/tasks/global-text.yaml), measured 2026-12-24. The measure times 1.2.
 
     ["general / Fonts / Body size (px)"] = { "pinno", 158400, "" }, -- 132000
-    ["general / Fonts / Heading size (px)"] = { "pinno", 263700, "" }, -- 219700
+    ["general / Fonts / Heading size (px)"] = { "pinno", 116900, "" }, -- 114600
     ["general / Fonts / Name size (px)"] = { "pinno", 232000, "" }, -- 193300
     ["general / Fonts / Number size (px)"] = { "pinno", 161100, "" }, -- 134200
 
@@ -1082,7 +1082,7 @@ local ARENA_SLIDERS = {
     ["arena / Rail / Rail X"] = { "pinno", 137000, "" },
     ["arena / Rail / Rail Y"] = { "pinno", 133200, "" },
     ["arena / Rail / Rail background opacity (%)"] = { "pinno", 921400, "" },
-    ["arena / Rail / Rail bevel (px)"] = { "pinno", 1947600, "" },
+    ["arena / Rail / Rail bevel (px)"] = { "pinno", 989400, "" },
     ["arena / Rail / Rail border opacity (%)"] = { "pinno", 1902400, "" },
     ["arena / Rail / Rail border thickness (px)"] = { "pinno", 1951800, "" },
     ["arena / Rail / Rail glow opacity (%)"] = { "pinno", 905000, "" },
@@ -1150,14 +1150,11 @@ local PLATES_SLIDERS = {
 for key, budget in pairs(PLATES_SLIDERS) do SLIDERS["plates / " .. key] = { "pinno", budget, "" } end
 
 -- The Minimap page's sliders (docs/tasks/p1-minimap.yaml). This world has no game minimap, so
--- the minimap stays unavailable and each change only saves and refreshes the page.
+-- the minimap stays unavailable and each change only saves and refreshes the page. The strip's rows, on the Data texts page,
+-- are hidden without it.
 local MINIMAP_SLIDERS = {
-    ["Gap under the map (px)"] = 18000, ["Strip height (px)"] = 17400,
     ["Map border opacity (%)"] = 21000, ["Map border thickness (px)"] = 21000,
-    ["Strip border opacity (%)"] = 21000, ["Strip border thickness (px)"] = 21000,
-    ["Strip fill opacity (%)"] = 21000, ["Shadow opacity (%)"] = 21000, ["Shadow softness (px)"] = 21000,
-    ["Divider opacity (%)"] = 21000, ["Divider width (px)"] = 18000, ["Divider inset (px)"] = 21000,
-    ["Text opacity (%)"] = 21000, ["Text size (px)"] = 21000,
+    ["Shadow opacity (%)"] = 21000, ["Shadow softness (px)"] = 21000,
     -- Map size raised 22200 to 33500 in p3-settings-scale (D13): at the wider default window the
     -- drag reaches larger map sizes, which measure 27900 (21800 at the old width, either kit).
     ["Map size"] = 33500, ["Scale %"] = 22000, ["Mail icon size (px)"] = 21000,
@@ -1165,10 +1162,10 @@ local MINIMAP_SLIDERS = {
 -- Panel X and Panel Y rest here: this world's info panel has no center to read.
 for name, budget in pairs(MINIMAP_SLIDERS) do SLIDERS["minimap / General / " .. name] = { "pinno", budget, "" } end
 
--- The sizes of the texts on the map are Daylight UI's own, at their measure (1854300) plus 2 percent: most of a step is its options
+-- The sizes of the texts on the map are Daylight UI's own, at their measure (903300) plus 2 percent: most of a step is its options
 -- rows, read again after each write, and its info panel's layout. Daylight UI 3.4 walks more option rows than 3.1 did (Options/Registry.lua).
 for _, name in ipairs({ "Zone name size", "Coordinates size", "Clock size" }) do
-    SLIDERS["minimap / General / " .. name] = { "daylight", 1891400, "" }
+    SLIDERS["minimap / General / " .. name] = { "daylight", 921400, "" }
 end
 
 -- Daylight UI's rows on PinnoUI's pages (docs/tasks/all-settings.yaml), the one each tab gives (slidersOf), at their measures plus 5
@@ -1228,14 +1225,24 @@ end
 -- out and draws the preview's three stacks. A step of one of Daylight UI's lays every unit frame out, which is most of
 -- it, as on the Target's Combo points tab. Each budget is its measure plus a fifth; druid-bars-fix1 added about a fifth to the
 -- work of a Look step, and the three it put over (Glow softness, Shadow softness, Shadow spread) are that measure plus 2 percent.
+-- The edge, the lean, the line and the dots are Study 102's, at their measures plus 5 percent.
 local DRUID_SLIDERS = {
-    ["Corner cut (px)"] = 1784000, ["Edge opacity (%)"] = 1597000, ["Edge thickness (px)"] = 1685000,
+    ["Edge opacity (%)"] = 669000, ["Edge thickness (px)"] = 689500, ["Lean (%)"] = 691500,
+    ["Line opacity (%)"] = 657800, ["Line thickness (px)"] = 736300, ["Dot opacity (%)"] = 643500, ["Dot spacing (px)"] = 642400,
     ["Fill opacity (%)"] = 647000, ["Glow opacity (%)"] = 901000, ["Glow softness"] = 898000,
     ["Glow spread (px)"] = 974000, ["Shadow drop (px)"] = 1016000, ["Shadow opacity (%)"] = 945000,
     ["Shadow softness"] = 900000, ["Shadow spread (px)"] = 1063000, ["Texture opacity (%)"] = 642000,
     ["Well opacity (%)"] = 690000,
 }
 for name, budget in pairs(DRUID_SLIDERS) do SLIDERS["druidbars / Look / " .. name] = { "pinno", budget, "" } end
+
+-- The Personal display page's Look tab (Study 102), at the higher of the two games' measures plus 5 percent.
+for name, budget in pairs({
+    ["Background opacity"] = 293400, ["Edge opacity"] = 336500, ["Edge thickness (px)"] = 355500, ["Line opacity"] = 301500,
+    ["Line thickness (px)"] = 398400, ["Dot opacity"] = 263300, ["Dot spacing (px)"] = 262100, ["Slash opacity"] = 262400,
+    ["Slash thickness (px)"] = 344700, ["Fading dots opacity"] = 261900, ["Fading dots width (px)"] = 345100,
+    ["Light opacity"] = 263000, ["Light thickness (px)"] = 345400,
+}) do SLIDERS["personal / Look / " .. name] = { "pinno", budget, "" } end
 for name, budget in pairs({ ["Look / Druid form bars faint part opacity"] = 9605000, ["Layout / Druid form bars height"] = 10449000,
     ["Layout / Druid form bars spacing"] = 9732000, ["Text / Druid form bars text size"] = 9692000 }) do
     SLIDERS["druidbars / " .. name] = { "daylight", budget, "" }
@@ -1484,12 +1491,14 @@ for name, budget in pairs({
 -- each to its measure plus 2 percent.
 -- Raised with the cards that fill the page, which a step lays out by the new height too: Threat (43800), Focus (73300), Arena (101400) and
 -- Tooltips (33300), and with the nameplate and the figure in its preview Combat text (219900), each to its measure plus 2 percent.
-local GRIP_BUDGET = { general = 433200, actionbars = 491500, profiles = 183300, meters = 285100, threat = 44700, chat = 622000, xp = 213000, player = 74000, target = 59700,
-    targettarget = 235000, focus = 74800, focustarget = 255400, pet = 125700, arena = 103500, boss = 125100, party = 147300, raid = 225700, plates = 208200, minimap = 2108400,
-    buffs = 522000, totems = 219500, portraits = 242900, windows = 155700, tooltips = 34000, banners = 182000, afk = 48000, healermana = 188100, datatexts = 615900, loot = 616200,
-    flight = 402000, databar = 1203300, druidbars = 2903000,
+-- Lowered with ticks, chevrons and switch labels that a new width only moves: Banners, Chat, Data bar, Data texts, Druid bars, Global appearance, Loot feed,
+-- Damage meters, Minimap, NPC windows, Enemy nameplates, Profiles and Experience bar, each to its measure plus a fifth.
+local GRIP_BUDGET = { general = 255200, actionbars = 491500, profiles = 102100, meters = 170600, threat = 44700, chat = 153400, xp = 126500, player = 74000, target = 59700,
+    targettarget = 235000, focus = 74800, focustarget = 255400, pet = 125700, arena = 103500, boss = 125100, party = 147300, raid = 225700, plates = 118800, minimap = 584200,
+    buffs = 522000, totems = 219500, portraits = 242900, windows = 155700, tooltips = 34000, banners = 106000, afk = 48000, healermana = 188100, datatexts = 355100, loot = 368800,
+    flight = 402000, databar = 219700, druidbars = 124200,
     allunits = 54000, personal = 301000, combattext = 224300, cooldowns = 207100, procs = 402700,
-    questtracker = 36200, questjournal = 39600, character = 191300, bags = 39700, npc = 366500, auction = 39600, life = 36800 }
+    questtracker = 36200, questjournal = 39600, character = 191300, bags = 39700, npc = 171000, auction = 39600, life = 36800 }
 
 -- A budget check: problems when ticks is over budget, or under half of it.
 -- Lowered 2026-12-19 (p3-settings-controls). The Fuse draws its ash as one tiled texture and its
@@ -1987,6 +1996,7 @@ end
 -- PinnoUI's own is listed in n.dui, and the value it replaced, on its first write since
 -- begin(n), is kept in n.prior.
 local function world(module)
+    require("stand_world").Places()
     local needs = ({ loot = { qol = true, skins = true }, flight = { qol = true }, cooldowns = { actionbars = true }, procs = { procs = true } })[module] or {}
     local dressed = windowsOn and module == "windows"
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, infopanel = true, login = false,
@@ -2031,6 +2041,7 @@ local function world(module)
             CW.world({ skills = skills, items = { Head = CW.item("Crown", { quality = 3 }) } })()
         end
     end })
+    ns.Controls.LATER_MS = false     -- a row under the fold is no draw of the slider's
     stub.FireEvent("PLAYER_LOGIN")
 
     -- A slider for one of Daylight UI's rows is marked: one path saves them all (slidersOf).
@@ -2979,7 +2990,7 @@ end
 -- in file k for file f's CPU budget.
 local PLATES_FILL_PASS = { rows = { ["plates / Body / Threat fill opacity (%)"] = { "pinno", 19500, "" } },
     setup = function(ns)
-        ns.mod.db.plates.other = { threatLook = "fill" }
+        ns.mod.db.plates.target, ns.mod.db.plates.other = { threatLook = "fill" }, { threatLook = "fill" }
         stub.RunTimers()
     end }
 

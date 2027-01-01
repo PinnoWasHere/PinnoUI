@@ -40,6 +40,6 @@ Workspace.AddModule({
         section("shows", "What cards show", { { CARDS, "Card pieces", "Card header", "Player and creature lines", "Item and spell lines",
             "Health bar", "Other addons", Theirs.REST,
             notes = { ["Card pieces"] = "What each Rich card shows." } } }) },
-    preview = { note = "tooltip" },
+    preview = { note = "tooltip", parts = ns.WorkspaceTooltipPreview.PARTS },
     needs = { "windows.enabled", "windows" },
 })

@@ -99,8 +99,9 @@ local function line(hf, x, down)
     r:SetPoint("TOPRIGHT", hf.count, "TOPLEFT", -gap, Q.HeaderTop() - down)
 end
 
--- The title bar along the top of the list's body b, down to the foot of heading hf's block in its corner. No hf: none.
-function Look.Strip(b, hf)
+-- The title bar along the top of the list's body b, down to the foot of heading hf's block in its corner, at the block's opacity share.
+-- No hf: none.
+function Look.Strip(b, hf, share)
     local t, bar = b.titleStrip, Style.TitleBar
     local top, foot = b:GetTop(), hf and hf.label:GetBottom()
     if not (hf and bar and Geometry.Readable(top) and Geometry.Readable(foot)) then
@@ -117,7 +118,7 @@ function Look.Strip(b, hf)
     t:SetPoint("TOPLEFT", b, "TOPLEFT", d, -d)
     t:SetPoint("TOPRIGHT", b, "TOPRIGHT", -d, -d)
     t:SetHeight(high)
-    K.TitleBar(t, nil, bar, b, high)
+    K.TitleBar(t, nil, bar, b, high, share)
     t:Show()
 end
 
@@ -143,7 +144,7 @@ function Look.Header(hf, b)
     if corner then
         tagged = hf
         if heads[hf] then Render.PlacardAway(heads[hf]) end
-        Look.Strip(b, hf)
+        Look.Strip(b, hf, v.alpha)
         return K.Title(b, b.host, fs, Look.HeadSize(), { color = v.color, alpha = v.alpha, text = Style.Letters(v.color) })
     end
     local unit, size, tall = Geometry.Px(hf, 1), select(2, fs:GetFont()), fs:GetHeight()

@@ -37,6 +37,11 @@ for _, label in ipairs({ "Combat text font", "Combat text outline", "Combat text
     "Move the text streams", "Right stream crit size", "Top stream travel distance" }) do
     HIDES.combattext[label] = "they do nothing in PinnoUI's letters and places"
 end
+HIDES["UnitFrames.personal"] = {}
+for _, label in ipairs({ "Own border and shadow", "Border thickness", "Corner rounding", "Border opacity", "Border color", "Custom border color",
+    "Shadow size", "Shadow color", "Custom shadow color", "Border glow" }) do
+    HIDES["UnitFrames.personal"][label] = "PinnoUI's own border stands there, set on the Look tab, and it draws no shadow or glow"
+end
 
 local function load()
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, infopanel = true, tooltip = true, qol = true, skins = true, quests = true,

@@ -545,7 +545,8 @@ local function build(Player, WT)
 
     if not mine then
         castSpec[#castSpec + 1] = { daylight("casts.kickedBy", "toggle", "\"Kicked by\" and the player's name in their"
-            .. " class color on an interrupted cast. One setting for the target's, the focus's and party members' cast bars.") }
+            .. " class color on an interrupted cast. One setting for the target's, the focus's and party members' cast bars."),
+            daylight("casts.kickColor", "toggle") }
     end
     append(castSpec, ivorySpec)
     castSpec[#castSpec + 1] = "Porcelain"

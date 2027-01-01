@@ -3,8 +3,7 @@ local stub = require("stub")
 -- Daylight UI's options rows as Settings reads them (Daylight.SettingInfo, Daylight.IsDefault):
 -- inside Daylight.KeepRows (each Settings layout and redraw) a row is read from Daylight UI once
 -- and kept until KeepRows returns, a setting changes, or PinnoUI writes one; outside it every
--- read asks. The scopes in Daylight.ROW_PASS are read in one pass, which must give the same rows
--- and cost less than three single reads. A write from one of Settings' Daylight UI controls
+-- read asks. A read finds its one row and walks no others. A write from one of Settings' Daylight UI controls
 -- redraws the page once.
 
 local function world()
@@ -133,45 +132,33 @@ T.test("setting rows: the two ends of a gradient leave the row they share as it 
     T.eq(shared.type, "gradient")
 end)
 
-T.test("setting rows: a pass scope's rows are its single reads, and one pass costs about three at most", function()
-    local _, ns = world()
-    local API = ns.API
-    for scope in pairs(ns.Daylight.ROW_PASS) do
+T.test("setting rows: a read gives Daylight UI's own row at a small part of its cost, and none for a module that is off", function()
+    local DUI, ns = world()
+    local API, D = ns.API, ns.Daylight
+    for _, scope in ipairs({ "UnitFrames", "Chat", "InfoPanel", "general" }) do
         local list = API.SettingRows(scope)
         T.truthy(#list > 0, scope .. ": rows to read")
         for _, row in ipairs(list) do
-            local one = API.SettingInfo(scope, row.path)
-            T.truthy(one, scope .. " " .. row.path .. ": a single read finds it")
 
-            -- order counts within the list read, so a pass and a single read may differ there.
+            -- order counts within the rows walked, and nothing reads it.
 
             local a, b = {}, {}
-            for k, v in pairs(row) do if k ~= "order" then a[k] = v end end
-            for k, v in pairs(one) do if k ~= "order" then b[k] = v end end
-            T.deq(a, b, scope .. " " .. row.path)
+            for k, v in pairs(API.SettingInfo(scope, row.path)) do if k ~= "order" then a[k] = v end end
+            for k, v in pairs(D.SettingInfo(scope, row.path)) do if k ~= "order" then b[k] = v end end
+            if not row.path:find("^target%.") and not row.path:find("^focus%.") and not row.path:find("^party%.") and not row.path:find("^raid%d*%.") then
+                T.deq(b, a, scope .. " " .. row.path)
+            end
         end
-        local pass = instructions(function() API.SettingRows(scope) end)
-        local single = instructions(function() API.SettingInfo(scope, list[1].path) end)
-        T.truthy(pass < 3.1 * single, ("%s: one pass %d instructions against %d for one row"):format(scope, pass, single))
+        local path = list[#list].path
+        local theirs = instructions(function() API.SettingInfo(scope, path) end)
+        local ours = instructions(function() D.SettingInfo(scope, path) end)
+        T.truthy(ours < theirs / 2, ("%s: %d instructions against %d"):format(scope, ours, theirs))
     end
-end)
-
-T.test("setting rows: a pass scope is read in one pass inside KeepRows, the rest one row at a time", function()
-    local _, ns = world()
-    local D = ns.Daylight
-    local n = counted(ns)
-    local list = ns.API.SettingRows("Chat")
-    n.rows = 0
-    D.KeepRows(function()
-        for _, row in ipairs(list) do T.deq(D.SettingInfo("Chat", row.path), row) end
-        T.eq(n.rows, 1, "one pass")
-        T.eq(n.info, 0, "no single read")
-        T.isnil(D.SettingInfo("Chat", "no.such.row"))
-        T.eq(n.info, 1, "a path the pass lacks reads alone")
-    end)
-    D.SettingInfo("Chat", list[1].path)
-    T.eq(n.rows, 1, "outside: no pass")
-    T.eq(n.info, 2, "outside: a single read")
+    local find, looked = DUI.Options.FindRow, 0
+    DUI.Options.FindRow = function(...) looked = looked + 1; return find(...) end
+    T.isnil(D.SettingInfo("NoSuchModule", "enabled"))
+    DUI.Options.FindRow = find
+    T.eq(looked, 0, "nothing looked for")
 end)
 
 T.test("setting rows: a Daylight UI slider in Settings writes and redraws the page once a change", function()

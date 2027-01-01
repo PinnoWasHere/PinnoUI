@@ -67,8 +67,33 @@ local function lay()
     return math.floor(w + 0.5), math.floor(h + 0.5)
 end
 
+-- Plays how a totem goes and how a new one comes, on the first timer. Asked for again meanwhile, it plays once more after.
+local PLAYS, REST = 1, 0.35         -- REST: how long its place stays empty, in s
+local busy, again, ease = false, false, nil
+function TP.Play()
+    if not (row and row.holder:IsVisible()) then return end
+    if busy then
+        again = true
+        return
+    end
+    local lasts = ns.Totems.PlaySample(row.timers[PLAYS], row.pieces[PLAYS].time:GetText(), REST)
+    if lasts <= 0 then return end
+    busy = true
+    C_Timer.After(lasts, function()
+        busy = false
+        if again then
+            again = false
+            TP.Play()
+        end
+    end)
+end
+
 function TP.Draw(frame)
-    if Daylight.Totems.Available() then stage.Draw(frame, lay) end
+    if not Daylight.Totems.Available() then return end
+    stage.Draw(frame, lay)
+    local now = ns.Get("totems.paperEase")
+    if ease and now ~= ease then TP.Play() end
+    ease = now
 end
 
 -- == What a click on each part opens (WorkspaceReveal.lua) ==

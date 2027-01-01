@@ -42,6 +42,29 @@ function TP.Draw(frame)
     if available() then stage.Draw(frame, lay) end
 end
 
+-- What a click on each part opens (WorkspaceReveal.lua). A Rich card has its texts and tags in pools, a plain tooltip's are its own.
+local part = ns.WorkspaceReveal.Part
+
+local function pooled(kind)
+    return function(add)
+        local pool = last and type(last.frame.pool) == "table" and last.frame.pool[kind] or {}
+        for _, r in ipairs(pool) do add(r) end
+    end
+end
+
+TP.PARTS = {
+    part("tooltips", "style", "Look", function(add) add(last and last.frame) end),
+    part("tooltips", "shows", "Card pieces", pooled("tag")),
+    part("tooltips", "shows", "Item and spell lines", pooled("text")),
+    part("tooltips", "shows", "Item and spell lines", function(add)
+        if not last or last.frame ~= parts.box then return end
+        for i = 1, parts.count or 0 do
+            add(parts.texts["l" .. i])
+            add(parts.texts["r" .. i])
+        end
+    end),
+}
+
 -- The world's height at local scale s: what the item needs, in the look and sizes set now. It is laid out out of
 -- sight the first time, for the world is sized before it is drawn in.
 function TP.Height(s)

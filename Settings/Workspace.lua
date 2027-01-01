@@ -342,6 +342,16 @@ end
 -- else it would grow a thousandth, overflow and shrink back each time its page opens.
 Workspace.GROW = 0.005
 
+-- A preview far smaller than Target's, such as the target of target's or a group header's, was
+-- left tiny in a box sized for Target (owner, 2026-12-31). D15 option C only ever shrinks a
+-- preview that overflows; a page names its own specimen here to let it grow past native size
+-- and use the room it is given too, up to Workspace.PREVIEW_CEIL. Every other preview keeps
+-- the 1 it always had.
+Workspace.PREVIEW_CEIL = 1.5
+local previewCeils = setmetatable({}, { __mode = "k" })
+function Workspace.RaisePreviewCeil(specimen) previewCeils[specimen] = true end
+local function ceilFor(tab) return tab and previewCeils[tab.specimen] and Workspace.PREVIEW_CEIL or 1 end
+
 local function redraws(want, f)
     if want > f and want < 1 then return want - f >= Workspace.GROW end
     return math.abs(want - f) >= 0.0005
@@ -373,7 +383,7 @@ local function fitDraw(tab, w, n, refit)
     local ww, hh = w.box.w, w.box.h
     local inset = 2 * px(WPv.COLUMN.inset)
     w.room = { ww - inset, hh - inset }
-    local ceil = 1
+    local ceil = ceilFor(tab)
     for i = 1, n do
         worldScale(w, w.f)
         WPv.FitBegin(ww, hh, w.f, w.over, w.at, w.drawn, refit or i > 1)
@@ -511,7 +521,7 @@ end
 local function drawWorld(tab, w, full)
     fitDraw(tab, w, 2)
     if full then
-        w.left, w.ceil, w.asked, w.waited = 4, 1, GetTime(), 0
+        w.left, w.ceil, w.asked, w.waited = 4, ceilFor(tab), GetTime(), 0
         measureNext(tab, w)
     end
 end
@@ -519,28 +529,76 @@ end
 -- The open tab's.
 drawPreview = function(full)
     local tab = win.pageTab
-    if not (tab and tab.specimen and win.world.box) then return end
-    drawWorld(tab, win.world, full)
+    if not win.turn then Workspace.News() end
+    if not (tab and tab.specimen and win.world.box) or win.growing then return end
+    local w = win.world
+    drawWorld(tab, w, full)
+    w.news, w.s, w.off, w.inputs = win.news, Layout.Scale(win.p.frame), win.off, previewOf()
+end
+
+-- == Previews kept ==
+--
+-- Something a preview may draw from changed, so each is drawn again when its section next opens.
+
+function Workspace.News() if win then win.news = (win.news or 0) + 1 end end
+
+-- Whether two sections' inputs ask the same of a preview. The parts to click and the note are the column's.
+local COLUMNS = { parts = true, note = true }
+local function sameInputs(a, b)
+    if not (a and b) then return a == b end
+    for k, v in pairs(a) do if not COLUMNS[k] and b[k] ~= v then return false end end
+    for k in pairs(b) do if not COLUMNS[k] and a[k] == nil then return false end end
+    return true
+end
+
+-- Whether world w stands as tab would draw it in box at local scale s: nothing changed since its last draw. From another page only
+-- a preview that says it draws from settings alone (keeps, its section's or its module's) is kept.
+local function kept(w, tab, box, s)
+    if not (win.turn and w.ready and (w == win.world or tab.keeps or modules[order[win.module]].keeps)) then return false end
+    local at = w.box
+    return w.news == win.news and w.s == s and w.off == win.off
+        and at.x == box.x and at.y == box.y and at.w == box.w and at.h == box.h and sameInputs(w.inputs, previewOf())
+end
+
+-- == A preview of many parts, over frames ==
+--
+-- Its page is picked in an open window and it was never made: the page is held as for any preview not yet measured, and the parts
+-- (tab.build) are made for GROW_MS of each frame, at least one. The draw follows on a frame of its own.
+
+Workspace.GROW_MS = 12
+
+local function grow()
+    local tab, w = win.pageTab, win.world
+    if win.growing ~= w or not win.p.frame:IsShown() then return end
+    local ends = debugprofilestop() + Workspace.GROW_MS
+    local ok, more
+    repeat
+        ok, more = Daylight.Run(function() return Daylight.KeepRows(tab.build, w.frame) end)
+    until not (ok and more) or debugprofilestop() >= ends
+    if ok and more then return C_Timer.After(0, grow) end
+    win.growing = nil
+    Daylight.KeepRows(drawPreview, true)
+    showHeld()
 end
 
 -- == Previews ahead ==
 --
 -- Making a preview costs far more than drawing it again, and its scale needs a drawn frame. So
--- while the window is open and nothing else goes on, each preview no page has shown yet is made
--- and measured in its own world at HELD, one every AHEAD s. Its page then opens with it whole.
--- Never in a fight or while the player searches. A page opened before its turn makes its own.
+-- while the window is open and nothing else goes on, the previews of the open page's other sections are made
+-- and measured in their own worlds at HELD, one every AHEAD s once the pointer has rested for STILL s. A section
+-- then opens with its preview whole. Never in a fight or while the player searches. One opened before its turn makes its own.
+-- Other pages' previews wait for their page: each step can cost a frame the player sees.
 
-Workspace.AHEAD = 0.12
+Workspace.AHEAD, Workspace.STILL = 0.12, 0.5
 
 local aheadHeld = false
 
--- The first listed tab whose preview is not made, and its module.
+-- The first section of the open page whose preview is not made, and its module.
 local function nextAhead()
-    for _, id in ipairs(order) do
-        for _, tab in ipairs(modules[id].tabs) do
-            local w = tab.specimen and win.fits[tab.specimen]
-            if tab.specimen and not (w and (w.ready or w.failed)) then return tab, modules[id] end
-        end
+    local m = modules[order[win.module]]
+    for _, tab in ipairs(m and m.tabs or {}) do
+        local w = tab.specimen and win.fits[tab.specimen]
+        if tab.specimen and not (w and (w.ready or w.failed)) then return tab, m end
     end
 end
 
@@ -561,7 +619,7 @@ local function drawAhead(tab, m)
     return true
 end
 
--- Makes the next preview when nothing else goes on. False once every listed one is made.
+-- Makes the next preview when nothing else goes on. False once every one of the open page is made.
 function Workspace.StepAhead()
     if aheadHeld or InCombatLockdown() or win.sizing or win.search:Active() or Controls.Dragging() or win.ahead or not win.world.ready
         or IsMouseButtonDown and IsMouseButtonDown() then return true end
@@ -578,13 +636,14 @@ function Workspace.StepAhead()
     return true
 end
 
--- Runs the steps while the window shows, until none is left. Asked again on each opening, for a
--- module listed since.
+-- Runs the steps while the window shows, until none is left. Asked again for each page shown.
 local function aheadRun()
-    local since = 0
+    local since, rested, x, y = 0, 0, nil, nil
     win.aheadDriver:SetScript("OnUpdate", function(self, dt)
-        since = since + dt
-        if since < Workspace.AHEAD then return end
+        local nowX, nowY = GetCursorPosition()
+        since, rested = since + dt, nowX == x and nowY == y and rested + dt or 0
+        x, y = nowX, nowY
+        if since < Workspace.AHEAD or rested < Workspace.STILL then return end
         since = 0
         if not Workspace.StepAhead() then self:SetScript("OnUpdate", nil) end
     end)
@@ -759,7 +818,7 @@ local function showTab()
         local child = CreateFrame("Frame", nil, win.scroll)
         page = { child = child }
         win.building = true
-        local ok, rows = Daylight.Run(tab.rows, page)
+        local ok, rows = Daylight.Run(function() return Daylight.KeepRows(tab.rows, page) end)
         win.building = nil
         page.rows = ok and rows or {}
         if ok then win.pages[key] = page end
@@ -768,7 +827,9 @@ local function showTab()
     win.page, win.pageTab = page, tab
     showChild(page.child)
     win.scroll:SetVerticalScroll(0)
+    win.turn = true
     Workspace.Layout()
+    win.turn = nil
     if win.relist then
         win.relist = nil
         Workspace.Relist()
@@ -855,6 +916,7 @@ local function selectModule(i, keep, quiet, tab)
     headText()
     showSwitch(m)
     showTab()
+    aheadRun()
 end
 
 -- Shows section i of the module shown, as a pick in the section Hinge does. False when the
@@ -1150,7 +1212,10 @@ local function build()
         win.options:Close()
         -- A preview still being measured starts again when its page next opens.
         if win.ahead then win.ahead.frame:Hide() end
-        win.ahead, win.opening = nil, nil
+        win.ahead, win.opening, win.growing = nil, nil, nil
+        -- What changes from here on is drawn at the next opening.
+        win.laid = (win.laid or 0) + 1
+        Workspace.News()
         -- The preview's inputs never outlive the window (WorkspacePreview).
         if ns.WorkspacePreview then ns.WorkspacePreview.Reset() end
     end)
@@ -1174,6 +1239,7 @@ local function build()
     -- A Daylight UI setting changed (its own window, a hold): the open page shows it.
     if ns.me and ns.me.On then
         ns.me.On("SettingChanged", function(scope, path)
+            Workspace.News()
             -- A switch that decides what is listed: the open window takes the new list now. Daylight
             -- UI tells the module itself only after a fight; this event comes at once.
             if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("%.enabled$")) then
@@ -1198,6 +1264,7 @@ local function build()
         -- Daylight UI repaints its style a frame after the setting, a theme's colors with it: the open
         -- preview is drawn again with it. No preview listens on its own (Player.New's shows).
         ns.me.On("StyleChanged", function()
+            Workspace.News()
             if not ns.WorkspacePreview then return end
             ns.WorkspacePreview.Restyle()
             if not Workspace.IsOpen() then return end
@@ -1297,14 +1364,17 @@ local function layoutStage(s, live)
     win.specH = box.h
     win.reveal:Page(columnInputs(win.pageTab, moduleAt(win.module), win.off).parts)
     local w = worldOf(win.pageTab)
+    local stays = kept(w, win.pageTab, box, s)
     if win.world ~= w then
         showPart(win.world.frame, false)
         win.seen[win.world.frame] = nil
     end
     if win.ahead == w then win.ahead = nil end
     win.world, win.specimen = w, w.frame
-    w.box = box
-    placeWorld(w)
+    if not stays then
+        w.box = box
+        placeWorld(w)
+    end
     standWorld(w.frame)
     -- A world on its way out comes back; another is brought in once it is measured (showHeld).
     if w.ready and w.frame:IsShown() then
@@ -1315,12 +1385,30 @@ local function layoutStage(s, live)
     end
     win.worldFrame:ClearAllPoints()
     Geometry.At(win.worldFrame, col, box.x, box.y, box.w, box.h)
+    if stays then
+        win.growing = nil
+        return showHeld()
+    end
     -- The specimen shows its own parts.
     for _, c in ipairs({ win.specimen:GetChildren() }) do
         c:Hide()
     end
+    local tab = win.pageTab
+    local grows = tab and tab.build and not w.ready and not win.opening and w or nil
+    if grows and win.growing ~= w then C_Timer.After(0, grow) end
+    win.growing = grows
     drawPreview(true)
     showHeld()
+end
+
+-- Whether page's rows stay where they were laid out: it comes back in a turn of the sections or pages, nothing was laid out
+-- since for another reason (a font, a size, a scale), its room, as text, is the same, and its controls, which read their settings
+-- again here, need no other rows.
+local function keepsRows(page, room)
+    if not win.turn then win.laid = (win.laid or 0) + 1 end
+    local same = win.turn and page.laid == win.laid and page.room == room
+    page.laid, page.room = win.laid, room
+    return same and not Controls.RefreshAll(page.rows)
 end
 
 -- The strip of sections and the cards scrolling down to the foot, or a search's count and its results. live (a grip drag step) lays them
@@ -1351,10 +1439,11 @@ function layoutCenter(live)
         local pad, gap = px(Workspace.FOUND.pad), px(Workspace.FOUND.gap)
         win.search:Results({ x = pad, y = pad, w = math.floor((c.w - 2 * pad - (c.cols - 1) * gap) / c.cols), cols = c.cols, gap = gap }, at.h, s, F.font)
     elseif win.page then
-        local pc = win.page.child
-        if reflow then
+        local page = win.page
+        local pc = page.child
+        if reflow and not keepsRows(page, table.concat({ c.w, c.h, c.cols, pl.step, s, Geometry.Px(f, 1) }, ":")) then
             pc:SetWidth(Geometry.Px(f, at.w))
-            local h = Controls.Grid(pc, win.page.rows, out, out, c.w, s, F.font, live, { cols = c.cols, gap = pl.step, least = c.h })
+            local h = Controls.Grid(pc, page.rows, out, out, c.w, s, F.font, live, { cols = c.cols, gap = pl.step, least = c.h })
             pc:SetHeight(Geometry.Px(f, h + 2 * out))
         end
     end
@@ -1557,6 +1646,7 @@ end
 -- Every control on the open page shows its value again (a setting changed elsewhere). A closed window is
 -- laid whole as it opens, so it draws nothing here.
 local function refreshNow()
+    Workspace.News()
     if heldDraw() or not Workspace.IsOpen() then return end
     if win and win.switch then win.switch:Refresh() end
     -- A control shown or hidden moves the rows under it.
@@ -1632,7 +1722,6 @@ function Workspace.Open(moduleId)
         ns.Moves.From(win.p.frame, ns.Moves.Pressed())
         ns.Warm.Finish()
         win.opening = true
-        aheadRun()
     end
     if shown and not changed then
         selectModule(pick)
@@ -1836,6 +1925,18 @@ local function undoing(back, after)
         if after then after() end
         return ok
     end }
+end
+
+-- The reset mark of one of PinnoUI's own settings that get() reads and set(v) saves. default is as it is written, and a color at its
+-- default reads as the color preset's (Palette.Read).
+function Workspace.OwnReset(default, get, set)
+    return {
+        isDefault = function()
+            local v = get()
+            return sameRaw(v, default) or sameRaw(v, ns.Palette.Of(default))
+        end,
+        run = function() set(copyRaw(default)) end,
+    }
 end
 
 -- One of PinnoUI's own module settings (Daylight.SetOwn). The undo writes only into the table
@@ -2678,7 +2779,7 @@ local function presented(src, o)
                 choices = function()
                     local out = {}
                     for _, c in ipairs((info() or {}).choices or {}) do
-                        out[#out + 1] = { c.key, c.text, bars and theirBar(c.key) or nil, fonts and c.key ~= "general" and c.key or nil }
+                        out[#out + 1] = { c.key, bars and ns.Media.TheirBarName(c.text) or c.text, bars and theirBar(c.key) or nil, fonts and c.key ~= "general" and c.key or nil }
                     end
                     return out
                 end })
@@ -2915,8 +3016,9 @@ end
 -- follower. Rows read through Links.Global, which checks the stored value before anything uses
 -- it.
 local function globalChanged(key)
-    ns.Links.Changed(key)
-    if Controls.Dragging() then Workspace.Refresh() else Workspace.Layout() end
+    local drawn = ns.Links.Changed(key)
+    if not Controls.Dragging() then return Workspace.Layout() end
+    if not drawn then Workspace.Refresh() end
 end
 
 local function globalSet(key, v)
@@ -3055,6 +3157,7 @@ local globalBursts, burstActions = globalTab(ns.Links.GLOBAL_TABS.bursts, "burst
 local function typography(...) return ns.WorkspacePreview.Typography(...) end
 local function typographyPx(s) return ns.WorkspacePreview.TypographyPx(s) end
 local function actionBar(frame) return ns.WorkspaceBarPreview.Draw(frame) end
+Workspace.ActionBar = actionBar      -- one function, so the Action bars and Cooldown Manager pages share a preview
 local function unitSample(frame) return ns.WorkspacePreview.UnitFrames(frame) end
 local function sampleUnit() return ns.WorkspacePreview.Sample() end
 local function castSample(frame) return ns.WorkspaceCastPreview.Draw(frame) end
@@ -3076,6 +3179,20 @@ function Workspace.PlaceTheirs(rows)
     for _, at in ipairs(later) do at.rows = rows(at.own, at.cards) end
 end
 
+-- The parts of the previews more than one section has. The action bar's fill in once its preview's file has loaded.
+local PARTS = {
+    units = Reveal.Unit(Reveal.One(sampleUnit), {
+        health = { page = "general", section = "units", row = "Health" },
+        power = { page = "general", section = "units", row = "Power" },
+    }),
+    panels = {
+        Reveal.Part("general", "panels", "Background", function(add) ns.WorkspacePanelPreview.Ground(add) end),
+        Reveal.Part("general", "panels", "Border", function(add) ns.WorkspacePanelPreview.Edges(add) end),
+    },
+    bar = {},
+}
+Workspace.BAR_PARTS = PARTS.bar
+
 Workspace.AddModule({
     id = "general", label = "Global appearance", subtitle = "Fonts and the look every unit frame, cast bar and panel follows",
     tabs = { { id = "appearance", label = "Fonts", words = "typography text", rows = theirs({ { "appearance", "Font", "Names", labels = { windowFont = "Daylight UI's window font" } } }, generalAppearance), specimen = typography,
@@ -3086,20 +3203,14 @@ Workspace.AddModule({
             } } },
         { id = "units", label = "Unit frames", rows = globalUnits, specimen = unitSample, actions = unitActions,
             preview = { class = true, states = true, note = "material",
-                instance = sampleUnit, parts = Reveal.Unit(Reveal.One(sampleUnit), {
-                    health = { page = "general", section = "units", row = "Health" },
-                    power = { page = "general", section = "units", row = "Power" },
-                }) } },
+                instance = sampleUnit, parts = PARTS.units } },
         { id = "casts", label = "Cast bars", rows = globalCasts, specimen = castSample, specimenHeight = castSamplePx,
             actions = castActions, preview = { note = "cast", parts = {
                 { to = { page = "general", section = "casts", row = "Fill and track" }, at = function(add) ns.WorkspaceCastPreview.Bars(add, true) end },
                 { to = { page = "general", section = "casts", row = "States" }, at = function(add) ns.WorkspaceCastPreview.Bars(add, false) end },
             } } },
         { id = "panels", label = "Panels", rows = globalPanels, specimen = panelSample, specimenHeight = panelSamplePx,
-            actions = panelActions, preview = { note = "panel", parts = {
-                { to = { page = "general", section = "panels", row = "Background" }, at = function(add) ns.WorkspacePanelPreview.Ground(add) end },
-                { to = { page = "general", section = "panels", row = "Border" }, at = function(add) ns.WorkspacePanelPreview.Edges(add) end },
-            } } },
+            actions = panelActions, preview = { note = "panel", parts = PARTS.panels } },
         { id = "colors", label = "Colors", rows = globalColors, specimen = panelSample, specimenHeight = panelSamplePx,
             actions = colorActions, preview = { note = "panel", parts = {
                 { to = { page = "general", section = "colors", row = "Title bars" }, at = function(add) ns.WorkspacePanelPreview.Edges(add) end },
@@ -3113,29 +3224,25 @@ Workspace.AddModule({
                 { to = { page = "general", section = "bursts", row = "Burst" }, at = function(add) ns.WorkspaceBurstPreview.Star(add) end },
                 { to = { page = "general", section = "bursts", row = "Big lettering" }, at = function(add) ns.WorkspaceBurstPreview.Number(add) end },
             } } },
-        { id = "scale", label = "Scale and motion", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen" },
+        { id = "scale", label = "Scale and motion", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen", parts = PARTS.panels },
             rows = theirs({ { "appearance", "Language", "Bars", "Size", "Windows", "Motion", "Sound", "*",
                 without = { ["Show NEW on options added since"] = true } } }) },
-        { id = "borders", label = "Borders and glow", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen" },
+        { id = "borders", label = "Borders and glow", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen", parts = PARTS.panels },
             rows = theirs({ { "appearance", "Color", "Borders and shadows", "Border glow" } }) },
-        { id = "gradients", label = "Gradients", specimen = unitSample, preview = { note = "unseen" }, rows = theirs({ { "gradients", "*" } }) },
-        { id = "fading", label = "Fading", specimen = unitSample, preview = { note = "unseen" }, rows = theirs({ { "fade", "*" } }) },
-        { id = "moving", label = "Moving frames", specimen = unitSample, preview = { note = "unseen" }, rows = theirs({ { "layout", "*" } }) } },
+        { id = "gradients", label = "Gradients", specimen = unitSample, preview = { note = "unseen", parts = PARTS.units }, rows = theirs({ { "gradients", "*" } }) },
+        { id = "fading", label = "Fading", specimen = unitSample, preview = { note = "unseen", parts = PARTS.units }, rows = theirs({ { "fade", "*" } }) },
+        { id = "moving", label = "Moving frames", specimen = unitSample, preview = { note = "unseen", parts = PARTS.units }, rows = theirs({ { "layout", "*" } }) } },
 })
 
 Workspace.AddModule({
     id = "actionbars", label = "Action bars", subtitle = "The border of Daylight UI's action buttons, and the panel behind a bar",
-    enabled = "actionbars.enabled", switch = function(parent) return ns.ActionBars.Switch(parent) end,
+    enabled = "actionbars.enabled", switch = function(parent) return ns.ActionBars.Switch(parent) end, keeps = true,
     tabs = { { id = "look", label = "Look", rows = function(page) return ns.ActionBars.Rows(page) end, specimen = actionBar,
-        preview = { note = "bar", parts = {
-            { to = { page = "actionbars", section = "look", row = "Bar panel" }, at = function(add) ns.WorkspaceBarPreview.Panel(add) end },
-            { to = { page = "actionbars", section = "look", row = "Action button border" }, at = function(add) ns.WorkspaceBarPreview.Buttons(add) end },
-            { to = { page = "actionbars", section = "look", row = "Cooldown Manager icons" }, at = function(add) ns.WorkspaceBarPreview.IconButtons(add) end },
-        } } },
+        preview = { note = "bar", parts = PARTS.bar } },
         { id = "bars", label = "Bars", rows = theirs({ { "ActionBars.barlayout", "Your bars", "Copy from", "", "Shape", "When it shows", "Paging" } }),
-            specimen = actionBar, preview = { note = "bar" } },
-        { id = "text", label = "Button text", rows = theirs({ { "ActionBars.bars", "Keybinds", "Text", "Spell costs" } }), specimen = actionBar, preview = { note = "bar" } },
+            specimen = actionBar, preview = { note = "bar", parts = PARTS.bar } },
+        { id = "text", label = "Button text", rows = theirs({ { "ActionBars.bars", "Keybinds", "Text", "Spell costs" } }), specimen = actionBar, preview = { note = "bar", parts = PARTS.bar } },
         { id = "behavior", label = "Button behavior", rows = theirs({ { "ActionBars.bars", "Buttons", "Look", "Press and mouseover", "Active spell", "Range and cooldown",
-            "Bar background", "*" } }), specimen = actionBar, preview = { note = "bar" } },
-        { id = "menus", label = "Bag bar and menu", rows = theirs({ { "ActionBars.menus", "*" } }), specimen = actionBar, preview = { note = "unseenBar" } } },
+            "Bar background", "*" } }), specimen = actionBar, preview = { note = "bar", parts = PARTS.bar } },
+        { id = "menus", label = "Bag bar and menu", rows = theirs({ { "ActionBars.menus", "*" } }), specimen = actionBar, preview = { note = "unseenBar", parts = PARTS.bar } } },
 })

@@ -202,7 +202,7 @@ for _, px in ipairs(Media.SHAPES.soft.sizes) do Media.SHAPES.soft[px] = ROOT .. 
 -- box: from a cell's middle to its side, in radii of its drawing.
 -- slam is the sheet of a critical hit's burst, by its cells: its ink with the spikes, its color and its heart. wide and high: half a cell, in
 -- lengths of its longest spike. pow is the beating burst's, near behind a number and wide behind words, by their cells: its shadow, lines and rim,
--- its color with its ink line, and its dots.
+-- its color with its ink line, and its dots. cloud is the AFK clock's, in those cells, with its own room round its words.
 Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8] = 4, [10] = 4 }, fade = ROOT .. "Media\\Comic\\Fade.tga",
     evenDots = { file = ROOT .. "Media\\Comic\\EvenDots.tga", cols = 64, rows = 8 },
     inkDots = { file = ROOT .. "Media\\Comic\\InkDots.tga", rows = 4, across = 8 },
@@ -214,7 +214,8 @@ Media.COMIC = { tone = {}, toneWedge = {}, toneAspect = { [4] = 16, [6] = 8, [8]
         band = { 0.40625, 0.46875, 0.5, 1 } },
     ending = { file = ROOT .. "Media\\Comic\\Ending.tga", cols = 4, rows = 2, box = 1.3, burst = 1, heart = 2, rings = { 3, 4, 5 }, dot = 6, shard = 7, stroke = 8 },
     slam = { file = ROOT .. "Media\\Comic\\Slam.tga", cols = 2, rows = 2, ink = 1, fill = 2, heart = 3, wide = 1.06, high = 0.68 },
-    pow = { near = { file = ROOT .. "Media\\Comic\\Pow.tga", cols = 4, rows = 1 }, wide = { file = ROOT .. "Media\\Comic\\PowWide.tga", cols = 2, rows = 2 } },
+    pow = { near = { file = ROOT .. "Media\\Comic\\Pow.tga", cols = 4, rows = 1 }, wide = { file = ROOT .. "Media\\Comic\\PowWide.tga", cols = 2, rows = 2 },
+        cloud = { file = ROOT .. "Media\\Comic\\Cloud.tga", cols = 2, rows = 2, half = 0.9, high = 1.05 } },
     star = { fill = ROOT .. "Media\\Comic\\StarFill.tga", wide = 1.62, high = 1.25 },
     panel = { left = ROOT .. "Media\\Comic\\Panel-L.tga", right = ROOT .. "Media\\Comic\\Panel-R.tga" },
     corner = ROOT .. "Media\\Comic\\Corner.tga",
@@ -395,6 +396,11 @@ local OLD_KEYS = { AsapCondensedNumbers = "AsapCondensed500" }
 
 -- The menu name of a bar texture.
 function Media.BarName(key) return Media.BAR_NAMES[key] or key end
+
+-- One of Daylight UI's bar textures as a list names it: by what it looks like, since PinnoUI draws the bar. Its own one is a plain fill.
+function Media.TheirBarName(name)
+    return (name:gsub("^DaylightUI %f[%w]", ""):gsub("^DaylightUI", "Plain"))
+end
 
 local NAMES = { font = Media.FONT_NAMES, statusbar = Media.BAR_NAMES }
 local KEYS = { font = {}, statusbar = {} }           -- a SharedMedia name of ours, new or old -> our key
@@ -599,7 +605,7 @@ function Media.BarChoices()
         out[#out + 1] = { key, Media.BarName(key), Media.BarFile(key) }
     end
     for _, name in ipairs(LSM and LSM:List("statusbar") or {}) do
-        if not KEYS.statusbar[name] then out[#out + 1] = { "lsm:" .. name, name, Media.BarFile("lsm:" .. name) } end
+        if not KEYS.statusbar[name] then out[#out + 1] = { "lsm:" .. name, Media.TheirBarName(name), Media.BarFile("lsm:" .. name) } end
     end
     return out
 end

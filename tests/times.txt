@@ -381,7 +381,8 @@ test_parity_reads_bars1 105 25
 test_parity_reads_bars2 117 138
 test_parity_reads_bars3 116 127
 test_parity_reads_buffs 78 95
-test_parity_reads_minimap 141 141
+test_parity_reads_minimap1 75 75
+test_parity_reads_minimap2 75 75
 test_parity_reads_plates_other1 23 22
 test_parity_reads_plates_other10 15 23
 test_parity_reads_plates_other2 21 22

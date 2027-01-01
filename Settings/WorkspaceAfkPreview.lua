@@ -42,4 +42,7 @@ local function lay()
     return w, h
 end
 
+-- What a click on the page opens (WorkspaceReveal.lua).
+AP.PARTS = { ns.WorkspaceReveal.Part("afk", "screen", "Screen", function(add) add(view and view.host) end) }
+
 function AP.Draw(frame) stage.Draw(frame, lay) end

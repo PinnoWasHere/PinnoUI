@@ -35,12 +35,16 @@ local function page(label, v)
     return { label .. " = " .. tostring(v), function(w) w:put("minimap", "General", label, v) end }
 end
 
+local function strip(label, v)
+    return { label .. " = " .. tostring(v), function(w) w:put("datatexts", "Texts", label, v) end }
+end
+
 T.test("parity: minimap, the map's size and scale by the strip's texts", function()
     local w = L.load()
     w:open("minimap", "General")
     w:pairsOf("size", { page("Map size", 120), page("Map size", 250), page("Map size", 700) }, {
-        page("Text size (px)", 24), page("Text size (px)", 6), page("Text size (px)", 12), page("Scale %", 50), page("Scale %", 200),
-        page("Scale %", 100), page("Strip height (px)", 60), page("Gap under the map (px)", 40), page("Divider inset (px)", 12),
+        strip("Text size (px)", 24), strip("Text size (px)", 6), strip("Text size (px)", 12), page("Scale %", 50), page("Scale %", 200),
+        page("Scale %", 100), strip("Height (px)", 60), strip("Gap under the map (px)", 40), strip("Divider inset (px)", 12),
     })
     w:clean("sizes")
 end)

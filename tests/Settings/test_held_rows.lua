@@ -102,7 +102,7 @@ T.test("held rows: the Experience bar page", function()
     all(DUI, XP, "live", nil, "xpGain xp.tipSide rep.enabled")
     all(DUI, XP, "gray", "Info & Chat > Experience bar > Appearance", "media.xp media.xpBack")
 
-    -- The reputation bar in the experience bar's look takes its colors, letters and border from it.
+    -- The reputation bar in the experience bar's look takes its colors from it. Its text size and border can be its own.
 
     DUI:Set("InfoPanel", "rep.shell.own", true)
     _G.C_Reputation = { GetWatchedFactionData = function()
@@ -112,9 +112,9 @@ T.test("held rows: the Experience bar page", function()
     settle()
     ns.RepBar.Draw()
     T.truthy(ns.RepBar.On())
-    all(DUI, XP, "gray", "Info & Chat > Experience bar > Appearance", "rep.gradient rep.textSize rep.shell.own rep.shell.borderPx rep.shell.shadowPx media.xp")
-    all(DUI, XP, "live", nil, "rep.enabled rep.width rep.height rep.showName rep.showText")
-    T.truthy(ns.Daylight.SettingGone("InfoPanel", "rep.textSize"))
+    all(DUI, XP, "gray", "Info & Chat > Experience bar > Appearance", "rep.gradient rep.shell.cornerPx rep.shell.glowPart media.xp")
+    all(DUI, XP, "live", nil, "rep.textSize rep.shell.own rep.shell.borderPx rep.shell.borderColor rep.shell.shadowPx rep.enabled rep.width rep.height rep.showName rep.showText")
+    T.truthy(ns.Daylight.SettingGone("InfoPanel", "rep.gradient"))
     T.falsy(ns.Daylight.SettingGone("InfoPanel", "rep.height"))
 end)
 
@@ -145,15 +145,22 @@ T.test("held rows: the boxes, the loot feed, the flight timer and the zone title
     for _, look in ipairs({ "flightFrame", "bgFrame", "lootFeedFrame" }) do DUI:Set("QoL", look .. ".global", false) end
     settle()
     T.eq(ns.Shells.State(), "on")
-    local LOOT = "lootFeedBack lootFeedLeft lootFeedRight lootFeedFrame.global lootFeedFrame.borderPx lootFeedFrame.glowPart"
+    local LOOT = "lootFeedLeft lootFeedRight lootFeedFrame.heavyBorder lootFeedFrame.cornerPx lootFeedFrame.glowPart"
+    local OWN = "borderPx borderAlpha borderColor shadowPx shadowAlpha shadowColor windowAlpha windowTint"
+    local function own(at) return (OWN:gsub("%S+", at .. ".%0")) end
     local PANELS, ZONE = "General > Global appearance > Panels", "zoneTitleLineColor zoneTitleGem zoneTitleHaze zoneTitleShine zoneTitleNameSize"
-    all(DUI, "QoL.flight", "gray", PANELS, "flightFrame.global flightFrame.borderPx flightFrame.shadowPx flightFrame.windowAlpha")
+    all(DUI, "QoL.flight", "gray", PANELS, "flightFrame.heavyBorder flightFrame.cornerPx")
+    all(DUI, "QoL.flight", "live", nil, own("flightFrame"))
+    all(DUI, "QoL.flight", "live", PANELS, "flightFrame.global")
     all(DUI, "QoL.flight", "gray", nil, "flightAccentLine")
     all(DUI, "QoL.flight", "gray", "Text banners > Flight landing", "flightWelcomeSize")
     all(DUI, "QoL.flight", "live", nil, "flightFrame.glowPart flightLabel flightStops")
-    if not RETAIL then all(DUI, "QoL.qol", "gray", PANELS, "bgFrame.global bgFrame.borderPx") end
+    if not RETAIL then
+        all(DUI, "QoL.qol", "gray", PANELS, "bgFrame.heavyBorder bgFrame.cornerPx")
+        all(DUI, "QoL.qol", "live", nil, own("bgFrame"))
+    end
     all(DUI, "QoL.loot", "gray", nil, LOOT)
-    all(DUI, "QoL.loot", "live", nil, "lootFeed lootFeedShine lootFeedNameColor lootFeedFlip")
+    all(DUI, "QoL.loot", "live", nil, "lootFeed lootFeedBack lootFeedShine lootFeedNameColor lootFeedFlip " .. own("lootFeedFrame"))
     all(DUI, "QoL.zone", "gray", "Text banners > Zone title", ZONE)
     all(DUI, "QoL.zone", "live", nil, "zoneTitleSub zoneTitleCaps zoneTitleHold")
 
@@ -168,10 +175,10 @@ end)
 T.test("held rows: the data texts' page, while PinnoUI's minimap has the strip", function()
     local w = require("minimap_parity").load()
     local DUI, ns = w.DUI, w.ns
-    local DATA, AT = "InfoPanel.data", "Info & Chat > Minimap > General"
+    local DATA, AT = "InfoPanel.data", "Info & Chat > Data texts > Texts"
     local GONE = "data.enabled data.count data.labels data.textSize data.numberColor data.slot1 data.slot4"
     T.truthy(ns.Daylight.Minimap.Held())
-    T.eq(ns.Workspace.Label("minimap") .. " > " .. ns.Workspace.TabLabels("minimap")[1], "Minimap > General", "the place the words name")
+    T.eq(ns.Workspace.Label("datatexts") .. " > " .. ns.Workspace.TabLabels("datatexts")[1], "Data texts > Texts", "the place the words name")
     all(DUI, DATA, "gray", AT, GONE)
     all(DUI, DATA, "gray", nil, "data.ownFade")
     all(DUI, DATA, "live", nil, "data.goldChars data.soulBag")
@@ -190,9 +197,8 @@ T.test("held rows: the Cast Bars page, by the bars Daylight UI still draws", fun
     all(DUI, CASTS, "gray", "Unit frames > Player frame > Cast bar", "casts.fill casts.classColor")
     all(DUI, CASTS, "gray", "Unit frames > Target frame > Cast bar", "targetCasts.classColor casts.kickStyle")
     all(DUI, CASTS, "gray", "no such mark", "casts.kickMark")
-    all(DUI, CASTS, "gray", "with your interrupt", "casts.kickColor")
     all(DUI, CASTS, "gray", "on the bar itself", "casts.kickedByPos")
-    all(DUI, CASTS, "live", nil, "casts.flash casts.channelTicks casts.kickedBy")
+    all(DUI, CASTS, "live", nil, "casts.flash casts.channelTicks casts.kickedBy casts.kickColor")
 
     -- Daylight UI's own focus frame has its cast bar.
 

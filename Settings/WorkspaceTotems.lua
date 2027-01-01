@@ -10,25 +10,12 @@ local S, PAPER = Style.TOTEMS, Style.AURA.paper
 
 local function changed() Workspace.Refresh() end
 
-local function sameValue(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return false end end
-    return true
-end
-
 -- One totems setting: get, set, and its reset mark back to the shipped default.
 local function own(key)
     local path = "totems." .. key
     local function set(v) Daylight.SetOwn(path, v); changed() end
-    local function default()
-        local v = ns.DEFAULTS.totems[key]
-        if type(v) == "table" then return { v[1], v[2], v[3] } end
-        return v
-    end
-    return function() return ns.Get(path) end, set, {
-        isDefault = function() return sameValue(ns.Get(path), default()) end,
-        run = function() set(default()) end,
-    }, Workspace.OwnKeep(path, changed)
+    local function get() return ns.Get(path) end
+    return get, set, Workspace.OwnReset(ns.DEFAULTS.totems[key], get, set), Workspace.OwnKeep(path, changed)
 end
 
 local DT = Daylight.Totems
@@ -169,17 +156,29 @@ local fade = {
 -- == PinnoUI's layers ==
 
 local function openEndings(parent)
-    return Controls.Action(parent, { label = "Open Global appearance, Endings",
+    return Controls.Action(parent, { label = "When a totem runs out", text = "Choose the ending",
         desc = "How a timer goes when its totem does, with its speed and size.",
         run = function() Workspace.Reveal({ page = "general", section = "endings" }) end })
 end
 
+local function play(parent)
+    local function still() return not ns.Passage.Moves() end
+    return Controls.Action(parent, { label = "See both in the preview", text = "Play", disabled = still,
+        reason = function() return "Motion is off on Global appearance, Scale and motion." end,
+        desc = "The first totem above runs out, then a new one drops in.", run = function() ns.WorkspaceTotemsPreview.Play() end })
+end
+
+local animation = {
+    "Animation",
+    { amount("Drop in time (ms)", "paperEase", 0, 600, nil, 10, "ms"), openEndings },
+    { play },
+}
+
 local look = {
     "Look",
-    { dropdown("Timer look", "look", LOOKS, "Paper tags: a square icon in ink with its time on a tag under it, as the buffs have"
+    { dropdown("Totem icon look", "look", LOOKS, "Paper tags: a square icon in ink with its time on a tag under it, as the buffs have"
         .. (ELEMENTS and ", tag and rim in the element's color. Graphite housing: a dark edge with a strip and a faint glow in the element's color."
-            or ". Graphite housing: a dark edge with a strip.")), openEndings,
-      amount("Drop in time (ms)", "paperEase", 0, 600, nil, 10, "ms") },
+            or ". Graphite housing: a dark edge with a strip.")) },
     "Paper tags",
     { share("Tag height (% of the icon)", "paperTag", 20, 100, 1, notPaper), percent("Tag opacity (%)", "paperAlpha", notPaper),
       swatch("Tag text color", "paperText", PAPER.text, notPaper) },
@@ -219,7 +218,7 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
     changed = changed, set = function() end, defaults = {} }).rows
 
 local tabs = {}
-for i, t in ipairs({ { "timers", "Timers", timers }, { "look", "Look", look }, { "fade", "Fade", fade } }) do
+for i, t in ipairs({ { "timers", "Timers", timers }, { "look", "Look", look }, { "animation", "Animation", animation }, { "fade", "Fade", fade } }) do
     tabs[i] = { id = t[1], label = t[2], rows = rows(t[3]), specimen = ns.WorkspaceTotemsPreview.Draw }
 end
 

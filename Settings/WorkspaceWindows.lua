@@ -38,12 +38,6 @@ end
 
 local B = Workspace.ModuleBinder("windows", function() changed("body") end, ns.Windows.Migrate)
 
-local function sameValue(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return false end end
-    return true
-end
-
 -- One windows setting: get, set, its reset mark back to the shipped default, its undo, and the source tag of one
 -- Global appearance has. Both read
 -- through Style.WindowPlain, which never hands on a secret, so the mark compares plain values only.
@@ -65,10 +59,7 @@ local function own(key, group)
         local _, put, reset, keep, source = B.key(key)
         return get, put, reset, keep, source
     end
-    return get, set, {
-        isDefault = function() return sameValue(get(), default()) end,
-        run = function() set(default()) end,
-    }, Workspace.OwnKeep(path, function() changed(group or key) end)
+    return get, set, Workspace.OwnReset(ns.DEFAULTS.windows[key], get, set), Workspace.OwnKeep(path, function() changed(group or key) end)
 end
 
 local function switch(parent)
@@ -237,7 +228,7 @@ local function rows(list)
         changed = changed, set = function() end, defaults = {} }).rows(list)
 end
 
-local NOTE = { note = "A sample. Words, icons and places stay Daylight UI's." }
+local NOTE = { note = "A sample. Words, icons and places stay Daylight UI's.", parts = ns.WindowPreview.TrackerParts }
 
 Workspace.AddModule({
     id = "windows", label = "Windows",
@@ -245,12 +236,12 @@ Workspace.AddModule({
     subtitle = "Every window in the comic look",
     tabs = {
         { id = "general", label = "Windows", rows = Theirs.Rows(rows(general), { { "Skins.skins", "Other addons" } }), specimen = WP.Window,
-            specimenHeight = WP.WindowPx, actions = B.actions(), preview = { note = "window" } },
+            specimenHeight = WP.WindowPx, actions = B.actions(), preview = { note = "window", parts = WP.WindowParts("window", { slot = { "bags", "bags", "Item icons" } }) } },
         { id = "tracker", label = "Quest tracker", rows = rows(tracker), specimen = WP.Tracker,
             specimenHeight = WP.TrackerPx, preview = NOTE },
         -- What the windows do. Their look is the shared one (Theirs.Left).
         { id = "options", label = "Window options", rows = Theirs.Rows(nil, { { "windows", Theirs.REST },
             { "Skins.skins", "World map", "Alerts and timers", Theirs.REST } }), specimen = WP.Window, specimenHeight = WP.WindowPx,
-            preview = { note = "unseen" } },
+            preview = { note = "unseen", parts = WP.WindowParts("window", { slot = { "bags", "bags", "Item icons" } }) } },
     },
 })

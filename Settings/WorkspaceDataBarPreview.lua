@@ -48,6 +48,29 @@ local function lay()
     return math.floor(s.wide / px + 0.5), math.floor(s.high / px + 0.5)
 end
 
+-- What a click on each part opens (WorkspaceReveal.lua). ZONES: the cards of the three strips of texts, in their order.
+local ZONES = { "Left side", "Middle", "Right side" }
+local part = ns.WorkspaceReveal.Part
+
+local function slots(i, region)
+    return function(add)
+        local z = bar.zones and bar.zones[i]
+        for k = 1, z and z.count or 0 do region(add, z.slots[k]) end
+    end
+end
+
+DP.PARTS = {
+    part("databar", "comic", "Strip", function(add)
+        add(bar.body)
+        add(bar.tab)
+    end),
+    part("databar", "line", "Line", function(add) add(bar.line) end),
+}
+for i, card in ipairs(ZONES) do
+    DP.PARTS[#DP.PARTS + 1] = part("databar", "slots", card, slots(i, function(add, slot) add(slot) end))
+    DP.PARTS[#DP.PARTS + 1] = part("databar", "comic", "Icons", slots(i, function(add, slot) add(slot.icon) end))
+end
+
 function DP.Draw(frame)
     if Daylight.DataBar.Available() then stage.Draw(frame, lay) end
 end

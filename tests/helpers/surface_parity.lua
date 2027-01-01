@@ -46,7 +46,6 @@ end
 
 -- World o { ns, DUI, ... } of class c, its previews drawn as their pages open and fitted as in the client.
 function S.new(c, o)
-    o.stepAhead = o.ns.Workspace.StepAhead
     o.ns.Workspace.StepAhead = function() return false end
     U.measured(o.ns)
     o.found, o.count, o.missed = {}, 0, {}
@@ -68,19 +67,6 @@ function World:open(id, tab)
         stub.RunTimers()
     end
     self.page = { id = id, tab = tab }
-end
-
--- Opens Settings on page id and makes every other preview ahead of its page, as an open window does. Returns how
--- many steps that took.
-function World:ahead(id)
-    self:open(id)
-    local n = 0
-    while self.stepAhead() do
-        stub.RunTimers()
-        n = n + 1
-        assert(n < 400, "parity: the previews never end")
-    end
-    return n
 end
 
 -- The window at scale k by its mover, as unlock mode sets it.

@@ -251,6 +251,7 @@ local function find(ns, label)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
     ns.Workspace.SelectTab(4)
+    stub.RunTimers()
     win = ns.Workspace.Window()
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do

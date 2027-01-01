@@ -109,6 +109,7 @@ M.SCANS = {
     { "coverage", "UnitFrames/Carriers.lua", "local function about(", { "unit" } },
     { "coverage", "UnitFrames/Carriers.lua", 'watch:SetScript("OnEvent", function(_, _, unit)', { "unit" } },
     { "coverage", "UnitFrames/Boss.lua", 'watch:SetScript("OnEvent", function(_, event, unit)', { "unit" } },
+    { "coverage", "Popups/BossDown.lua", '    watcher:SetScript("OnEvent", function(_, _, _, name)', { "name" } },
     { "coverage", "UnitFrames/FrameIcons.lua", "    local function whose()", {} },
     { "coverage", "Daylight.lua", "function Daylight.Dots.Left(unit)", { "left" } },
     { "coverage", "UnitFrames/Player.lua", "    local function powerPercent(kind)", {} },
@@ -261,7 +262,7 @@ M.SCANS = {
     { "coverage", "Look/Style.lua", "function Style.GlowEnds(mode, custom, custom2, general, classOf)", { "token" } },
     { "coverage", "Look/Panel.lua", "local function playerClass()", { "token" } },
     { "coverage", "UnitFrames/Combo.lua", "local function friendly()", { "there", "attack" } },
-    { "coverage", "Meter/Threat.lua", "local function paintTab(st, s)", { "class" } },
+    { "coverage", "Meter/Threat.lua", "function Threat.PaintTab(t, view, side, st, s)", { "class" } },
     { "coverage", "Chat/ChatPanel.lua", "local function classToken()", { "token" } },
     { "coverage", "Chat/ChatIcons.lua", "local function menuName()", { "n" } },
     { "coverage", "ActionBars/ActionBars.lua", "local function classPigment(class)", { "token" } },
@@ -275,7 +276,7 @@ M.SCANS = {
     { "coverage", "Look/Style.lua", "function Style.RankOf(unit, read, of)", { "player", "level", "boss", "class" } },
     { "coverage", "Settings/WorkspaceWindowPreview.lua", "function WP.Values()", { "class" } },
     { "coverage", "Windows/WindowLine.lua", "local function drawn(f, s)", { "name", "token" } },
-    { "coverage", "ActionBars/ActionBars.lua", "function ActionBars.PanelBorder(class)", { "token" } },
+    { "coverage", "ActionBars/ActionBars.lua", "function ActionBars.PanelBorder(class, style)", { "token" } },
     { "coverage", "UnitFrames/Player.lua", "function Player.OwnClass()", { "token" } },
     { "coverage", "UnitFrames/Player.lua", "local function readForm()", { "token" } },
     { "coverage", "UnitFrames/Player.lua", "function Player.Attackable(unit)", {} },
@@ -325,6 +326,10 @@ M.SCANS = {
     { "coverage", "UnitFrames/Eyes.lua", "    local function struck(by)", { "by", "own", "pet" } },
     { "coverage", "UnitFrames/Eyes.lua", '            events:SetScript("OnEvent", function(_, e, _, _, _, by)', { "by" } },
 
+    -- The personal display's resource: its token goes whole to Style.MaterialPair, which tests it as a secret first.
+
+    { "coverage", "UnitFrames/Personal.lua", "local function resource()", { "token" } },
+
     -- The Raid's size paths take a size from any caller, a secret one included
     -- (test_raid_r3_round2, docs/tasks/raid-r3.yaml corrections.round2).
 
@@ -371,7 +376,7 @@ M.SCANS = {
     { "totems", "Buffs/Totems.lua", "local function slotOf(btn)", { "slot", "GetID()" } },
     { "totems", "Buffs/Totems.lua", "local function element(btn)", { "slot", "GetID()" } },
     { "totems", "Buffs/Totems.lua", "local function room(btn, icon)", { "spacing", "bw", "iw", "GetWidth()", "unit" } },
-    { "totems", "Buffs/Totems.lua", "local function seen(btn, slot)", { "x", "y", "k", "own", "level", "start", "duration" } },
+    { "totems", "Buffs/Totems.lua", "local function seen(btn, slot, words)", { "x", "y", "k", "own", "level", "start", "duration" } },
     { "totems", "Daylight.lua", "function Daylight.Totems.TimeText(btn, slot)", { "start", "duration", "GetText()" } },
 }
 

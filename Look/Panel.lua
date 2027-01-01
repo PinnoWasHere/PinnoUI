@@ -1154,7 +1154,7 @@ end
 
 -- Paints panel p's outlined body for settings st at local scale s (g: Panel.BodyFrame): one
 -- housing over the whole window, under the rows, and the rule under the header. Every layer's
--- alpha takes Overall. With g nil it puts the body away once for the panel. p.o.join { well, border, shadow, open } stands in for
+-- alpha takes Overall. With g nil it puts the body away once for the panel. p.o.join { well, border, shadow, open, over } stands in for
 -- the window's own look, its sizes in px, while the panel is a part of a joined window (Column.lua).
 function Panel.PaintBody(p, st, s, g)
     local b = p.body
@@ -1184,7 +1184,7 @@ function Panel.PaintBody(p, st, s, g)
     b:ClearAllPoints()
     Geometry.At(b, p.frame, 0, 0, math.max(1, p.w), math.max(1, p.h))
     b:Show()
-    Render.HousingPaint(b.housing, { w = p.w, h = p.h, scale = join and 1 or s, cut = 0, open = join and join.open or nil,
+    Render.HousingPaint(b.housing, { w = p.w, h = p.h, scale = join and 1 or s, cut = 0, open = join and join.open or nil, over = join and join.over or nil,
         well = { color = v.body.color, alpha = v.body.alpha * k },
         border = { color = v.border.color, alpha = v.border.alpha * k, size = v.border.size, keyline = ns.Links.Keyline(k) },
         shadow = { color = v.shadow.color, alpha = v.shadow.alpha * k, sigma = v.shadow.sigma, spread = v.shadow.spread,

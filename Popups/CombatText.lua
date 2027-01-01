@@ -2,8 +2,8 @@
 -- looks (Study 090). A critical hit has a place of its own there, and stays until its time is over or the next one comes (Study 101).
 --
 -- The game reports each hit on a unit it shows (UNIT_COMBAT). It says what happened and whether it was critical. The amount is hidden from
--- addons, so it goes whole to the game's own number formatting and to the text, and nothing here measures a line that holds one. Tags and
--- bursts hang on the text's own edges instead.
+-- addons, so it goes whole to the game's own number formatting and to the text, and nothing here measures a line that holds one. Tags hang on
+-- the text's own edges instead, and bursts on a copy's (PowBurst.lua).
 --
 -- The report does not say who hit. So in a group or an instance the game's own numbers, which are only yours, show on enemies in place of
 -- these (hand).
@@ -40,6 +40,12 @@ Text.Get = get
 function Text.Pow() return get("crits") == "pow" and Pow.Speaks() end
 function Text.PowWords() return get("words") == "pow" and Pow.Speaks() end
 
+-- The look the numbers are drawn in: look, else the player's. Where a burst's letters cannot write the language, Bursts is Ink letters.
+function Text.Look(look)
+    look = look or get("look")
+    return look == "bursts" and not Pow.Speaks() and "ink" or look
+end
+
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 
 local function span(t, from, to) return math.max(0, math.min(1, (t - from) / (to - from))) end
@@ -48,13 +54,47 @@ local function out(q) return 1 - (1 - q) * (1 - q) end
 -- How much faster than drawn a line comes and goes, by Daylight UI's speed.
 local function pace() return M.normal / Passage.Seconds() end
 
+-- The font the player picked for Daylight UI's combat text, or the comic letters while they picked none. A beating burst has letters of its own.
+function Text.Face()
+    local pick = Daylight.Setting("general", "damage.sctFont")
+    return type(pick) == "string" and pick ~= "auto" and pick or S.face
+end
+
+-- How wide a number whose words are hidden is taken to be, as a share of its height: more in a font that runs wider than the comic letters.
+local fits, ruler = {}, nil
+function Text.Fits()
+    local face = Text.Face()
+    if face == S.face then return S.fits end
+    local file = Media.FontFile(face)
+    if fits[file] then return fits[file] end
+    ruler = ruler or Render.Text(CreateFrame("Frame", nil, UIParent))
+    local wide = {}
+    for i, one in ipairs({ file, Media.FontFile(S.face) }) do
+        Render.FontFace(ruler, one, 40, "")
+        ruler:SetText("1,234,567,890")
+        wide[i] = ruler:GetStringWidth()
+    end
+    ruler:SetText("")
+    if wide[1] <= 0 or wide[2] <= 0 then return S.fits end
+    fits[file] = S.fits * math.max(1, wide[1] / wide[2])
+    return fits[file]
+end
+
 -- == How a line looks ==
 
 local function color(key) return get(key .. "Color") end
 
+-- The key of the color a hit of school has, or nil for a plain one. school: the bits of the game's report.
+local function schoolOf(school)
+    if not get("schools") or secret(school) or type(school) ~= "number" then return nil end
+    for _, one in ipairs(S.schools) do
+        if _G.bit.band(school, one[1]) ~= 0 then return one[2] end
+    end
+end
+
 local function face(line, kind, px, c)
     local look = S.drawn[line.look]
-    Render.Font(line.text, S.face, px, { outline = (kind == "plain" or line.crit and look.heavy) and "" or look.outline })
+    Render.Font(line.text, Text.Face(), px, { outline = (kind == "plain" or line.crit and look.heavy) and "" or look.outline })
     Render.TextColor(line.text, c)
 end
 
@@ -68,26 +108,13 @@ local function hang(line, r, past, high)
     r:Show()
 end
 
--- A picture of line's, made once. under: it lies behind every other line, as a burst does.
-local function picture(line, key, sub, file, under)
-    local t = line.art[key]
-    if not t then
-        t = Render.Solid(under and line.back or line.frame, "ARTWORK", sub)
-        t:SetTexture(file)
-        line.art[key] = t
-    end
-    return t
-end
-
 local LOOKS = {}
 local INKS = { hit = "Hit", heal = "Heal", hurt = "Hurt", miss = "Miss" }
 
-local function letters(line)
-    local c = color(line.crit and line.kind == "hit" and "Crit" or INKS[line.kind])
+function LOOKS.ink(line)
+    local c = color(line.crit and line.kind == "hit" and "Crit" or line.school or INKS[line.kind])
     face(line, "outlined", line.z, c)
 end
-
-LOOKS.ink = letters
 
 -- A leaning paper tag behind the letters.
 function LOOKS.tags(line)
@@ -95,8 +122,8 @@ function LOOKS.tags(line)
     local add = line.crit and d.critTag or d.tag
     local high = Geometry.Even(line.z + add[2] * k)
     local lean = high * S.lines.lean
-    local paper = kind == "heal" and "Heal" or kind == "hurt" and "HurtTag" or kind == "miss" and "MissTag" or line.crit and "Crit" or "HitTag"
-    face(line, "plain", line.z, color(kind == "hurt" and "HurtText" or kind == "miss" and "MissText" or "Ink"))
+    local paper = line.school or kind == "heal" and "Heal" or kind == "hurt" and "HurtTag" or kind == "miss" and "MissTag" or line.crit and "Crit" or "HitTag"
+    face(line, "plain", line.z, color(kind == "hurt" and not line.school and "HurtText" or kind == "miss" and "MissText" or "Ink"))
     local card = line.card
     if not card then
         card = Render.Placard(line.frame, "ARTWORK", 0)
@@ -111,30 +138,15 @@ function LOOKS.tags(line)
     Render.PlacardPaint(card, 8 * high, high, lean, lean, { color = color(paper), alpha = 1 }, S.lines)
 end
 
--- A critical hit bursts, a miss stands in a bubble and the rest are letters.
+-- Every number on a comic burst (PowBurst.lua). One that is not critical keeps still.
 function LOOKS.bursts(line)
-    local d = S.drawn.bursts
-    if line.kind == "miss" then
-        local b, k = d.bubble, line.k
-        face(line, "plain", line.z, color("Ink"))
-        line.pad = (b[1] + b.ink) * k
-        local ink, fill = picture(line, "bubbleInk", 0, Media.DISC[64]), picture(line, "bubble", 1, Media.DISC[64])
-        hang(line, ink, (b[1] + b.ink) * k, 2 * (b[2] + b.ink) * k)
-        hang(line, fill, b[1] * k, 2 * b[2] * k)
-        Render.Paint(ink, color("Ink"))
-        Render.Paint(fill, color("Heart"))
-        return
-    end
-    if not line.crit then return letters(line) end
-    face(line, "plain", line.z, color("Ink"))
-    local star = Media.COMIC.star
-    local edge, fill, heart = picture(line, "starInk", 0, star.fill, true), picture(line, "star", 1, star.fill, true), picture(line, "heart", 2, star.fill, true)
-    hang(line, edge, (d.star[1] + d.star.ink * star.wide) * line.z, 2 * (d.star[2] + d.star.ink * star.high) * line.z)
-    hang(line, fill, d.star[1] * line.z, 2 * d.star[2] * line.z)
-    hang(line, heart, d.heart[1] * line.z, 2 * d.heart[2] * line.z)
-    Render.Paint(edge, color("Ink"))
-    Render.Paint(fill, color(line.kind == "heal" and "Heal" or line.kind == "hurt" and "HurtTag" or "Crit"))
-    Render.Paint(heart, color("Heart"))
+    local kind = line.kind
+    local p = line.pow or Pow.New(line.frame, line.back, line.text)
+    line.pow = p
+    line.pad = Style.POW.half * Style.POW.box * line.z
+    local fill = line.school or kind == "heal" and "Heal" or kind == "hurt" and "HurtTag" or kind == "miss" and "MissTag" or line.crit and "PowBurst" or "HitBurst"
+    local text = line.crit and "Crit" or kind == "miss" and "MissText" or kind == "hit" and "Hit" or "HurtText"
+    Pow.Paint(p, line.z * line.unit, color(text), color(fill))
 end
 
 -- A critical one as a beating burst: red for your hit and one on you, green for a heal.
@@ -205,7 +217,7 @@ local function heavy(line, form, ...)
             t:SetWordWrap(false)
             line.copies[i] = t
         end
-        Render.Font(t, S.face, line.z, { outline = "" })
+        Render.Font(t, Text.Face(), line.z, { outline = "" })
         Render.TextColor(t, S.lines.inkColor)
         t:SetFormattedText(form, ...)
         local a = i * 2 * math.pi / COPIES
@@ -251,13 +263,12 @@ local function rest(view, line)
     line.frame:ClearAllPoints()
     line.text:ClearAllPoints()
     Render.PlacardAway(line.card)
-    for _, t in pairs(line.art) do t:Hide() end
     for _, t in ipairs(line.copies) do t:SetText("") end
     view.free[#view.free + 1] = line
 end
 
 local function newLine(view)
-    local line = { view = view, frame = CreateFrame("Frame", nil, view.host), art = {}, bits = {}, copies = {}, moves = {} }
+    local line = { view = view, frame = CreateFrame("Frame", nil, view.host), bits = {}, copies = {}, moves = {} }
     line.frame:EnableMouse(false)
 
     -- A burst stands on a frame of its own, so it is behind every line and hides none.
@@ -298,10 +309,17 @@ local function tall(look, kind, crit, side, wide, z)
         local far, down = Pow.Reach(z, wide or S.fits * z)
         return room, far, down
     end
-    local far = reach(look, wide or S.fits * z, z)
+    local far = reach(look, wide or Text.Fits() * z, z)
     return math.max(room, SLAM.body * far), far, SLAM.flat * far
 end
 Text.Tall = tall
+
+-- How wide a hit in a look is taken to be, with what it stands on, px as drawn.
+function Text.Wide(look)
+    local z = S.drawn[look].hit[1]
+    if look == "bursts" then return 2 * (Pow.Reach(z, S.fits * z)) end
+    return Text.Fits() * z + (look == "tags" and 2 * S.drawn.tags.tag[1] or 0)
+end
 
 -- The share of itself a line shows t s after it came, by how fast it goes.
 local function shown(line, speed)
@@ -480,9 +498,9 @@ local function streamOf(hits, crit)
     -- A larger burst stands higher, so its foot stays where it was.
 
     if crit then
-        local z = sizes(get("look"), "hit", true)
-        local _, _, now = tall(get("look"), "hit", true, false, nil, z * get("critSize") * get("size"))
-        local _, _, was = tall(get("look"), "hit", true, false, nil, z)
+        local z = sizes(Text.Look(), "hit", true)
+        local _, _, now = tall(Text.Look(), "hit", true, false, nil, z * get("critSize") * get("size"))
+        local _, _, was = tall(Text.Look(), "hit", true, false, nil, z)
         up = up + math.max(0, now - was)
     end
     f:SetSize(px, px)
@@ -499,13 +517,15 @@ Text.Share = share
 
 -- Writes a line at the foot of stream s, or beside the nameplate of hits s. kind: "hit", "heal", "hurt" or "miss". crit: whether it was
 -- critical. The rest goes to the text as
--- SetFormattedText takes it, hidden amounts too. word: the whole text when it is not hidden, for its width.
-function View:Say(s, kind, crit, word, form, ...)
+-- SetFormattedText takes it, hidden amounts too. word: the whole text when it is not hidden, for its width. school: the key of its color
+-- when it is a hit of magic. A critical one keeps its own.
+function View:Say(s, kind, crit, school, word, form, ...)
     if s.at then s = streamOf(s, crit) end
     local line = table.remove(self.free) or newLine(self)
     local f = line.frame
-    line.kind, line.crit, line.look, line.t, line.y = kind, crit == true, self.look or get("look"), 0, 0
+    line.kind, line.crit, line.look, line.t, line.y = kind, crit == true, Text.Look(self.look), 0, 0
     line.stands, line.p, line.gone, line.going, line.pad, line.pows = nil, nil, nil, nil, 0, line.crit and Text.Pow()
+    line.school = not line.crit and school or nil
     line.k = share() * (s.scale and s.scale() or 1)
     line.unit = Geometry.Px(f, 1)
     f:SetSize(line.unit, line.unit)
@@ -520,9 +540,9 @@ function View:Say(s, kind, crit, word, form, ...)
     self.alpha = get("alpha")
     if line.pows then pow(line) else LOOKS[line.look](line) end
     line.text:SetFormattedText(form, ...)
-    if line.pows then Pow.Say(line.pow, form, ...) end
+    if line.pow and line.pow.on then Pow.Say(line.pow, form, ...) end
     heavy(line, form, ...)
-    line.wide = S.fits * line.z
+    line.wide = (line.pow and line.pow.on and S.fits or Text.Fits()) * line.z
     if word then
         local w = line.text:GetStringWidth()
         if not secret(w) then line.wide = w / line.unit end
@@ -620,26 +640,27 @@ local function written(amount)
 end
 
 -- Writes one report into stream s, whose hits are kind ("hit" or "hurt").
-local function report(view, s, kind, action, flag, amount)
+local function report(view, s, kind, action, flag, amount, school)
     if secret(action) or type(action) ~= "string" then return end
     local how = not secret(flag) and flag or ""
     if AVOIDED[action] then
-        if get("misses") then view:Say(s, "miss", false, true, "%s", word(action)) end
+        if get("misses") then view:Say(s, "miss", false, nil, true, "%s", word(action)) end
         return
     end
     local heal = action == "HEAL"
     if not heal and action ~= "WOUND" or type(amount) == "nil" then return end
     if not secret(amount) and amount == 0 then
-        if not heal and get("misses") then view:Say(s, "miss", false, true, "%s", word(PARTLY[how] and how or "MISS")) end
+        if not heal and get("misses") then view:Say(s, "miss", false, nil, true, "%s", word(PARTLY[how] and how or "MISS")) end
         return
     end
 
     -- A hit partly kept off may be a hidden 0, so it says what kept it off too.
 
-    local shown = not secret(amount)
-    if not heal and PARTLY[how] and not shown then return view:Say(s, kind, false, false, "%s %s", written(amount), word(how)) end
-    local form = heal and "+%s" or kind == "hurt" and "-%s" or "%s"
-    view:Say(s, heal and "heal" or kind, how == "CRITICAL", shown, form, written(amount))
+    local shown, magic = not secret(amount), not heal and schoolOf(school) or nil
+    if not heal and PARTLY[how] and not shown then return view:Say(s, kind, false, magic, false, "%s %s", written(amount), word(how)) end
+    local signs = Daylight.Setting("general", "sct.signs") ~= false
+    local form = signs and (heal and "+%s" or kind == "hurt" and "-%s") or "%s"
+    view:Say(s, heal and "heal" or kind, how == "CRITICAL", magic, shown, form, written(amount))
 end
 
 -- == The live text ==
@@ -685,11 +706,11 @@ local function gone(unit)
     view:Leave(hits)
 end
 
-local function heard(unit, action, flag, amount)
+local function heard(unit, action, flag, amount, school)
     if secret(unit) or type(unit) ~= "string" then return end
     if unit == "player" then
         local id = not secret(action) and action == "HEAL" and "heal" or "hurt"
-        if get(id) and not waits[id] then report(view, yours[id], "hurt", action, flag, amount) end
+        if get(id) and not waits[id] then report(view, yours[id], "hurt", action, flag, amount, school) end
         return
     end
     local where = get("foes")
@@ -708,7 +729,7 @@ local function heard(unit, action, flag, amount)
     end
     local can = UnitCanAttack("player", unit)
     if not secret(can) and not can then return end
-    report(view, plate and where ~= "spot" and over(plate) or yours.hit, "hit", action, flag, amount)
+    report(view, plate and where ~= "spot" and over(plate) or yours.hit, "hit", action, flag, amount, school)
 end
 
 -- The game's numbers show on enemies in a group or an instance, and stay out of sight while these do. Its switches change out of a fight only,
@@ -790,10 +811,10 @@ end
 
 -- == Trying it out ==
 
--- Made-up reports, every kind of line, in the order they come over EVERY s: { at, stream, action, amount, critical }.
-local SHOW = { { 0, "foe", "WOUND", 412 }, { 0.3, "hurt", "WOUND", 298 }, { 0.6, "heal", "HEAL", 240 }, { 0.8, "foe", "WOUND", 1386, true },
-    { 1.1, "foe", "WOUND", 57 }, { 1.5, "foe", "PARRY" }, { 1.9, "heal", "HEAL", 1918, true }, { 2.1, "foe", "WOUND", 388 },
-    { 2.6, "foe", "WOUND", 73 }, { 3, "hurt", "DODGE" }, { 3.4, "foe", "WOUND", 429 }, { 3.7, "foe", "WOUND", 1204, true },
+-- Made-up reports, every kind of line, in the order they come over EVERY s: { at, stream, action, amount, critical, school }.
+local SHOW = { { 0, "foe", "WOUND", 412 }, { 0.3, "hurt", "WOUND", 298, false, 4 }, { 0.6, "heal", "HEAL", 240 }, { 0.8, "foe", "WOUND", 1386, true },
+    { 1.1, "foe", "WOUND", 57, false, 16 }, { 1.5, "foe", "PARRY" }, { 1.9, "heal", "HEAL", 1918, true }, { 2.1, "foe", "WOUND", 388, false, 32 },
+    { 2.6, "foe", "WOUND", 73 }, { 3, "hurt", "DODGE" }, { 3.4, "foe", "WOUND", 429, false, 8 }, { 3.7, "foe", "WOUND", 1204, true },
     { 4, "hurt", "WOUND", 1120, true }, { 4.3, "foe", "WOUND", 64 } }
 Text.SHOW, Text.EVERY = SHOW, 5.2
 
@@ -808,7 +829,7 @@ function Text.Where(e)
 end
 
 -- Writes e into stream s as its report would be. Nothing for a miss while those are off.
-function View:Play(s, e) report(self, s, e[2] == "foe" and "hit" or "hurt", e[3], e[5] and "CRITICAL" or "", e[4] or 0) end
+function View:Play(s, e) report(self, s, e[2] == "foe" and "hit" or "hurt", e[3], e[5] and "CRITICAL" or "", e[4] or 0, e[6]) end
 
 -- Plays them where the live text stands, with the text off too.
 function Text.Try()

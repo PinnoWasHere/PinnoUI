@@ -13,11 +13,11 @@ return {
     ["buffs / General / Stacks size|9400"] = 15800, -- measured 13100 with the surface previews, was 12900
     ["buffs / General / Sweep opacity (%)|9700"] = 17700, -- measured 14700 (p3-preview-surfaces fix 1), was 14000
     ["buffs / General / Timer size|9400"] = 15800, -- measured 13100 with the surface previews, was 12900
-    ["chat / Appearance / Chat tab text size|324000"] = 1876400, -- measured 1563600, was 324000
+    ["chat / Appearance / Chat tab text size|324000"] = 689800, -- measured 676200
     ["chat / Appearance / Chat text size|9100"] = 544400, -- measured 533700 with the place read for the screen edge, and links and whispers in the look, plus 2 percent
-    ["chat / Appearance / Line spacing|324000"] = 1452800, -- measured 1210600, was 324000
-    ["chat / Visibility / Chat message fade time|324000"] = 1453100, -- measured 1210900, was 324000
-    ["chat / Visibility / Opacity|324000"] = 1452500, -- measured 1210400, was 324000
+    ["chat / Appearance / Line spacing|324000"] = 439600, -- measured 430900
+    ["chat / Visibility / Chat message fade time|324000"] = 448500, -- measured 439700
+    ["chat / Visibility / Opacity|324000"] = 446800, -- measured 438000
     ["focus / Cast bar / Angle|16000"] = 992300, -- measured 826900, was 16000
     ["focus / Cast bar / Bloom opacity|15000"] = 317100, -- measured 264200, was 15000
     ["focus / Cast bar / Bloom softness|15000"] = 313600, -- measured 261300, was 15000
@@ -136,12 +136,8 @@ return {
     ["general / Unit frames / Health border thickness (px)|13000"] = 990800, -- measured 825600, was 13000
     ["general / Unit frames / Health shadow opacity|9400"] = 361300, -- measured 354200 with colors that may be a hidden class's, plus 2 percent
     ["general / Unit frames / Power opacity|9400"] = 298700, -- measured 292800 with colors that may be a hidden class's, plus 2 percent
-    ["meters / Layout / Scale %|9500"] = 316800, -- measured 264000, was 9500
-    ["minimap / General / Divider inset (px)|21000"] = 83800, -- measured 82100 with the map's texts in the preview, plus 2 percent
-    ["minimap / General / Divider width (px)|18000"] = 145500, -- measured 142600 with the map's texts in the preview, plus 2 percent
+    ["meters / Layout / Scale %|9500"] = 133700, -- measured 131000
     ["minimap / General / Shadow softness (px)|21000"] = 236800, -- measured 232100 with the mail icon on the map, plus 2 percent
-    ["minimap / General / Strip height (px)|17400"] = 241200, -- measured 201000 with rows covered in part (one-border-size), was 187500
-    ["minimap / General / Text size (px)|21000"] = 100000, -- measured 98000 with the map's texts in the preview, plus 2 percent
     ["party / Auras / Backing opacity (%)|9400"] = 263900, -- measured 263900 with the color presets
     ["party / Auras / Backing size|9400"] = 261100, -- measured 261100 with the color presets
     ["party / Auras / Buff count|9400"] = 584900, -- measured 487400 with exact previews, was 276500
@@ -872,18 +868,12 @@ return {
     ["xp / Layout / Scale %|14000"] = 53300, -- measured 52200 with the experience bar's text colors, plus 2 percent
     ["xp / Visibility / Opacity|16000"] = 44000, -- measured 43100 with the experience bar's text colors, plus 2 percent
     ["plates / Combo points / Plate stroke opacity (%)|11800"] = 16400, -- measured 13600 with the surface previews, was 11800
-    ["minimap / General / Divider opacity (%)|21000"] = 82400, -- measured 80700 with the map's texts in the preview, plus 2 percent
-    ["minimap / General / Gap under the map (px)|18000"] = 76500, -- measured 75000 with the map's texts in the preview, plus 2 percent
     ["minimap / General / Map border opacity (%)|21000"] = 125400, -- measured 104500 with rows covered in part (one-border-size), was 70400
     ["minimap / General / Map border thickness (px)|21000"] = 172600, -- measured 143800 with rows covered in part (one-border-size), was 125800
     ["minimap / General / Mail icon size (px)|21000"] = 123500, -- measured 121000 with the mail icon on the map, plus 2 percent
     ["minimap / General / Map size|33500"] = 142100, -- measured 135300 with one read of the pixel a placed piece
     ["minimap / General / Scale %|22000"] = 124400, -- measured 118400 with one read of the pixel a placed piece
     ["minimap / General / Shadow opacity (%)|21000"] = 175000, -- measured 171500 with the map's texts in the preview, plus 2 percent
-    ["minimap / General / Strip border opacity (%)|21000"] = 127300, -- measured 106100 with rows covered in part (one-border-size), was 72200
-    ["minimap / General / Strip border thickness (px)|21000"] = 172800, -- measured 144000 with rows covered in part (one-border-size), was 127700
-    ["minimap / General / Strip fill opacity (%)|21000"] = 86300, -- measured 84600 with the map's texts in the preview, plus 2 percent
-    ["minimap / General / Text opacity (%)|21000"] = 83800, -- measured 82100 with the map's texts in the preview, plus 2 percent
 
     -- The one shared look, with its two previews (docs/tasks/windows-one-look.yaml).
     ["windows / Quest tracker / Background opacity (%)|15000"] = 102600, -- measured 85500 with the live tracker's words and one border (bug-tracker-preview-border), was 70200

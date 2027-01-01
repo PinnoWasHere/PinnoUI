@@ -447,6 +447,7 @@ local function openTab(ns, module, tab)
     ns.Workspace.Open(module)
     local win = ns.Workspace.Window()
     ns.Workspace.SelectTab(tab)
+    stub.RunTimers()
     return ns.Workspace.Window()
 end
 

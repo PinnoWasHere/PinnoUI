@@ -639,7 +639,7 @@ local function plateDress(row, w, h, pieces, slope)
     end
 end
 
--- The row seated on plate p, drawn by skin s, and dressed. Raises when Daylight UI's layout fails.
+-- The row seated on plate p, drawn by skin s, and dressed: true, or nil when s draws nothing. Raises when Daylight UI's layout fails.
 local function plateLay(row, p, s, made)
     local _, h = PC.Size(row)
     local bar, x, y, w, slope, above = seatOf(p, s, row.pips[1], h)
@@ -651,6 +651,7 @@ local function plateLay(row, p, s, made)
     if made == platePieces then seat.x, seat.y, seat.w, seat.slope = x, y, w, slope end
     local pw, ph = PC.Size(row)
     plateDress(row, pw, ph, made, slope)
+    return true
 end
 
 local function keep(err) return err end
@@ -788,9 +789,11 @@ function C.PlateFollow(kind, a)
 end
 
 -- A preview's row (Daylight.Plates.SampleRow) on its plate p, seated and dressed as the live one once
--- its skin s is drawn. made: the preview's own pieces, by pip.
+-- its skin s is drawn. made: the preview's own pieces, by pip. True when s seats it.
 function C.PlateSample(row, p, s, made)
-    if PC.Size(row) then Daylight.Run(plateLay, row, p, s, made) end
+    local seated = false
+    if PC.Size(row) then Daylight.Run(function() seated = plateLay(row, p, s, made) == true end) end
+    return seated
 end
 
 -- PinnoUI drew or gave back plate p: the row follows when it sits there. This runs on every

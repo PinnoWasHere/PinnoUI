@@ -495,6 +495,7 @@ local function appearance(ns)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
     ns.Workspace.SelectTab(4)
+    stub.RunTimers()
     win = ns.Workspace.Window()
     local out = {}
     for _, row in ipairs(win.page.rows) do

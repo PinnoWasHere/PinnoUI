@@ -552,10 +552,9 @@ local function relevel(f, level)
     put(f)
 end
 
--- The edge tab's drawing at local scale s: a box in tab.color at tab.alpha, its outline and a
--- three-bar mark in the window's border color, all at Overall. Below, it lies on its side.
-local function paintTab(st, s)
-    local t, side = inst.tab, inst.dock.side
+-- The drawing of edge tab t, in Render view of its own, on side of a meter at local scale s: a box in tab.color at tab.alpha,
+-- its outline and a three-bar mark in the window's border color, all at Overall. Below, it lies on its side.
+function Threat.PaintTab(t, view, side, st, s)
     local w, h = tabSize(s)
     if side == "below" then w, h = h, w end
     t:SetSize(Geometry.Px(t, w), Geometry.Px(t, h))
@@ -583,7 +582,7 @@ local function paintTab(st, s)
         if side == "below" then add("mark" .. i, "tabMark", at, inset, line, l)
         else add("mark" .. i, "tabMark", inset, at, l, line) end
     end
-    Render.Execute(inst.tabView, list)
+    Render.Execute(view, list)
 end
 
 -- Whether the tab can be seen: docked, on, the window's own switch on, and some opacity.
@@ -593,10 +592,36 @@ local function tabVisible()
         and st.overall * st["tab.alpha"] > 0
 end
 
--- Places the clip, the window in it, the tab and the meter's reserved room at the slide's
--- progress (0 in, 1 out). Beside, the clip grows out of the meter's edge and the window rides
--- its far edge; below, the clip grows up from the meter's bottom inside it and the meter's rows
--- stop above it while it is out. The clip's alpha follows the slide.
+-- Places clip, window f in it, w by h px and full px at its tallest, and tab t on side of meter frame mf at share k of the slide (0 in,
+-- 1 out). Beside, the clip grows out of the meter's edge and the window rides its far edge; below, the clip grows up from the meter's
+-- bottom inside it. The clip's alpha follows the slide.
+function Threat.PlaceSlide(side, mf, clip, f, t, s, k, w, h, full)
+    local M, top = Layout.Px(Threat.DOCK.margin, s), Layout.Px(Threat.DOCK.tabTop, s)
+    local function px(n) return Geometry.Px(clip, n) end
+    clip:ClearAllPoints()
+    f:ClearAllPoints()
+    t:ClearAllPoints()
+    if side == "below" then
+        clip:SetPoint("BOTTOMLEFT", mf, "BOTTOMLEFT", 0, 0)
+        clip:SetSize(px(w), px(math.max(0.01, k * h)))
+        f:SetPoint("TOPLEFT", clip, "TOPLEFT", 0, 0)
+        t:SetPoint("TOPLEFT", mf, "BOTTOMLEFT", px(top), 0)
+    else
+        if side == "left" then
+            clip:SetPoint("TOPRIGHT", mf, "TOPLEFT", 0, px(M))
+            f:SetPoint("TOPLEFT", clip, "TOPLEFT", px(M), -px(M))
+            t:SetPoint("TOPRIGHT", mf, "TOPLEFT", -px(k * w), -px(top))
+        else
+            clip:SetPoint("TOPLEFT", mf, "TOPRIGHT", 0, px(M))
+            f:SetPoint("TOPRIGHT", clip, "TOPRIGHT", -px(M), -px(M))
+            t:SetPoint("TOPLEFT", mf, "TOPRIGHT", px(k * w), -px(top))
+        end
+        clip:SetSize(px(math.max(0.01, k * (w + M))), px(full + 2 * M))
+    end
+    clip:SetAlpha(k)
+end
+
+-- The slide at its progress. Below, the meter's rows stop above the window while it is out.
 applySlide = function()
     local d, sl, p = inst.dock, inst.slide, inst.p
     if not d then return end
@@ -604,36 +629,8 @@ applySlide = function()
     local out = sl.p > 0 or sl.goal == 1
     clip:SetShown(out)
     f:SetShown(out)
-    local s = d.s
-    local M = Layout.Px(Threat.DOCK.margin, s)
-    local mf = d.frame
-    local function px(n) return Geometry.Px(clip, n) end
-    clip:ClearAllPoints()
-    f:ClearAllPoints()
-    t:ClearAllPoints()
-    local top = Layout.Px(Threat.DOCK.tabTop, s)
-    if d.side == "below" then
-        reserve(d.id, out and p.h + Layout.Px(Threat.DOCK.gap, s) or 0)
-        clip:SetPoint("BOTTOMLEFT", mf, "BOTTOMLEFT", 0, 0)
-        clip:SetSize(px(p.w), px(math.max(0.01, sl.p * p.h)))
-        f:SetPoint("TOPLEFT", clip, "TOPLEFT", 0, 0)
-        t:SetPoint("TOPLEFT", mf, "BOTTOMLEFT", px(top), 0)
-    else
-        reserve(nil, 0)
-        local H = inst.fullH + 2 * M
-        local reach = sl.p * (p.w + M)
-        if d.side == "left" then
-            clip:SetPoint("TOPRIGHT", mf, "TOPLEFT", 0, px(M))
-            f:SetPoint("TOPLEFT", clip, "TOPLEFT", px(M), -px(M))
-            t:SetPoint("TOPRIGHT", mf, "TOPLEFT", -px(sl.p * p.w), -px(top))
-        else
-            clip:SetPoint("TOPLEFT", mf, "TOPRIGHT", 0, px(M))
-            f:SetPoint("TOPRIGHT", clip, "TOPRIGHT", -px(M), -px(M))
-            t:SetPoint("TOPLEFT", mf, "TOPRIGHT", px(sl.p * p.w), -px(top))
-        end
-        clip:SetSize(px(math.max(0.01, reach)), px(H))
-    end
-    clip:SetAlpha(sl.p)
+    if d.side == "below" then reserve(d.id, out and p.h + Layout.Px(Threat.DOCK.gap, d.s) or 0) else reserve(nil, 0) end
+    Threat.PlaceSlide(d.side, d.frame, clip, f, t, d.s, sl.p, p.w, p.h, inst.fullH)
     local seen = tabVisible()
     t:SetShown(seen)
     t:EnableMouse(seen and inst.near == true)
@@ -643,7 +640,8 @@ applySlide = function()
     end
 end
 
-local function ease(t) if t < 0.5 then return 4 * t * t * t end return 1 - ((-2 * t + 2) ^ 3) / 2 end
+-- How far a slide has come at share t of its time.
+function Threat.Ease(t) if t < 0.5 then return 4 * t * t * t end return 1 - ((-2 * t + 2) ^ 3) / 2 end
 
 -- Whether the slide jumps: motion off or no slide time.
 local function still()
@@ -675,7 +673,7 @@ local function slideStep(_, elapsed)
     if not sl.moving then return inst.driver:Hide() end
     if still() then sl.t = 1
     else sl.t = math.min(1, sl.t + (elapsed or 0) / math.max(inst.store.slideTime, 1e-3)) end
-    sl.p = sl.from + (sl.goal - sl.from) * ease(sl.t)
+    sl.p = sl.from + (sl.goal - sl.from) * Threat.Ease(sl.t)
     if sl.t >= 1 then
         sl.p, sl.moving = sl.goal, false
         inst.driver:Hide()
@@ -859,7 +857,7 @@ local function layout(P)
     inst.grip.Place()
     if d then
         inst.tab:SetFrameLevel(inst.clip:GetFrameLevel() + 10)
-        paintTab(st, s)
+        Threat.PaintTab(inst.tab, inst.tabView, inst.dock.side, st, s)
     end
 end
 

@@ -11,7 +11,7 @@ local _, ns = ...
 if not ns.ready then return end
 
 local Render, Style, Media, Geometry, Sheet = ns.Render, ns.Style, ns.Media, ns.Geometry, ns.Sheet
-local Daylight, Passage, Answers, Pictures, B = ns.Daylight, ns.Passage, ns.Answers, ns.SetupPictures, ns.SetupBoard
+local Daylight, Passage, Pow, Answers, Pictures, B = ns.Daylight, ns.Passage, ns.Pow, ns.Answers, ns.SetupPictures, ns.SetupBoard
 local C, P = Style.COMIC, Style.SHEET
 
 local Setup = {}
@@ -98,7 +98,7 @@ PAGES.cover = {
         local size = B.Text(over, note, 0, 0, { size = 17 })
         local wide = B.Wide(size) + 34
         size:Hide()
-        local tag = B.Plate(over, 0, H - 42, wide, 33, "", { color = C.paper, shape = "corner" })
+        local tag = B.Plate(over, 0, H - 42, wide, 33, "", { color = C.paper, shape = "slip" })
         B.Text(tag, note, 14, 16.5, { size = 17, color = C.ink })
 
         B.Panel(f, beside(e, 0, m - 7), P.raised)
@@ -232,25 +232,24 @@ end
 
 local function pick(topic, option)
     Answers.SetStyle(topic.id, option.id)
+    win.pages.style.picked[topic.with or topic.id] = true
     Setup.Refresh()
 end
 
--- The map's answers stand in one row as tall as the pane, the drawer's twice as wide, under the quest list's own two. Each picture is drawn
--- for the quest list picked, once.
+-- The map's answers stand in one row as tall as the pane, under the quest list's own two. Each picture is drawn for the quest list picked, once.
 local function mapPane(f, topic)
-    local quests, u = Answers.Topic("quests"), (PANE.w - 3 * PANE.g) / 5
+    local quests, wide = Answers.Topic("quests"), (PANE.w - 3 * PANE.g) / 4
     B.Text(f, quests.label, 0, 14, { size = 19, face = "title" })
     f.sizes = {}
     for i, option in ipairs(quests.options) do
         f.sizes[option.id] = B.Button(f, 104 + (i - 1) * 124, -2, 116, option.label, false, function() pick(quests, option) end, 31)
     end
-    B.Text(f, "Goes with any of these.", 366, 14, { size = 17, color = P.muted })
-    local x = 0
+    local ready = Daylight.Minimap.SampleAvailable()
+    B.Text(f, ready and "Goes with any of these." or "The map and meter show once Daylight UI's info panel is on.", 366, 14,
+        { size = 17, color = ready and P.muted or C.gold })
     for i, option in ipairs(topic.options) do
-        local wide = i == #topic.options and 2 * u or u
-        f.tiles[option.id] = B.Tile(f, x, 48, wide, PANE.h - 48, "pick",
+        f.tiles[option.id] = B.Tile(f, (i - 1) * (wide + PANE.g), 48, wide, PANE.h - 48, "pick",
             { name = option.label, desc = option.desc, click = function() pick(topic, option) end })
-        x = x + wide + PANE.g
     end
     function f.Draw()
         local now = Answers.Style("quests") or "roomy"
@@ -260,7 +259,7 @@ local function mapPane(f, topic)
             tile.drawn = tile.drawn or {}
             if not tile.drawn[now] then
                 local first = next(tile.drawn) == nil
-                local pen = picture(tile.picture, option.id == "drawer" and "drawer" or "column", { option = option.id, tight = now == "compact" })
+                local pen = picture(tile.picture, "column", { option = option.id, tight = now == "compact" })
                 tile.drawn[now] = pen
                 if not first then pen.frame:Hide() end
             end
@@ -269,13 +268,18 @@ local function mapPane(f, topic)
     end
 end
 
+-- Three answers or fewer stand as tall as the pane, under a line that says what is missing when something is.
 local function tilesPane(f, topic)
-    local n = #topic.options
-    local across = n == 4 and 2 or 3
-    local tw, th = (PANE.w - (across - 1) * PANE.g) / across, (PANE.h - PANE.g) / 2
+    local n, top = #topic.options, 0
+    if topic.id == "buttons" and not Daylight.ActionBars.SampleAvailable() then
+        top = 34
+        B.Text(f, "Your buttons wear these once Daylight UI's action bars are on.", 0, 12, { size = 17, color = C.gold })
+    end
+    local across, down = n == 4 and 2 or 3, n > 3 and 2 or 1
+    local tw, th = (PANE.w - (across - 1) * PANE.g) / across, (PANE.h - top - (down - 1) * PANE.g) / down
     local name = topic.id == "face" and "frames" or topic.id
     for i, option in ipairs(topic.options) do
-        local tile = B.Tile(f, ((i - 1) % across) * (tw + PANE.g), math.floor((i - 1) / across) * (th + PANE.g), tw, th, "pick",
+        local tile = B.Tile(f, ((i - 1) % across) * (tw + PANE.g), top + math.floor((i - 1) / across) * (th + PANE.g), tw, th, "pick",
             { name = option.label, desc = option.desc, click = function() pick(topic, option) end })
         picture(tile.picture, name, { option = option.id })
         f.tiles[option.id] = tile
@@ -284,7 +288,6 @@ local function tilesPane(f, topic)
     local x, y = 2 * (tw + PANE.g) + 4, th + PANE.g
     B.Text(f, "Want more?", x, y + 26, { size = 21, face = "title", color = C.gold })
     B.Text(f, "Size, side, tint and every other setting wait in /pui.", x, y + 48, { size = 17, w = tw - 10 })
-    B.Text(f, "Your target follows your pick.", x, y + 130, { size = 17, w = tw - 10, color = P.muted })
 end
 
 -- What a topic's row says: its pick, with that of the topic that goes with it when it is another than the preset's.
@@ -307,7 +310,8 @@ local function changed(topic)
     return false
 end
 
--- A topic's row, the row-th. It opens once Next has come to it, and rests while its module is off.
+-- A topic's row, the row-th. It opens once Next has come to it, and rests while its module is off. A check says that something was picked
+-- there, or that Next went past it.
 local function topicRow(f, topic, row)
     local b = B.Frame(f, 13, 59 + (row - 1) * ROW, LIST - 6, ROW - 12, "Button")
     local function solid(sub, out)
@@ -318,9 +322,13 @@ local function topicRow(f, topic, row)
     local rim, fill = solid(-2, 3), solid(-1, 0)
     local name = B.Text(b, topic.label, 14, 17, { size = 19, face = "title" })
     local word = B.Text(b, "", 14, 39, { size = 15 })
-    local key, open = {}, {}
+    local mark = B.Check(b, LIST - 32, 9, 16, Style.GOOD)
+    b.mark = mark
+    local key, open, done = {}, {}, {}
     local function paint()
         local on, lit, free = Passage.Lit(key), Passage.Lit(b), Passage.Lit(open)
+        mark.Alpha(Passage.Lit(done))
+        mark.Color(Style.Mix(Style.GOOD, Style.Letters(Style.Accent()), on))
         local letters, quiet = Style.Letters(Style.Accent()), changed(topic) and C.gold or P.muted
         Render.Paint(rim, C.ink, on)
         Render.Paint(fill, Style.Mix(Style.Mix(P.field, Style.Mix(P.raised, P.plate, lit), free), Style.Accent(), on), 1)
@@ -333,6 +341,7 @@ local function topicRow(f, topic, row)
         word:SetText(rests or says(topic))
         Passage.Light(open, b.free, paint, b.told == nil)
         Passage.Light(key, f.topic == topic, paint, b.told == nil)
+        Passage.Light(done, b.free and (f.picked[topic.id] == true or row < f.reached), paint, b.told == nil)
         b.told = true
         paint()
     end
@@ -360,7 +369,7 @@ PAGES.style = {
     build = function(f)
         B.Panel(f, rect(0, 0, W, H), P.side)
         B.Title(f, "Make it yours", "Change what you like, or go on with these.")
-        f.rows, f.panes, f.reached = {}, {}, 0
+        f.rows, f.panes, f.picked, f.reached = {}, {}, {}, 0
         for i, topic in ipairs(topics()) do f.rows[i] = topicRow(f, topic, i) end
         B.Button(f, 18, H - 50, LIST - 20, "Back to the preset", false, function()
             Answers.Preset()
@@ -472,17 +481,11 @@ PAGES.done = {
     build = function(f)
         local e = W * 0.45
         B.Splash(f, 0, 0, e + LEAN, H, LEAN, 0.235 * W / (e + LEAN), 0.5)
-        local star = Media.COMIC.star
-        local w, h = 2 * 136 * star.wide, 2 * 136 * star.high
-        local pop = B.Frame(f, W * 0.235 - w / 2, H / 2 - h / 2, w, h)
-        for i, file in ipairs({ star.fill, star.line }) do
-            local t = Render.Solid(pop, "ARTWORK", i)
-            t:SetTexture(file)
-            t:SetAllPoints(pop)
-            if i == 1 then Render.Paint(t, C.gold, 1) end
-        end
-        B.Text(pop, "All set!", w / 2, h / 2, { to = "CENTER", size = 62, face = "title", color = C.ink })
-        f.pop = pop
+        local pop, px = B.Frame(f, 0, 0, 2, 2), Geometry.Px(f, 1)
+        local x, y = B.Px(W * 0.235) * px, B.Px(H / 2) * px
+        pop:ClearAllPoints()
+        pop:SetPoint("CENTER", f, "TOPLEFT", x, -y)
+        f.pop = Pow.New(pop)
 
         B.Panel(f, beside(e, 0, H), P.raised)
         local x = edge(e, 0) + 16
@@ -511,7 +514,9 @@ PAGES.done = {
             f.lines[i][2]:SetText(l[2])
         end
     end,
-    shown = function(f) Passage.Size(f.pop, 0.3, 0.3) end,
+    shown = function(f)
+        Pow.Show(f.pop, { words = "All Set!", z = B.Px(76), text = C.white, fill = C.gold, wide = true, beats = 4 })
+    end,
     foot = function(f)
         B.Button(f, 14, 12, 150, "Undo it all", false, function() Setup.Undo() end)
         B.Text(f, "Puts back what you had.", 182, 28.5, { size = 17, color = P.muted })
@@ -538,9 +543,11 @@ local function steps(head)
     local x = B.W - 62 - #win.steps * (STEP + 8)
     for i, id in ipairs(win.steps) do
         local b = B.Plate(head, x + (i - 1) * (STEP + 8), 16, STEP, 29, PAGES[id].label, { color = P.plate, kind = "Button" })
-        local mark, key, open = B.Check(b, 11, 7, 14, Style.GOOD), {}, {}
+        local mark, key, open, done = B.Check(b, 11, 7, 14, Style.GOOD), {}, {}, {}
+        b.mark = mark
         local function paint()
             local on, free = Passage.Lit(key), Passage.Lit(open)
+            mark.Alpha(Passage.Lit(done))
             b.Tint(Style.Mix(Style.Mix(P.field, Style.Mix(P.plate, P.muted, 0.3 * Passage.Lit(b)), free), Style.Accent(), on),
                 Style.Mix(Style.Mix(P.muted, C.text, free), Style.Letters(Style.Accent()), on))
         end
@@ -551,7 +558,7 @@ local function steps(head)
         out[i] = function(at)
             Passage.Light(open, i <= win.reached, paint)
             Passage.Light(key, at == i, paint)
-            mark.Alpha(at > i and 1 or 0)
+            Passage.Light(done, at > i, paint)
             b.Shift(at > i and 7 or 0)
         end
     end
@@ -729,7 +736,7 @@ function Setup.Close()
     show(false)
     if finished then return end
     Answers.Leave()
-    Daylight.Print("Nothing has changed. Type /pui setup to come back.")
+    ns.Say("Nothing has changed. Type `/pui setup` to come back.")
 end
 
 -- Saves the answers. PinnoUI's own places come with the reload Daylight UI asks for, and the last page after it.

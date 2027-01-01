@@ -90,6 +90,9 @@ end)
 
 T.test("parity: nameplates, Daylight UI's General scale", function()
     for _, tab in ipairs({ "Body", "Rail" }) do
-        L.load():generalScale("plates", tab, function(o) return o.plates.elite:GetEffectiveScale() end, { fixed = true })
+        local w = L.load()
+        w:open("plates", tab)
+        w:edit("other")
+        w:generalScale("plates", tab, function(o) return o.plates.elite:GetEffectiveScale() end, { fixed = true })
     end
 end)

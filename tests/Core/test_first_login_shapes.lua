@@ -28,9 +28,9 @@ local function pieces(DUI)
 end
 
 -- Pieces that never show together: Daylight UI's own group frames PinnoUI's stand in for, the party and a raid, and one
--- raid size at a time (Daylight UI's spots stay as its fit leaves them). The reminders are off, and the welcome line and the notes come and go over the empty middle.
+-- raid size at a time (Daylight UI's spots stay as its fit leaves them). The reminders are off, and the welcome line, the notes and K.O.! come and go over the empty middle.
 local GROUPS = { "^unitframes%.arena$", "^unitframes%.party$", "^unitframes%.raid", "^plugin%.PinnoUI%.party$", "^plugin%.PinnoUI%.raid" }
-local PASSING = { ["buffs.reminders"] = true, welcome = true, ["combattext.notes"] = true }
+local PASSING = { ["buffs.reminders"] = true, welcome = true, ["combattext.notes"] = true, ["plugin.PinnoUI.bossdown"] = true }
 local function group(key)
     for _, p in ipairs(GROUPS) do if key:find(p) then return true end end
     return false

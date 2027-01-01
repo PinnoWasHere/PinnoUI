@@ -672,5 +672,5 @@ SlashCmdList.PINNOUI = function(text)
     local says = not Daylight.Import.module and Profiles.BackSays()
     local ok, why = Profiles.GoBack()
     if ok then why = says end
-    if why then Daylight.Print("PinnoUI: " .. why) end
+    if why then ns.Say(why, not ok and "warn" or nil) end
 end

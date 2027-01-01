@@ -407,17 +407,19 @@ local slides = {}
 local movers = setmetatable({}, { __mode = "k" })   -- timer button -> the animation that carries it
 
 -- How timer btn looks and stands: x and y its art's middle in UIParent's units. Nil where that is not plain or it is out of sight.
-local function seen(btn, slot)
+-- words: the time a sample shows, which has no totem to ask.
+local function seen(btn, slot, words)
     local icon, tex = iconOf(btn)
     if not (icon and icon:IsVisible()) then return nil end
     local x, y = tex:GetCenter()
     local k = icon:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local own, level = btn:GetAlpha(), icon:GetFrameLevel()
     if not (plain(x) and plain(y) and plain(k) and plain(own) and plain(level)) then return nil end
-    local start, duration = select(3, GetTotemInfo(slot))
+    local start, duration
+    if not words then start, duration = select(3, GetTotemInfo(slot)) end
     return { x = x * k, y = y * k, art = artPx(btn, icon:GetWidth()), icon = tex:GetTexture(), element = element(btn),
         alpha = own * Passage.Held(btn), strata = btn:GetFrameStrata(), level = level + 6,
-        words = Daylight.Totems.TimeText(btn, slot), ends = plain(start) and plain(duration) and start + duration or nil }
+        words = words or Daylight.Totems.TimeText(btn, slot), ends = plain(start) and plain(duration) and start + duration or nil }
 end
 
 -- The housing as flat pieces, as AuraPaper.Pieces gives a tag's: its edge, the strip and the icon.
@@ -509,6 +511,16 @@ local function slide(btn, slot, x, y, alpha, hold, lasts)
     end
 end
 
+-- Drops btn in from over its place after hold s, kept under key in slides. How long the drop takes, in s.
+local function dropIn(btn, key, hold)
+    local s = num("paperEase", Style.AURA.paper.ease) / 1000
+    if s > 0 or hold > 0 then
+        local art = artPx(btn, iconOf(btn):GetWidth()) * Geometry.Px(UIParent, 1)
+        slide(btn, key, 0, s > 0 and art * Style.AURA.paper.rise or 0, 0, hold, s)
+    end
+    return s
+end
+
 -- What changed since the last pass: a totem that went ends, the timers that stay slide to where the game put them, and a new one drops
 -- in as the buffs do. The game fills its timers again with every update, so a button may hold another totem now.
 local function moved(now, buttons)
@@ -530,11 +542,7 @@ local function moved(now, buttons)
         local lasts = slides[slot] and slides[slot].lasts or Passage.Seconds()
         slides[slot] = nil
         if up and not was then
-            local ms = num("paperEase", Style.AURA.paper.ease)
-            if ms > 0 and Passage.Moves() then
-                local art = artPx(btn, iconOf(btn):GetWidth()) * Geometry.Px(UIParent, 1)
-                slide(btn, slot, 0, art * Style.AURA.paper.rise, 0, hold, ms / 1000)
-            end
+            if Passage.Moves() and num("paperEase", Style.AURA.paper.ease) > 0 then dropIn(btn, slot, hold) end
         elseif (changed or dx ~= 0 or dy ~= 0) and Passage.Moves() then
             local x, y, px = dx, dy, Geometry.Px(UIParent, 1)
             if type(was) == "table" and type(is) == "table" then x, y = x + was.x - is.x, y + was.y - is.y end
@@ -570,6 +578,16 @@ end
 function M.PaintSample(timers, samples, facts)
     theirs = Daylight.Totems.Timers()
     for i, btn in ipairs(timers) do dress(btn, samples, facts[i]) end
+end
+
+-- Ends the Settings Preview's timer btn, which shows the time words, as a totem that ran out, and drops it in again rest s later. How long
+-- that takes, in s: 0 while nothing moves.
+function M.PlaySample(btn, words, rest)
+    local was = Passage.Moves() and seen(btn, slotOf(btn), words)
+    if not was then return 0 end
+    theirs = Daylight.Totems.Timers()
+    local hold = finish(was, 0, 0) + rest
+    return hold + dropIn(btn, btn, hold)
 end
 
 -- The room the preview's timers take, as the live ones do (Daylight.Totems.DrawSample).

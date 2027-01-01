@@ -112,8 +112,10 @@ local function styleOf() return ns.Get("actionbars.style") or ns.DEFAULTS.action
 -- What the bars alone wear over the held look (Daylight.ActionBars.SetKeys): Daylight UI's look fields, and the look ActionKeys
 -- dresses a button in. nil for the border only. Daylight UI draws only shapes it knows, so a key names one of those and takes
 -- its art from ActionKeys. A pressed key darkens and does not sink, since the client would shrink its picture as a hard box.
-function ActionBars.Keys()
-    local style, C = styleOf(), Style.COMIC
+-- style: another than the player's, for a sample.
+function ActionBars.Keys(style)
+    local C = Style.COMIC
+    style = style or styleOf()
     if style == "plain" then return nil end
     local lit = rgb("litColor", C.gold)
     local K = { line = px("lineSize"), ink = px("inkSize"), lineColor = rgb("lineColor", C.white),
@@ -156,7 +158,7 @@ function ActionBars.CooldownKeys()
 end
 
 -- A comic page's frame is its own, whatever the panel border's switch says.
-local function paged() return styleOf() == "page" end
+local function paged(style) return (style or styleOf()) == "page" end
 
 -- == The panel border ==
 
@@ -173,12 +175,12 @@ local borderState = "off"
 function ActionBars.BorderState() return borderState end
 function ActionBars.Borders() return borders end
 
-local function borderOn() return paged() or ns.IsOn("actionbars.panelBorder") end
+local function borderOn(style) return paged(style) or ns.IsOn("actionbars.panelBorder") end
 local function borderWanted() return state == "held" and borderOn() end
 
--- The border's values: color { r, g, b }, alpha 0-1 and size in px. class: as for Values.
-function ActionBars.PanelBorder(class)
-    if paged() then return { color = rgb("lineColor", Style.COMIC.white), alpha = 1, size = px("lineSize") } end
+-- The border's values: color { r, g, b }, alpha 0-1 and size in px. class: as for Values, style: as for Keys.
+function ActionBars.PanelBorder(class, style)
+    if paged(style) then return { color = rgb("lineColor", Style.COMIC.white), alpha = 1, size = px("lineSize") } end
     local choice = ns.Get("actionbars.panelBorderColor")
     local c = named(choice, "actionbars.panelBorderCustom") or ActionBars.COLORS.ink
     if choice == "class" then
@@ -210,10 +212,10 @@ local function makeBorder(panel)
 end
 
 -- Border f drawn, or put away.
-local function drawBorder(f, on, token)
+local function drawBorder(f, on, token, style)
     f:SetShown(on)
     if not on then return Render.HousingAway(f.housing) end
-    local v = ActionBars.PanelBorder(token)
+    local v = ActionBars.PanelBorder(token, style)
     Render.HousingPaint(f.housing, { cut = 0, border = { color = v.color, alpha = v.alpha, size = v.size } })
 end
 
@@ -225,9 +227,9 @@ end
 
 -- The border on a preview's panel, as on a live one while the look is held. It is never among the live ones.
 local samples = setmetatable({}, { __mode = "k" })
-function ActionBars.PaintSample(panel, token)
+function ActionBars.PaintSample(panel, token, style)
     samples[panel] = samples[panel] or newBorder(panel)
-    drawBorder(samples[panel], borderOn(), token)
+    drawBorder(samples[panel], borderOn(style), token, style)
 end
 
 -- Paints or puts away every border, and follows Daylight UI's panel paints while one is on.
@@ -357,12 +359,6 @@ end
 local B = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = function() Workspace.Refresh() end, set = function() end, defaults = {} })
 
-local function sameValue(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return false end end
-    return true
-end
-
 -- One of PinnoUI's own action bar settings: get, set, and its reset mark back to the
 -- shipped default (nil for the fill: the player's own Daylight UI value).
 local function own(key)
@@ -371,15 +367,8 @@ local function own(key)
         Daylight.SetOwn(path, v)
         Workspace.Changed(path, Workspace.Refresh)
     end
-    local function default()
-        local v = ns.DEFAULTS.actionbars[key]
-        if type(v) == "table" then return { v[1], v[2], v[3] } end
-        return v
-    end
-    return function() return ns.Get(path) end, set, {
-        isDefault = function() return sameValue(ns.Get(path), default()) end,
-        run = function() set(default()) end,
-    }, Workspace.OwnKeep(path, function() Workspace.Refresh() end)
+    local function get() return ns.Get(path) end
+    return get, set, Workspace.OwnReset(ns.DEFAULTS.actionbars[key], get, set), Workspace.OwnKeep(path, function() Workspace.Refresh() end)
 end
 
 local function noPanels() return noHold() or not Daylight.ActionBars.PanelsAvailable() end

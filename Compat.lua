@@ -79,8 +79,8 @@ function Compat.Tell()
     if #words == 0 then return end
     ns.Workspace.Save(SAID, table.concat(list, " "))
     local many = #words > 1
-    Daylight.Print(("This PinnoUI was not made for Daylight UI %s. Daylight UI draws %s until an update of PinnoUI brings %s back: %s. Nothing is broken.")
-        :format(Fit.Version(), many and "these parts" or "this part", many and "them" or "it", joined(words)))
+    ns.Say(("This PinnoUI was not made for Daylight UI %s. Daylight UI draws %s until an update of PinnoUI brings %s back: %s. Nothing is broken.")
+        :format(Fit.Version(), many and "these parts" or "this part", many and "them" or "it", joined(words)), "warn")
 end
 
 local due = false

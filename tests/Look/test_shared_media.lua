@@ -303,6 +303,7 @@ T.test("shared media: a PinnoUI page showing a texture setting of Daylight UI's 
             for _, b in ipairs(T.sections(win)) do
                 if b.text:GetText() == tab then
                     b:GetScript("OnClick")(b)
+                    stub.RunTimers()
                     for _, row in ipairs(win.page.rows) do
                         for _, c in ipairs(row.controls or {}) do if c and c.kind == "dropdown" and c.o.label:find("texture") then found[page] = found[page] or c end end
                     end

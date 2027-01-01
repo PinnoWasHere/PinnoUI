@@ -23,7 +23,7 @@ ns.Answers = Answers
 -- { id, name, what it holds, switches, the names Daylight.Clashes gives what another addon draws instead }
 Answers.MODULES = {
     { id = "frames", label = "Your frames", desc = "You, your target, focus and pet",
-        keys = { "player", "target", "targettarget", "focus", "focustarget", "pet", "boss", "combo" }, theirs = "frames" },
+        keys = { "player", "target", "targettarget", "focus", "focustarget", "pet", "boss", "combo", "personal" }, theirs = "frames" },
     { id = "group", label = "Party and raid", desc = "Every group frame", keys = { "party", "raid", "arena", "healerMana" }, theirs = "group" },
     { id = "plates", label = "Nameplates", desc = "Over enemies and friends", keys = { "plates" }, theirs = "plates" },
     { id = "bars", label = "Action bars", desc = "Buttons and cooldowns", keys = { "actionbars" }, theirs = "bars" },
@@ -67,7 +67,7 @@ Answers.STYLE = {
         { id = "eyes", label = "Eyes", desc = "Over your health bar", sets = face("cut", false) },
         { id = "fight", label = "Figure in a fight", desc = "Leaps out in combat", sets = face("breakout", false) },
         { id = "always", label = "Figure always", desc = "Stands at the bar's end", sets = face("splash", false) },
-        { id = "round", label = "Round", desc = "A circle beside the bar", sets = face("none", true) },
+        { id = "round", label = "Round", desc = "A round portrait beside the unit frame", sets = face("none", true) },
         { id = "bar", label = "Just the bar", desc = "No art at all", sets = face("none", false) } } },
     { id = "group", label = "Group portraits", module = "group", options = {
         { id = "round", label = "Round figures", desc = "Each one's class", sets = group("Figure", "round") },
@@ -78,7 +78,7 @@ Answers.STYLE = {
         { id = "apart", label = "Apart", desc = "Three windows", sets = map(true, false, "anchor") },
         { id = "quests", label = "Quests joined", desc = "Meter on its own", sets = map(true, true, "own") },
         { id = "all", label = "All joined", desc = "One window", sets = map(true, true, "anchor") },
-        { id = "drawer", label = "Meter in a drawer", desc = "Slides down from under your quests", sets = map(true, true, "drawer") } } },
+        { id = "drawer", label = "Meter in a drawer", desc = "Slides out under quests", sets = map(true, true, "drawer") } } },
     { id = "quests", label = "Quest list", module = "map", with = "map", options = {
         { id = "roomy", label = "Roomy", sets = { { "windows.trackerTight", false } } },
         { id = "compact", label = "Compact", sets = { { "windows.trackerTight", true } } } } },
@@ -94,7 +94,7 @@ Answers.STYLE = {
     { id = "buttons", label = "Action bars", module = "bars", options = {
         { id = "lean", label = "Leaning keys", desc = "Slanted, with a tag", sets = { { "actionbars.style", "lean" } } },
         { id = "page", label = "Comic page", desc = "Panels on a page", sets = { { "actionbars.style", "page" } } },
-        { id = "cut", label = "Cut corners", desc = "Two corners cut off", sets = { { "actionbars.style", "cut" } } },
+        { id = "cut", label = "Cut corners", desc = "One corner cut off", sets = { { "actionbars.style", "cut" } } },
         { id = "plain", label = "Plain", desc = "An ink border alone", sets = { { "actionbars.style", "plain" } } } } },
 }
 

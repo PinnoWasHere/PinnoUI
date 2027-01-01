@@ -201,11 +201,11 @@ end
 -- == /pui <words> ==
 
 local HELP = {
-    "/pui - the settings",
-    "/pui unlock - move PinnoUI's frames alone (/dui unlock: every frame)",
-    "/pui lock - finish moving",
-    "/pui test - samples of PinnoUI's frames (/pui test raid: with a raid of forty)",
-    "/pui back - undo the last profile switch",
+    "`/pui` - the settings",
+    "`/pui unlock` - move PinnoUI's frames alone (`/dui unlock`: every frame)",
+    "`/pui lock` - finish moving",
+    "`/pui test` - samples of PinnoUI's frames (`/pui test raid`: with a raid of forty)",
+    "`/pui back` - undo the last profile switch",
 }
 
 local COMMANDS = {
@@ -213,7 +213,7 @@ local COMMANDS = {
     lock = Daylight.Mover.Lock,
     test = function() test(false) end,
     ["test raid"] = function() test(true) end,
-    help = function() for _, line in ipairs(HELP) do Daylight.Print(line) end end,
+    help = function() for _, line in ipairs(HELP) do ns.Say(line) end end,
 }
 
 -- Runs the command words name. Any other words list the commands. With PinnoUI off, unlock and test are Daylight UI's own.

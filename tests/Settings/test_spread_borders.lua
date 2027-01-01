@@ -68,7 +68,7 @@ T.test("a new scale leaves the borders of a settings preview at their live frame
     R.finish(ns)
     local one = next(waits)
     T.truthy(one and next(waits, one), "fixture: borders are laid out again")
-    D.Fits(one:GetParent())
+    D.ShownShrunk(one:GetParent())
     wipe(waits)
     DUI:Set("general", "scale", 0.9)
     R.finish(ns)

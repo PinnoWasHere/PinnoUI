@@ -41,6 +41,7 @@ local happiness = B.rows({
 -- The preview: 042-A's pet, Duskfang, a happy hunter pet with focus. A pet has no class to pick.
 local draw, preview = WS.Preview(P, WS.Fixture({ UnitName = "Duskfang", UnitIsPlayer = false, UnitReaction = 5,
     UnitPowerType = function() return 2, "FOCUS" end, UnitPower = 45, UnitPowerMax = 100, happiness = 3, damage = 125 }))
+Workspace.RaisePreviewCeil(draw)
 
 Workspace.AddModule({
     id = "pet", label = "Pet",

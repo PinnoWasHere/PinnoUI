@@ -34,7 +34,7 @@ end
 MP.PARTS = {
     { to = { page = "minimap", section = "general", row = "Map size, scale and place" }, at = function(add) add(map) end },
     text("location", "Zone name size"), text("coords", "Coordinates size"), text("clock", "Clock size"), text("fps", "Framerate size"),
-    { to = { page = "minimap", section = "general", row = "Strip" }, at = function(add) add(set and set.strip) end },
+    { to = { page = "datatexts", section = "texts" }, at = function(add) add(set and set.strip) end },
     { to = { page = "minimap", section = "general", row = "Mail icon" }, at = function(add) add(set and set.mail) end },
 }
 

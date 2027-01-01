@@ -49,7 +49,13 @@ function L:diff()
     local live, sample = self.ns.Banners.Parts(id), self.ns.WorkspaceBannersPreview.Last(id)
     for _, p in ipairs(live) do for key, fs in pairs(p.texts) do if key == "Old" then fs:SetText("") end end end
     if live[1].texts.Gains then live[1].texts.Gains:SetText(table.concat({ "+18 Health", "+15 Mana", "+2 Strength", "+1 Stamina" }, "    ")) end
-    if id == "pull" then live[1].texts.Number:SetText("3") end
+    if id == "pull" then
+        live[1].texts.Number:SetText("3")
+
+        -- The page has the word at zero beside the count, whose place it takes on the screen.
+
+        sample[1].shapes.Go.frame:Hide()
+    end
     local a, b = side(live), side(sample)
     return self:compare(a, b, L.KNOWN)
 end

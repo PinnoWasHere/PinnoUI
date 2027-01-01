@@ -64,11 +64,11 @@ function W.Handles(DUI)
 end
 
 -- The lines f() prints in chat, as one text.
-function W.Printed(DUI, f)
-    local print, out = DUI.Print, {}
-    DUI.Print = function(text) out[#out + 1] = tostring(text) end
+function W.Printed(ns, f)
+    local say, out = ns.Say, {}
+    ns.Say = function(text) out[#out + 1] = (text:gsub("`", "")) end
     f()
-    DUI.Print = print
+    ns.Say = say
     return table.concat(out, "\n")
 end
 

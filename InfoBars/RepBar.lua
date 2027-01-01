@@ -94,13 +94,29 @@ local function take()
     ns.Passage.Frame(face.frame, true)
 end
 
+-- The experience bar's settings, with the text size, border and shadow the player gave this bar alone.
+local function settings()
+    local st, own = XPBar.Settings(), DR.Own()
+    if not (own.textSize or own.look) then return st end
+    local out, o = {}, own.look
+    for k, v in pairs(st) do out[k] = v end
+    out.tagSize = own.textSize or out.tagSize
+    if o then
+        out.border, out.borderSize, out.borderAlpha = o.borderPx > 0, o.borderPx, o.borderAlpha
+        out.shadow, out.shadowY = o.shadowPx > 0, o.shadowPx
+        if o.border then out.borderColor, out.borderCustom = "custom", o.border end
+        if o.shadow then out.shadowColor = o.shadow end
+    end
+    return setmetatable(out, getmetatable(st))
+end
+
 -- Reads Daylight UI's bar and draws it.
 function RepBar.Draw()
     local host = wanted() and DR.Frame()
     local d = host and DR.Read()
     if not d then return off() end
     if not face then build(host) end
-    local f, st, was = face.frame, XPBar.Settings(), face.last
+    local f, st, was = face.frame, settings(), face.last
     local w, h = Geometry.SizePx(host)
     if not (w and h) then return off() end
     take()
@@ -127,5 +143,8 @@ function RepBar.Apply()
     RepBar.Draw()
 end
 
+Daylight.Windows.OnSetting(function(scope, path)
+    if on and scope == "InfoPanel" and type(path) == "string" and (path == "rep.textSize" or path:find("^rep%.shell")) then RepBar.Draw() end
+end)
 ns.me.On("Login", RepBar.Apply)
 ns.me.On("StyleChanged", RepBar.Apply)

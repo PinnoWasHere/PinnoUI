@@ -80,6 +80,7 @@ function WT.Page(TT, o)
     end
 
     local draw, preview = WS.Preview(P, WS.Fixture(o.fixture), { class = true, type = "player" })
+    Workspace.RaisePreviewCeil(draw)
 
     return {
         switch = WS.Switch(P, SWITCH[1], SWITCH[2], SWITCH[3]),

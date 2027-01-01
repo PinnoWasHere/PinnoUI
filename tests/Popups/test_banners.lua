@@ -71,6 +71,7 @@ T.test("banners: on by default, each on PinnoUI's cards with Daylight UI's line 
         local count = 0
         for key, s in pairs(p.shapes) do
             count = count + 1
+            if s.pow then T.eq(s.pow.on == true, id == "level", id .. ": " .. key .. ": only a level up has its burst with the words") end
             T.truthy(s.frame:IsShown() and s.frame:GetAlpha() == 1, id .. ": " .. key .. " shows whole")
             T.truthy(s.frame:GetFrameLevel() < p.frame:GetFrameLevel(), id .. ": " .. key .. " lies under the words")
             if s.card then
@@ -87,9 +88,12 @@ T.test("banners: on by default, each on PinnoUI's cards with Daylight UI's line 
     local w = W.load()
     w:show("level")
     local p = w:part("level")
-    T.rgb(ink(p.texts.Number), S.Hex("fff4df"), "the number")
-    T.rgb({ p.shapes.Burst.burst.fill:GetVertexColor() }, S.COMIC.gold, "on a gold star")
-    T.eq(p.texts.Tagged:GetText(), "Level up")
+    T.rgb(ink(p.texts.Number), S.COMIC.ink, "the number, on paper")
+    local pow = p.shapes.Burst.pow
+    T.eq(pow.fs:GetText(), "Level Up!")
+    T.rgb(ink(pow.fs), S.Hex("ffc21f"), "in gold letters")
+    T.rgb({ pow.art[2]:GetVertexColor() }, S.MaterialPair("class", "PALADIN")[2], "on a burst in the class's color")
+    T.falsy(p.lead:GetParent():GetAlpha() > 0, "Daylight UI's own word is out of sight")
     T.eq(p.texts.Gains:GetText(), "|cffFFF4DF+18|r Health    |cffFFF4DF+2|r Strength    |cffFFF4DF+1|r Stamina")
 end)
 
@@ -167,16 +171,26 @@ T.test("banners: a text Daylight UI fades in at once brings its card over a mome
     noErrors()
 end)
 
-T.test("banners: the level up's star grows as Daylight UI's light spreads", function()
+T.test("banners: a level up's burst lands as Daylight UI starts it, over the number's tag, and goes with it", function()
     local w = W.load()
+    local p = w:part("level")
+    local pow = p.shapes.Burst.pow
+    T.falsy(pow.front:IsShown(), "nothing before")
+    stub.timeTimers = true
     w.L.LevelUp.Play(28, 18, 15, 1, 0, 2, 0, 1, 0)
-    local s = w:part("level").shapes.Burst
-    stub.RunOnUpdate(w.DUI.Motion.Driver(), 0.1)
-    local a, k = s.frame:GetAlpha(), s.frame:GetScale()
-    T.truthy(a > 0 and a < 1 and k > 0.6 and k < 1, "on its way")
-    w:settle()
-    T.eq(s.frame:GetAlpha(), 1)
-    T.near(s.frame:GetScale(), 1, 1e-6)
+    T.truthy(pow.front:IsVisible(), "up at once")
+    local u, tag = w.ns.Geometry.Px(p.frame, 1), p.shapes.Tag
+    local up = select(5, p.shapes.Burst.frame:GetPoint(1))
+    T.truthy(up > tag.H * u / 2 and up < tag.H * u / 2 + pow.front:GetHeight() / 2, "its middle over the tag, which lies on its foot")
+    w:set("levelWordColor", { 0.1, 0.2, 0.3 })
+    T.rgb(ink(pow.fs), { 0.1, 0.2, 0.3 }, "a color picked shows at once")
+    T.truthy(pow.front:IsShown(), "and it stays")
+    for _ = 1, 90 do
+        stub.Advance(0.1)
+        stub.RunTimers()
+        w:settle()
+    end
+    T.falsy(pow.front:IsShown() or pow.on, "away with the banner")
     noErrors()
 end)
 
@@ -241,30 +255,40 @@ T.test("banners: the pull timer's last seconds, as many as set, and the word at 
     stub.Advance(3)
     for _, d in ipairs(H.OnUpdateFrames()) do if d.src:find("Pull%.lua$") then stub.RunOnUpdate(d.frame, 0.1) end end
     T.eq(P.num:GetText(), "Pull")
-    T.rgb(ink(P.num), hot, "Pull")
+    T.truthy(w:part("pull").shapes.Go.pow.on, "Go!")
     noErrors()
 end)
 
--- Daylight UI fades each second out, the last one too, and leaves its word at zero that faint (Pull.lua pulled, 3.5.2).
-T.test("banners: the pull timer's word at zero shows whole, its line and star with it, after a count told frame by frame", function()
+T.test("banners: at zero Go! lands on its burst in place of the number and its star, and a new count has the number back", function()
     local w = W.load()
     local P = w.UF.Pull
     w.DUI.Motion.On = function() return true end
+    stub.timeTimers = true
     P.Start(1.2)
     local p = w:part("pull")
-    local faint = 1
-    for _ = 1, 200 do
-        if P.num:GetText() == "Pull" then break end
-        stub.Advance(0.01)
-        for _, d in ipairs(H.OnUpdateFrames()) do if d.src:find("Pull%.lua$") then stub.RunOnUpdate(d.frame, 0.01) end end
-        faint = math.min(faint, p.middle:GetAlpha())
+    local go = p.shapes.Go.pow
+    local function count(what)
+        for _ = 1, 200 do
+            if P.num:GetText() == "Pull" then return end
+            T.falsy(go.on, what .. ": not before zero")
+            stub.Advance(0.01)
+            for _, d in ipairs(H.OnUpdateFrames()) do if d.src:find("Pull%.lua$") then stub.RunOnUpdate(d.frame, 0.01) end end
+        end
     end
-    T.truthy(faint < 0.2, "the seconds fade as Daylight UI has them")
-    T.eq(P.num:GetText(), "Pull")
-    T.eq(p.middle:GetAlpha(), 1, "the word shows whole")
-    T.eq(P.num:GetAlpha(), 1)
-    T.truthy(p.shapes.Burst.frame:IsShown(), "on its star")
-    for _, t in ipairs(w.ns.Burst.LineOf(P.num)) do T.truthy(t:IsShown() and t:GetText() == "Pull", "its line says the same") end
+    count("first")
+    T.eq(go.fs:GetText(), "Go!")
+    T.truthy(go.front:IsVisible())
+    T.rgb({ go.art[2]:GetVertexColor() }, { p.shapes.Burst.burst.fill:GetVertexColor() }, "in the star's color")
+    T.falsy(p.shapes.Burst.frame:IsShown(), "no star")
+    T.falsy(P.num:GetParent():GetAlpha() > 0, "and no word of Daylight UI's")
+    w.ns.Banners.Apply()
+    T.falsy(p.shapes.Burst.frame:IsShown() or P.num:GetParent():GetAlpha() > 0, "drawn again it is the same")
+    P.Start(3)
+    T.truthy(p.shapes.Burst.frame:IsShown(), "the star is back")
+    T.truthy(P.num:GetParent() == p.middle, "and the number")
+    stub.Advance(0.5)
+    stub.RunTimers()
+    T.falsy(go.front:IsShown(), "Go! is away")
     noErrors()
 end)
 

@@ -432,9 +432,11 @@ T.test("fix1 C4: the focus page leaves Daylight UI's shared cast cues to their s
     T.isnil(labels[flash and flash.label or "Show interrupts"], "no interrupt flash control")
     T.isnil(labels[ticks and ticks.label or "Channel ticks"], "no channel ticks control")
 
-    -- Who interrupted is named on the focus's bar too, so its row is here.
+    -- The focus's bar names who interrupted and wears the color of an interrupt on cooldown, so those rows are here.
 
-    T.truthy(labels["Show who interrupted"], "who interrupted")
-    labels["Show who interrupted"] = nil
+    for _, name in ipairs({ "Show who interrupted", "Interrupt colors" }) do
+        T.truthy(labels[name], name)
+        labels[name] = nil
+    end
     for _, c in pairs(labels) do T.falsy(c.o.daylight, "a Daylight UI row on the focus page: " .. tostring(c.o.label)) end
 end)

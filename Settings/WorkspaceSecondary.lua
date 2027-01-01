@@ -364,7 +364,9 @@ local function powerEnd(P, label, key, at, other)
     end)
     local function atDefault(k) return Workspace.AtDefault(P.st(), P.tables().defaults, k) end
     local reset = {
-        isDefault = function() return P.missing() or not custom() and atDefault(key) and atDefault(other) and atDefault("power.mode") end,
+        isDefault = function()
+            return P.missing() or (not custom() or atDefault("power.source")) and atDefault(key) and atDefault(other) and atDefault("power.mode")
+        end,
         run = function()
             P.inst.Reset(key)
             P.inst.Reset(other)

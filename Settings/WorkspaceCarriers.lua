@@ -102,6 +102,11 @@ local function preview(key, portraits)
     end
 end
 
+-- Not raised: a slider that changes its own footprint (Gap between frames, Height) only
+-- finishes the resize on release, not every held step, and the bigger draw costs too many Lua
+-- instructions on some sliders (owner, 2026-12-31; test_live_drag_s, the build thread's slider
+-- budgets). PvP frames stay at native size until the live redraw is made to keep up at the
+-- larger scale.
 local draw, build, sample, each = preview(".preview")
 local function subject() return sample(1) end
 P.sample = subject

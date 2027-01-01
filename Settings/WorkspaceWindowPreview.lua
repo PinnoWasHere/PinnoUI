@@ -103,9 +103,11 @@ function P.zoneTag(f, state)
 end
 
 -- The block in the corner of body state.body down to under the words state.fs, as Windows.lua's LX.PaintTitle draws it. state.key: the
--- tracker's layer it is in. With none it is a window's title, in the look every title tag has.
+-- tracker's layer it is in, whose title bar comes with it (TrackerLook.lua's Look.Strip). With none it is a window's title, in the look
+-- every title tag has.
 function P.titleTag(f, state)
     local cell = Render.Cell(f, "BACKGROUND", 1)
+    local strip = state.key and Render.Solid(state.body, "BACKGROUND", Render.GROUND.tint)
     return function(v)
         local fs, body, C = state.fs, state.body, Style.COMIC
         local shell = state.key and v.tracker or v
@@ -114,6 +116,7 @@ function P.titleTag(f, state)
         local down = Geometry.Px(f, Layout.Px(2, state.scale))
         Render.TextColor(fs, on and (look.text or Style.Letters(look.color)) or state.plain())
         fs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -down)
+        if strip and not (on and Style.TitleBar) then Render.TitleAway(strip) end
         if not on then return Render.CellAway(cell) end
         local px, edge = Geometry.Px(f, 1), K.Inset(body, shell, 0)
         local pad = C.tag.pad * px
@@ -126,18 +129,25 @@ function P.titleTag(f, state)
         cell.box:SetSize(W, H)
         fs:SetPoint("TOPLEFT", f, "TOPLEFT", 0, K.TitleUp(H, foot - fs:GetHeight() / 2 - edge, px) - down)
         Render.CellPaint(cell, W / px, H / px, lean / px, "corner", look, { color = C.ink, alpha = look.alpha, size = C.tag.line })
+        if not (strip and Style.TitleBar) then return end
+        strip:ClearAllPoints()
+        strip:SetPoint("TOPLEFT", body, "TOPLEFT", edge, -edge)
+        strip:SetPoint("TOPRIGHT", body, "TOPRIGHT", -edge, -edge)
+        strip:SetHeight(H)
+        K.TitleBar(strip, nil, Style.TitleBar, body, H, look.alpha)
+        strip:Show()
     end
 end
 
--- One of Daylight UI's own marks in the tracker. state: mark, its name; rests, for one that shows under the pointer alone, whose quest has
--- its symbol instead (TrackerLook.lua).
+-- One of Daylight UI's own marks in the tracker. state: mark, its name; or quest, "active" or "ready", for the symbol of a quest in that
+-- state (TrackerLook.lua).
 function P.mark(f, state)
     local t = Render.Solid(f, "ARTWORK", 0)
     t:SetAllPoints(f)
     return function(v)
-        if state.rests then
+        if state.quest then
             if not Style.TRACKER.mark then return t:Hide() end
-            local art = Daylight.Windows.Quests.Symbol({ id = 0, state = "active" })
+            local art = Daylight.Windows.Quests.Symbol({ id = 0, state = state.quest })
             if art then Render.GameArt(t, art) end
             t:SetShown(art ~= nil)
             return t:SetAlpha(v.tracker.mark.alpha)
@@ -181,7 +191,7 @@ function P.slot(f, state)
     end
 end
 
--- A list row. state: picked, hot.
+-- A list row. state: picked.
 function P.row(f, state)
     local t = Render.Solid(f, "BACKGROUND", 1)
     t:SetAllPoints(f)
@@ -192,11 +202,10 @@ function P.row(f, state)
         edge:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
     end
     return function(v)
-        if edge then
-            edge:SetWidth(Geometry.Px(f, math.max(v.edge.size, 0.01)))
-            K.OwnPaint(edge, v.edge)
-        end
-        if edge or state.hot then K.OwnPaint(t, edge and v.wash or v.hover) end
+        if not edge then return end
+        edge:SetWidth(Geometry.Px(f, math.max(v.edge.size, 0.01)))
+        K.OwnPaint(edge, v.edge)
+        K.OwnPaint(t, v.wash)
     end
 end
 
@@ -348,11 +357,13 @@ local function newSample(world)
         placed = at
     end
 
-    function S.Draw(w, h, s, v, look)
+    -- own: it stays at the top left of its world, else it is fitted in a preview.
+
+    function S.Draw(w, h, s, v, look, own)
         place(w, h, s, look)
         if S.Ink then S.Ink(v) end                   -- a font set in place puts the string's first color back
         if S.Tail then S.Tail(s) end
-        WPv.Place(S.root, world, Layout.Px(w, s), Layout.Px(h, s))
+        if own then S.root:SetPoint("TOPLEFT", world, "TOPLEFT", 0, 0) else WPv.Place(S.root, world, Layout.Px(w, s), Layout.Px(h, s)) end
         for _, p in ipairs(S.parts) do if p.paint then p.paint(v) end end
         S.root:Show()
     end
@@ -511,14 +522,16 @@ local SIZES = { header = 12, title = 12, objective = 11, zone = 10 }
 local CARD = { title = 18, head = 15, text = 13 }
 local Q = Daylight.Windows.Quests
 
--- The sample's headings: the one over its quests, then one of each other kind this game's list has, folded.
-local HEADS = { { "Quests", "3/40", key = "quests" }, { "Campaign", "2", key = "campaign", retail = true },
+-- The sample's headings: the one over its quests, the one its ready quest is under while those go last, then one of each other kind this
+-- game's list has, folded.
+local HEADS = { { "Quests", "4/40", key = "quests" }, { "Ready to turn in", "1", key = "other", ready = true }, { "Campaign", "2", key = "campaign", retail = true },
     { "World Quests", "1", key = "world", retail = true }, { "Bonus Objectives", "1", key = "bonus", retail = true },
     { "Achievements", "2", key = "other" } }
 for i = #HEADS, 1, -1 do if HEADS[i].retail and not Daylight.Retail() then table.remove(HEADS, i) end end
 local LAYER_OF = { quests = "trackerQuests", campaign = "trackerCampaign", world = "trackerWorld", bonus = "trackerBonus", other = "trackerOther" }
 
-local function trackerText()
+-- tight: whether it is the shorter list, as the player has it when left out. boxed: its box is a joined window's.
+local function trackerText(tight, boxed)
     local font = Daylight.Setting("Quests", "media.font")
     if type(font) ~= "string" or font == Media.DAYLIGHT then font = Media.GENERAL end
     local out, stamp = { font = font, tag = 10, scale = Daylight.Banners.TextScale() }, {}
@@ -528,7 +541,7 @@ local function trackerText()
     end
     local card = Q.CardText() or CARD
     out.cardTitle, out.cardHead, out.cardText = card.title, card.head, card.text
-    local side, top, foot = Q.BoxReach()
+    local side, top, foot = Q.BoxReach(boxed)
     out.side, out.top, out.foot = side or 8, top or 0, foot or 6
     out.live, out.card = Q.Scales()
     out.tagged = Style.WindowPlain("trackerZoneAlpha", ns.Get("windows.trackerZoneAlpha"), ns.DEFAULTS.windows.trackerZoneAlpha) > 0
@@ -536,7 +549,10 @@ local function trackerText()
         stamp[#stamp + 1] = out[key]
     end
     stamp[#stamp + 1] = out.tagged and "tag" or "plain"
-    out.tight = ns.IsOn("windows.trackerTight") and Style.TRACKER.tight or nil
+    out.last, out.fold = Daylight.Setting("Quests", "readyLast") == true, Daylight.Setting("Quests", "foldReady") == true
+    stamp[#stamp + 1] = (out.last and "last" or "in") .. (out.fold and "fold" or "")
+    if tight == nil then tight = ns.IsOn("windows.trackerTight") end
+    out.tight = tight and Style.TRACKER.tight or nil
     stamp[#stamp + 1] = out.tight and "tight" or "full"
     out.badged = {}
     for _, h in ipairs(HEADS) do
@@ -548,16 +564,21 @@ local function trackerText()
     return out
 end
 
--- The sample's quests: title, objective, count, tag, progress, and how far the quest's level is from the player's.
+-- The sample's quests: title, objective, count, tag, progress, and how far the quest's level is from the player's. The last is ready.
 local QUESTS = { { "The Defias Brotherhood", "Defias driven back", "45%", "elite", 0.45, over = 3 },
-    { "Under the pointer", "Speak with Gryan Stoutmantle", "", over = 0 }, { "Westfall Stew", "Stringy Vulture Meat", "2/3", over = -4 } }
+    { "The People's Militia", "Defias Trapper", "3/15", over = 0 }, { "Westfall Stew", "Stringy Vulture Meat", "2/3", over = -4 },
+    { "The Killing Fields", "Return to Farmer Saldean", "", over = -2, ready = true } }
 
--- Daylight UI's rooms, and the most a hovered row's wash goes under its last line (Layout.lua 23-33, Rows.PlaceWash).
+-- Daylight UI's rooms, and the most a row goes under its last line (Layout.lua 23-33, Rows.PlaceWash).
 local ROOMS, WASH = { LEADING = 3, LINE_GAP = 1, HEADER_PAD = 3, HEADER_GAP = 6, ["QUEST_GAP.normal"] = 7 }, 5
 local function roomsOf(look) return look.tight and look.tight.rooms or ROOMS end
 
--- The places for text look: each line is as tall as its own text. The body's height, the card's and the whole's.
-local function trackerPlaces(look)
+-- What a tracker sample holds: w units wide, its headings, its quests, whether the card lies under it, and bare, with no box of its own
+-- and the title bar behind its first heading (P.titleTag).
+local WHOLE = { w = WP.TRACKER.w, heads = HEADS, quests = QUESTS, card = true }
+
+-- The places for text look in a sample of o: each line is as tall as its own text. The body's height, the card's and the whole's.
+local function trackerPlaces(look, o)
     local L = roomsOf(look)
     local GAP = L["QUEST_GAP.normal"]
     local function line(key) return look[key] * look.scale + L.LEADING end
@@ -566,16 +587,20 @@ local function trackerPlaces(look)
     local Z = look.tagged and (look.tight or Style.TRACKER.zone)
     out.zoneTop = Z and Z.top or 2
     local y = out.zone + out.zoneTop + line("zone") + (Z and Z.gap or 3)
-    for i, q in ipairs(QUESTS) do
+    local function quest(i, q)
         local obj = line("title") + L.LINE_GAP
-        local last = obj + line("objective")
+        local last = q.ready and look.fold and line("title") or obj + line("objective")
         out.rows[i] = { y = y, obj = obj, bar = last + 3, wash = last + math.min(WASH, GAP - 1), h = last + (q[5] and 12 or 0) + GAP }
         y = y + out.rows[i].h
     end
+    for i, q in ipairs(o.quests) do if not (q.ready and look.last) then quest(i, q) end end
     out.heads = { look.top }
-    for i = 2, #HEADS do
-        out.heads[i] = y + 6
-        y = y + 6 + out.head + 2 + L.HEADER_GAP
+    for i = 2, #o.heads do
+        if look.last or not o.heads[i].ready then
+            out.heads[i] = y + 6
+            y = y + 6 + out.head + 2 + L.HEADER_GAP
+            if o.heads[i].ready then quest(#o.quests, o.quests[#o.quests]) end
+        end
     end
     out.body = y + look.foot
     local at = 12 + line("cardTitle")
@@ -584,17 +609,18 @@ local function trackerPlaces(look)
         at = out.card[i].text + line("cardText")
     end
     out.cardH = at + 12
-    out.h = out.body + WP.TRACKER.gap + out.cardH * look.card / look.live
+    out.h = out.body + (o.card and WP.TRACKER.gap + out.cardH * look.card / look.live or 0)
     return out
 end
 
-local function makeTracker(world)
+local function makeTracker(world, o)
+    o = o or WHOLE
     local S = newSample(world)
     local T = WP.TRACKER
-    local body = S.Part("shell", 0, 0, T.w, 1, { tracker = true })
+    local body = S.Part(not o.bare and "shell" or nil, 0, 0, o.w, 1, { tracker = true })
     local head = S.Part("tint", 0, 0, 1, 1, {}, body)
     local heads, corner, objX = {}, Style.TRACKER.corner, Style.TRACKER.mark and 18 or 24
-    for i, h in ipairs(HEADS) do
+    for i, h in ipairs(o.heads) do
         local p = S.Part(corner and i == 1 and "titleTag" or "zoneTag", 0, 0, 1, 1, { key = h.key, plain = K.Tracker.HeadInk, body = body.frame }, body)
         heads[i] = { part = p, name = S.Word(p, h[1], 0, 2, "header", TEXT), count = S.Word(p, h[2], -16, 2, "header", DIM, "TOPRIGHT"),
             chevron = S.Part("mark", 0, 3, 12, 12, { mark = "chevron" }, p),
@@ -609,12 +635,13 @@ local function makeTracker(world)
 
     local mark = S.Part("tracked", 0, 0, 1, 1, { key = "quests" }, body)
     local rows = {}
-    for i, q in ipairs(QUESTS) do
-        local r = S.Part("row", 0, 0, 1, 1, { hot = i == 2 }, body)
+    for i, q in ipairs(o.quests) do
+        local r = S.Part("row", 0, 0, 1, 1, {}, body)
         r.frame:SetFrameLevel(mark.frame:GetFrameLevel() + 1)
         rows[i] = { part = r, title = S.Word(r, q[1], 18, 0, "title"), line = S.Word(r, q[2], objX, 0, "objective", DIM),
             count = S.Word(r, q[3], 0, 0, "objective", DIM, "TOPRIGHT") }
-        rows[i].mark = S.Part("mark", 0, 0, 13, 13, { mark = "progress", rests = i ~= 2 }, r)
+        rows[i].mark = S.Part("mark", 0, 0, 13, 13, { quest = q.ready and "ready" or "active" }, r)
+        if q.ready and Style.TRACKER.mark then S.Word(r, DONE or "", 0, 0, "title", Style.TRACKER.ready, "TOPRIGHT") end
         if q[4] then
             rows[i].tag = S.Part("tag", 0, 0, 1, 13, {}, r)
             rows[i].word = S.Word(rows[i].tag, "", 0, 0, "tag", TEXT, "CENTER")
@@ -624,12 +651,14 @@ local function makeTracker(world)
 
     mark.state.fs = rows[1].title.fs
 
-    local card = S.Part("shell", 0, 0, T.card, 1, { tracker = true })
-    local cardTitle, cards = S.Word(card, "Westfall Stew", 12, 12, "cardTitle"), {}
-    for i, h in ipairs({ { "Objectives", "Stringy Vulture Meat 2/3" }, { "Rewards", "85 silver" } }) do
+    local card = o.card and S.Part("shell", 0, 0, T.card, 1, { tracker = true })
+    local cardTitle, cards = card and S.Word(card, "Westfall Stew", 12, 12, "cardTitle"), {}
+    for i, h in ipairs(card and { { "Objectives", "Stringy Vulture Meat 2/3" }, { "Rewards", "85 silver" } } or {}) do
         local p = S.Part("bottom", 12, 0, T.card - 24, 1, { key = "section" }, card)
         cards[i] = { part = p, head = S.Word(p, h[1], 0, 0, "cardHead", DIM), text = S.Word(card, h[2], 12, 0, "cardText") }
     end
+
+    S.at = { heads = heads, rows = rows, zone = zone, zoneWord = zoneWord, mark = mark }
 
     -- The words as the live tracker writes them now.
 
@@ -640,10 +669,10 @@ local function makeTracker(world)
         local plain = not levels and Daylight.Setting("Quests", "objColors") == "plain"
         for _, h in ipairs(heads) do Render.TextColor(h.count.fs, INK.quiet) end
         for i, r in ipairs(rows) do
-            local q = QUESTS[i]
+            local q = o.quests[i]
             local level = math.max(1, mine + q.over)
             r.title.fs:SetText(Q.TitleText(q[1], level))
-            Render.TextColor(r.title.fs, levels and Q.TitleColor(level) or INK.title)
+            Render.TextColor(r.title.fs, levels and Q.TitleColor(level) or q.ready and INK.ready or INK.title)
             Q.Word(r.line.fs, "objective", q[2])
             Q.Word(r.count.fs, "count", q[3])
             if plain then
@@ -657,23 +686,25 @@ local function makeTracker(world)
                 Render.TextColor(r.word.fs, color or TEXT)
             end
         end
+        if not card then return end
         local _, pop = Q.CardText()
-        Render.TextColor(cardTitle.fs, Q.TitleColor(math.max(1, mine + QUESTS[3].over)) or TEXT)
+        Render.TextColor(cardTitle.fs, Q.TitleColor(math.max(1, mine + o.quests[3].over)) or TEXT)
         for _, c in ipairs(cards) do Render.TextColor(c.head.fs, pop or DIM) end
     end
 
     function S.Flow(look)
-        local at, wide, tight = trackerPlaces(look), T.w - 2 * look.side, look.tight
+        local at, wide, tight = trackerPlaces(look, o), o.w - 2 * look.side, look.tight
         local up = at.up
         zone.state.drawn = nil
         zoneWord.face, zoneWord.by = look.tagged and Style.TYPE.title.font or nil, look.tagged and (tight and tight.zone or Z.size) / ns.Player.REF / Z.units or 1
         body.h = at.body
         head.x, head.y, head.w, head.h = look.side, look.top, wide, at.head
         for i, h in ipairs(heads) do
-            local on, B = look.badged[HEADS[i].key] and not (corner and i == 1), Style.TRACKER.badge
+            local on, B = look.badged[o.heads[i].key] and not (corner and i == 1), Style.TRACKER.badge
             local px = (on and (tight and tight.badge or B.size) or Style.TYPE.title.size * (tight and tight.title or 1)) / ns.Player.REF / Style.TRACKER.headUnits
             local size = look.header * look.scale * px
-            h.part.x, h.part.y, h.part.w, h.part.h, h.part.state.drawn = look.side, at.heads[i], wide, at.head, nil
+            h.part.frame:SetShown(at.heads[i] ~= nil)
+            h.part.x, h.part.y, h.part.w, h.part.h, h.part.state.drawn = look.side, at.heads[i] or 0, wide, at.head, nil
             h.name.by, h.name.x = px, on and size * (Z.high * Z.lean + Z.pad) + Z.lines.ink or 0
             h.chevron.x, h.middle = wide - 12, 2 + size / 2
             h.line.y, h.line.w = at.head, wide
@@ -689,9 +720,11 @@ local function makeTracker(world)
             r.part.x, r.part.y, r.part.w, r.part.h = look.side, p.y - up, wide, up + p.wash
             r.title.y, r.mark.y, r.line.y, r.count.y = up, up + 1, up + p.obj, up + p.obj
             r.line.room = wide - objX - 34
+            r.line.fs:SetShown(not (o.quests[i].ready and look.fold))
             if r.bar then r.bar.y, r.bar.w = up + p.bar, wide - objX end
             if r.tag then r.tag.y = up + math.floor((look.title + 3 - 13) / 2 + 0.5) end
         end
+        if not card then return end
         card.k = look.card / look.live
         card.x, card.y, card.h = (T.w - T.card * card.k) / 2, at.body + T.gap, at.cardH
         for i, c in ipairs(cards) do
@@ -761,7 +794,23 @@ WP.Of = {}
 for id, make in pairs(WINDOWS) do WP.Of[id] = specimen(id, make, windowSize) end
 function WP.TrackerSize()
     local look = trackerText()
-    return WP.TRACKER.w, trackerPlaces(look).h, look
+    return WP.TRACKER.w, trackerPlaces(look, WHOLE).h, look
+end
+
+-- A short quest list in frame parent, with no card, for a picture of it beside other windows (Setup/Samples.lua). o: w, its units, quests,
+-- as QUESTS has them, and bare. Its Lay(s, tight) draws it at local scale s at its parent's top left and returns its height in px.
+function WP.NewList(parent, o)
+    o.heads = { HEADS[1] }
+    local S = makeTracker(parent, o)
+    function S.Lay(s, tight)
+        local look = trackerText(tight, o.bare)
+        local h = trackerPlaces(look, o).h
+        local v = WP.Values()
+        v.keyline.size = ns.Links.LineSize(v.keyline.size)
+        S.Draw(o.w, h, s, v, look, true)
+        return Layout.Px(h, s)
+    end
+    return S
 end
 
 WP.Tracker, WP.TrackerPx = specimen("tracker", makeTracker, WP.TrackerSize)
@@ -777,6 +826,63 @@ end, function()
     Layout.Unwatch(watch)
     watch = nil
 end)
+
+-- == What a click on each part opens (WorkspaceReveal.lua) ==
+
+local part = ns.WorkspaceReveal.Part
+
+-- at: calls add for each piece of sample id called name.
+local function pieces(id, name)
+    return function(add)
+        for _, p in ipairs(samples[id] and samples[id].parts or {}) do
+            if p.name == name then add(p.frame) end
+        end
+    end
+end
+
+-- The parts of the sample window drawn as id: its body and its title, then its own, a piece's name to { page, section, card }.
+function WP.WindowParts(id, own)
+    local out = { part("windows", "general", "Look", pieces(id, "shell")), part("general", "colors", "Title bars", pieces(id, "titleTag")) }
+    for name, to in pairs(own or {}) do out[#out + 1] = part(to[1], to[2], to[3], pieces(id, name)) end
+    return out
+end
+
+WP.TrackerParts = {}
+do
+    -- A row's name in the page's list: a layer's with a color of its own is its label, any other's says opacity.
+    local rows = {}
+    for _, l in ipairs(Style.WINDOW.tracker) do rows[l[1]] = l[7] and l[2] or l[2] .. " opacity" end
+    local function tracker(row, at)
+        if row then WP.TrackerParts[#WP.TrackerParts + 1] = part("windows", "tracker", row, at) end
+    end
+    local function each(list, field)
+        return function(add)
+            local S = samples.tracker
+            for _, r in ipairs(S and S.at[list] or {}) do
+                local p = r[field]
+                add(p and (p.fs or p.frame))
+            end
+        end
+    end
+    tracker(rows.trackerBody, pieces("tracker", "shell"))
+    tracker("Section header text size", each("heads", "name"))
+    tracker("Section header text size", each("heads", "count"))
+    tracker("Quest title text size", each("rows", "title"))
+    tracker("Objective text size", each("rows", "line"))
+    tracker("Objective text size", each("rows", "count"))
+    tracker("Zone name text size", function(add) add(samples.tracker and samples.tracker.at.zoneWord.fs) end)
+    tracker(rows.trackerZone, function(add) add(samples.tracker and samples.tracker.at.zone.frame) end)
+    tracker(rows.trackerMark, each("rows", "mark"))
+    tracker(rows.trackerTag, each("rows", "tag"))
+    tracker("Progress bar texture", each("rows", "bar"))
+    tracker("Tracked quest", function(add) add(samples.tracker and samples.tracker.at.mark.frame) end)
+    for i, h in ipairs(HEADS) do
+        tracker(rows[LAYER_OF[h.key]], function(add)
+            local S = samples.tracker
+            add(S and S.at.heads[i].part.frame)
+        end)
+    end
+end
 
 -- The sample drawn as id ("window", "tracker", one of WP.Of), or nil. Read only.
 function WP.Sample(id) return samples[id] end

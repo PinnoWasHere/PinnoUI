@@ -67,7 +67,7 @@ local function lay()
             Render.Font(v.title, Media.GENERAL, DP.TITLE.size)
             v.d.holder:ClearAllPoints()
             v.d.holder:SetPoint("TOPLEFT", v.frame, "TOPLEFT", 0, -Geometry.Px(v.d.holder, down))
-            ns.Druid.PaintSample(v.d.rows)
+            h = h - ns.Druid.PaintSample(v.d.rows)
             local px = Geometry.Px(v.d.holder, 1)
             w, h = Geometry.Snap(w / px), Geometry.Snap(h / px) + down
             v.frame:SetSize(Geometry.Px(v.frame, w), Geometry.Px(v.frame, h))

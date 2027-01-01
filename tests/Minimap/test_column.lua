@@ -67,3 +67,52 @@ T.test("column: an open drawer gets its room from the log, and only what the scr
     T.eq(low.log, 90, "a meter asked too high stops at the log's least")
     T.eq(300 + low.log + 6 + low.meter + 20, 1000)
 end)
+
+T.test("column: a line between the parts lights under the pointer, with title tags and without", function()
+    local DUI, ns = stub.LoadPlugin({ module = true })
+    _G.GameTooltip = _G.GameTooltip or CreateFrame("GameTooltip", "GameTooltip", UIParent)
+    local holder = CreateFrame("Frame", nil, UIParent)
+    ns.Daylight.Minimap.Quests = function() return { holder = holder, view = CreateFrame("Frame", nil, holder), pad = 6, rows = 100, folded = false } end
+    ns.Minimap.Styling, ns.Minimap.Joined = function() return true end, function() return true end
+    for _, tags in ipairs({ true, false }) do
+        DUI:Set("PinnoUI", "panel.tag", tags)
+        ns.Column.Apply()
+        local lit = 0
+        for _, f in ipairs(stub.frames) do
+            if type(rawget(f, "spec")) == "table" and f.spec.range and f.spec.sign then
+                f:GetScript("OnEnter")(f)
+                f:GetScript("OnLeave")(f)
+                lit = lit + 1
+            end
+        end
+        T.eq(lit, 4)
+    end
+    T.eq(table.concat(stub.errors, "\n"), "")
+end)
+
+T.test("column: the outer line runs on from each part to the one under it", function()
+    local clip = require("chat_clip")
+    local _, ns = stub.LoadPlugin({ module = true })
+    local px = ns.Geometry.Px(UIParent, 1)
+    local W, H = 300, 80
+    local function box(top, open, size)
+        local f = CreateFrame("Frame", nil, UIParent)
+        f:SetSize(W * px, H * px)
+        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100 * px, -top * px)
+        local h, r = ns.Render.Housing(f), ns.Minimap.JoinedLook(open)
+        T.eq(r.border.size, size)
+        r.w, r.h, r.cut = W, H, 0
+        ns.Render.HousingPaint(h, r)
+        return h.print.line
+    end
+    for _, size in ipairs({ 1, 3, 4, 7 }) do
+        ns.mod.db.minimap.mapBorderSize = size
+        local over, under = box(100, nil, size), box(100 + H + ns.Minimap.Joint(), "top", size)
+        local foot = select(4, clip.Screen(over.bottom))
+        T.falsy(under.top:IsShown(), size .. ": one line between them")
+        for _, side in ipairs({ "left", "right" }) do
+            T.truthy(under[side]:IsShown(), size .. ", " .. side)
+            T.near(select(3, clip.Screen(under[side])), foot, 0.1 * px * UIParent:GetEffectiveScale(), size .. ", " .. side .. ": from the line over it")
+        end
+    end
+end)

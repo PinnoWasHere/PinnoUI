@@ -1,5 +1,5 @@
--- A burst, and the heavy line round big lettering, drawn one way everywhere: the level on a window's burst, the level up and pull timer
--- banners, the death banner's words and the AFK clock. Style.BURST holds the shape and the lines' sizes, and Global appearance, Bursts, what
+-- A burst, and the heavy line round big lettering, drawn one way everywhere: the level on a window's burst, the pull timer's star and
+-- the death banner's words. Style.BURST holds the shape and the lines' sizes, and Global appearance, Bursts, what
 -- the player picked.
 --
 -- The client's own outlines are 1 or 2 px at any size, too thin on big letters. So a big text stands on copies of itself in the line's

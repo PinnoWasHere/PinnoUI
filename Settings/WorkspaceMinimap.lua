@@ -1,6 +1,7 @@
 -- The Minimap page (docs/tasks/p1-minimap.yaml): the switch, then every layer PinnoUI draws
--- round Daylight UI's map and on its strip, each with its color, opacity and size, and the
--- strip's gap and height. Every control is one of PinnoUI's own minimap settings through
+-- round Daylight UI's map, each with its color, opacity and size. The rows of the strip under it are made
+-- here too (WM.StripRows) and stand on the Data texts page: nothing set there changes the map, or the other
+-- way round. Every control is one of PinnoUI's own minimap settings through
 -- Daylight.SetOwn, with its reset mark. Opening the page writes nothing.
 
 local _, ns = ...
@@ -13,12 +14,6 @@ local max = math.max
 
 local function changed() Workspace.Refresh() end
 
-local function sameValue(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return false end end
-    return true
-end
-
 local B = Workspace.ModuleBinder("minimap", changed, MM.Migrate)
 
 -- One minimap setting: get, set, its reset mark back to the shipped default, its undo, and the source tag of one
@@ -27,15 +22,8 @@ local function own(key)
     if ns.Links.Of("minimap", key) then return B.key(key) end
     local path = "minimap." .. key
     local function set(v) Daylight.SetOwn(path, v); changed() end
-    local function default()
-        local v = ns.DEFAULTS.minimap[key]
-        if type(v) == "table" then return { v[1], v[2], v[3] } end
-        return v
-    end
-    return function() return ns.Get(path) end, set, {
-        isDefault = function() return sameValue(ns.Get(path), default()) end,
-        run = function() set(default()) end,
-    }, Workspace.OwnKeep(path, changed)
+    local function get() return ns.Get(path) end
+    return get, set, Workspace.OwnReset(ns.DEFAULTS.minimap[key], get, set), Workspace.OwnKeep(path, changed)
 end
 
 local function unavailable() return not Daylight.Minimap.Available() end
@@ -43,6 +31,9 @@ local function unavailable() return not Daylight.Minimap.Available() end
 local function reason()
     return "Daylight UI's info panel and its minimap must be on (Info Panel > Minimap)."
 end
+
+-- Daylight UI's own strip is under the map, with its own rows on the Data texts page, while PinnoUI's minimap is off.
+local function away() return not Daylight.Minimap.Held() end
 
 local function switch(parent)
     local get, set, reset = own("enabled")
@@ -135,51 +126,52 @@ local function logHeight(parent)
         keep = function() return select(4, own(key()))() end })
 end
 
-local function check(label, key, off, why, desc)
+local function check(label, key, off, why, desc, hidden)
     return function(parent)
         local get, set, reset = own(key)
-        return Controls.Check(parent, { label = label, desc = desc, get = function() return get() ~= false end,
+        return Controls.Check(parent, { label = label, desc = desc, hidden = hidden, get = function() return get() ~= false end,
             set = function(v) set(v == true) end, disabled = off, reason = why, reset = reset })
     end
 end
 
-local function swatch(label, key, fallback, off)
+local function swatch(label, key, fallback, off, why, hidden)
     return function(parent)
         local get, set, reset, keep, source = own(key)
         return Controls.Swatch(parent, { label = label, source = source,
             get = function() local c = get() or fallback; return { c[1], c[2], c[3] } end,
             set = function(v) set({ v[1], v[2], v[3] }) end,
-            disabled = off, keep = keep, reset = reset })
+            disabled = off, reason = why, hidden = hidden, keep = keep, reset = reset })
     end
 end
 
-local function percent(label, key, off, why)
+local function percent(label, key, off, why, hidden)
     return function(parent)
         local get, set, reset, keep, source = own(key)
         return Controls.Slider(parent, { label = label, min = 0, max = 100, step = 5, unit = "%", source = source, disabled = off, reason = why,
-            get = function() return (get() or 0) * 100 end, set = function(v) set(v / 100) end, keep = keep, reset = reset })
+            hidden = hidden, get = function() return (get() or 0) * 100 end, set = function(v) set(v / 100) end, keep = keep, reset = reset })
     end
 end
 
-local function px(label, key, lo, hi, step)
+local function px(label, key, lo, hi, step, off, why, hidden)
     return function(parent)
         local get, set, reset, keep, source = own(key)
         return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step or 1, unit = "px", source = source,
-            get = function() return get() or lo end, set = set, keep = keep, reset = reset })
+            disabled = off, reason = why, hidden = hidden, get = function() return get() or lo end, set = set, keep = keep, reset = reset })
     end
 end
 
 local PIGMENTS = function() return { { "class", "Class pigment" }, { "custom", "Custom" } } end
 
-local function borderRows(title, prefix)
+local function borderRows(title, prefix, off, why, hidden)
     local function color(parent)
         local get, set, reset, _, source = own(prefix .. "Color")
         return Controls.Seal(parent, { label = title .. " color", choices = PIGMENTS, get = get, set = set, source = source,
-            reset = reset })
+            disabled = off, reason = why, hidden = hidden, reset = reset })
     end
-    local function notCustom() return ns.Get("minimap." .. prefix .. "Color") ~= "custom" end
-    return { color, swatch(title .. " custom color", prefix .. "Custom", Style.GRAPHITE, notCustom) },
-        { percent(title .. " opacity (%)", prefix .. "Alpha"), px(title .. " thickness (px)", prefix .. "Size", 0, 10, 0.25) }
+    local function notCustom() return off and off() or ns.Get("minimap." .. prefix .. "Color") ~= "custom" end
+    return { color, swatch(title .. " custom color", prefix .. "Custom", Style.GRAPHITE, notCustom, why, hidden) },
+        { percent(title .. " opacity (%)", prefix .. "Alpha", off, why, hidden),
+          px(title .. " thickness (px)", prefix .. "Size", 0, 10, 0.25, off, why, hidden) }
 end
 
 local function font(parent)
@@ -189,7 +181,7 @@ local function font(parent)
         for _, k in ipairs(Media.FONT_ORDER) do out[#out + 1] = { k, Media.FONT_NAMES[k] or k } end
         return out
     end
-    return Controls.Dropdown(parent, { label = "Text font", choices = choices, get = get, set = set, reset = reset })
+    return Controls.Dropdown(parent, { label = "Text font", choices = choices, hidden = away, get = get, set = set, reset = reset })
 end
 
 -- == Size, scale and place ==
@@ -279,17 +271,24 @@ local function stripText(i)
     local function set(v) Daylight.Minimap.Pick(MM.PANEL, i, v) end
     local function get() return Daylight.Minimap.Picked(MM.PANEL, MM.SPEC, i) end
     return function(parent)
-        return Controls.Dropdown(parent, { label = "Strip text " .. i, choices = Daylight.Minimap.Picks, get = get, set = set,
-            disabled = unavailable, reason = reason,
+        return Controls.Dropdown(parent, { label = "Data text " .. i, choices = Daylight.Minimap.Picks, get = get, set = set,
+            desc = "From left to right. Shift+right-click a text under the map picks it too.", hidden = away,
             reset = { isDefault = function() return get() == MM.SPEC.slots[i] end, run = function() set(nil) end } })
     end
 end
 
 local mapColor, mapSize = borderRows("Map border", "mapBorder")
-local stripColor, stripSize = borderRows("Strip border", "stripBorder")
 
-local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
-    changed = changed, set = function() end, defaults = {} }).rows({
+-- What the joined window decides for the strip in it.
+local function whyJoined()
+    return "The data texts are one window with the map now, in the map's border. Set Quest log to \"Separate\" on the Minimap page first."
+end
+local stripColor, stripSize = borderRows("Border", "stripBorder", joined, whyJoined, away)
+
+local Rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
+    changed = changed, set = function() end, defaults = {} }).rows
+
+local rows = Rows({
     "Joined window",
     { questRow, meterRow },
     { heightRow("Window height", "The map, texts, log and meter together.", "columnHeight", Column.HEIGHT, Column.Height),
@@ -297,7 +296,7 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
     { logHeight, check("Drag the lines between the parts", "columnLines", apart, apartReason,
         "Point at the line under the map, over the meter or at the window's foot and drag it. Out of combat.") },
     { percent("Joined window's shadow (%)", "columnShadow", apart, apartReason),
-      note = "A joined window wears the map border and the strip's fill, below." },
+      note = "A joined window wears the map border, below, and the data texts' background." },
     "Map size, scale and place (out of combat; scale and place move Daylight UI's whole info panel)",
     { mapSizeRow, scaleRow },
     { axis("Panel X", 1), axis("Panel Y", 2), resetPosition },
@@ -313,23 +312,36 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
     "Mail icon",
     { swatch("Mail icon color", "mailColor", Style.MINIMAP.mail), percent("Mail icon opacity (%)", "mailAlpha"),
       px("Mail icon size (px)", "mailSize", Media.MAIL.min, Media.MAIL.max, Media.MAIL.step) },
-    "Strip",
-    { check("Show the data texts", "strip", unavailable, reason) },
-    { px("Gap under the map (px)", "gap", 0, 40), px("Strip height (px)", "height", 12, 60) },
-    stripColor, stripSize,
-    { swatch("Strip fill color", "wellColor", Style.MINIMAP.well), percent("Strip fill opacity (%)", "wellAlpha") },
-    "Strip texts (left to right)",
-    { note = "Shift+right-click a text on the strip picks it too." },
-    { stripText(1), stripText(2) }, { stripText(3), stripText(4) },
-    "Shadow (map, strip and mail icon)",
+    "Button icons (calendar, tracking and drawer)",
+    { swatch("Button icon color", "buttonColor", Style.MINIMAP.text) },
+    "Shadow (map, mail icon and buttons)",
     { swatch("Shadow color", "shadowColor", Style.MINIMAP.shadow), percent("Shadow opacity (%)", "shadowAlpha"),
       px("Shadow softness (px)", "shadowSize", 0, 12) },
+})
+
+local WM = { StripActions = B.actions(MM.SECTIONS.strip) }
+ns.WorkspaceMinimap = WM
+
+-- The Data texts page's own rows: the strip under PinnoUI's minimap.
+WM.StripRows = Rows({
+    "Data texts",
+    { check("Show the data texts", "strip", nil, nil, nil, away) },
+    { stripText(1), stripText(2) }, { stripText(3), stripText(4) },
+    "Text",
+    { font, px("Text size (px)", "textSize", 6, 32, 0.5, nil, nil, away) },
+    { swatch("Text color", "textColor", Style.MINIMAP.text, nil, nil, away), percent("Text opacity (%)", "textAlpha", nil, nil, away) },
+    "Background",
+    { swatch("Background color", "wellColor", Style.MINIMAP.well, nil, nil, away), percent("Background opacity (%)", "wellAlpha", nil, nil, away) },
+    { px("Height (px)", "height", 12, 60, nil, nil, nil, away), px("Gap under the map (px)", "gap", 0, 40, nil, joined, whyJoined, away) },
+    "Border",
+    stripColor, stripSize,
+    "Shadow",
+    { swatch("Shadow color", "stripShadowColor", Style.MINIMAP.shadow, joined, whyJoined, away),
+      percent("Shadow opacity (%)", "stripShadowAlpha", joined, whyJoined, away),
+      px("Shadow softness (px)", "stripShadowSize", 0, 12, nil, joined, whyJoined, away) },
     "Dividers",
-    { swatch("Divider color", "dividerColor", Style.MINIMAP.divider), percent("Divider opacity (%)", "dividerAlpha") },
-    { px("Divider width (px)", "dividerSize", 0, 4), px("Divider inset (px)", "dividerInset", 0, 12) },
-    "Strip text look",
-    { swatch("Text color", "textColor", Style.MINIMAP.text), percent("Text opacity (%)", "textAlpha") },
-    { px("Text size (px)", "textSize", 6, 32, 0.5), font },
+    { swatch("Divider color", "dividerColor", Style.MINIMAP.divider, nil, nil, away), percent("Divider opacity (%)", "dividerAlpha", nil, nil, away) },
+    { px("Divider width (px)", "dividerSize", 0, 4, nil, nil, nil, away), px("Divider inset (px)", "dividerInset", 0, 12, nil, nil, nil, away) },
 })
 
 local Theirs, MAP = ns.WorkspaceTheirs, "InfoPanel.map"
@@ -341,8 +353,8 @@ end
 Workspace.AddModule({
     id = "minimap", label = "Minimap",
     enabled = "minimap.enabled", switch = switch,
-    subtitle = "Daylight UI's map and data texts as a detached square and strip",
-    tabs = { section("general", "General", rows, { { MAP, "Borders and background" } }, B.actions()),
+    subtitle = "Daylight UI's map as a square, with its data texts under it",
+    tabs = { section("general", "General", rows, { { MAP, "Borders and background" } }, B.actions(MM.SECTIONS.map)),
         section("buttons", "Buttons and tracking", nil, { { MAP, "Minimap", "Minimap box", Theirs.REST } }),
         section("clock", "Clock and texts", nil, { { MAP, "Clock", "Framerate", "Location", "Coordinates" } }) },
     preview = { note = "map", parts = ns.WorkspaceMinimapPreview.PARTS },

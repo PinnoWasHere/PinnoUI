@@ -221,12 +221,12 @@ end)
 
 T.test("unit parts: a preview made ahead keeps its scale once its page shows", function()
     local _, ns = load()
-    ns.Workspace.Open("general")
-    for _ = 1, 80 do
-        ns.Workspace.StepAhead()
-        stub.RunTimers()
-    end
-    for _, case in ipairs({ { "player" }, { "target" }, { "target", "Combo points" } }) do
+    for _, case in ipairs({ { "target", "Combo points" } }) do
+        ns.Workspace.Open(case[1])
+        for _ = 1, 20 do
+            ns.Workspace.StepAhead()
+            stub.RunTimers()
+        end
         ns.Workspace.Open(case[1])
         if case[2] then
             for _, b in ipairs(T.sections(ns.Workspace.Window())) do

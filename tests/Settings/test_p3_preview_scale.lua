@@ -4,9 +4,12 @@ local drawn = require("drawn")
 
 -- Settings previews scale down to fit the world (docs/tasks/p3-preview-scale.yaml, D15). A
 -- preview whose drawn extent passes the world less its inset is shown smaller, whole and
--- centered, never larger than 1. It lays out again at the smaller scale, so its edges stay on
--- whole px; the Player and the Target lay out at their live frame's scale and are drawn smaller as a
--- whole (D17). The live frames keep their set size (D14) and nothing is stored.
+-- centered. It lays out again at the smaller scale, so its edges stay on whole px; the Player
+-- and the Target lay out at their live frame's scale and are drawn smaller as a whole (D17).
+-- The live frames keep their set size (D14) and nothing is stored.
+--
+-- A page far smaller than Target's own box grows past 1 up to Workspace.PREVIEW_CEIL instead of
+-- sitting tiny in it (owner, 2026-12-31): the Target page itself, named below.
 
 local function player()
     return { name = "Pinno", class = "DRUID", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
@@ -179,7 +182,8 @@ T.test("preview scale: an open eye panel with tagged aura icons fits whole, smal
         for _, page in ipairs({ { "player" }, { "target" }, { "meters" }, { "threat" },
             { "chat" }, { "general", 1 } }) do
             local win = open(ns, page[1], page[2])
-            T.eq(win.specimen:GetScale(), 1, page[1] .. " " .. (page[2] or 1) .. ": scale 1")
+            local label = page[1] .. " " .. (page[2] or 1)
+            T.eq(win.specimen:GetScale(), 1, label .. ": scale 1")
             ns.Workspace.Close()
         end
         local win = open(ns, "xp")

@@ -13,7 +13,7 @@ ns.HeldRows = Rows
 
 -- Pages of PinnoUI's settings, as its list and section tabs name them (tests/Settings/test_held_rows.lua).
 local METER, THREAT, XP, CHAT = "Info & Chat > Damage meters", "Info & Chat > Threat", "Info & Chat > Experience bar", "Info & Chat > Chat"
-local MINIMAP = "Info & Chat > Minimap > General"
+local MINIMAP, TEXTS = "Info & Chat > Minimap > General", "Info & Chat > Data texts > Texts"
 local PLATES = "Combat > Enemy nameplates"
 local UNITS = "Unit frames > "
 
@@ -32,9 +32,16 @@ end
 
 -- == The boxes ==
 
--- The rows of a box PinnoUI's shared look is drawn in place of (Shells.lua), whose settings start with at. Its glow stays Daylight UI's.
+-- The rows of a box in PinnoUI's shared look (Shells.lua), whose settings start with at. Its own values shape that box while it does not follow
+-- the shared look. The comic box has no band and square corners.
+local PANELS = "General > Global appearance > Panels"
+local FOLLOWS = "In PinnoUI's look this follows " .. PANELS .. " in /pui while it is on. Turn it off to give this part its own border, shadow and background."
+
 local function box(key, at)
-    if starts(key, at) and not starts(key, at .. "glow") and ns.Shells.State() == "on" then return set("General > Global appearance > Panels") end
+    if not starts(key, at) or ns.Shells.State() ~= "on" then return nil end
+    local name = key:sub(#at + 1)
+    if name == "heavyBorder" or name == "cornerPx" then return "gone", "PinnoUI's boxes have one line and square corners. Their look is in /pui: " .. PANELS .. "." end
+    if name == "global" then return "live", FOLLOWS end
 end
 
 -- == Class icons ==
@@ -130,11 +137,14 @@ end
 -- == Experience bar ==
 
 -- What the reputation bar in the experience bar's look (RepBar.lua) takes from that bar.
-local REP = keys("rep.gradient", "rep.textSize")
+local REP = keys("rep.gradient", "rep.shell.cornerPx")
 
 local function xp(key)
     if not Daylight.Holds("xpbar") then return nil end
-    if ns.RepBar.On() and (REP[key] or starts(key, "rep.shell.")) then return set(XP .. " > Appearance") end
+    if ns.RepBar.On() and (REP[key] or starts(key, "rep.shell.glow")) then return set(XP .. " > Appearance") end
+    if key == "rep.textSize" and ns.RepBar.On() and Daylight.IsDefault("InfoPanel", key) then
+        return "live", "The same as the experience bar's text size until you set another here."
+    end
     if (key == "media.xp" or key == "media.xpBack") and (ns.RepBar.On() or Daylight.Setting("InfoPanel", "rep.enabled") ~= true) then
         return set(XP .. " > Appearance")
     end
@@ -154,15 +164,15 @@ local DATA_LIVE = keys("data.goldChars", "data.soulBag")
 local function data(key)
     if not Daylight.Minimap.Held() then return nil end
     if key == "media.font" then
-        return "partly", "The strip under PinnoUI's minimap has a font of its own in /pui: " .. MINIMAP .. ". This one is for the data bar and the texts on the map."
+        return "partly", "The strip under PinnoUI's minimap has a font of its own in /pui: " .. TEXTS .. ". This one is for the data bar and the texts on the map."
     end
     if not starts(key, "data.") or DATA_LIVE[key] then return nil end
-    if starts(key, "data.slot") then return "gone", "PinnoUI's strip is under the map now. Pick its texts in /pui: " .. MINIMAP .. "." end
-    if key == "data.textSize" or starts(key, "data.number") then return set(MINIMAP) end
+    if starts(key, "data.slot") then return "gone", "PinnoUI's strip is under the map now. Pick its texts in /pui: " .. TEXTS .. "." end
+    if key == "data.textSize" or starts(key, "data.number") then return set(TEXTS) end
     if key == "data.ownFade" or starts(key, "data.fade.") then
         return "gone", "PinnoUI's strip is under the map now. It fades with the info panel."
     end
-    return "gone", "PinnoUI's strip is under the map now, with four texts and their labels. Its settings are in /pui: " .. MINIMAP .. "."
+    return "gone", "PinnoUI's strip is under the map now, with four texts and their labels. Its settings are in /pui: " .. TEXTS .. "."
 end
 
 -- == Cast bars ==
@@ -203,7 +213,6 @@ local function casts(key)
     if OWN_COLORS[key] or starts(key, "casts.customGradient.") then return said(OWN) end
     if starts(key, "targetCasts.") or key == "casts.kickStyle" then return said(OTHERS) end
     if key == "casts.kickMark" then return said(ENEMY, "PinnoUI's cast bars have no such mark.") end
-    if key == "casts.kickColor" then return said(ENEMY, "PinnoUI's cast bars do not change color with your interrupt.") end
     if key == "casts.kickedByPos" then return said(OTHERS, "PinnoUI's cast bars say who interrupted on the bar itself.") end
     if starts(key, "focusCastbar.barFx.") then return said({ "focus" }) end
     if starts(key, "partyCastbar.barFx.") then return said({ "party" }) end
@@ -299,9 +308,17 @@ end
 
 local BARS = "Combat > Action bars > Look"
 
+-- The rows with nothing to say while PinnoUI draws another: the corners of a square button, and the parts of the glow.
+local WITH = { corners = "shape", glowPx = "glowPart", glowAlpha = "glowPart", glowColor = "glowPart", glowCustom = "glowPart", glowCustom2 = "glowPart" }
+
 local function bars(key)
     local field = key:match("^look%.(.+)$")
-    if field and Daylight.ActionBars.Rules(field) then return set(BARS) end
+    if field and Daylight.ActionBars.Rules(WITH[field] or field) then return set(BARS) end
+end
+
+local function cooldowns(key)
+    local field = key:match("^barLooks%.cdm%.(.+)$")
+    if field and Daylight.Cooldowns.Keyed(WITH[field] or field) then return set(BARS) end
 end
 
 -- == Buffs ==
@@ -344,12 +361,17 @@ end
 
 -- == Loot feed ==
 
-local RIBBON = keys("lootFeedBack", "lootFeedLeft", "lootFeedRight", "lootFeedFlipLeft", "lootFeedFlipRight", "lootFeedAngle")
+local RIBBON = keys("lootFeedLeft", "lootFeedRight", "lootFeedFlipLeft", "lootFeedFlipRight", "lootFeedAngle")
+
+-- What a placard has no part for.
+local CARD = keys("lootFeedFrame.heavyBorder", "lootFeedFrame.gradientBorder", "lootFeedFrame.cornerPx")
 
 local function loot(key)
-    if (RIBBON[key] or starts(key, "lootFeedFrame.")) and ns.LootFeed.On() then
+    if not ns.LootFeed.On() then return nil end
+    if RIBBON[key] or CARD[key] or starts(key, "lootFeedFrame.glow") then
         return "gone", "PinnoUI's loot feed is placards of one shape, with a stripe in the item's quality."
     end
+    if key == "lootFeedFrame.global" then return "live", "In PinnoUI's look the feed has its own placards while this is on. Turn it off to set their border, shadow and background." end
 end
 
 -- == Loot rolls ==
@@ -364,7 +386,7 @@ end
 
 Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.data"] = data, ["UnitFrames.castbars"] = casts, ["Chat.chat"] = chat, ["Skins.rolls"] = rolls,
     ["Nameplates.plates"] = plates, ["Nameplates.target"] = plates, ["Nameplates.bars"] = plates, ["Nameplates.cast"] = plateCasts, ["Nameplates.auras"] = plateAuras,
-    ["ActionBars.bars"] = bars, ["Buffs.buffs"] = buffs, ["Buffs.debuffs"] = buffs, ["QoL.zone"] = zone, ["QoL.flight"] = flight, ["QoL.loot"] = loot,
+    ["ActionBars.bars"] = bars, ["cdm.layout"] = cooldowns, ["Buffs.buffs"] = buffs, ["Buffs.debuffs"] = buffs, ["QoL.zone"] = zone, ["QoL.flight"] = flight, ["QoL.loot"] = loot,
     ["QoL.qol"] = function(key) return box(key, "bgFrame.") end, ["InfoPanel.panel"] = function(key) return box(key, "frameStyle.") end,
     ["InfoPanel.map"] = minimap, ["Nameplates.friendly"] = plateIcons, ["Tooltip.tooltip"] = tips }
 

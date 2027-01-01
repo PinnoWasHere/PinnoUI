@@ -285,7 +285,7 @@ end
 local function controlled(w, spy, id, tabs)
     local out = {}
     for _, tab in ipairs(tabs) do
-        w:open(id, tab)
+        if type(tab) == "table" then w:open(tab[1], tab[2]) else w:open(id, tab) end
         for _, e in ipairs(w:controls()) do
             for k in pairs(spy.written) do spy.written[k] = nil end
             local v = e.c.o.get()
@@ -388,7 +388,12 @@ end
 function M.unswept(s, tabs)
     local out, spy, p = {}, s.spy, s.p
     for _, l in ipairs(s.lost) do out[#out + 1] = "a setting: " .. l end
+    local known = #spy.order
     local controls = controlled(s.w, spy, p.id, tabs)
+
+    -- Every share walks the controls. What that alone reads is the first share's, which has the states.
+
+    for i = known + 1, #spy.order do s.first[spy.order[i]] = 1 end
     for _, path in ipairs({ unpack(spy.order) }) do
         local why = s:excused(path)
         if why then

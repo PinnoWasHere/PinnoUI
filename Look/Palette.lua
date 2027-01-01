@@ -210,25 +210,28 @@ end
 local due
 local owed = false       -- the colors changed since the rest of PinnoUI was last drawn
 
--- Brings the colors to their settings and draws the settings window in them.
+-- Brings the colors to their settings and draws the settings window in them. True when it did.
 local function show()
-    if not Palette.Sync() then return end
+    if not Palette.Sync() then return false end
     owed = true
     Links.Recolored()
     if ns.Workspace then ns.Workspace.Refresh() end
+    return true
 end
 
 -- Draws everything of PinnoUI's in the colors as they are now, if any changed: the settings window at once and the rest on the next frame,
--- or all of it at the end of a fight. A color dragged in the picker draws the rest at most every WAIT seconds.
+-- or all of it at the end of a fight. A color dragged in the picker draws the rest at most every WAIT seconds. True when the settings window
+-- is drawn.
 local WAIT = 0.1
 function Palette.Changed()
-    if not InCombatLockdown() then show() end
-    if due then return end
+    local drawn = not InCombatLockdown() and show()
+    if due then return drawn end
     due = true
     C_Timer.After(ns.Controls and ns.Controls.Dragging() and WAIT or 0, function()
         due = nil
         ns.Daylight.AfterCombat(Palette.Draw, "palette")
     end)
+    return drawn
 end
 
 function Palette.Draw()

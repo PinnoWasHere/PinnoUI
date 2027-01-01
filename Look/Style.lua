@@ -1231,9 +1231,9 @@ Style.PLACARD = { ink = 4, white = 2, x = 5, y = 6, lean = 0.29, inkColor = Styl
 
 -- A burst and the line round big lettering (Look/Burst.lua; Studies 071 and 078). points, turn, short, keep and wide: its shape, as in StarFill.tga
 -- (tools/comic_assets.py). ink and white: its two lines, in shares of its longest point up. lines: the line round big lettering, in shares of
--- the letters' size: a number on a burst, a banner's words, the AFK clock.
+-- the letters' size: a number on a burst, a banner's words.
 Style.BURST = { points = 13, turn = -0.3, short = 0.673, keep = 0.86, wide = 1.35, ink = 0.067, white = 0.029,
-    lines = { number = 0.1, words = 0.083, clock = 0.048 } }
+    lines = { number = 0.1, words = 0.083 } }
 
 -- The experience bar's comic look (XPComic.lua; Study 074). pitch: a printed dot's room, px. under: how far the ground under the dots goes from
 -- the track to their color. line: the ink line at a part's end, px. gap: from the bar to a text beside it, up: to one over it, px. before and
@@ -2178,6 +2178,16 @@ Style.CHAT_TAG = { lean = 0.28, pad = 5, gap = 6, inset = 4, text = Style.COMIC.
 -- name. line: its ink line, px. slack: how far, in letter heights, the name may measure off the place the game gives for it.
 Style.CHAT_NAME = { lean = 0.12, left = 0.1, right = 0.15, line = 1, slack = 0.25 }
 
+-- PinnoUI's own lines in the chat (Say.lua). kinds: the tag's color for each kind of line, and the word that says it where the chat has no
+-- tags. from, to: the name's first and last letter there. text: the words. edge: the white
+-- line round the tag, px. lean: the tag's, as a share of its height. pad: the room between its leaning ends and the name, px.
+Style.SAY = { from = Style.Hex("ff5a4c"), to = Style.COMIC.gold, text = Style.COMIC.text, edge = 1, lean = 0.25, pad = 2 }
+Style.SAY.kinds = {
+    note = { color = Style.COMIC.gold }, warn = { color = Style.COMIC.gold, word = "Heads up!" },
+    good = { color = Style.Hex("6fa8ff"), word = "Done!" }, bad = { color = Style.SAY.from, word = "Error!" },
+    taint = { color = Style.SAY.from, word = "Taint!" },
+}
+
 -- The Settings Preview's sample chat line colors (guild, party, say).
 Style.CHAT_SAMPLE = { guild = { 0.25, 1, 0.25 }, party = { 0.67, 0.67, 1 }, say = { 1, 1, 1 } }
 
@@ -2404,18 +2414,19 @@ Style.TOTEMS = { edge = Style.COMIC.ink, edgeSize = 2, shadow = Style.Hex("090b0
         { key = "water", label = "Water", lo = Style.Hex("38bdf8"), hi = Style.Hex("0284c7"), native = { 0.2, 0.55, 0.95 } },
         { key = "air", label = "Air", lo = Style.Hex("b9d6ed"), hi = Style.Hex("638fb6"), native = { 0.7, 0.85, 0.95 } },
     } }
--- Daylight UI's druid form bars (Study 042-B A Chromatic Cells; DruidBars.lua), from b42cell at
--- the owner's calibration (bloom 20). Each row is its own housing: the well, an edge in the
--- resource's start color, a 45 degree cut off the top corner at the fill's far end (at most a
--- quarter of the row's height), a hard drop, a faint glow of the edge (a 3 px stroke at
--- 20% x 0.45). The fill is the resource's pair across the fill, with the engraved hatch over it.
--- Sizes are physical px like Daylight UI's own shell. pairs: { start, end } per resource.
+-- Bars stacked in one leaning shell (Study 102): lean, how far its ends lean, across over down, as the player frame's do; most, the widest
+-- seam between two bars of one shell, in its ink border's sizes. Sizes are physical px.
+Style.STACK = { lean = 0.45, most = 3 }
+
+-- Daylight UI's druid form bars in that shell (DruidBars.lua): the well, one ink border and one white line round the rows, each row's fill its
+-- resource's pair { start, end } with dots along its foot.
 Style.DRUID = {
     well = Style.COMIC.well, wellAlpha = 1,
-    edge = Style.COMIC.ink, edgeSize = 2, edgeAlpha = 1,
-    corner = 5,
-    glowAlpha = 0.09, glowSpread = 1.5, glowSoft = 1,
-    shadow = Style.Hex("090b0c"), shadowAlpha = 1, shadowSpread = 1.5, shadowDrop = 2, shadowSoft = 0.5,
+    edge = Style.COMIC.ink, edgeSize = 3, edgeAlpha = 1, lean = Style.STACK.lean,
+    line = Style.COMIC.keyline.color, lineAlpha = 1, lineSize = 1,
+    tone = Style.COMIC.tone.dark, toneAlpha = 0.45, tonePitch = Style.COMIC.tone.pitch,
+    glowAlpha = 0, glowSpread = 1.5, glowSoft = 1,
+    shadow = Style.Hex("090b0c"), shadowAlpha = 0, shadowSpread = 1.5, shadowDrop = 2, shadowSoft = 0.5,
     hatch = Style.Hex("ffffff"), hatchAlpha = 0,
     fillAlpha = 1,
     pairs = {
@@ -2423,6 +2434,17 @@ Style.DRUID = {
         rage = Style.COMIC.resources.RAGE,
         energy = Style.COMIC.resources.ENERGY,
     },
+}
+
+-- Daylight UI's personal display in the same shell (Personal.lua). Its health bar has the light line, the slash and the fading dots of a unit
+-- frame's, its power bar the dots along its foot.
+Style.PERSONAL = {
+    well = Style.COMIC.well, wellAlpha = 1, edge = Style.COMIC.ink, edgeAlpha = 1, edgeSize = 2,
+    line = Style.COMIC.keyline.color, lineAlpha = 1, lineSize = 1,
+    tone = Style.COMIC.tone.dark, toneAlpha = 0.45, tonePitch = 4,
+    shine = Style.COMIC.shine.color, shineAlpha = Style.COMIC.shine.alpha, shineSize = 1,
+    slash = Style.COMIC.ink, slashAlpha = 1, slashSize = 1.5,
+    fadeAlpha = Style.COMIC.fade.alpha, fadeWidth = 30,
 }
 -- Combo points (Study 042-B C Engraved Register; Combo.lua) on Daylight UI's own pips: a dark
 -- housing per pip, a graphite edge, a hard drop, the fill as a track with a faint hatch and a
@@ -3273,7 +3295,7 @@ Style.PLATES = {
     well = { color = Style.COMIC.well, alpha = 1 },
     face = { alpha = 1, track = 0.36, light = Style.COMIC.reactions.HOSTILE[1],
         dark = Style.COMIC.reactions.HOSTILE[2] },
-    hatch = { color = Style.Hex("ffffff"), alpha = 0.12 },
+    hatch = { color = Style.Hex("ffffff"), alpha = 0.3 },
     edge = { size = 2.5, alpha = 1, color = Style.COMIC.ink },
     bloom = { alpha = 0, size = 3, custom = { 0.72, 0.7, 0.66 } },
     shadow = { color = Style.Hex("080b0c"), alpha = 0, size = 2, y = 1.5 },
@@ -3793,8 +3815,9 @@ end
 --                 the client runs down fills it. A tag has an ink line alone and lies over a card's top left corner;
 --                 text: words of PinnoUI's own on it, shown while needs has some
 --   burst         a star behind text of, tall its half height in shares of the text's
+--   pow           words of PinnoUI's own on a beating burst (Look/PowBurst.lua), its size its letters'
 --   bar           what fills the card
--- with: the text a card or tag fades with, where that is another than its own.
+-- with: the text a card or tag fades with, where that is another than its own. lead: with Daylight UI's own small words, which do not show.
 -- from: "class" (the class's until a color is picked), "daylight" (Daylight UI's, which says something there) or nil (color).
 -- setting: the color is that setting of Daylight UI's, and what the row gives stands in for its accent and plain colors
 -- (Daylight.Banners.Color).
@@ -3812,6 +3835,7 @@ local function layer(l, o)
 end
 local function card(key, label, color, o) return layer({ key, label, "card", 1, nil, nil, color, tall = 1.35, pad = 0.76 }, o) end
 local function tag(color, o) return layer({ "Tag", "Tag", "tag", 1, nil, nil, color, of = "Tagged", tall = 1.65, pad = 0.85 }, o or {}) end
+local function letters(label) return { "Word", label, "tint", nil, nil, nil, Style.Hex("ffc21f") } end
 local function burst(color, tall) return { "Burst", "Star", "burst", 1, nil, nil, color, of = "Number", tall = tall } end
 local function tagged(label, size, o) return layer({ "Tagged", label, "name", 1, size, 32, INK, plain = true }, o or {}) end
 
@@ -3828,10 +3852,10 @@ Style.BANNERS = {
     lines = setmetatable({ white = 0, shadowAlpha = 0 }, { __index = Style.PLACARD }),
     banners = {
         { "level", "Level up", {
-            burst(GOLD, 1.13),
-            { "Number", "Level number", "name", 1, 76, 96, TEXT, line = "number" },
-            tag(PAPER),
-            tagged("\"Level up\"", 17),
+            { "Burst", "Burst", "pow", 1, 70, 110, GRAY, from = "class", text = "Level Up!" },
+            letters("\"Level up!\""),
+            tag(PAPER, { of = "Number", lead = true, tall = 1.25, pad = 0.5 }),
+            { "Number", "Level number", "name", 1, 52, 80, INK, plain = true },
             card("GainsCard", "Gains card", KEY, { of = "Gains", tall = 1.9, pad = 1.4 }),
             { "Gains", "Stat gains", "words", 1, 15, 32, TEXT },
             { "Gain", "Gained numbers", "tint", nil, nil, nil, TEXT },
@@ -3860,7 +3884,15 @@ Style.BANNERS = {
             { "Last", "Last seconds", "tint", nil, nil, nil, TEXT },
             tag(GOLD),
             tagged("\"Pull\"", 14),
+            { "Go", "\"Go!\"", "pow", nil, 84, 128, nil, text = "Go!", color = "Burst" },
+            letters("\"Go!\""),
         } },
+        { "boss", "Boss down", {
+            { "Burst", "Burst", "pow", 1, 84, 128, Style.Hex("e5302a"), text = "K.O.!" },
+            letters("\"K.O.!\""),
+            card("Card", "Name card", PAPER, { of = "Name", tall = 1.6 }),
+            { "Name", "Boss name", "name", 1, 26, 48, INK, plain = true },
+        }, apart = true },
         { "rep", "Reputation", {
             card("Card", "Card", WELL, { of = "Faction", tall = 1.67, pad = 1, wide = 275, bar = true, with = "Tagged" }),
             { "Faction", "Faction", "name", 1, 20, 40, TEXT },
@@ -3947,7 +3979,7 @@ function Style.BannerDefaults()
         for _, l in ipairs(b[3]) do
             local key = b[1] .. l[1]
             if b.own then out[key .. "Alpha"], out[key .. "Size"] = l[4], l[5] end
-            if not l.setting then out[key .. "Color"], out[key .. "Source"] = { l[7][1], l[7][2], l[7][3] }, l.from end
+            if l[7] and not l.setting then out[key .. "Color"], out[key .. "Source"] = { l[7][1], l[7][2], l[7][3] }, l.from end
             if l[3] == "bar" then out[key .. "Texture"] = "Flat" end
             for k, size in pairs(l.alert or {}) do out[b[1] .. k] = size end
         end
@@ -3980,6 +4012,7 @@ function Style.BannerValues(get, b, token, picked)
         if theirs then v.color, source = theirs, nil end
         if source == "class" then v.color = pair[2] end
         v.theirs = source == "daylight"
+        if l.color then v.color = out[l.color].color end
         for k in pairs(l.alert or {}) do v[k] = get(b[1] .. k) end
         out[l[1]] = v
     end
@@ -4053,7 +4086,8 @@ Style.AFK = {
         { "LevelText", C.text, 1 },
         { "Tag", C.gold, 1 },
         { "TagText", INK, 1 },
-        { "Clock", C.white, 1 },
+        { "Cloud", C.white, 1 },
+        { "Clock", Style.Hex("ffc21f"), 1 },
         { "Card", C.panel, 0.97 },
         { "Label", Style.Hex("bdb7a6"), 1 },
         { "Text", C.text, 1 },
@@ -4095,6 +4129,14 @@ Style.POW = {
     beat = { { 1, 1.075, 0.25, "OUT" }, { 1.075, 0.925, 0.5, "IN_OUT" }, { 0.925, 1, 0.25, "IN" } }, go = { { 1, 0.5, 0.13, "IN" } },
 }
 
+-- A boss's end (Popups/BossDown.lua; Study 100): the seconds it stays and those before its name comes, and how far the name stands under the
+-- burst, in the letters' size. again: one another banner drove away sooner than this comes back after it. home: its place from the middle of
+-- the screen, in Daylight UI's units.
+Style.BOSS_DOWN = { lasts = 4, name = 0.24, under = 1.75, again = 2, home = { x = 0, y = 330 } }
+
+-- A won roll's burst: its letters as a share of its card's width, and its middle from the card's lower right corner, in letters' sizes.
+Style.ROLL_WON = { word = "Mine!", letters = 0.15, x = 0, y = 0.35 }
+
 -- == The combat text (Popups/CombatText.lua; Study 090) ==
 --
 -- Sizes and places are px on a screen 1440 px high, times seconds. looks: { id, name }. layers: { key, label, color, the looks that have it },
@@ -4108,7 +4150,7 @@ Style.POW = {
 --
 -- drawn, by look: hit, crit and miss each { letters, the room a line takes, how it lands }. pop: { from, past, seconds }: its size as it
 -- lands, how far it swings over and how long it takes. tag: { side, height } added to the letters. burst: the drawing's room beside the
--- letters and half its height, in letter heights; heart: its inside. bubble: a miss's, the same in px.
+-- letters and half its height, in letter heights.
 
 do
 local C = Style.COMIC
@@ -4125,23 +4167,32 @@ Style.COMBAT_TEXT = {
     layers = {
         { "Hit", "Your hits", WHITE, "ink bursts" },
         { "HitTag", "Your hits' tag", C.paper, "tags" },
+        { "HitBurst", "Your hits' burst", Style.Hex("ff8f1f"), "bursts" },
         { "Crit", "Critical hits", GOLD, "ink tags bursts" },
-        { "PowBurst", "Critical hits' beating burst", Style.POW.red, "ink tags bursts", when = { "crits", "pow" } },
+        { "PowBurst", "Critical hits' beating burst", Style.POW.red, "ink tags bursts", when = { "crits", "pow", but = "bursts" } },
         { "WordBurst", "Ready abilities' beating burst", Style.POW.blue, "ink tags bursts", when = { "words", "pow" } },
         { "CritBurst", "Critical hits' slam", Style.Hex("ff7a1a"), "ink tags bursts", when = { "crits", "slam" } },
         { "CritHeart", "Inside of critical hits' slam", Style.Hex("fff3a8"), "ink tags bursts", when = { "crits", "slam" } },
         { "Heal", "Healing", GREEN, "ink tags bursts" },
-        { "Hurt", "Damage you take", Style.Hex("ff6a5c"), "ink bursts" },
+        { "Hurt", "Damage you take", Style.Hex("ff6a5c"), "ink" },
         { "HurtTag", "Damage you take, tag and burst", C.plate.color, "tags bursts" },
-        { "HurtText", "Words on the damage tag", WHITE, "tags" },
+        { "HurtText", "Words on what you take", WHITE, "tags bursts" },
         { "Miss", "Misses", Style.Hex("ece6d6"), "ink" },
-        { "MissTag", "Misses' tag", C.well, "tags" },
-        { "MissText", "Words on the misses' tag", Style.Hex("d8d2c2"), "tags" },
-        { "Heart", "Inside of bursts and bubbles", Style.Hex("fffdf4"), "bursts" },
-        { "Ink", "Words on tags and bursts", C.ink, "tags bursts" },
+        { "MissTag", "Misses' tag and burst", C.well, "tags bursts" },
+        { "MissText", "Words on misses", Style.Hex("d8d2c2"), "tags bursts" },
+        { "Heart", "Inside of slams on you", Style.Hex("fffdf4"), "ink tags bursts", when = { "crits", "slam" } },
+        { "Ink", "Words on tags", C.ink, "tags" },
+        { "Holy", "Holy hits", Style.Hex("fff08a"), "ink tags bursts", when = { "schools", true } },
+        { "Fire", "Fire hits", Style.Hex("ff8a2b"), "ink tags bursts", when = { "schools", true } },
+        { "Nature", "Nature hits", Style.Hex("a6e64a"), "ink tags bursts", when = { "schools", true } },
+        { "Frost", "Frost hits", Style.Hex("6cc8ff"), "ink tags bursts", when = { "schools", true } },
+        { "Shadow", "Shadow hits", Style.Hex("b088ff"), "ink tags bursts", when = { "schools", true } },
+        { "Arcane", "Arcane hits", Style.Hex("ff8fe0"), "ink tags bursts", when = { "schools", true } },
         { "Note", "Short messages", WHITE, "ink tags bursts", source = "noteSource" },
         { "Warn", "Warnings", C.plate.color, "ink tags bursts" },
     },
+    -- The bit the game gives each kind of magic in a report. A hit of more than one is in the first one's color.
+    schools = { { 2, "Holy" }, { 4, "Fire" }, { 8, "Nature" }, { 16, "Frost" }, { 32, "Shadow" }, { 64, "Arcane" } },
     -- A short message (ShortMessages.lua; Study 096): the seconds it comes and goes in, the shares of its size on the way, and the share of
     -- each movement after which it turns back. stays: how long it holds its last size, for Daylight UI to take it away.
     note = { come = 0.16, from = 0.35, over = 1.1, go = 0.18, swell = 1.1, to = 0.6, turn = 0.6, stays = 0.1 },
@@ -4168,8 +4219,7 @@ Style.COMBAT_TEXT = {
     drawn = {
         ink = { hit = { 26, 29 }, crit = { 58, 70 }, miss = { 21, 25 }, outline = "THICKOUTLINE", heavy = 0.095, burst = { 0.5, 0 } },
         tags = { hit = { 20, 33 }, crit = { 42, 62 }, miss = { 17, 29 }, outline = "", tag = { 10, 7 }, critTag = { 19, 13 }, burst = { 0.45, 0.5 } },
-        bursts = { hit = { 26, 29 }, crit = { 48, 112 }, miss = { 18, 28 }, outline = "THICKOUTLINE", burst = { 0.25, 1.15 },
-            star = { 1.95, 1.5, ink = 0.07 }, heart = { 1.2, 1.06 }, bubble = { 13, 14, ink = 2 } },
+        bursts = { hit = { 21, 60 }, crit = { 42, 120 }, miss = { 16, 46 }, burst = { 0.25, 1.15 } },
     },
     lines = { ink = 2.5, white = 0, x = 3, y = 4, lean = 0.32, inkColor = C.ink, whiteColor = C.white, shadow = C.drop.color, shadowAlpha = C.drop.alpha },
     slam = { steps = { { 3.1, 1, 0.1, "IN" }, { 1, 0.86, 0.05, "OUT" }, { 0.86, 1.06, 0.08, "IN_OUT" }, { 1.06, 1, 0.07, "IN_OUT" } }, come = 0.05, lands = 0.1,
@@ -4178,7 +4228,7 @@ Style.COMBAT_TEXT = {
 
 -- The combattext settings as defaults. size is a share of the drawn one, critSize a critical one's on top, time how long a line stays in s, over the px of Style's over.
 function Style.CombatTextDefaults()
-    local out = { enabled = true, look = "ink", foes = "target", hurt = true, heal = true, misses = true, notes = true, noteSource = "class", numbers = "full", size = 1, critSize = 1, time = 1.8,
+    local out = { enabled = true, look = "ink", foes = "target", hurt = true, heal = true, misses = true, notes = true, noteSource = "class", numbers = "full", schools = false, size = 1, critSize = 1, time = 1.8,
         critTime = 2.6, beside = "sides", crits = "pow", words = "pow", over = 30, alpha = 1 }
     for _, l in ipairs(Style.COMBAT_TEXT.layers) do out[l[1] .. "Color"] = { l[3][1], l[3][2], l[3][3] } end
     return out

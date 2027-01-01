@@ -86,7 +86,7 @@ function View:card(piece, layer, x, y, w, h, lean, lines)
 end
 
 -- Text key on frame f in layer's color, px tall, its letters' foot at base px: from x to the right, to the left ("RIGHT") or round it
--- ("CENTER"). o: font, outline, heavy (Style.BURST.lines), room (the px it must fit in), lines (it wraps in room, this many lines at most).
+-- ("CENTER"). o: font, outline, room (the px it must fit in), lines (it wraps in room, this many lines at most).
 function View:text(key, f, layer, words, px, align, x, base, o)
     local fs = self.form.texts[key]
     if not fs then
@@ -98,9 +98,6 @@ function View:text(key, f, layer, words, px, align, x, base, o)
     fs:SetJustifyH(align)
     fs:SetWordWrap(o.lines ~= nil)
     Render.Font(fs, o.font or Media.GENERAL, px, { outline = o.outline or "", shadow = false })
-    if o.heavy then
-        ns.Burst.Letters(fs, px * p, Style.BURST.lines[o.heavy], function(t) Render.Font(t, o.font or Media.GENERAL, px, { outline = "", shadow = false }) end)
-    end
     Render.TextColor(fs, color, alpha)
     fs:SetText(words)
     fs:ClearAllPoints()
@@ -143,9 +140,25 @@ function View:tag()
     self:card("Tag", "Tag", at.x, round(at.y), w, h, round(h * 0.2), S.slim)
 end
 
+-- The time in comic letters on a white cloud, which holds still. A long one is smaller, so that the cloud keeps to its room.
 function View:clock()
-    local at = self.clockAt
-    self:text("clock", self.form.frames.Clock, "Clock", self.said.clock, at.px, "LEFT", at.x, at.base, { font = Media.DISPLAY, heavy = "clock" })
+    local at, f = self.clockAt, self.form.frames.Clock
+    local host = self.form.cloud
+    if not host then
+        host = CreateFrame("Frame", nil, f)
+        host:EnableMouse(false)
+        self.form.cloud, self.form.time = host, ns.Pow.New(host)
+    end
+    host:ClearAllPoints()
+    host:SetPoint("CENTER", f, "TOPLEFT", Geometry.Px(f, at.x), -Geometry.Px(f, at.y))
+    local cloud, letters, _, _, dots = Media.COMIC.pow.cloud, self:color("Clock"), self:color("Panel")
+    local o = { words = self.said.clock, z = at.px, text = letters, fill = self:color("Cloud"), wide = cloud, dots = dots }
+    ns.Pow.Rest(self.form.time, o)
+    local half = self.form.time.fs:GetStringWidth() / Geometry.Px(host, 1) / 2 + cloud.half * o.z
+    if half > at.room then
+        o.z = o.z * at.room / half
+        ns.Pow.Rest(self.form.time, o)
+    end
 end
 
 -- The fact's words, on a frame of their own that fades as one goes and the next comes.
@@ -226,7 +239,7 @@ function View:page()
 
     -- The right side: the clock, the details and the fact.
 
-    self.clockAt = { x = X(1494), base = Y(560), px = 230 * k }
+    self.clockAt = { x = X(1840), y = Y(428), px = 165 * k, room = 352 * k }
     self:clock()
     local step = 46 * k
     local ch = round(#said.rows * step + 38 * k)

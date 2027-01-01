@@ -17,13 +17,7 @@ local function own(key)
         Daylight.SetOwn(path, v)
         changed()
     end
-    local function isDefault()
-        local v = get(key)
-        if type(v) ~= "table" then return v == default end
-        return v[1] == default[1] and v[2] == default[2] and v[3] == default[3]
-    end
-    return set, { isDefault = isDefault, run = function() set(type(default) == "table" and { unpack(default) } or default) end },
-        Workspace.OwnKeep(path, changed)
+    return set, Workspace.OwnReset(default, function() return get(key) end, set), Workspace.OwnKeep(path, changed)
 end
 
 -- == Another addon's combat text ==
@@ -122,8 +116,9 @@ local function layer(l)
     local key = l[1] .. "Color"
     local function idle()
         if l.source then return get(l.source) ~= "custom" and "Short messages are in your class color." or nil end
-        if l.when and get(l.when[1]) ~= l.when[2] then return "Nothing is drawn that way now." end
-        return not (" " .. l[4] .. " "):find(" " .. get("look") .. " ", 1, true) and "This look has no such part." or nil
+        local w = l.when
+        if w and get(w[1]) ~= w[2] and w.but ~= Text.Look() then return "Nothing is drawn that way now." end
+        return not (" " .. l[4] .. " "):find(" " .. Text.Look() .. " ", 1, true) and "This look has no such part." or nil
     end
     return function(parent)
         local set, reset, keep = own(key)
@@ -140,14 +135,19 @@ local CARD = { all = "All numbers", crit = "Critical hits", foe = "Your hits", y
 local text = {
     CARD.all,
     { warning },
-    { pick("look", "Combat text look", S.looks, "Ink letters: outlined letters. Paper tags: each number on a leaning paper tag. Bursts: outlined letters, "
-            .. "and a miss stands in a bubble."),
+    { pick("look", "Combat text look", S.looks, "Ink letters: outlined letters. Paper tags: each number on a leaning paper tag. Bursts: each number "
+            .. "on a comic burst, in the burst's own letters."),
         pick("numbers", "Combat text amounts", S.numbers) },
     { amount("size", "Combat text size", S.size, 100, 5, "%", "Of every number, beside a nameplate and around your character."),
         amount("time", "Combat text time on screen", S.time, 1, 0.05, "s", "How long a number stays, and so how fast it moves on.") },
     { amount("alpha", "Combat text opacity", { 0, 1 }, 100, 1, "%"),
         check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies.") },
-    { try },
+    { Workspace.Consumed("general", "damage.sctFont", { name = "Combat text font", kind = "dropdown", fonts = true,
+            desc = "Of every number and short message. Automatic is PinnoUI's comic letters. Numbers on a burst keep the burst's own." }),
+        Workspace.Consumed("general", "sct.signs", { name = "Plus and minus signs", kind = "toggle",
+            desc = "A - before the damage you take and a + before healing." }) },
+    { check("schools", "Color hits by magic school", "Fire, Frost, Shadow and the others each have a color, on what you deal and what you take. "
+            .. "The Colors tab has them. Critical hits keep theirs."), try },
     CARD.crit,
     { pick("crits", "Critical hit look", S.crits, "Beating burst: the number stands on a jagged comic burst that beats while it stays. Slam: it drops in huge "
             .. "and shakes, in the look of your other numbers."),
@@ -205,7 +205,7 @@ for id, at in pairs(PLACES) do
     for key, name in pairs(NAMES) do labels["sct.streams." .. id .. "." .. key] = name .. " " .. at[1] end
 end
 labels["sct.enabled"], labels["sct.numbers"] = "Show messages", "Message amounts"
-labels["damage.sctFont"], labels["sct.outline"], labels["sct.shadow"] = "Message font", "Message outline", "Message shadow"
+labels["sct.outline"], labels["sct.shadow"] = "Message outline", "Message shadow"
 labels["sct.tick"], labels["sct.healerNames"] = "Message slanted mark", "Names of who shields you"
 
 local function says(id, kind)
@@ -221,11 +221,11 @@ end
 
 -- By key, or by label where a row has none: whether it does something while PinnoUI shows the numbers. One not named here does.
 local function never() return false end
-local function plain() return not (get("notes") and ns.Render.Speaks(S.face)) end          -- in Daylight UI's own letters
+local function plain() return not (get("notes") and ns.Render.Speaks(Text.Face())) end          -- in Daylight UI's own letters
 local function readied() return not get("notes") and anywhere("proc") end                   -- a ready spell comes as its critical ones do
 local WORKS = {
-    ["Combat text preset"] = never, ["Move the text streams"] = never, ["sct.schoolColors"] = never, ["sct.signs"] = never, ["sct.critMark"] = never,
-    ["damage.sctFont"] = plain, ["sct.outline"] = plain, ["sct.shadow"] = plain, ["sct.tick"] = function() return not get("notes") end,
+    ["Combat text preset"] = never, ["Move the text streams"] = never, ["sct.schoolColors"] = never, ["sct.critMark"] = never,
+    ["sct.outline"] = plain, ["sct.shadow"] = plain, ["sct.tick"] = function() return not get("notes") end,
     ["sct.crit"] = readied, ["sct.glow"] = readied, ["sct.underline"] = readied,
     ["sct.numbers"] = function() return anywhere("shield", "power", "powerTick") end,
     ["sct.healerNames"] = function() return anywhere("shield") end,
@@ -272,16 +272,16 @@ Workspace.AddModule({
     id = "combattext", label = "Combat text", subtitle = "Your hits, and the damage and healing you take, as numbers that come up and fade",
     enabled = "combattext.enabled", switch = switch,
     tabs = {
-        { id = "text", label = "Numbers", rows = rows(text), specimen = draw.numbers },
-        { id = "colors", label = "Colors", rows = rows(colors), specimen = draw.numbers },
-        { id = "messages", label = "Messages", specimen = draw.messages, preview = { note = "combatmessages", parts = messageParts },
+        { id = "text", label = "Numbers", rows = rows(text), specimen = draw.numbers, specimenHeight = CP.Px },
+        { id = "colors", label = "Colors", rows = rows(colors), specimen = draw.numbers, specimenHeight = CP.Px },
+        { id = "messages", label = "Messages", specimen = draw.messages, specimenHeight = CP.Px, preview = { note = "combatmessages", parts = messageParts },
             rows = Theirs.Rows(rows(messages), { { "combattext", "Notices", "Healing and power", "Top stream", "Right stream", "Left stream", "Hits on you",
                 "Look", "Crits", "Numbers", REST, shown = works, labels = labels,
                 titles = { Notices = CARD.notes, ["Healing and power"] = function() return ours() and CARD.shields or "Healing and power" end,
                     ["Top stream"] = CARD.above, ["Right stream"] = CARD.right, ["Left stream"] = CARD.left, Look = "Letters", Crits = "Ready spells",
                     Numbers = "Amounts" },
                 notes = { ["Top stream"] = comes("notes"), ["Right stream"] = comes("heals"), ["Left stream"] = comes("hits") } } }) },
-        { id = "damage", label = "Game's numbers", specimen = draw.game, preview = { note = "combatgame" },
+        { id = "damage", label = "Game's numbers", specimen = draw.game, specimenHeight = CP.Px, preview = { note = "combatgame" },
             rows = Theirs.Rows(nil, { { "damage", REST, shown = free, notes = { Style = "The game's own numbers over what you hit. While PinnoUI's text is on, "
                 .. "you see them in a group or an instance only." } } }) },
     },

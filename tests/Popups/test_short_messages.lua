@@ -53,6 +53,29 @@ T.test("short messages: a ready spell and an interrupt are in comic letters in y
     clean()
 end)
 
+T.test("short messages: a shield pops up in the color it has, and power gained keeps still", function()
+    local DUI, ns, stage = load()
+    DUI:Set("general", "sct.kinds.power.on", true)
+    local moved = {}
+    local whole = ns.Passage.Whole
+    ns.Passage.Whole = function(f, ...) moved[f] = true return whole(f, ...) end
+    local function last(kind, words, amount)
+        said = { words, amount }
+        stub.FireEvent("COMBAT_TEXT_UPDATE", kind)
+        local live = stage.streams.heals.live
+        return live[#live]
+    end
+    local shield = last("ABSORB_ADDED", "Power Word: Shield", 120)
+    T.truthy(moved[shield.frame], "the shield pops")
+    local r, g, b = shield.fs:GetTextColor()
+    local mine = ns.Style.Accent()
+    T.truthy(math.abs(r - mine[1]) + math.abs(g - mine[2]) + math.abs(b - mine[3]) > 0.05, "in its own color")
+    local power = last("ENERGIZE", 20)
+    T.truthy(power ~= shield and not moved[power.frame], "power keeps still")
+    ns.Passage.Whole = whole
+    clean()
+end)
+
 T.test("short messages: a color of your own, and red for warnings", function()
     local DUI, ns, stage = load({ noteSource = "custom", NoteColor = { 0.2, 0.9, 0.4 } })
     near(say(stage, "SPELL_CAST", "Maelstrom Ready!").fs, { 0.2, 0.9, 0.4 })
@@ -62,6 +85,27 @@ T.test("short messages: a color of your own, and red for warnings", function()
     ns.Daylight.SetOwn("combattext.notes", false)
     T.truthy(face(low) ~= letters(ns), "its own font back")
     near(low, DUI:Get("general", "sct.kinds.low.color"), "and its own color")
+    clean()
+end)
+
+T.test("short messages: a setting of the numbers leaves the lines on the screen alone, and each of their own draws them again", function()
+    local _, ns, stage = load({ noteSource = "custom" })
+    local off, times = ns.API.Off, 0
+    ns.API.Off = function(...) times = times + 1 return off(...) end
+    local function after(key, v)
+        times = 0
+        ns.Daylight.SetOwn("combattext." .. key, v)
+        return times
+    end
+    for key, v in pairs({ size = 1.4, critSize = 1.5, alpha = 0.6, time = 2, critTime = 2 }) do
+        T.truthy(ns.DEFAULTS.combattext[key] ~= nil, key)
+        T.eq(after(key, v), 0, key)
+    end
+    for _, key in ipairs({ "NoteColor", "WarnColor", "CritColor", "WordBurstColor" }) do T.eq(after(key, { 0.1, 0.8, 0.3 }), 1, key) end
+    T.eq(after("words", "pow"), 1)
+    T.eq(after("notes", false), 1)
+    ns.API.Off = off
+    T.truthy(stage)
     clean()
 end)
 

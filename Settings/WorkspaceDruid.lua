@@ -11,12 +11,6 @@ local S, DB, DP = Style.DRUID, Daylight.DruidBars, ns.WorkspaceDruidPreview
 
 local function changed() Workspace.Refresh() end
 
-local function sameValue(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return false end end
-    return true
-end
-
 local B = Workspace.ModuleBinder("druidBars", changed, ns.Druid.Migrate)
 
 -- One druidBars setting: get, set, its reset mark back to the shipped default, its undo, and the source tag of one
@@ -29,15 +23,8 @@ local function own(key)
         Daylight.SetOwn(path, v)
         changed()
     end
-    local function default()
-        local v = ns.DEFAULTS.druidBars[key]
-        if type(v) == "table" then return { v[1], v[2], v[3] } end
-        return v
-    end
-    return function() return ns.Get(path) end, set, {
-        isDefault = function() return sameValue(ns.Get(path), default()) end,
-        run = function() set(default()) end,
-    }, Workspace.OwnKeep(path, changed)
+    local function get() return ns.Get(path) end
+    return get, set, Workspace.OwnReset(ns.DEFAULTS.druidBars[key], get, set), Workspace.OwnKeep(path, changed)
 end
 
 local function unavailable() return not DB.Available() end
@@ -47,8 +34,8 @@ local function reason() return "Daylight UI's Unit frames module must be on." en
 local function switch(parent)
     local get, set, reset = own("enabled")
     return Controls.Check(parent, { label = "PinnoUI druid bars",
-        desc = "Daylight UI's druid form bars in PinnoUI's look: each row in its own housing, its fill in the "
-            .. "resource's colors with an engraved texture. Off gives Daylight UI's look back.",
+        desc = "Daylight UI's druid form bars in PinnoUI's look: one leaning border round the bars that stand together, each "
+            .. "bar in its resource's colors with printed dots. Off gives Daylight UI's look back.",
         get = function() return get() == true end, set = function(v) set(v == true) end,
         disabled = unavailable, reason = reason, reset = reset })
 end
@@ -63,10 +50,10 @@ local function swatch(label, key, fallback, off)
     end
 end
 
-local function percent(label, key, off)
+local function percent(label, key, desc)
     return function(parent)
         local get, set, reset, keep, source = own(key)
-        return Controls.Slider(parent, { label = label, min = 0, max = 100, step = 1, unit = "%", disabled = off, source = source,
+        return Controls.Slider(parent, { label = label, desc = desc, min = 0, max = 100, step = 1, unit = "%", source = source,
             get = function() return (get() or 0) * 100 end, set = function(v) set(v / 100) end, keep = keep, reset = reset })
     end
 end
@@ -150,21 +137,24 @@ local layout = {
 }
 
 local look = {
-    "Housing",
+    "Background",
     { swatch("Well color", "wellColor", S.well), percent("Well opacity (%)", "wellAlpha"),
-      amount("Corner cut (px)", "corner", 0, 12, 0.5, "The corner cut off the top of each row's far end. "
-          .. "It is at most a quarter of the row's height. 0 is square.") },
+      percent("Lean (%)", "lean", "How far the ends lean, across over down. 0 is upright.") },
     "Edge",
-    { dropdown("Edge color", "edgeSource", EDGE, "Resource start color: each row's edge in its fill's start color. "
-          .. "Class color or Custom: one color on every row."),
+    { dropdown("Edge color", "edgeSource", EDGE, "Resource start color: the start color of the top bar inside the edge. "
+          .. "Class color or Custom: one color on every bar."),
       swatch("Edge custom color", "edgeColor", Style.COMIC.ink, notCustom), percent("Edge opacity (%)", "edgeAlpha") },
     { amount("Edge thickness (px)", "edgeSize", 0, 8, 0.25) },
+    "White line",
+    { swatch("Line color", "lineColor", S.line), percent("Line opacity (%)", "lineAlpha"), amount("Line thickness (px)", "lineSize", 0, 4, 0.25) },
     "Fill (each row in its resource's colors, from the fill's start to its end)",
     { percent("Fill opacity (%)", "fillAlpha"), dropdown("Bar texture", "fillTexture", ns.Media.BarChoices),
       theirs("faintAlpha", "Druid form bars faint part opacity", "slider") },
     pairRows("Mana", "mana"),
     pairRows("Rage", "rage"),
     pairRows("Energy", "energy"),
+    "Printed dots",
+    { swatch("Dot color", "toneColor", S.tone), percent("Dot opacity (%)", "toneAlpha"), amount("Dot spacing (px)", "tonePitch", 2, 12, 0.5) },
     "Engraved texture",
     { swatch("Texture color", "hatchColor", S.hatch), percent("Texture opacity (%)", "hatchAlpha") },
     "Glow",

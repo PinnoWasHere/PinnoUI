@@ -167,6 +167,7 @@ local NOTHING_SECRET = {
     { "Daylight.lua", "function Banners.HeldFor()", "tests the alert's data and its time left as secrets before it reads them; test_cc_alert.lua runs it on secret ones" },
     { "Look/Moves.lua", "function Moves.Pressed()", "asks which button was clicked and what is under the mouse: a frame and no value of a unit's" },
     { "Popups/AlertMoves.lua", "function Alert.Leave(p, live)", "asks whether the player is dead, whose return carries no secret flag" },
+    { "Settings/WorkspaceChat.lua", "local function stamp()", "asks for the player's own chat time setting; no unit or aura is asked" },
     { "Settings/WorkspacePreview.lua", "function WPv.Me()",
         "asks about the player alone; each word is tested as a secret first, and health goes to a text's setter whole" },
     { "Popups/ReadyWords.lua", "local function known(id)", "asks about an ability of the list, through plain(), which answers nothing for a hidden value" },

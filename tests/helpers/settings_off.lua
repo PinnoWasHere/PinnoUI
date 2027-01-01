@@ -180,7 +180,15 @@ function M.edit(ns, c)
     ChangeChatColor = change
     local now = c.o.get()
     if M.text(now) == M.text(was) then return "an edit to " .. M.text(to) .. " left " .. M.text(was) end
-    if not plain then c.o.set(was) return end
+    if not plain then
+        local stuck
+        if reset and not theGames then
+            reset.run()
+            stuck = reset.isDefault() ~= true
+        end
+        c.o.set(was)
+        return stuck and "a click on its reset mark leaves the mark lit" or nil
+    end
 
     -- The game keeps a message color itself and tells no default of it.
 

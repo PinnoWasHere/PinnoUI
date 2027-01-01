@@ -22,6 +22,9 @@ local max, min = math.max, math.min
 
 Reveal.AGAIN = 0.1       -- s the places read stay in use while the pointer is over the world
 
+-- A part that opens row of page's section: nil for the section's top.
+function Reveal.Part(page, section, row, at) return { to = { page = page, section = section, row = row }, at = at } end
+
 -- == A unit frame's parts ==
 
 local function auraRow(kind)

@@ -42,13 +42,7 @@ local function own(key)
         Daylight.SetOwn(path, v)
         changed()
     end
-    local function isDefault()
-        local v = get(key)
-        if type(v) ~= "table" then return v == default end
-        return v[1] == default[1] and v[2] == default[2] and v[3] == default[3]
-    end
-    return set, { isDefault = isDefault, run = function() set(type(default) == "table" and { unpack(default) } or default) end },
-        Workspace.OwnKeep(path, changed)
+    return set, Workspace.OwnReset(default, function() return get(key) end, set), Workspace.OwnKeep(path, changed)
 end
 
 local function held() return unfit() ~= nil or DD.LineClaimed() or comic() end
@@ -280,5 +274,5 @@ Workspace.AddModule({
     id = "databar", label = "Data bar", subtitle = "Daylight UI's bar of texts, and the line along its top",
     switch = theirs("enabled", "Show the data bar", "toggle"),
     off = function() return DD.Available() and not DD.On() and "databarOff" or nil end,
-    tabs = tabs, preview = { note = "databar" },
+    tabs = tabs, preview = { note = "databar", parts = ns.WorkspaceDataBarPreview.PARTS },
 })

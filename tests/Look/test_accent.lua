@@ -303,7 +303,7 @@ T.test("accent: a Daylight UI without one of the functions keeps its own accent 
     local said
     local DUI, ns = stub.LoadPlugin({ module = true, login = false, after = function(DUI) DUI.Style.SplashAt = nil end })
     class("MAGE")
-    ns.Daylight.Print = function(text) said = text end
+    ns.Say = function(text) said = text end
     PICKS.custom(DUI)
     stub.FireEvent("PLAYER_LOGIN")
     settle()

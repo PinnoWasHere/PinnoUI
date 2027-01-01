@@ -21,13 +21,26 @@ local function round(n) return floor(n + 0.5) end
 -- How far the way from a over b to c turns right (y down): above 0 at a corner that bulges out of a clockwise shape.
 local function turn(a, b, c) return (b[1] - a[1]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[1] - b[1]) end
 
--- Whether the triangle at point i of pts lies in the shape: it bulges, and no other point is in it.
-local function clear(pts, i)
+-- Points and lines this near each other, in px, may touch once rounded.
+local NEAR = 1e-6
+
+-- Whether the triangle at point i of pts lies in the shape: it bulges, and no other point is in it. notches: the points where the whole
+-- shape does not bulge. A triangle with any point in it has one of those in it.
+local function clear(pts, i, notches)
     local n = #pts
     local a, b, c = pts[(i - 2) % n + 1], pts[i], pts[i % n + 1]
     if turn(a, b, c) <= 1e-9 then return false end
-    for _, p in ipairs(pts) do
-        if p ~= a and p ~= b and p ~= c and turn(a, b, p) >= 0 and turn(b, c, p) >= 0 and turn(c, a, p) >= 0 then return false end
+    local ax, ay, bx, by, cx, cy = a[1], a[2], b[1], b[2], c[1], c[2]
+    local x0, x1, y0, y1 = min(ax, bx, cx) - NEAR, max(ax, bx, cx) + NEAR, min(ay, by, cy) - NEAR, max(ay, by, cy) + NEAR
+    for i = 1, #notches do
+        local p = notches[i]
+        local x = p[1]
+        if x > x0 and x < x1 then
+            local y = p[2]
+            if y > y0 and y < y1 and p ~= a and p ~= b and p ~= c and turn(a, b, p) >= 0 and turn(b, c, p) >= 0 and turn(c, a, p) >= 0 then
+                return false
+            end
+        end
     end
     return true
 end
@@ -44,14 +57,17 @@ end
 -- Cuts polygon pts (clockwise, y down, no side across another) into parts of four corners, in Render.Quad's order, a triangle with its last
 -- corner twice. None leaves the shape, however deep its notches. lap: the px each reaches over the next one.
 function Construct.Cuts(pts, lap)
-    local run, out = {}, {}
-    for i, p in ipairs(pts) do run[i] = p end
+    local run, notches, out = {}, {}, {}
+    for i, p in ipairs(pts) do
+        run[i] = p
+        if turn(pts[(i - 2) % #pts + 1], p, pts[i % #pts + 1]) <= 1e-9 then notches[#notches + 1] = p end
+    end
     local at = 1
     while #run >= 3 do
         local n, i = #run, nil
         for k = 0, n - 1 do
             local j = (at + k - 1) % n + 1
-            if clear(run, j) then i = j break end
+            if clear(run, j, notches) then i = j break end
         end
 
         -- What is left has no area.
@@ -64,7 +80,7 @@ function Construct.Cuts(pts, lap)
 
         -- The next corner goes with it where the two make a part that bulges all round.
 
-        if #run >= 3 and clear(run, at) then
+        if #run >= 3 and clear(run, at, notches) then
             local e = run[at % #run + 1]
             if turn(b, c, e) > 0 and turn(c, e, a) > 0 and turn(e, a, b) > 0 then
                 d = e
@@ -615,6 +631,9 @@ Construct.RESET_INK = { radius = 0.33, head = 0.19, length = 0.26, drop = 0.05, 
 
 local resetInks = {}
 
+-- The farthest a point of a pixel lies from its center, a little over.
+local HALF_PIXEL = 0.7072
+
 function Construct.ResetInk(n, stroke)
     local id = n .. ":" .. stroke
     if resetInks[id] then return resetInks[id] end
@@ -640,14 +659,24 @@ function Construct.ResetInk(n, stroke)
         return not (a > a1 and a < a0)
     end
     local ss, runs = R.ss, {}
+    local headL, headR = min(tri[1][1], tri[2][1], tri[3][1]), max(tri[1][1], tri[2][1], tri[3][1])
+    local headB, headT = min(tri[1][2], tri[2][2], tri[3][2]), max(tri[1][2], tri[2][2], tri[3][2])
     for row = 0, n - 1 do
         local run
         for col = 0, n - 1 do
+
+            -- Only a pixel the ring or the head reaches is sampled.
+
+            local dx, dy = col + 0.5 - cx, n - row - 0.5 - cy
+            local ring = math.abs(math.sqrt(dx * dx + dy * dy) - r) <= stroke / 2 + HALF_PIXEL
+            local head = col < headR and col + 1 > headL and n - row - 1 < headT and n - row > headB
             local hits = 0
-            for i = 0, ss - 1 do
-                for j = 0, ss - 1 do
-                    local x, y = col + (i + 0.5) / ss, n - (row + (j + 0.5) / ss)
-                    if inRing(x, y) or inHead(x, y) then hits = hits + 1 end
+            if ring or head then
+                for i = 0, ss - 1 do
+                    for j = 0, ss - 1 do
+                        local x, y = col + (i + 0.5) / ss, n - (row + (j + 0.5) / ss)
+                        if ring and inRing(x, y) or head and inHead(x, y) then hits = hits + 1 end
+                    end
                 end
             end
             local a = hits / (ss * ss)
@@ -698,9 +727,7 @@ Construct.ICON_INK = {
 local function inPrim(p, x, y, h)
     local kind = p[1]
     if kind == "seg" then
-        local ax, ay, dx, dy = p[2], p[3], p[4] - p[2], p[5] - p[3]
-        local len = math.sqrt(dx * dx + dy * dy)
-        local ux, uy = dx / len, dy / len
+        local ax, ay, len, ux, uy = p[2], p[3], p.len, p.ux, p.uy
         local t = (x - ax) * ux + (y - ay) * uy
         local d = (y - ay) * ux - (x - ax) * uy
         return math.abs(d) <= h and t >= (p[6] and -h or 0) and t <= len + (p[7] and h or 0)
@@ -722,6 +749,16 @@ local function inPrim(p, x, y, h)
         return (dy <= 0 or p[5] == true) and math.abs(math.sqrt(dx * dx + dy * dy) - p[4]) <= h
     end
     return false
+end
+
+-- Whether primitive p may reach the pixel whose center is x, y.
+local function reaches(p, x, y, h)
+    if p.l >= x + 0.5 or p.r <= x - 0.5 or p.t >= y + 0.5 or p.b <= y - 0.5 then return false end
+    local far = h + HALF_PIXEL
+    if p[1] == "seg" then return math.abs((y - p[3]) * p.ux - (x - p[2]) * p.uy) <= far end
+    if p[1] ~= "ring" then return true end
+    local dx, dy = x - p[2], y - p[3]
+    return math.abs(math.sqrt(dx * dx + dy * dy) - p[4]) <= far
 end
 
 -- The miter join at b between strokes a-b and b-c: b, the two outer stroke corners and the
@@ -781,9 +818,14 @@ local function expand(glyph, n, h)
         end
     end
 
-    -- Each primitive's bounds l, t, r, b, padded by the stroke.
+    -- Each primitive's bounds l, t, r, b, padded by the stroke, and a stroke's length and direction.
 
     for _, p in ipairs(out) do
+        if p[1] == "seg" then
+            local dx, dy = p[4] - p[2], p[5] - p[3]
+            p.len = math.sqrt(dx * dx + dy * dy)
+            p.ux, p.uy = dx / p.len, dy / p.len
+        end
         if p[1] == "ring" then
             p.l, p.r, p.t, p.b = p[2] - p[4] - h, p[2] + p[4] + h, p[3] - p[4] - h, p[3] + (p[5] and p[4] or 0) + h
         else
@@ -815,11 +857,11 @@ function Construct.IconInk(name, n, stroke)
         local run
         for col = -edge, n + edge - 1 do
 
-            -- Only primitives whose bounds reach this pixel are sampled.
+            -- Only primitives that may reach this pixel are sampled.
 
             local m = 0
             for _, p in ipairs(prims) do
-                if p.l < col + 1 and p.r > col and p.t < row + 1 and p.b > row then
+                if reaches(p, col + 0.5, row + 0.5, h) then
                     m = m + 1
                     near[m] = p
                 end
@@ -2664,34 +2706,58 @@ end
 -- left leaves of it. over: the px it reaches past the edge, under the line there. Where the shape is thinner than that, its other side ends it.
 function Construct.ShadeRing(pts, x, y, over)
     local far, n, near, out = Construct.Grow(pts, over), #pts, {}, {}
+    local across = {}                                               -- how far each point lies to one side of the way the shade reaches
+    for i, p in ipairs(pts) do across[i] = p[2] * x - p[1] * y end
+    local slack = NEAR * (math.abs(x) + math.abs(y))
+    local function shaded(i)
+        local p, q = pts[i], pts[i % n + 1]
+        return (q[2] - p[2]) * x - (q[1] - p[1]) * y > 0
+    end
+    local last = shaded(n)
     for i, p in ipairs(pts) do
+        local on = shaded(i)
+        if on or last then
 
-        -- The share of the way that stays in the shape: up to the first side it meets, 0 where it leaves the shape at once.
+            -- The share of the way that stays in the shape: up to the first side it meets, 0 where it leaves the shape at once.
 
-        local a, b = pts[(i - 2) % n + 1], pts[i % n + 1]
-        local ax, ay, bx, by = p[1] - a[1], p[2] - a[2], b[1] - p[1], b[2] - p[2]
-        local past, ahead = ay * -x + ax * y, by * -x + bx * y          -- below 0: the way is on that side's inner side
-        local bulges = ax * by - ay * bx >= 0
-        local share = 1
-        if bulges and (past > 0 or ahead > 0) or not bulges and past > 0 and ahead > 0 then share = 0 end
-        for k = 1, share > 0 and n or 0 do
-            local q, r = pts[k], pts[k % n + 1]
-            if q ~= p and r ~= p then
-                local ex, ey = r[1] - q[1], r[2] - q[2]
-                local d = -x * ey + y * ex
-                if math.abs(d) > 1e-9 then
-                    local t = ((q[1] - p[1]) * ey - (q[2] - p[2]) * ex) / d
-                    local u = ((q[1] - p[1]) * -y + (q[2] - p[2]) * x) / d
-                    if t > 0 and t < share and u >= 0 and u <= 1 then share = t end
+            local a, b = pts[(i - 2) % n + 1], pts[i % n + 1]
+            local px, py = p[1], p[2]
+            local ax, ay, bx, by = px - a[1], py - a[2], b[1] - px, b[2] - py
+            local past, ahead = ay * -x + ax * y, by * -x + bx * y      -- below 0: the way is on that side's inner side
+            local bulges = ax * by - ay * bx >= 0
+            local share = 1
+            if bulges and (past > 0 or ahead > 0) or not bulges and past > 0 and ahead > 0 then share = 0 end
+
+            -- Only a side with an end to each side of the way can meet it.
+
+            local low, high, from = across[i] - slack, across[i] + slack, across[1]
+            for k = 1, share > 0 and n or 0 do
+                local to = across[k % n + 1]
+                local q, r
+                if not (from < low and to < low or from > high and to > high) then q, r = pts[k], pts[k % n + 1] end
+                if q and q ~= p and r ~= p then
+                    local ex, ey, wx, wy = r[1] - q[1], r[2] - q[2], q[1] - px, q[2] - py
+                    local d = -x * ey + y * ex
+                    if d > 1e-9 or d < -1e-9 then
+                        local t = (wx * ey - wy * ex) / d
+                        if t > 0 and t < share then
+                            local u = (wx * -y + wy * x) / d
+                            if u >= 0 and u <= 1 then share = t end
+                        end
+                    end
                 end
+                from = to
             end
+            near[i] = { px - x * share, py - y * share }
         end
-        near[i] = { p[1] - x * share, p[2] - y * share }
+        last = on
     end
     for i, p in ipairs(pts) do
-        local j = i % n + 1
-        local dx, dy = pts[j][1] - p[1], pts[j][2] - p[2]
-        if dy * x - dx * y > 0 then out[#out + 1] = { far[i], far[j], near[j], near[i], math.abs(dy) > math.abs(dx) } end
+        if shaded(i) then
+            local j = i % n + 1
+            local dx, dy = pts[j][1] - p[1], pts[j][2] - p[2]
+            out[#out + 1] = { far[i], far[j], near[j], near[i], math.abs(dy) > math.abs(dx) }
+        end
     end
     return out
 end

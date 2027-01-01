@@ -741,8 +741,9 @@ end
 -- How far more a piece on frame f, at units from the body's edge, stands in to start inside the border of look v.
 LX.Inset = function(f, v, at) return math.max(0, Geometry.Px(f, Render.EdgePx(v.border)) - at) end
 
--- Paints strip t as the title bar of window f, high units tall: in the title bar's color bar, else in layer v.
-LX.TitleBar = function(t, v, bar, f, high)
+-- Paints strip t as the title bar of window f, high units tall: in the title bar's color bar, else in layer v. share: of bar's opacity, nil for all.
+LX.TitleBar = function(t, v, bar, f, high, share)
+    if bar and share then bar = { color = bar.color, alpha = bar.alpha * share, dots = bar.dots } end
     local ok, wide = guard(f.GetWidth, f)
     local px = Geometry.Px(f, 1)
     Render.TitlePaint(t, v, bar or nil, ok and readable(wide) and wide / px or nil, high / px, 1 / ns.Player.REF / px)

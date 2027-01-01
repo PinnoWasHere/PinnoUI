@@ -2,6 +2,7 @@ local stub = require("stub")
 local P = require("parity")
 local U = require("unit_parity")
 local GW = require("group_preview_world")
+local S = require("settings_off")
 
 -- Click to reveal (PinnoUI/Settings/WorkspaceReveal.lua; docs/tasks/preview-reveal.yaml): a part of a preview lights
 -- under the pointer and a click on it opens the section that holds its settings. The fake game has no hit
@@ -73,14 +74,15 @@ local function cardOf(ns, page, c)
     end
 end
 
+-- Previews with no parts, and why.
+local WITHOUT = {
+    ["meters/details"] = "its tabs take clicks of their own", ["meters/more"] = "the main meter's look alone",
+    ["profiles/profiles"] = "what a profile holds, in words", ["profiles/theirs"] = "what a profile holds, in words",
+    ["combattext/damage"] = "the game's own numbers, and their settings are the page shown",
+}
+
 T.test("reveal: every part of every preview opens a place that exists", function()
-    local _, ns = stub.LoadPlugin({ module = true, chat = true, before = function()
-        stub.addonMeta.DaylightUI = { Version = "3.4" }
-        _G.CHAT_FRAMES = { "ChatFrame1" }
-        local cf = CreateFrame("ScrollingMessageFrame", "ChatFrame1", UIParent)
-        cf.editBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
-        _G.DEFAULT_CHAT_FRAME = cf
-    end })
+    local ns = S.world(nil, true)
     hands()
     ns.Workspace.StepAhead = function() return false end
     DaylightUI:Set("general", "sct.kinds.other.stream", "hits")       -- a place no message comes at has no part and no card
@@ -129,9 +131,16 @@ T.test("reveal: every part of every preview opens a place that exists", function
             end
         end
     end
-    T.truthy(seen > 100, seen .. " parts")
-    for _, id in ipairs({ "general", "player", "target", "targettarget", "focus", "focustarget", "pet", "party", "raid", "portraits", "totems", "plates", "minimap",
-        "meters", "threat", "chat" }) do T.truthy(pages[id], id .. " has parts") end
+    T.truthy(seen > 200, seen .. " parts")
+    local bare = {}
+    for _, m in ipairs(win.search.o.modules()) do
+        for _, tab in ipairs(m.tabs) do
+            local pv = tab.preview or m.preview
+            local at = m.id .. "/" .. tab.id
+            if tab.specimen and not (pv and pv.parts and pv.parts[1]) and not WITHOUT[at] then bare[#bare + 1] = at end
+        end
+    end
+    T.eq(table.concat(bare, " "), "", "previews with nothing to click")
 end)
 
 local function reveals(ns, page, list)
@@ -287,7 +296,10 @@ T.test("reveal: nothing lights at rest, off the parts, or while something is hel
     T.truthy(point(ns, health))
     T.eq(ns.mod.db.player.enabled, saved)
 
-    ns.Workspace.Pick("xp")
+    ns.Workspace.Pick("meters")
+    for i, label in ipairs(ns.Workspace.TabLabels("meters")) do
+        if label == "Details window" then ns.Workspace.SelectTab(i) end
+    end
     T.eq(L.driver:GetScript("OnUpdate"), nil, "a page with no parts runs nothing")
     T.falsy(L.spot:IsShown())
     T.falsy(win.inputs.hint:IsShown())
@@ -311,4 +323,30 @@ T.test("reveal: it works with the module off, in a fight, and saves only the pag
     InCombatLockdown, ns.Daylight.SetOwn = fight, set
     T.eq(where(ns), "party/power")
     T.eq(wrote, 0)
+end)
+
+T.test("reveal: a click on a part of the pages of one thing opens its own settings", function()
+    local ns = S.world(nil, true)
+    hands()
+    ns.Workspace.StepAhead = function() return false end
+    ns.Workspace.Open("general")
+    local world = ns.Workspace.Window().world
+    local function page(id, tab)
+        ns.Workspace.Pick(id)
+        ns.Workspace.SelectTab(tab or 1)
+        stub.RunTimers()
+        world.ready = true
+    end
+    page("buffs")
+    local buff, debuff = ns.WorkspaceBuffsPreview.Views().buff.placed[1], ns.WorkspaceBuffsPreview.Views().debuff.placed[1]
+    reveals(ns, "buffs", { { buff, "buffs/buffbar", y = 0.2 }, { debuff, "buffs/debuffbar", y = 0.2 }, { ns.Buffs.SamplePaper(buff).tag, "buffs/general", x = 0.03 } })
+    page("xp")
+    reveals(ns, "xp", { { ns.WorkspaceXP.InFront().frame, "xp/appearance", x = 0.2 }, { ns.WorkspaceXP.InFront().center, "xp/content" } })
+    page("tooltips")
+    reveals(ns, "tooltips", { { ns.WorkspaceTooltipPreview.Last().frame, "tooltips/style", x = 0.99, y = 0.01 } })
+    page("questtracker")
+    local at = ns.WindowPreview.Sample("tracker").at
+    reveals(ns, "questtracker", { { at.rows[1].title.fs, "windows/tracker" }, { at.zoneWord.fs, "windows/tracker" } })
+    page("windows")
+    reveals(ns, "windows", { { ns.WindowPreview.Sample("window").parts[1].frame, "windows/general", x = 0.99, y = 0.99 } })
 end)

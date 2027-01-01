@@ -403,8 +403,11 @@ function WindowButtons.Apply(path)
     end
     if not on then return start() end
     values = ns.Windows.Values()
-    Motion.Crosses()
     local layers = type(path) == "string" and Style.WindowReach(path:match("^windows%.(.+)$") or "") or nil
+
+    -- Of the layers, a close X hangs on its window's border alone.
+
+    if not layers or layers.border then Motion.Crosses() end
     if layers and not reaches(layers) then return end
     for _, r in pairs(known) do
         if not layers then soon(r, bring) elseif r.on then soon(r, draw) end

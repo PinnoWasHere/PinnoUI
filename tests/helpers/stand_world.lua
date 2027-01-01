@@ -20,6 +20,18 @@ local function rect(f, depth)
         (b + h * share(toPoint, "BOTTOM", "TOP")) * k + (y or 0) - fh * share(point, "BOTTOM", "TOP"), fw, fh
 end
 
+-- Gives every frame its GetRect for the rest of the run. The client works it out itself, so a count of Lua instructions
+-- leaves it out.
+function M.Places()
+    stub.Widget.GetRect = function(f)
+        local hook, mask, every = debug.gethook()
+        debug.sethook()
+        local l, b, w, h = rect(f, 0)
+        if hook then debug.sethook(hook, mask, every) end
+        return l, b, w, h
+    end
+end
+
 local function text(v, depth)
     v = stub.Plain(v)
     if type(v) == "number" then return ("%.4f"):format(v) end

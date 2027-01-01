@@ -635,17 +635,20 @@ local function border(source, color, alpha, size)
     }
 end
 
--- The map's border and its strip's. The strip has the background, full by default; both cast the shadow.
+-- The map's border and its strip's. The strip has the background, full by default; each casts a shadow of its own.
 local function minimap()
     local map = with(border("mapBorderColor", "mapBorderCustom", "mapBorderAlpha", "mapBorderSize"),
         border("stripBorderColor", "stripBorderCustom", "stripBorderAlpha", "stripBorderSize"))
     return with(map, {
         textColor = "text.color",
         textSize = "text.body",
+        buttonColor = "text.color",
         wellColor = "panel.ground",
         wellAlpha = { global = "panel.groundOpacity", calibrated = true },
         shadowColor = "panel.shadowColor",
         shadowAlpha = "panel.shadowOpacity",
+        stripShadowColor = "panel.shadowColor",
+        stripShadowAlpha = "panel.shadowOpacity",
     })
 end
 
@@ -704,12 +707,14 @@ end
 -- A module's sections by store id, each a list of its keys: linked and local-only. Modules
 -- register their own (Links.Section), under the global page's ids or "edges", the outline, bloom
 -- and shadow a group page shows on a tab of their own, "cast", the cast bar's page, "rail", the name
--- rail's, "text", the texts', or "ground", a panel's background.
+-- rail's, "text", the texts', "ground", a panel's background, "icons", the map's buttons', or one of the data texts' own, which are
+-- the minimap's settings on a page apart.
 Links.SECTIONS = {}
 local ORDER = { { id = "health", title = "Health" }, { id = "edges", title = "Edges" }, { id = "power", title = "Power" },
     { id = "rail", title = "Rail" }, { id = "text", title = "Text" },
     { id = "cast", title = "Cast bar" }, { id = "ground", title = "Background" }, { id = "border", title = "Border" },
-    { id = "shadow", title = "Shadow" } }
+    { id = "shadow", title = "Shadow" }, { id = "icons", title = "Button icons" }, { id = "stripText", title = "Text" },
+    { id = "stripGround", title = "Background" }, { id = "stripBorder", title = "Border" }, { id = "stripShadow", title = "Shadow" } }
 
 function Links.Section(id, section, keys)
     Links.SECTIONS[id] = Links.SECTIONS[id] or {}
@@ -772,10 +777,25 @@ end
 local BARS, BARRED = { ["panel.barEnd"] = true, ["panel.barDots"] = true }, { meter = "border.size", threat = "border.size" }
 local KEYLINE = { ["panel.keylineColor"] = true, ["panel.keylineOpacity"] = true, ["panel.keylineSize"] = true }
 
+local least = 0
+
+-- Runs f(...) with the global outer line at least px wide where it shows. For a picture drawn at full size and then shown smaller: a line
+-- under one pixel of the screen comes and goes with its place.
+function Links.LineFrom(px, f, ...)
+    local was = least
+    least = px
+    ns.Daylight.Run(f, ...)
+    least = was
+end
+
+-- An outer line's px under LineFrom. One that is off stays off.
+function Links.LineSize(px) return px > 0 and math.max(px, least) or px end
+
 -- The global outer line, { color, alpha, size }, and the flat shadow, { color, alpha, size }, as Render.BoxPrint takes them.
 -- share: the panel's Overall opacity.
 function Links.Keyline(share)
-    return { color = Links.Global("panel.keylineColor"), alpha = Links.Global("panel.keylineOpacity") * (share or 1), size = Links.Global("panel.keylineSize") }
+    return { color = Links.Global("panel.keylineColor"), alpha = Links.Global("panel.keylineOpacity") * (share or 1),
+        size = Links.LineSize(Links.Global("panel.keylineSize")) }
 end
 
 -- The title tags' look { color, alpha, text }, or nil while they are off.
@@ -1297,7 +1317,8 @@ function Links.Recolored() castEdits = castEdits + 1 end
 -- Repaints what links to g through its module's redraw (Links.REDRAW), which skips a
 -- frame that is not running or a key that does not follow: a global edit reaches the live
 -- frames as a local edit does, paint at once and protected layout after a fight. Several keys of
--- one frame that follow g (a color and its source) are parts of one piece, drawn once.
+-- one frame that follow g (a color and its source) are parts of one piece, drawn once. True when the
+-- settings window is drawn too.
 function Links.Changed(g)
     if g == "color.preset" or ns.Palette.Holds(g) then return ns.Palette.Changed() end
     for _, name in pairs(CAST) do

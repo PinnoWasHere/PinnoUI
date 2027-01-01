@@ -442,15 +442,32 @@ local function animated(row)
     return row.item.label ~= "Settings for"
 end
 
+-- What a click on the preview's bar and its texts opens (WorkspaceReveal.lua). bar, texts: { section, card }.
+local function parts(bar, texts)
+    local part = ns.WorkspaceReveal.Part
+    return { note = "native", parts = {
+        part("xp", bar[1], bar[2], function(add)
+            local p = WX.InFront()
+            add(p and p.frame)
+        end),
+        part("xp", texts[1], texts[2], function(add)
+            local p = WX.InFront()
+            for _, key in ipairs({ "left", "center", "right" }) do add(p and p[key]) end
+        end),
+    } }
+end
+
+local TEXTS, REP = { "content", "Text" }, { "reputation", "Reputation bar" }
+
 Workspace.AddModule({
     id = "xp", label = "Experience bar", subtitle = "PinnoUI's bar in place of Daylight UI's experience bar",
-    enabled = "xp.enabled", switch = switch,
+    enabled = "xp.enabled", switch = switch, preview = parts({ "appearance", "Colors" }, TEXTS),
     tabs = {
         { id = "layout", label = "Layout", rows = Theirs.Rows(layout, { { BAR, "Experience bar size" } }), specimen = drawSpecimen },
         { id = "content", label = "Content", rows = Theirs.Rows(content, { { BAR, "Experience bar" } }), specimen = drawSpecimen },
         { id = "appearance", label = "Appearance", rows = Theirs.Rows(appearance, { { BAR, "Experience bar look", "Experience bar border and shadow" }, { BAR, "Bar animation", shown = animated } }), specimen = drawSpecimen, actions = B.actions() },
-        { id = "gains", label = "Gains", rows = Theirs.Rows(gains, { { BAR, "XP orbs" } }), specimen = drawGains },
+        { id = "gains", label = "Gains", rows = Theirs.Rows(gains, { { BAR, "XP orbs" } }), specimen = drawGains, preview = parts({ "gains", "Flash on the gained part" }, TEXTS) },
         { id = "visibility", label = "Visibility", rows = Theirs.Rows(visibility, { { BAR, "Experience bar fade", Theirs.REST } }), specimen = drawSpecimen },
-        { id = "reputation", label = "Reputation", rows = Theirs.Rows(reputation, { { BAR, "Reputation bar", "Reputation bar border and shadow" } }), specimen = drawReputation },
+        { id = "reputation", label = "Reputation", rows = Theirs.Rows(reputation, { { BAR, "Reputation bar", "Reputation bar border and shadow" } }), specimen = drawReputation, preview = parts(REP, REP) },
     },
 })

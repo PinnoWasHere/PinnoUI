@@ -29,7 +29,8 @@ T.test("tag letters: every banner's tag has them heavy", function()
     local w = W.load()
     for _, id in ipairs({ "level", "death", "zone", "pull", "rep" }) do
         w:show(id)
-        heavy(w.ns, w:part(id).texts.Tagged, id)
+        local texts = w:part(id).texts
+        heavy(w.ns, texts.Tagged or texts.Number, id)      -- the level up's tag has the level
     end
     noErrors()
 end)
@@ -77,7 +78,7 @@ end)
 
 T.test("tag letters: the copies in a heavy line are drawn once", function()
     local w = W.load()
-    w:show("level")
-    for _, t in ipairs(w.ns.Burst.LineOf(w:part("level").texts.Number)) do T.eq(w.ns.Render.Heavy(t), false) end
+    w:show("pull")
+    for _, t in ipairs(w.ns.Burst.LineOf(w:part("pull").texts.Number)) do T.eq(w.ns.Render.Heavy(t), false) end
     noErrors()
 end)

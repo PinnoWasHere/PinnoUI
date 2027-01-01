@@ -25,7 +25,7 @@ end)
 T.test("unlock: /pui opens the settings, and words it does not know list the commands and open nothing", function()
     local DUI, ns = W.Load()
     for _, words in ipairs({ "help", ";lakjshdfkjh", "unlok", "test riad" }) do
-        local help = W.Printed(DUI, function() pui(words) end)
+        local help = W.Printed(ns, function() pui(words) end)
         for _, word in ipairs({ "unlock", "lock", "test", "back" }) do T.truthy(help:find("/pui " .. word, 1, true), words .. ": " .. word) end
         T.falsy(ns.Workspace.IsOpen(), words .. " opens nothing")
     end

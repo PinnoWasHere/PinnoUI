@@ -33,13 +33,26 @@ T.test("afk page: going away shows the splash page, and none of Daylight UI's pi
     noErrors()
 end)
 
-T.test("afk page: the clock's dark line is a layer under its white digits", function()
+T.test("afk page: the clock is in gold comic letters on a white cloud with the class's dots, holds still, and keeps to its room", function()
     local w, L = load()
     away(w, true)
-    local fs = L.Live().form.texts.clock
-    T.rgb({ fs:GetTextColor() }, w.ns.Style.COMIC.white)
-    T.eq(fs:GetDrawLayer(), "OVERLAY")
-    for _, t in ipairs(w.ns.Burst.LineOf(fs)) do T.eq(t:GetDrawLayer(), "ARTWORK") end
+    local view = L.Live()
+    local clock, cloud = view.form.time, w.ns.Media.COMIC.pow.cloud
+    T.eq(clock.fs:GetText(), view.said.clock)
+    T.rgb({ clock.fs:GetTextColor() }, w.ns.Style.Hex("ffc21f"))
+    T.eq(clock.art[2]:GetTexture(), cloud.file)
+    T.rgb({ clock.art[2]:GetVertexColor() }, w.ns.Style.COMIC.white)
+    T.eq(next(clock.moves), nil, "no movement of its own")
+
+    -- The stub's own measure is the same at any size.
+
+    stub.measure = function(fs) return 0.5 * #fs:GetText() * select(2, fs:GetFont()) end
+    table.insert(stub.onReset, function() stub.measure = nil end)
+    local size = select(2, clock.fs:GetFont())
+    view.said.clock = "12:59:59 PM and more"
+    view:Say(view.said)
+    T.eq(clock.fs:GetText(), "12:59:59 PM and more")
+    T.truthy(select(2, clock.fs:GetFont()) < size, "a long one is smaller")
     noErrors()
 end)
 

@@ -908,6 +908,19 @@ T.test("player P4b: the detached bar fades with the frame, or alone with its emp
     T.isnil(power.cap(), "back with the frame: no cap")
 end)
 
+T.test("player P4b: a fade that asks about a frame that is off saves no settings for it", function()
+    local _, ns = load({ on = false })
+    local defs = {}
+    ns.me.RegisterFade = function(def) defs[def.key] = def; return true end
+    ns.mod.db.player.enabled = true
+    ns.Player.Apply()
+    ns.mod.db.player.enabled = false
+    ns.Player.Apply()
+    ns.Layout.Drop("player")
+    T.isnil(defs[ns.Player.POWER_MOVER].cap())
+    T.isnil((ns.Layout.Peek("player")))
+end)
+
 T.test("player P4b: the detached bar's own fade fades it at the full end too, in mode never", function()
     local _, ns = load({ on = false, unit = { mana = 500, maxMana = 500, power = 500, maxPower = 500 } })
     local defs = {}

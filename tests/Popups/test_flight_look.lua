@@ -107,3 +107,64 @@ T.test("flight timer: its page is there where Daylight UI times flights, which r
     for i = #Q.features, 1, -1 do if Q.features[i] == Q.Flight then table.remove(Q.features, i) end end
     T.eq(listed(), not w.DUI.IS_RETAIL, "an older Daylight UI on retail has none")
 end)
+
+T.test("flight timer: its settings preview follows the page, and leaves the live timer alone", function()
+    local w, live = load()
+    local ns = w.ns
+    w.DUI:SetTestMode(false)
+    w:settle()
+    local f = ns.FlightLook.Sample(CreateFrame("Frame", nil, UIParent))
+    local function lay() return ns.FlightLook.PaintSample(f) end
+    local wide, tall = lay()
+    local face = ns.FlightLook.Face(f)
+    T.truthy(face.tag:IsShown() and face.bar:IsShown() and face.ticks[1]:IsShown())
+    T.eq(f.name:GetText(), "Stormwind")
+    local function set(key, v) w.DUI:Set("QoL", key, v); return lay() end
+    T.eq(set("flightWidth", 400) - wide, 400 - (wide - 36), "as wide as the timer")
+    set("flightNameSize", 30)
+    T.eq(select(2, f.name:GetFont()), 30)
+    set("flightStops", false)
+    T.falsy(face.ticks[1]:IsShown(), "stops")
+    set("flightLabel", false)
+    T.falsy(face.tag:IsShown(), "Flying to")
+    set("flightFrom", false)
+    T.falsy(f.from:IsShown(), "where from")
+    set("flightTime", false)
+    T.falsy(f.time:IsShown(), "time left")
+    set("flightLine", false)
+    T.falsy(face.bar:IsShown(), "line")
+    T.truthy(select(2, lay()) < tall, "what is off gives its room back")
+    T.truthy(live ~= f and ns.FlightLook.Face() ~= face)
+    noErrors()
+end)
+
+T.test("flight timer: the settings page shows the timer", function()
+    local w = load()
+    w.ns.Workspace.Open("flight")
+    w:settle()
+    local seen
+    local function walk(f)
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c.name and c.from and c.stops and c.bar and not (c.label and c.leave) then seen = c end
+            walk(c)
+        end
+    end
+    walk(UIParent)
+    T.truthy(seen and seen:IsVisible(), "a sample timer")
+    T.truthy(w.ns.FlightLook.Face(seen).bar:IsVisible())
+    noErrors()
+end)
+
+T.test("flight timer: the loot and flight pages draw their samples with PinnoUI's windows off", function()
+    local w = load()
+    w.ns.Daylight.SetOwn("windows.enabled", false)
+    w:settle()
+    for _, id in ipairs({ "flight", "loot" }) do
+        w.ns.Workspace.Open(id)
+        for i = 1, #w.ns.Workspace.TabLabels(id) do
+            w.ns.Workspace.SelectTab(i)
+            w:settle()
+        end
+    end
+    noErrors()
+end)

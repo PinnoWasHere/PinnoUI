@@ -72,15 +72,17 @@ function Shells.Whisper(chain)
     return DS.Headed(chain[1]) and DS.IsButton(chain[1]), false
 end
 
--- Whether a box is a part of one of Daylight UI's unit frames that PinnoUI has none of its own for: Pet Target, the personal display's bars,
--- and while PinnoUI's are off Focus Target and the flag and orb carriers with their name tab. Its combo points and what docks to it are not.
+-- Whether a box is a part of one of Daylight UI's unit frames that PinnoUI has none of its own for: Pet Target, and while PinnoUI's are off the
+-- personal display's bars, Focus Target and the flag and orb carriers with their name tab. Its combo points and what docks to it are not.
 local LONE = { "^DaylightUIFrame_focustarget$", "^DaylightUIFrame_pettarget$", "^DaylightUIFrame_arena%d+$" }
+
+local function personalBars(_, _, chain) return chain.at[1] == false and chain.at[2] == "DaylightUIPersonal" end
 
 local function loneUnit(chain)
     local near = chain.names[1]
     if not near then return false end
     for _, p in ipairs(LONE) do if near:find(p) then return true end end
-    return chain.at[1] == false and chain.at[2] == "DaylightUIPersonal"
+    return personalBars(nil, nil, chain)
 end
 
 local function meterHeld(chain)
@@ -108,6 +110,8 @@ Shells.LEFT_OUT = {
         held = function() return Daylight.Holds("arena") end },
     { id = "focustarget", why = "PinnoUI's focus target stands in for it.", names = { "^DaylightUIFrame_focustarget$" },
         held = function() return Daylight.Holds("focustarget") end },
+    { id = "personal", why = "The personal display's bars, which PinnoUI draws in a shell of their own.", test = personalBars,
+        held = function() return ns.Personal.State() == "on" end },
     { id = "units", why = "PinnoUI has its own for these, or they stand on one. Party pets, party targets and raid pets stay as Daylight UI has them.",
         names = { "^DaylightUIFrame_", "^DaylightUIPortrait_", "^DaylightUIThreatTag_", "^DaylightUIParty", "^DaylightUIRaid", "^DaylightUIArena",
             "^DaylightUIPersonal", "^DaylightUICastBar_", "^DaylightUIPowerBar_", "^DaylightUIDruidBars", "^DaylightUIComboPoints", "^DaylightUISwing",
@@ -157,6 +161,7 @@ local answers = setmetatable({}, WEAK)              -- shell -> its chain, with 
 local draw
 local boxes = setmetatable({}, WEAK)                -- shell -> { box, hid, drawn, on, cut }
 local worn = setmetatable({}, WEAK)                 -- shell -> a look of its own in place of the shared one, false: Daylight UI's (Shells.Wear)
+local owns = setmetatable({}, WEAK)                 -- shell -> the look the player gave its part alone (Daylight.OwnLook), false: the shared one
 local lines = setmetatable({}, WEAK)                -- a line of Daylight UI's -> what it is and how Daylight UI last drew it (below)
 
 local function classify(s)
@@ -247,10 +252,28 @@ local thin = { inside = true }
 
 local clipped = { inside = true }
 
+-- The look shell s draws in.
+local function lookOf(s) return worn[s] or owns[s] or values end
+
+-- The player's own look for shell s's part, on the shared one: its box, with that border, flat shadow and background.
+local function ownLook(s)
+    local scope, path = DS.Part(s)
+    local o = scope and Daylight.OwnLook(scope, path)
+    if not o then return false end
+    local b, print = values.border, values.border.drop or {}
+    local color, line = o.border or b.color, b.keyline
+    return setmetatable({
+        body = { color = o.back or values.body.color, alpha = o.backAlpha },
+        border = { color = color, pair = o.pair, swept = o.pair ~= nil, alpha = o.borderAlpha, size = o.borderPx, inside = b.inside,
+            keyline = line and { color = line.color, alpha = line.alpha * o.borderAlpha, size = line.size },
+            drop = { color = o.shadow or print.color, alpha = s.opts.shadowAlpha == 0 and 0 or o.shadowAlpha, size = o.shadowPx } },
+    }, { __index = values })
+end
+
 local function isThin(s) return not worn[s] and answers[s] ~= nil and answers[s].button == true end
 
 local function borderOf(s)
-    local v = (worn[s] or values).border
+    local v = lookOf(s).border
     if not isThin(s) then
         if worn[s] or not answers[s] or not answers[s].cut then return v end
         clipped.color, clipped.pair, clipped.alpha, clipped.size = v.color, v.pair, v.alpha, v.size
@@ -261,10 +284,10 @@ local function borderOf(s)
 end
 
 local function edge(s, r)
-    local values = worn[s] or values
+    local values = lookOf(s)
     local c, pair, lit
     if not r.own then c, pair, lit = DS.Signal(s) end
-    Render.BoxEdge(r.box, c or values.border.color, c and r.drawn.alpha or lit and 1 or values.border.alpha, c and pair)
+    Render.BoxEdge(r.box, c or values.border.color, c and r.drawn.alpha or lit and 1 or values.border.alpha, c and pair or not c and values.border.swept and values.border.pair)
     c = c or values.border.color
     DS.Glow(s, s, s, pair and pair[1] or c, pair and pair[2] or c)
 end
@@ -331,7 +354,8 @@ local function title(s, r, on)
 end
 
 draw = function(s, r)
-    local d, v = DS.Read(s, r.drawn), worn[s] or values
+    owns[s] = worn[s] == nil and ownLook(s)
+    local d, v = DS.Read(s, r.drawn), lookOf(s)
     if not r.sample and not worn[s] and takeBubble(s, r) then return end
 
     -- own: the border is PinnoUI's alone, whatever Daylight UI has there. In a look of its own the background is too.
@@ -339,6 +363,10 @@ draw = function(s, r)
     r.own = worn[s] ~= nil or (not d.border and (r.sample or dataBar(s)) and ns.Switch("windows.dataBarBorder", false))
     if r.own then d.border = true end
     if worn[s] then d.back, d.own = true, nil end
+
+    -- A flat shadow stays with no border over it.
+
+    if owns[s] then d.border = v.border.alpha > 0 or Render.BoxDrops(v.border.drop) end
     local border = borderOf(s)
     Render.BoxLay(r.box, d, border)
     if d.corner > 0 or r.cut then
@@ -644,7 +672,7 @@ local function sized(s)
     if not (on and r and r.on) or r.bubble then return end
     local d = r.drawn
     if (d.left or d.right) and d.high ~= DS.High(s) then return guard(draw, s, r) end
-    guard(Render.BoxShade, r.box, d, (worn[s] or values).shadow, true)
+    guard(Render.BoxShade, r.box, d, lookOf(s).shadow, true)
 end
 
 local function watch(s)
@@ -739,12 +767,28 @@ end
 -- Daylight UI holds a module's own setting callback until a fight ends (Core.lua 1050). It fires SettingChanged at once, so off and
 -- the data bar's switch are heard here.
 local listening = false
+
+-- What a part's own look starts from: what its box, or the loot feed's placards, show now.
+local function started(scope, path)
+    if path == "lootFeedFrame" then return ns.LootFeed.On() and ns.LootFeed.Start() or nil end
+    if not on then return nil end
+    local b, drop = values.border, values.border.drop
+    return { borderPx = math.max(1, math.floor(b.size + 0.5)), borderAlpha = b.alpha, shadowPx = drop and drop.size or 0, shadowAlpha = drop and drop.alpha or 0,
+        windowAlpha = values.body.alpha }
+end
+
 local function listen()
     if listening then return end
     listening = DW.OnSetting(function(scope, path)
         if not (on and scope == "PinnoUI") then return end
         if not wanted() then return stop() end
         if path == "windows.dataBarBorder" then drawDataBar() end
+    end)
+    Daylight.OnOwnLook(started, function(scope, path)
+        for s, r in pairs(boxes) do
+            local at, part = DS.Part(s)
+            if on and r.on and at == scope and part == path and not DS.Later(s) then guard(draw, s, r) end
+        end
     end)
     Daylight.OnHeld(function(what) Shells.Stale(what:match("^%a+")) end)     -- "threat", "meter:main"
 end
@@ -766,7 +810,7 @@ end
 local function redraw(s, r, layers, shape)
     if layers and not (layers.body or layers.border or layers.shadow or isThin(s)) then return end
     if DS.Later(s) or worn[s] then return end
-    if r.bubble then return draw(s, r) end
+    if r.bubble or owns[s] then return draw(s, r) end
     local edged = layers and (layers.border or layers.buttonEdge) and r.drawn.border and r.box.edge ~= Render.EdgePx(borderOf(s))
     if not layers or edged or (layers.border and shape) then return draw(s, r) end
     if layers.shadow then

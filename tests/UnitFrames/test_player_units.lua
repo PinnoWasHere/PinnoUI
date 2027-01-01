@@ -215,7 +215,7 @@ T.test("units: the frame and its cast bar read the instance's unit, never a modu
     T.eq(uses, 1, "Player.UNIT only as the default of o.unit")
     T.falsy(src:find('game%("[%w_]+", "player"'), "no game read on the player's unit")
     T.falsy(src:find('Daylight%.%a+%("player"'), "no Daylight UI piece named in the frame's code")
-    local cast = body("UnitFrames/PlayerTiming.lua", "function PT.New(I, o)")
+    local cast = body("UnitFrames/PlayerTiming.lua", "function PT.New(I, o)"):gsub('game%("UnitCanAttack", "player", U%)', "")     -- whether the player can interrupt it
     T.falsy(cast:find('game%("[%w_]+", "player"'), "the cast bar reads its instance's unit")
     T.falsy(cast:find('RegisterUnitEvent%(e, "player"%)'))
 end)

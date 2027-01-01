@@ -40,5 +40,5 @@ Workspace.AddModule({
     id = "afk", label = "AFK screen", subtitle = "Daylight UI's AFK screen as a comic page",
     enabled = "afk.enabled", switch = switch,
     tabs = { { id = "screen", label = "Screen", rows = rows({ "Screen", { shows, try } }), specimen = ns.WorkspaceAfkPreview.Draw } },
-    preview = { note = "afk" },
+    preview = { note = "afk", parts = ns.WorkspaceAfkPreview.PARTS },
 })

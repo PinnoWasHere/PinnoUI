@@ -1,11 +1,11 @@
--- The combat text page's Settings Preview: your hits beside an enemy's nameplate, and what you take around you, as your class's figure. The live
+-- The combat text page's Settings Preview: your hits beside a training dummy's nameplate, and what you take around your own character. The live
 -- code (CombatText.lua) writes made-up numbers over and over on frames of its own. The live text is not touched. It plays only while it shows,
 -- and a changed setting redraws what is up at once.
 --
 -- Each stream has a lane as wide as its numbers get, and the picture is as large as the lanes need. So no number covers another or is cut off
 -- at any size, and the window shows the whole of it smaller.
 --
--- Every tab has the same enemy and figure: with PinnoUI's numbers, with the messages Daylight UI still says, or with the game's own numbers.
+-- Every tab has the same dummy and character: with PinnoUI's numbers, with the messages Daylight UI still says, or with the game's own numbers.
 -- While the pointer is over a card of the page, the place its settings change has a line round it.
 
 local _, ns = ...
@@ -18,9 +18,15 @@ local S = Style.COMBAT_TEXT
 local CP = {}
 ns.WorkspaceCombatTextPreview = CP
 
--- Px at the drawn size: out from your figure to the middle of a stream beside it at 100%, before it bows, figure your class's figure's height and
--- body the half of its width that numbers keep off, plate how high the nameplate's middle is at least, note a short message's room, gap the least room.
-local AT = { out = 40, figure = 112, body = 74, plate = 34, note = 44, gap = 8 }
+-- Px at the drawn size: out from your character to the middle of a stream beside it at 100%, before it bows, figure your character's height and
+-- body the half of its width that numbers keep off, dummy the training dummy's height, note a short message's room, gap the least room.
+local AT = { out = 40, figure = 150, body = 74, dummy = 130, note = 44, gap = 8 }
+
+CP.HIGH = 360                       -- the height the preview asks the window for, px at scale 1
+
+-- The training dummies' creature ids, Forever's first, then retail's, then those both games have. The first one the game has a model of within
+-- TRY s stands there.
+local DUMMIES, TRY = { 218019, 153285, 4952, 2673 }, 1.5
 
 local LINE = 4                      -- the line round a place, px at the drawn size
 
@@ -50,6 +56,42 @@ local function pointed()
     end
 end
 
+-- == The models ==
+
+-- A model under the numbers, unseen until the game has loaded it. ask(model) names whose it is. standIn: what shows until then.
+local function newModel(parent, ask, standIn)
+    local m = CreateFrame("PlayerModel", nil, parent)
+    m:EnableMouse(false)
+    m:SetAlpha(0)
+    m:SetScript("OnModelLoaded", function()
+        if m.loaded then return end
+        m.loaded = true
+        Daylight.Fade(m, 1, "NORMAL")
+        if standIn then Daylight.Fade(standIn, 0, "NORMAL") end
+    end)
+
+    -- The game drops a hidden frame's model.
+
+    m:SetScript("OnShow", ask)
+    ask(m)
+    return m
+end
+
+local function askYou(m) m:SetUnit("player") end
+
+-- Another dummy's turn once the game had TRY s for this one.
+local function askDummy(m)
+    m.turn = m.turn or 1
+    m:SetCreature(DUMMIES[m.turn])
+end
+local function await(m, dt)
+    if m.loaded or not DUMMIES[m.turn + 1] then return end
+    m.waited = (m.waited or 0) + dt
+    if m.waited < TRY then return end
+    m.turn, m.waited = m.turn + 1, 0
+    askDummy(m)
+end
+
 -- == A preview ==
 
 -- One on frame parent. what: "numbers", "messages" or "game".
@@ -67,10 +109,12 @@ function CP.New(parent, what)
     p.ground:SetAllPoints()
     p.enemy = CreateFrame("Frame", nil, p.ground)
     p.enemy:SetSize(1, 1)
-    p.drawPlate, p.plate = ns.WorkspacePlatePreview.One(p.enemy, "elite")
+    p.drawPlate, p.plate = ns.WorkspacePlatePreview.One(p.enemy, "dummy")
     p.you = CreateFrame("Frame", nil, p.ground)
     p.you:SetSize(1, 1)
     p.figure = Render.Figure(p.ground, p.you)
+    p.body = newModel(p.ground, askYou, p.figure.frame)
+    p.dummy = newModel(p.enemy, askDummy)
     local over = CreateFrame("Frame", nil, host)
     over:SetAllPoints()
     over:SetFrameLevel(host:GetFrameLevel() + 40)
@@ -105,7 +149,7 @@ function CP.New(parent, what)
     return p
 end
 
--- Gives place id its box, px at the drawn size, or none.
+-- Gives place id its box, px at the drawn size, or none. Its line is drawn again when its size or color changes.
 function Preview:Area(id, l, b, r, t)
     local f = self.areas[id]
     if not f then
@@ -123,7 +167,11 @@ function Preview:Area(id, l, b, r, t)
     f:ClearAllPoints()
     f:SetPoint("BOTTOMLEFT", self.host, "BOTTOMLEFT", x * px, y * px)
     f:SetSize(w * px, h * px)
-    Render.Execute(self.rings[id].view, Shell.Reveal("mark", w, h, math.max(1, math.floor(LINE * k + 0.5)), Style.Accent()))
+    local ring, line, accent = self.rings[id], math.max(1, math.floor(LINE * k + 0.5)), Style.Accent()
+    local art = table.concat({ w, h, line, px, Style.ToHex(accent) }, ":")
+    if ring.art == art then return end
+    ring.art = art
+    Render.Execute(ring.view, Shell.Reveal("mark", w, h, line, accent))
 end
 
 -- Lights the lines round the places the pointer's card changes.
@@ -190,6 +238,7 @@ end
 
 function Preview:Play(dt)
     self:Mark()
+    await(self.dummy, dt)
     if self.what == "game" then return end
     if self.what == "messages" then return self.sample and self:Tell(dt) end
     local from = self.now
@@ -200,7 +249,7 @@ end
 
 -- How high the lines of stream id around you stand over its foot at most, px at the drawn size.
 local function stack(id)
-    local look, size, every = Text.Get("look"), Text.Get("size"), Text.EVERY
+    local look, size, every = Text.Look(), Text.Get("size"), Text.EVERY
     local _, _, down = Text.Tall(look, "hurt", true, true)
     local mine, most = {}, 0
     for _, e in ipairs(Text.SHOW) do
@@ -229,14 +278,13 @@ end
 -- What your hits take up beside a nameplate, half px from its middle to its side: how far they reach from that middle to the left, right, down
 -- and up, px at the drawn size.
 local function reach(half)
-    local look, size, over, place = Text.Get("look"), Text.Get("size"), Text.Get("over"), S.places[Text.Get("beside")]
+    local look, size, over, place = Text.Look(), Text.Get("size"), Text.Get("over"), S.places[Text.Get("beside")]
     local l, r, b, t = 0, 0, 0, 0
     local function take(x, y, left, right, high)
         l, r, b, t = math.min(l, x - left), math.max(r, x + right), math.min(b, y - high), math.max(t, y + high)
     end
     local function start(d) return (d.from == "LEFT" and -1 or d.from == "RIGHT" and 1 or 0) * (d.out + (d.from ~= "CENTER" and half or 0)) end
-    local tag = look == "tags" and 2 * S.drawn.tags.tag[1] or 0
-    local high, wide = Text.Tall(look, "hit") * size / 2, (S.fits * S.drawn[look].hit[1] + tag) * size
+    local high, wide = Text.Tall(look, "hit") * size / 2, Text.Wide(look) * size
     for _, d in ipairs(place) do
         for share = 0, 1, 0.1 do
             local x, y = Text.Way(S.ways[d.way], share)
@@ -248,7 +296,8 @@ local function reach(half)
     return -l + AT.gap, r + AT.gap, -b + AT.gap, t + AT.gap
 end
 
--- Has the picture w by h, with your figure's middle x from its left and the nameplate's at plate, nil for none, up high. All px at the drawn size.
+-- Has the picture w by h, with your character's middle x from its left and the dummy's at plate, nil for none, its nameplate's middle up high. All
+-- px at the drawn size.
 -- Answers its size in px, and place(frame, x, y), which puts a frame's middle there.
 function Preview:Ground(w, h, x, plate, up)
     local host, k = self.host, Geometry.ScreenPx(1000) / 1000
@@ -259,13 +308,19 @@ function Preview:Ground(w, h, x, plate, up)
         f:ClearAllPoints()
         f:SetPoint(point or "CENTER", host, "BOTTOMLEFT", atX * k * px, atY * k * px)
     end
-    if plate then place(self.enemy, plate, up or AT.plate) end
+    if plate then place(self.enemy, plate, up) end
     if self.plate then
         self.plate:ClearAllPoints()
         self.plate:SetPoint("CENTER", self.enemy)
     end
+    if plate then
+        place(self.dummy, plate, 0, "BOTTOM")
+        self.dummy:SetSize(AT.dummy * k * px, AT.dummy * k * px)
+    end
     Passage.Frame(self.enemy, plate ~= nil)
 
+    place(self.body, x, 0, "BOTTOM")
+    self.body:SetSize(AT.figure * k * px, AT.figure * k * px)
     place(self.you, x, 0, "TOPLEFT")
     local tall = AT.figure * k
     local broad = tall * Style.EYES.figure.aspect
@@ -273,25 +328,25 @@ function Preview:Ground(w, h, x, plate, up)
     return wide, high, place
 end
 
--- Half the nameplate's width with its room, and half its height, px at the drawn size.
+-- Half the nameplate's width with its room, half its height, and how high its middle is over the dummy, px at the drawn size.
 function Preview:Plate()
     local w, h
     if self.drawPlate then w, h = self.drawPlate() end
     local k = Geometry.ScreenPx(1000) / 1000
-    return (w or 0) / k / 2 + AT.gap, (h or 0) / k / 2
+    return (w or 0) / k / 2 + AT.gap, (h or 0) / k / 2, AT.dummy + AT.gap + (h or 0) / k / 2
 end
 
 function Preview:LayNumbers()
     local k, px = Geometry.ScreenPx(1000) / 1000, Geometry.Px(self.host, 1)
     local size, streams = Text.Get("size"), self.streams
     local where, notes = Text.Where({ 0, "foe" }), Text.Get("notes")
-    local plateHalf, plateHigh = self:Plate()
+    local plateHalf, plateHigh, over = self:Plate()
     local foe = where == "foe" or where == nil
 
     -- Your place: damage, you, healing, and a short message over them.
 
-    local _, far = Text.Tall(Text.Get("look"), "hurt", true, true)
-    far = math.max(far * size, S.fits * S.drawn[Text.Get("look")].hit[1] * size / 2) + AT.gap
+    local _, far = Text.Tall(Text.Look(), "hurt", true, true)
+    far = math.max(far * size, Text.Wide(Text.Look()) * size / 2) + AT.gap
     local side = math.max(AT.body + AT.out * size, AT.body / 2 + far)
     local half, noted = side + S.arc.bow * size + far, AT.note
     local top = AT.figure
@@ -313,7 +368,7 @@ function Preview:LayNumbers()
     local plate, up, x = nil, nil, half
     if foe then
         l, r, b, t = math.max(l, plateHalf), math.max(r, plateHalf), math.max(b, plateHigh + AT.gap), math.max(t, plateHigh + AT.gap)
-        plate, up = l, math.max(b, AT.plate)
+        plate, up = l, math.max(b, over)
         x = l + r + math.max(half, notes and broad or 0)
     else
         x = math.max(half, l, broad)
@@ -379,17 +434,15 @@ function Preview:LayMessages()
     end
     local over, beside, hits = reach.notes, reach.heals, reach.hits
 
-    -- The messages over your head may reach over the nameplate, which is lower than they are.
-
-    local half = self:Plate()
-    local x = math.max(2 * half + AT.body + (hits and hits.l + hits.r or 0), over and over.l or 0)
+    local half, high, up = self:Plate()
+    local x = 2 * half + math.max(AT.body + (hits and hits.l + hits.r or 0), over and over.l or 0)
     local right = math.max(x + AT.body + (beside and beside.l + beside.r or 0), over and x + over.r or 0)
     local floor, head = AT.figure / 3, AT.figure + AT.gap
-    local top = head + (over and over.d + over.t or 0)
+    local top = math.max(head + (over and over.d + over.t or 0), up + high + AT.gap)
     for _, at in ipairs({ beside or false, hits or false }) do
         if at then top = math.max(top, math.max(at.d, floor) + at.t) end
     end
-    local w, h, place = self:Ground(right, top, x, half)
+    local w, h, place = self:Ground(right, top, x, half, up)
 
     -- One over you and one beside you share no room: the side's go up beside your head at most.
 
@@ -426,13 +479,13 @@ end
 
 function Preview:LayGame()
     local k, px = Geometry.ScreenPx(1000) / 1000, Geometry.Px(self.host, 1)
-    local half, tall = self:Plate()
+    local half, tall, middle = self:Plate()
     local side, up, foot = 0, 0, 0
     if self.game then side, up, foot = self.layGame() end
     local u = 1 / (k * px)
     local lane = math.max(half, side * u + AT.gap)
-    local w, h, place = self:Ground(2 * lane + 2 * AT.body, math.max(AT.figure, AT.plate + tall + up * u) + AT.gap, 2 * lane + AT.body, lane)
-    if self.game then place(self.game, lane, AT.plate + tall - foot * u, "BOTTOM") end
+    local w, h, place = self:Ground(2 * lane + 2 * AT.body, math.max(AT.figure, middle + tall + up * u) + AT.gap, 2 * lane + AT.body, lane, middle)
+    if self.game then place(self.game, lane, middle + tall - foot * u, "BOTTOM") end
     return w, h
 end
 
@@ -451,6 +504,9 @@ local made = {}
 function CP.Shown(what) return made[what or "numbers"] end
 function CP.View() return made.numbers and made.numbers.view end
 function CP.Notes() return made.numbers.notes end
+
+-- The preview's height in px at scale s, for the window (Workspace.lua, specimenHeight).
+function CP.Px(s) return ns.Layout.Px(CP.HIGH, s) end
 
 CP.Draw = {}
 for _, what in ipairs({ "numbers", "messages", "game" }) do

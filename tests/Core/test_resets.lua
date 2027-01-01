@@ -33,6 +33,7 @@ local function control(ns, module, tab, label)
     ns.Workspace.Open(module)
     local win = ns.Workspace.Window()
     ns.Workspace.SelectTab(tab)
+    stub.RunTimers()
     if win.switch and T.label(win.switch) == label or win.switch and win.switch.o.label == label then
         return win.switch
     end

@@ -200,6 +200,34 @@ T.test("C3: a module that is off draws its preview dimmed", function()
     end
 end)
 
+-- The target of target's, focus's and pet's preview width (px) with the window's own room,
+-- the preview ceiling pinned at ceil.
+local function widthAt(m, ceil)
+    local _, ns = load({ on = MODULES })
+    local was = ns.Workspace.PREVIEW_CEIL
+    ns.Workspace.PREVIEW_CEIL = ceil
+    ns.Workspace.Open(m)
+    for _ = 1, 4 do stub.RunTimers() end
+    local w = px(ns, preview(ns))
+    ns.Workspace.Close()
+    ns.Workspace.PREVIEW_CEIL = was
+    return w
+end
+
+-- Focus is not raised: a slider that changes its own footprint only finished its resize on
+-- release once it could grow, and several of its sliders crossed their Lua-instruction budget
+-- at the larger scale (owner, 2026-12-31; test_live_drag_j/_s, the build thread's slider
+-- budgets). It stays at native size until that is fixed.
+T.test("C3: targettarget and pet grow past their native size to use the window's room; focus stays native", function()
+    for _, m in ipairs({ "targettarget", "pet" }) do
+        local native, grown = widthAt(m, 1), widthAt(m, 1.5)
+        T.truthy(grown > native, m .. ": " .. grown .. " > " .. native)
+        T.truthy(grown <= native * 1.5 + 1, m .. ": " .. grown .. " holds at the ceiling")
+    end
+    local native, grown = widthAt("focus", 1), widthAt("focus", 1.5)
+    T.eq(grown, native, "focus: stays native")
+end)
+
 -- == Live while sliding ==
 
 -- A real drag of slider c: pressed where its value v0 sits, moved one frame per value of values

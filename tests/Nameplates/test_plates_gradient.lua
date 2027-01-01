@@ -136,6 +136,7 @@ T.test("gradient page: picking an end while the face follows the unit switches t
     local _, ns = W.load()
     local p = W.show("nameplate1", W.neutral())
     local s = skin(ns, p)
+    editSet(ns, "other")
     local c = controls(ns, 2)
     T.eq(ns.Plates.Opt("faceSource", "other"), "pair")
     local pick = { 0.2, 0.6, 0.9 }
@@ -174,7 +175,7 @@ T.test("gradient page: Threat look says what threat does in a group, with the fi
     T.truthy(says("In a group: The plates look as they do solo"), "Off says the plates look as solo")
     c["Threat look"].o.set("fill")
     stub.RunTimers()
-    T.eq(ns.Get("plates.other.threatLook"), "fill", "saved into the set the page edits")
+    T.eq(ns.Get("plates.target.threatLook"), "fill", "saved into the set the page edits")
     T.truthy(says("Daylight UI's threat color fills the face, from its light end"), "Fill only says so")
     T.falsy(controls(ns, 2)["Threat fill opacity (%)"].o.hidden(), "the opacity shows with a fill")
     controls(ns, 2)["Threat look"].o.set("all")

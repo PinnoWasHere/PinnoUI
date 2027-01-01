@@ -1478,11 +1478,20 @@ function PT.New(I, o)
     -- The Ivory look: the state picks the colors (a hold's outcome, a plain not-interruptible
     -- flag, a channel; a spell's color or the cast's custom fill over a cast or channel). A secret
     -- flag reaches the protected look only through Render.MaterialFlag's FromBoolean setters.
+    -- Whether the bar wears the color of an interrupt on cooldown (Interrupt colors): on an enemy's cast, and on a sample of one.
+    local function waits()
+        if own or D.member or state.holding or not Daylight.Kick.On() then return false end
+        if sample then return state.sampled == "normal" end
+        local can = game("UnitCanAttack", "player", U)
+        return not secret(can) and can == true and Daylight.Kick.Waiting()
+    end
+
     local function paintIvory(s)
         local ni, spell = state.ni, state.spell
         local niSecret = secret(ni)
         local G = PT.STATE_GROUP
         local kind = "normal"
+        state.waits = waits()
         if state.holding then
             local held = state.outcome == "completed" and "completed" or "interrupted"
             if s[G[held] .. ".on"] ~= false then kind = held end
@@ -1497,6 +1506,7 @@ function PT.New(I, o)
             if not flat and s["castFill.source"] == "custom" and type(s["castFill.custom"]) == "table" then
                 flat = s["castFill.custom"]
             end
+            if state.waits then flat = Daylight.Kick.Color() or flat end
         end
         b.override = nil
         local look, turn = PT.IvoryState(s, kind, flat), state.turn
@@ -1528,6 +1538,7 @@ function PT.New(I, o)
 
         -- As a cast ends its time fades out, and on an interrupt the spell's name does, then the word fades in.
 
+        if turn and turn.tint then turn = nil end
         local late = turn and 1 - turn.at or 1
         PT.TextColor(b.label, s, "castSpell", c, CA.text.ink, turn and state.outcome == "interrupted" and math.abs(1 - 2 * turn.at) or 1)
         if s["castTime.stateInk"] ~= false then
@@ -1905,16 +1916,28 @@ function PT.New(I, o)
 
     -- == The turn: a cast's end moves from the running look to its own ==
 
+    local turnStep
+
     function Ca.TurnEnd()
         local turn = state.turn
         if not turn then return end
         state.turn = nil
         if turn.word then turn.word() end
         turner:SetScript("OnUpdate", nil)
-        b.time:SetText("")
+        if not turn.tint then b.time:SetText("") end
     end
 
-    local function turnStep(_, dt)
+    -- The interrupt went on or came off cooldown in a cast: the color eases over.
+    function Ca.Kick()
+        if not state.active or state.holding or not (b.mat and PT.Ivory(st())) or waits() == (state.waits == true) then return end
+        if Daylight.MotionOn() and b.frame:IsVisible() and state.drawn then
+            state.turn = { from = state.drawn, at = 0, wait = 0, tint = true }
+            turner:SetScript("OnUpdate", turnStep)
+        end
+        Ca.Paint()
+    end
+
+    function turnStep(_, dt)
         local turn = state.turn
         if turn.wait > 0 then
             turn.wait = turn.wait - dt
@@ -2243,6 +2266,7 @@ function PT.New(I, o)
     -- The sample takes the color Daylight UI's list gives its spell now. A live cast hears the list change.
     local function recolor()
         if not (sample and state.test) then return end
+        if waits() ~= (state.waits == true) then Ca.Paint() end
         local c = spellColor(state.spell)
         local tint = c and table.concat(c, " ")
         if state.tint == tint then return end
@@ -2338,6 +2362,10 @@ function PT.New(I, o)
             if live then
                 events:RegisterEvent("UPDATE_TRADESKILL_CAST_STOPPED")
                 listen()
+                if not (own or state.hearsKick) then
+                    state.hearsKick = true
+                    Daylight.Kick.Follow(Ca.Kick)
+                end
                 registerFade()
                 if own then
                     if not state.hearsScenes then Daylight.OnCastElsewhere(Ca.Refresh) end

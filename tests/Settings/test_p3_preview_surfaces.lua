@@ -67,7 +67,7 @@ local function cost(f)
     return n * 100
 end
 
--- The frames the five previews made ahead stand on. The other pages' previews have tests of their own.
+-- The frames the five previews stand on. The other pages' previews have tests of their own.
 local function roots(ns)
     local out, n = {}, 0
     local function add(f)
@@ -82,25 +82,28 @@ local function roots(ns)
     return out, n
 end
 
--- Made ahead, while another page is open, a preview is the same one: nothing of it is held, and when its page
--- opens it already draws what the live surface does.
+-- Kept while another page is open, a preview is the same one: nothing of it is held, and when its page
+-- opens again it draws what the live surface does.
 
-T.test("surface previews made ahead of their pages are what their pages show", function()
+T.test("surface previews kept while another page is open are what their pages show", function()
+    local found = 0
     for _, page in ipairs(PAGES) do
         for _, k in ipairs({ "nameplates", "buffs", "actionbars", "tooltip", "infopanel" }) do stub[k] = nil end
         local w = page[4]()
-        T.truthy(w:ahead("general") > 5, "previews made ahead")
+        w:open(page[1], page[2])
+        w:open("general")
         local made, n = roots(w.ns)
-        T.truthy(n > 0, page[1] .. " made ahead")
+        found = found + n
         for path in pairs(require("isolation").Holding(made)) do
             for _, list in ipairs({ "made%.", "previews%.", "skinned", "ownButtons", "strips", "tweens" }) do
-                T.falsy(path:find(list), page[1] .. " made ahead is held in " .. path)
+                T.falsy(path:find(list), page[1] .. " kept is held in " .. path)
             end
         end
         w:open(page[1], page[2])
-        w:check("made ahead")
+        w:check("kept")
         w:clean(page[1])
     end
+    T.truthy(found >= 5, "previews kept")
 end)
 
 for _, page in ipairs(PAGES) do

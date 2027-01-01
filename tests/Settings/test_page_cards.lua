@@ -85,6 +85,7 @@ T.test("page cards: on every page both columns end level and no card holds an em
     W.sweep(ns, function(_, id, label)
         if not last or last.o.cols ~= 2 then return end
         pages = pages + 1
+        stub.RunTimers()
         local cards = cardsOf(ns, last.rows)
         local least = ns.Layout.Px(C.ROW.min, last.s)
         local hole, empty, title = uncovered(cards, last.w, last.o.gap), emptiest(cards, last.w)
@@ -109,7 +110,9 @@ local function page(ns, sizes)
         rows[#rows + 1] = { controls = controls }
     end
     local function lay(least, cols)
-        return ns.Controls.Grid(parent, rows, 0, 0, 900, 1, "general", false, { cols = cols or 2, gap = 12, least = least })
+        local h = ns.Controls.Grid(parent, rows, 0, 0, 900, 1, "general", false, { cols = cols or 2, gap = 12, least = least })
+        stub.RunTimers()
+        return h
     end
     return parent, rows, on, lay
 end
@@ -154,4 +157,83 @@ T.test("page cards: the strip of rays fills the room under the cards, and goes w
     T.eq(strip.splash.fill:GetAlpha(), 0)
     lay(700, 1)
     T.eq(strip.splash.fill:GetAlpha(), 1, "one column has it too")
+end)
+
+-- The rows of a page as text: each one's place and height, its control's frame and its card's height.
+local function places(rows)
+    local out = {}
+    for _, row in ipairs(rows) do
+        if row.section and row.section.frame:IsShown() then out[#out + 1] = "card " .. tostring(row.section.h or row.section.rowH) end
+        for _, c in ipairs(row.controls or {}) do
+            if c and c.shown then out[#out + 1] = table.concat({ c.kind, c.rowX, c.rowTop, c.rowW, c.rowH }, " ") end
+        end
+    end
+    return table.concat(out, "\n")
+end
+
+T.test("page cards: rows under what the page shows are drawn just after it, where they were promised", function()
+    local _, ns = stub.LoadPlugin({ module = true })
+    stub.FireEvent("PLAYER_LOGIN")
+    local W, C = ns.Workspace, ns.Controls
+    C.LATER_MS = math.huge          -- the harness draws them with the page
+    W.Open("player")
+    stub.RunTimers()
+    local win, kinds = W.Window(), {}
+    for i = 1, #W.TabLabels("player") do
+        W.SelectTab(i)
+        local page = win.page
+        local late, fold = 0, win.areaH
+        for _, row in ipairs(page.rows) do
+            for _, c in ipairs(row.controls or {}) do
+                if c and c.shown and not c.s then
+                    late = late + 1
+                    kinds[c.kind] = true
+                    T.truthy(c.rowTop >= fold, "one in sight is drawn at once")
+                end
+            end
+        end
+        local was = places(page.rows)
+        stub.RunTimers()
+        T.isnil(page.child.pinnoLater, "none is left waiting")
+        for _, row in ipairs(page.rows) do
+            if row.section and row.section.frame:IsShown() then T.truthy(row.section.drawn, "every card is drawn") end
+            for _, c in ipairs(row.controls or {}) do
+                if c and c.shown then T.truthy(c.s, "every control is drawn") end
+            end
+        end
+        T.eq(places(page.rows), was, "and none has moved")
+
+        -- Laid out again whole, it is the same page.
+
+        win.turn = nil
+        W.Layout()
+        T.eq(places(page.rows), was, "a whole layout agrees")
+        if late > 0 then kinds.any = true end
+    end
+    for _, kind in ipairs({ "any", "slider", "check", "dropdown", "swatch" }) do T.truthy(kinds[kind], kind .. " was drawn later") end
+end)
+
+T.test("page cards: a row scrolled to is drawn before those above it", function()
+    local _, ns = stub.LoadPlugin({ module = true })
+    stub.FireEvent("PLAYER_LOGIN")
+    local W, C = ns.Workspace, ns.Controls
+    W.Open("player")
+    stub.RunTimers()
+    C.LATER_MS = -1
+    local win = W.Window()
+    W.SelectTab(4)
+    local first, last
+    for _, row in ipairs(win.page.rows) do
+        for _, c in ipairs(row.controls or {}) do
+            if c and c.shown and not c.s then
+                if not first or c.rowTop < first.rowTop then first = c end
+                if not last or c.rowTop > last.rowTop then last = c end
+            end
+        end
+    end
+    T.truthy(first and last and last.rowTop > first.rowTop + win.areaH, "a page long enough")
+    win.scroll:SetVerticalScroll((last.rowTop + last.rowH - win.areaH) * ns.Geometry.Px(win.page.child, 1))
+    stub.RunTimersOnce()
+    T.truthy(last.s, "the one in sight is drawn")
+    T.isnil(first.s, "the one far above waits")
 end)

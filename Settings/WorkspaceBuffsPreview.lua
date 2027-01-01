@@ -191,3 +191,20 @@ local function lay()
 end
 
 function BP.Draw(frame) stage.Draw(frame, lay) end
+
+-- == What a click on each part opens (WorkspaceReveal.lua) ==
+
+local function part(scope, section, row, region)
+    return ns.WorkspaceReveal.Part("buffs", section, row, function(add)
+        for _, btn in ipairs(views[scope] and views[scope].placed or {}) do region(add, btn, ns.Buffs.SamplePaper(btn) or {}) end
+    end)
+end
+
+BP.PARTS = {}
+for scope, section in pairs({ buff = "buffbar", debuff = "debuffbar" }) do
+    for _, p in ipairs({ part(scope, section, "Bar", function(add, btn) add(btn) end), part(scope, section, "Text", function(add, btn) add(btn.Duration) end),
+        part(scope, "general", "Paper tags", function(add, _, paper)
+            add(paper.tag)
+            add(paper.plate)
+        end) }) do BP.PARTS[#BP.PARTS + 1] = p end
+end

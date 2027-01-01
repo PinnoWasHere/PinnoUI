@@ -16,15 +16,16 @@ local Look = {}
 ns.FlightLook = Look
 
 local on = false
-local face                                          -- { attic, bar, well, tag, words, ticks }, once drawn
+local faces = setmetatable({}, { __mode = "k" })    -- a timer's frame -> { attic, bar, well, tag, words, ticks, homes }
 
 function Look.On() return on end
 
 -- What is drawn (tests), or nil.
-function Look.Face() return face end
+function Look.Face(f) return faces[f or DF.Frame()] end
 
 local function build(f)
-    face = { attic = CreateFrame("Frame", nil, f), ticks = {}, homes = {} }
+    local face = { attic = CreateFrame("Frame", nil, f), ticks = {}, homes = {} }
+    faces[f] = face
     face.attic:Hide()
     face.attic.holds = true
     local bar = CreateFrame("StatusBar", nil, f)
@@ -46,10 +47,11 @@ local function build(f)
     face.over = CreateFrame("Frame", nil, bar)
     face.over:SetAllPoints(bar)
     face.over:SetFrameLevel(bar:GetFrameLevel() + 3)
+    return face
 end
 
--- Puts region r out of sight, or back. Daylight UI goes on showing and placing it.
-local function put(r, away)
+-- Puts region r of the timer face is on out of sight, or back. Daylight UI goes on showing and placing it.
+local function put(face, r, away)
     if away and not face.homes[r] then
         face.homes[r] = r:GetParent()
         r:SetParent(face.attic)
@@ -59,9 +61,14 @@ local function put(r, away)
     end
 end
 
+local function windowSetting(key) return ns.Get("windows." .. key) end
+
 -- The tag in the box's corner. How far it reaches right of the timer's left, in its units.
-local function drawTag(f, look)
-    local px, inset = Geometry.Px(f.box, 1), ns.Windows.Kit.Inset(f.box, ns.Windows.Values(), 0)
+local function drawTag(f, face, look)
+    -- The windows' look is nil while they are off, where the settings' sample still draws.
+
+    local v = ns.Windows.Values() or { border = Style.WindowLayerValue(windowSetting, nil, "border") }
+    local px, inset = Geometry.Px(f.box, 1), ns.Windows.Kit.Inset(f.box, v, 0)
     local _, size = f.label:GetFont()
     size = size * L.tag
     Render.Font(face.words, Style.TYPE.title.font, size / px, { outline = "", shadow = false })
@@ -78,9 +85,9 @@ local function drawTag(f, look)
     return inset + W * px - DF.PadX()
 end
 
-local function drawTicks(f)
+local function drawTicks(f, face)
     for i, dot in ipairs(f.stops) do
-        put(dot, true)
+        put(face, dot, true)
         local t = face.ticks[i]
         if not t then
             t = Render.Solid(face.over, "OVERLAY")
@@ -93,21 +100,21 @@ local function drawTicks(f)
     end
 end
 
-local function draw()
-    local f = on and DF.Frame()
-    if not f then return end
-    if not face then build(f) end
+-- Draws timer f in the comic look. How high it is.
+local function paint(f)
+    local face = faces[f] or build(f)
     local own = DF.OwnFont()
     local look, labeled, lined = ns.Links.TitleTag() or { color = C.gold, alpha = 1, text = C.ink }, f.label:IsShown(), f.bar:IsShown()
     f.bar:SetAlpha(0)
-    for _, r in ipairs({ f.label, f.start, f.finish, f.spark, f.head, f.box.topLine }) do put(r, true) end
+    for _, key in ipairs({ "label", "start", "finish", "spark", "head" }) do if f[key] then put(face, f[key], true) end end
+    if f.box.topLine then put(face, f.box.topLine, true) end
     local title = Media.FontFile(Style.TYPE.title.font)
     for _, fs in ipairs({ f.name, f.time }) do Daylight.Windows.PlainFace(fs, not own, title) end
     Render.TextColor(f.name, C.text)
     Render.TextColor(f.from, Style.TRACKER.quiet)
 
     face.tag:SetShown(labeled)
-    local left = labeled and drawTag(f, look) + L.gap or 0
+    local left = labeled and drawTag(f, face, look) + L.gap or 0
     local _, nameSize = f.name:GetFont()
     local _, fromSize = f.from:GetFont()
     local _, timeSize = f.time:GetFont()
@@ -128,7 +135,7 @@ local function draw()
         Render.Paint(face.well, L.well, 1)
         Render.BarEnd(face.bar, ns.Links.Global("panel.barEnd") and H or nil, color, 1, C.barEnd.lean, ns.Links.Global("panel.barDots"),
             { color = C.ink, alpha = 1, size = C.barEnd.line })
-        drawTicks(f)
+        drawTicks(f, face)
         y = y + L.bar + L.under
     end
 
@@ -139,8 +146,25 @@ local function draw()
     f.from:SetPoint("RIGHT", f, "TOP", -L.gap, -(y + row / 2))
     f.time:ClearAllPoints()
     f.time:SetPoint("RIGHT", f, "TOPRIGHT", 0, -(y + row / 2))
-    if row > 0 then y = y + row end
-    DF.Size(y)
+    return y + row
+end
+
+local function draw()
+    local f = on and DF.Frame()
+    if f then DF.Size(paint(f)) end
+end
+
+-- == The settings' sample ==
+
+Look.Sample = DF.NewSample
+
+-- Draws sample f as the timer would be with the player's settings. How wide and high it is with its box.
+function Look.PaintSample(f)
+    local shell = DF.FillSample(f)
+    f:SetHeight(paint(f))
+    if shell then ns.Shells.PaintSample(shell) end
+    local x, y = DF.Pad()
+    return f:GetWidth() + 2 * x, f:GetHeight() + 2 * y
 end
 
 local function wanted()
@@ -149,12 +173,13 @@ end
 
 local function away()
     local f = DF.Frame()
-    if not (face and f) then return end
+    local face = f and faces[f]
+    if not face then return end
     f.bar:SetAlpha(1)
     f.bar:SetHeight(DF.Line())
     face.bar:Hide()
     face.tag:Hide()
-    for r in pairs(face.homes) do put(r, false) end
+    for r in pairs(face.homes) do put(face, r, false) end
     for _, fs in ipairs({ f.name, f.time }) do Daylight.Windows.PlainFace(fs, false) end
     DF.Redraw()
 end

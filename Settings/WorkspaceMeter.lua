@@ -604,21 +604,26 @@ function WM.NewSample(parent)
     return p
 end
 
--- Draws sample p as meter window id with settings S would look, w x h px at local scale s. Returns its size in px.
-function WM.DrawSample(p, S, s, w, h, id)
-    mine(WM.FIXTURE[1])
+-- Draws sample p as meter window id with settings S would look, w x h px at local scale s. Returns its size in px. as: { rows, what
+-- stands in for WM.FIXTURE, join, the look of a joined window's part (Meter.Join), and reserve, the px kept free
+-- at its foot }.
+function WM.DrawSample(p, S, s, w, h, id, as)
+    as = as or {}
+    local rows = as.rows or WM.FIXTURE
+    if not as.rows then mine(rows[1]) end
     local o = specimenOptions(S, s, w, h, id)
+    o.join, o.reserve = as.join or false, as.reserve or 0
     o.closeSize = p.closeCtl:GlyphPx(s)
     Meter.LayoutHeader(p, S, s, Meter.Shell(p, S, s, o))
     Meter.FillHeader(p, S, WM.FIGHT.label, WM.FIGHT.seconds)
     for _, part in ipairs({ p.title, p.fightButton, p.close }) do part:SetAlpha(S.overall) end
     -- Whole rows and one more, cut by the specimen's edge, as the meter shows.
-    local fit = math.min(#WM.FIXTURE, Panel.RowsThatFit(p) + 1)
-    local top = WM.FIXTURE[1].amount
+    local fit = math.min(#rows, Panel.RowsThatFit(p) + 1)
+    local top = rows[1].amount
     local total = 0
-    for _, r in ipairs(WM.FIXTURE) do total = total + r.amount end
+    for _, r in ipairs(rows) do total = total + r.amount end
     for i = 1, fit do
-        local row = WM.FIXTURE[i]
+        local row = rows[i]
         local c, stops, tc, vc = Meter.RowColors(S, row.class, id)
         Panel.SetRow(p, i, row.amount, top, nil, nil, c, stops, tc, vc or S["value.color"])
         local r = p.rows[i]
@@ -627,8 +632,8 @@ function WM.DrawSample(p, S, s, w, h, id)
         r.value:SetFormattedText(Meter.ValueText(S, row, "damage", total))
     end
     Panel.HideRowsFrom(p, fit)
-    Meter.DrawReadout(p, S, WM.FIXTURE)
-    Meter.DrawTotals(p, S, WM.FIXTURE)
+    Meter.DrawReadout(p, S, rows)
+    Meter.DrawTotals(p, S, rows)
     p.frame:Show()
     return o.w, o.h
 end

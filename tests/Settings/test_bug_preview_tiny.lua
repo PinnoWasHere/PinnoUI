@@ -424,7 +424,8 @@ local function early(ns, win, frameOf, side, before, fn)
     if not ok then error(err, 0) end
 end
 
-local function settled(ns, page, frameOf, side)
+-- expect: the scale a clean run reaches, so the misread run is held to the same one.
+local function settled(ns, page, frameOf, side, expect)
     local win = ns.Workspace.Window
     local drawing = false
     early(ns, win, frameOf, side, function() return drawing end, function()
@@ -451,7 +452,7 @@ local function settled(ns, page, frameOf, side)
 
             T.near(o.r, (r - br) / fit.f, 0.5, what .. ": the right overhang kept is the one drawn")
             T.near(o.l, (bl - l) / fit.f, 0.5, what .. ": the left overhang kept is the one drawn")
-            T.near(w.specimen:GetScale(), 1, 0.02, what .. ": scale 1, or the hair less a wide comic frame needs, never the misread fill's")
+            T.near(w.specimen:GetScale(), expect, 0.02, what .. (": scale %.2f, or the hair less a wide comic frame needs, never the misread fill's"):format(expect))
             T.eq(fit.f, fit.scale, what .. ": the fit's scale is the world's")
             T.truthy(math.abs((l - wl) - (wr - r)) <= 1.01, ("%s: centered, %.1f left and %.1f right"):format(what,
                 l - wl, wr - r))
@@ -463,7 +464,7 @@ end
 T.test("preview tiny: a fill read before the client draws never sets the Player's right overhang", function()
     local ns = load()
     measured(function()
-        settled(ns, "player", function() local p = ns.WorkspacePlayer.Preview(); return p and p.Frame() end, "r")
+        settled(ns, "player", function() local p = ns.WorkspacePlayer.Preview(); return p and p.Frame() end, "r", 1)
     end)
 end)
 
@@ -478,6 +479,6 @@ T.test("preview tiny: a fill read before the client draws never sets the Target'
     ns.Player.Target.Set("auras.debuffs", false)
     stub.RunTimers()
     measured(function()
-        settled(ns, "target", function() local p = ns.WorkspacePlayer.Target.Preview(); return p and p.Frame() end, "l")
+        settled(ns, "target", function() local p = ns.WorkspacePlayer.Target.Preview(); return p and p.Frame() end, "l", 1)
     end)
 end)

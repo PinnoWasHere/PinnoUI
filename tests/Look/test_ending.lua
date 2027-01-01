@@ -184,3 +184,36 @@ T.test("ending: the preview's middle timer goes when a setting changes, and come
     T.eq(ns.Ending.Playing()[1].style, "burst")
     noErrors()
 end)
+
+T.test("ending: Play on the Totems page ends the preview's first timer and drops a new one in, and so does a changed drop in time", function()
+    local w = load()
+    local ns = w.ns
+    ns.Workspace.Open()
+    T.truthy(ns.Workspace.Reveal({ page = "totems", section = "animation" }))
+    stub.RunTimers()
+    local TP = ns.WorkspaceTotemsPreview
+    local btn = TP.Row().timers[1]
+    btn.Icon.Texture.__center = { 180, 500 }
+    local function played(what)
+        T.eq(#ns.Ending.Playing(), 1, what .. ": it ends")
+        T.eq(btn:GetAlpha(), 0, what .. ": its place is empty")
+    end
+    TP.Play()
+    played("Play")
+    run(ns, 1)
+    T.eq(#ns.Ending.Playing(), 0, "it is over")
+    stub.RunTimers()
+    ns.Daylight.SetOwn("totems.paperEase", 400)
+    ns.Workspace.Refresh()
+    played("a new time")
+    ns.Daylight.SetOwn("totems.paperEase", 500)
+    ns.Workspace.Refresh()
+    T.eq(#ns.Ending.Playing(), 1, "asked for meanwhile, it waits its turn")
+    w.DUI:Set("general", "motion", false)
+    run(ns, 1)
+    stub.RunTimers()
+    T.eq(#ns.Ending.Playing(), 0)
+    TP.Play()
+    T.eq(#ns.Ending.Playing(), 0, "nothing plays with motion off")
+    noErrors()
+end)

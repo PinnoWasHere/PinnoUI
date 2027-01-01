@@ -6,7 +6,8 @@
 -- - Foot: the item's kind beside where the roll stands. Once it is over the result has a strip of its own, and the kind stands by the icon.
 --
 -- The quality line along the card's top and the line beside copies of one item are away, and the light of a won roll stays inside the card.
--- A card slides in from the side and out again, and a burst pops behind the winner's plate (Moves.lua; Study 085).
+-- A card slides in from the side and out again, and a burst pops behind the winner's plate (Moves.lua; Study 085). One you won has "Mine!"
+-- land on its corner, which beats until the card goes (Study 100).
 --
 -- Daylight UI keeps every word, button and click, and lays the card out with its own numbers (Style.ROLL.sizes). On with every other box,
 -- behind windows.otherOn.
@@ -14,12 +15,12 @@
 local _, ns = ...
 if not ns.ready then return end
 
-local Daylight, Style, Render, Geometry, Passage, Moves = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Passage, ns.Moves
+local Daylight, Style, Render, Geometry, Passage, Moves, Pow = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Passage, ns.Moves, ns.Pow
 local DS, DW, DR = Daylight.Shells, Daylight.Windows, Daylight.Rolls
 local Shells, K = ns.Shells, ns.Windows.Kit
 local Page = K.Page
 local guard = Daylight.Fit.Guard("rolls")
-local C, ROLL, MOVE = Style.COMIC, Style.ROLL, Style.MOVES.card
+local C, ROLL, ROLL_WON, MOVE = Style.COMIC, Style.ROLL, Style.ROLL_WON, Style.MOVES.card
 local PAD = 8                                       -- Daylight UI's room at a card's sides
 
 local Cards = {}
@@ -197,6 +198,29 @@ local function level(r, row)
     return high
 end
 
+-- "Mine!" on the corner of a card you won, as it is decided. It goes with the card.
+local function mine(card, r, info)
+    local you = false
+    for _, p in ipairs(info and info.done and info.players or {}) do you = you or p.self and p.winner end
+    if not you then
+        if r.won then Pow.Leave(r.won) end
+        return
+    end
+    if r.open ~= card.drop then return end
+    local W = ROLL_WON
+    if not r.won then
+        local f = CreateFrame("Frame", nil, card)
+        f:EnableMouse(false)
+        f:Hide()
+        r.won = Pow.New(f)
+    end
+    local f, z = r.won.front, (plain(card:GetWidth()) or 0) * W.letters
+    f:SetFrameLevel(card:GetFrameLevel() + 12)
+    f:ClearAllPoints()
+    f:SetPoint("CENTER", card, "BOTTOMRIGHT", W.x * z, W.y * z)
+    Pow.Show(r.won, { words = W.word, z = z / Geometry.Px(f, 1), wide = true })
+end
+
 -- The winner's name and roll, the first of its line, in ink on a gold plate.
 local function winner(card, r, info)
     local kind
@@ -285,6 +309,7 @@ local function give(card, r)
         Render.CellAway(o)
     end
     for fs in pairs(r.faces) do face(r, fs, nil) end
+    if r.won then Pow.Leave(r.won) end
     r.named = nil
     Page.Ink(r.parts.name, nil)
     Page.Ink(r.more.dup, nil)
@@ -325,6 +350,7 @@ local function take(card, r, info)
     r.parts.time:ClearAllPoints()
     r.parts.time:SetPoint("RIGHT", r.bar.box, "RIGHT", -6, 0)
     foot(card, r, info ~= nil and info.done == true)
+    mine(card, r, info)
     winner(card, r, info)
     drawBar(r)
     r.clip:SetFrameLevel(card:GetFrameLevel() + 1)
@@ -369,6 +395,7 @@ local function slide()
     for card, r in pairs(cards) do
         if r.stood and not standing[card] then
             r.stood = nil
+            if r.won then Pow.Leave(r.won) end
             if r.taken and moving and Passage.Moves() and card:IsVisible() then
                 DR.Go(card, Moves.Seconds(MOVE.go))
                 Moves.Out(card, Moves.Px(card, MOVE.far), Moves.Seconds(MOVE.go))

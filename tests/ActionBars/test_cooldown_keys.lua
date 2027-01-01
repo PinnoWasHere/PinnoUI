@@ -505,3 +505,51 @@ T.test("cooldown keys: a cooldown whose shown state is secret leaves the tab as 
     T.truthy(told > 0, "told once the game says")
     clean()
 end)
+
+T.test("cooldown keys: the settings preview takes the Cooldown Manager's own look and keybinds", function()
+    local DUI, ns = world()
+    ns.Workspace.Open("cooldowns", "icons")
+    stub.RunTimers()
+    local icons = ns.WorkspaceBarPreview.Icons()
+    local count, key = icons.buttons[6].Count, icons.pieces[6].key
+    local function set(path, v)
+        DUI:Set("ActionBars", path, v)
+        stub.RunTimers()
+        ns.Workspace.Preview()
+    end
+    set("barLooks.cdm.countColor", { 1, 0, 0 })
+    local r, g, b = count:GetTextColor()
+    T.truthy(r > 0.9 and g < 0.1 and b < 0.1, "its count color, over the bars'")
+    set("cdmKeybinds", true)
+    T.eq(key:GetAlpha(), 1, "keybinds on")
+    T.eq(key:GetText(), "C-A")
+    set("cdmKeybinds", false)
+    T.eq(key:GetAlpha(), 0, "and off")
+    T.eq(key:GetText() or "", "", "which leaves no tag")
+    clean()
+end)
+
+T.test("cooldown keys: the rows of the look PinnoUI draws are off the page, and back without it", function()
+    local DUI, ns = world()
+    local page = DUI.Options.GetPage("cdm.layout")
+    local function gone()
+        local out = {}
+        for _, group in ipairs(page.groups) do
+            for _, item in ipairs(group.items) do
+                if ns.Daylight.RowGone(item) then out[item.label] = true end
+            end
+        end
+        return out
+    end
+    ns.HeldRows.Install()
+    local off = gone()
+    for _, label in ipairs({ "Button shape", "Border style", "Border thickness", "Corners", "Border color", "Custom border color", "Border glow", "Glow size" }) do
+        T.truthy(off[label], label)
+    end
+    for _, label in ipairs({ "Icon zoom", "Stack count size", "Cooldown number color", "Button shadow" }) do T.falsy(off[label], label) end
+    ns.Daylight.SetOwn("actionbars.cdm", false)
+    ns.ActionBars.Apply()
+    stub.RunTimers()
+    T.falsy(next(gone()), "Daylight UI draws them")
+    clean()
+end)

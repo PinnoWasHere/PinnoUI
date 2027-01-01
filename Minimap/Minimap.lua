@@ -268,8 +268,8 @@ local function build()
     frames.ring:HookScript("OnSizeChanged", function() fitQuests() end)
 end
 
--- The frames of set f on map mm: the ring over it, the shadow under it, the strip at the gap under frame under.
-local function placeOn(f, mm, under)
+-- The frames of set f on map mm: the ring over it, the shadow under it, the strip at the gap under frame under. joined: as one window.
+local function placeOn(f, mm, under, joined)
     local strata = mm:GetFrameStrata()
     local level = mm:GetFrameLevel() or 0
     local ring, shade, strip = f.ring, f.shade, f.strip
@@ -281,7 +281,7 @@ local function placeOn(f, mm, under)
     shade:SetAllPoints(mm)
     Render.HousingStrata(shade.housing, strata)
     shade:SetFrameLevel(math.max(0, level - 1))
-    local gap = Geometry.Px(strip, MM.Joined() and MM.Joint() or num("gap", 6))
+    local gap = Geometry.Px(strip, joined and MM.Joint() or num("gap", 6))
     strip:ClearAllPoints()
     strip:SetPoint("TOPLEFT", under, "BOTTOMLEFT", 0, -gap)
     strip:SetPoint("TOPRIGHT", under, "BOTTOMRIGHT", 0, -gap)
@@ -292,7 +292,7 @@ end
 -- bottom is the map's while the meter is folded, and follows the meter as it slides out).
 local function place()
     local mm = gameMap()
-    placeOn(frames, mm, Daylight.Minimap.MeterBelow() or mm)
+    placeOn(frames, mm, Daylight.Minimap.MeterBelow() or mm, MM.Joined())
 end
 
 -- A border's color: the class pigment, else its custom color. class: the player's, asked when left out.
@@ -321,17 +321,22 @@ function MM.Joint()
     local v = border("mapBorder")
     local near, far = past(v)
     local line = Render.BoxLines(v.keyline) and v.keyline.size or 0
-    return near + far + line, near + line
+    return near + far + line, far + line
 end
 
 -- What every box of a joined window wears: the map's border, the strip's ground and no shadow of its own (Column.lua draws one for all).
+-- With open "top" the line over the box stands in for its own, and its side lines run up to that one.
 function MM.JoinedLook(open)
-    return { border = border("mapBorder"), well = { color = rgb("wellColor", Style.MINIMAP.well), alpha = num("wellAlpha", 1) },
+    local v = border("mapBorder")
+    return { over = open == "top" and past(v) or nil, border = v, well = { color = rgb("wellColor", Style.MINIMAP.well), alpha = num("wellAlpha", 1) },
         shadow = { color = rgb("shadowColor", Style.MINIMAP.shadow), alpha = 0, sigma = 0, spread = 0, x = 0, y = 0 }, open = open }
 end
 
-local function shadow()
-    local v = { color = rgb("shadowColor", Style.MINIMAP.shadow), alpha = num("shadowAlpha", Style.COMIC.drop.alpha), sigma = num("shadowSize", 0) }
+-- The shadow of the map and what stands on it. prefix "stripShadow": the strip's own.
+local function shadow(prefix)
+    prefix = prefix or "shadow"
+    local v = { color = rgb(prefix .. "Color", Style.MINIMAP.shadow), alpha = num(prefix .. "Alpha", Style.COMIC.drop.alpha),
+        sigma = num(prefix .. "Size", 0) }
     if v.sigma <= 0 then
         v.x, v.y = Style.COMIC.drop.x, -Style.COMIC.drop.y
     else
@@ -365,18 +370,18 @@ local function pinned(f, r)
     return r
 end
 
-local function paintSet(f, token)
+local function paintSet(f, token, joined)
     Render.HousingPaint(f.ring.housing, pinned(f.ring, { border = border("mapBorder", token) }))
-    if MM.Joined() then
+    if joined then
         Render.HousingAway(f.shade.housing)
         local r = MM.JoinedLook("top")
-        Render.HousingPaint(f.strip.housing, pinned(f.strip, { well = r.well, border = border("mapBorder", token), open = r.open }))
+        Render.HousingPaint(f.strip.housing, pinned(f.strip, { well = r.well, border = border("mapBorder", token), open = r.open, over = r.over }))
         return
     end
     Render.HousingPaint(f.shade.housing, { cut = 0, shadow = shadow() })
     Render.HousingPaint(f.strip.housing, pinned(f.strip, {
         well = { color = rgb("wellColor", Style.MINIMAP.well), alpha = num("wellAlpha", 1) },
-        border = border("stripBorder", token), shadow = shadow() }))
+        border = border("stripBorder", token), shadow = shadow("stripShadow") }))
 end
 
 -- == The zone name's tag ==
@@ -630,7 +635,7 @@ end
 -- == The small buttons on the map ==
 --
 -- The calendar, the tracking button, the drawer's button and what is in the drawer stand on the map with no box. Each is an icon of ours in
--- place of Daylight UI's (the calendar's is the day's number), with an ink outline and a shadow in its own shape, in the strip's text color.
+-- place of Daylight UI's (the calendar's is the day's number), with an ink outline and a shadow in its own shape, in a color of their own.
 -- Under the pointer or with its menu open it eases to the envelope's color and rises off its shadow. An addon's own icon keeps its art,
 -- gets the outline and the shadow, and rises.
 
@@ -640,7 +645,7 @@ MM.BUTTON = { icon = 20, number = 16, rise = 2, drop = 1, ink = 2 }
 local buttons = {}         -- Daylight UI's button -> { icon, paint, theirs }
 local buttonH, drawerH
 
-local function buttonColor(share) return Style.Toward(rgb("textColor", Style.MINIMAP.text), mailColor(), share) end
+local function buttonColor(share) return Style.Toward(rgb("buttonColor", Style.MINIMAP.text), mailColor(), share) end
 local function rise(share) return math.floor(MM.BUTTON.rise * share + 0.5) end
 
 local function paintIcon(r, share)
@@ -818,7 +823,7 @@ local function settleMail()
 end
 
 paintFrames = function()
-    paintSet(frames)
+    paintSet(frames, nil, MM.Joined())
     paintZone()
     paintMail()
     dressButtons()
@@ -1322,16 +1327,23 @@ local function mapShown()
     return mm ~= nil and mm:IsVisible() == true
 end
 
-ns.Links.Section("minimap", "ground", { "wellColor", "wellAlpha" })
-ns.Links.Section("minimap", "border", { "mapBorderColor", "mapBorderCustom", "mapBorderAlpha", "mapBorderSize",
-    "stripBorderColor", "stripBorderCustom", "stripBorderAlpha", "stripBorderSize" })
-ns.Links.Section("minimap", "text", { "textColor", "textAlpha", "textSize", "textFont" })
+ns.Links.Section("minimap", "border", { "mapBorderColor", "mapBorderCustom", "mapBorderAlpha", "mapBorderSize" })
 ns.Links.Section("minimap", "shadow", { "shadowColor", "shadowAlpha", "shadowSize" })
+ns.Links.Section("minimap", "icons", { "buttonColor" })
+
+-- What each page's Follow global and Reset section cover: the map's own, and the strip's.
+MM.SECTIONS = { map = { "border", "shadow", "icons" }, strip = { "stripText", "stripGround", "stripBorder", "stripShadow" } }
+ns.Links.Section("minimap", "stripText", { "textColor", "textAlpha", "textSize", "textFont" })
+ns.Links.Section("minimap", "stripGround", { "wellColor", "wellAlpha" })
+ns.Links.Section("minimap", "stripBorder", { "stripBorderColor", "stripBorderCustom", "stripBorderAlpha", "stripBorderSize" })
+ns.Links.Section("minimap", "stripShadow", { "stripShadowColor", "stripShadowAlpha", "stripShadowSize" })
 
 -- The minimap settings' schema, stored as minimap.schema. 1: the settings Global appearance has are
--- PinnoUI's to default (Links.Settle). 2: the text's color and size too. Run at each Apply and before the
--- Minimap page writes a setting.
-MM.SCHEMA = 2
+-- PinnoUI's to default (Links.Settle). 2: the text's color and size too. 3: the strip's shadow and the
+-- buttons' color are apart from the map's shadow and the strip's text, and start as those were. Run at each Apply and before a
+-- page writes a setting.
+MM.SCHEMA = 3
+local APART = { textColor = "buttonColor", shadowColor = "stripShadowColor", shadowAlpha = "stripShadowAlpha", shadowSize = "stripShadowSize" }
 local TEXT_KEYS = { textColor = true, textSize = true }
 
 function MM.Migrate(t)
@@ -1340,7 +1352,12 @@ function MM.Migrate(t)
     local v = rawget(t, "schema")
     local had = type(v) == "number" and not secret(v) and v or 0
     if had >= MM.SCHEMA then return ns.Links.Settle("minimap", t) end
-    ns.Links.Settle("minimap", t, true, had >= 1 and TEXT_KEYS or nil)
+    if had < 2 then ns.Links.Settle("minimap", t, true, had >= 1 and TEXT_KEYS or nil) else ns.Links.Settle("minimap", t) end
+    for from, to in pairs(APART) do
+        local v = rawget(t, from)
+        if type(v) == "table" then v = { v[1], v[2], v[3] } end
+        if type(v) ~= "nil" then rawset(t, to, v) end
+    end
     rawset(t, "schema", MM.SCHEMA)
 end
 
@@ -1500,10 +1517,12 @@ function MM.NewSample(parent)
     return f
 end
 
--- Sets f on frame mm, standing for the map, the strip under frame under. token: the player's class. zone: its zone text.
-function MM.PaintSample(f, mm, under, token, zone)
-    placeOn(f, mm, under)
-    paintSet(f, token)
+-- Sets f on frame mm, standing for the map, the strip under frame under. token: the player's class. zone: its zone text. joined: whether
+-- the map is one window with the list, as the player has it when left out.
+function MM.PaintSample(f, mm, under, token, zone, joined)
+    if joined == nil then joined = MM.Joined() end
+    placeOn(f, mm, under, joined)
+    paintSet(f, token, joined)
     paintMailOn(f.mail, mm, token, zone)
     f.strip:SetAlpha(Daylight.Minimap.PanelOpacity())
 end

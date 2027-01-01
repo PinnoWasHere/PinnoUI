@@ -193,3 +193,37 @@ T.test("roll cards: Quality color line is gray and says why, and Mark duplicate 
     gray, tip = row("rolls.qualityLine")
     T.falsy(gray or tip:find("PinnoUI's cards", 1, true))
 end)
+
+T.test("roll cards: Mine! lands on a card you won, on no other, and goes with it", function()
+    local _, ns, RW, S = load()
+    R.set(ns, "enabled", true)
+    stub.timeTimers = true
+    local function won(id, winner)
+        local roll = drop(RW, id, "Boots " .. id)
+        local card
+        for _, c in ipairs(S.RollStack.Cards()) do if c.drop.name == "Boots " .. id then card = c end end
+        local d = card.drop
+        for _, p in ipairs(GROUP) do RW.Pick(roll, p.name, "need") end
+        for _, p in ipairs(GROUP) do RW.Roll(roll, p.name, p.name == winner and 91 or 12) end
+        RW.Win(roll, winner)
+        stub.RunTimers()
+        for _, f in ipairs({ card:GetChildren() }) do
+            for _, t in ipairs({ f:GetRegions() }) do
+                if t:GetObjectType() == "FontString" and t:GetText() == "Mine!" then return f, card, d end
+            end
+        end
+        return nil, card, d
+    end
+    T.falsy((won(1, "Bram")), "another's")
+    local f, card, d = won(2, "Mira")
+    T.truthy(f and f:IsVisible(), "yours")
+    T.truthy(f:GetFrameLevel() > card:GetFrameLevel())
+    S.RollData.Remove(d.rollID)
+    S.RollStack.Layout()
+    for _ = 1, 10 do
+        stub.Advance(0.1)
+        stub.RunTimers()
+    end
+    T.falsy(f:IsShown(), "gone with the card")
+    T.eq(#stub.errors, 0, tostring(stub.errors[1]))
+end)

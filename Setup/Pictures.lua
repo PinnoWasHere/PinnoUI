@@ -1,8 +1,7 @@
 -- The pictures on the first-time setup's pages (Study 093): what each module and each style looks like, on a flat color.
 --
--- Your frame and the combat text are the real thing: the code that draws them in play, on frames and settings of its own, so no picture
--- touches a live frame. The rest are small still drawings, made from the same builders and named colors with made-up players and numbers.
--- A picture is drawn once at its size and draws nothing after that.
+-- Your frame is the real thing: the code that draws it in play, on a frame and settings of its own, so no picture touches a live frame. So
+-- are those of Samples.lua. The rest are small still drawings, made from the same builders and named colors with made-up players and numbers.
 --
 -- Pictures.Draw(host, name, w, h, o) draws picture name into frame host, w by h px. It answers the picture, whose frame is its own.
 
@@ -22,10 +21,6 @@ local BOLD, ITALIC = "AsapCondensed600", "AsapCondensed700Italic"
 local GROUP = { { "SHAMAN", "Brannoc", 0.84 }, { "ROGUE", "Sable", 0.63 }, { "PRIEST", "Ysolde", 0.97 }, { "MAGE", "Ilmar", 0.62 } }
 local METER = { { "SHAMAN", "Brannoc", "601", 1 }, { "ROGUE", "Sable", "523", 0.87 }, { "MAGE", "Ilmar", "468", 0.78 },
     { "HUNTER", "Corvane", "293", 0.49 }, { "PRIEST", "Ysolde", "41", 0.07 } }
-local THREAT = { { "WARRIOR", "Maudra", "100%", 1 }, { "SHAMAN", "Brannoc", "72%", 0.72 }, { "ROGUE", "Sable", "51%", 0.51 } }
-local QUESTS = { { "The People's Militia", "Defias Trappers", "5/15" }, { "The Killing Fields", "Harvest Watchers", "20/20", true },
-    { "Red Leather Bandanas", "Bandanas", "9/15" }, { "Poor Old Blanchy", "Sacks of Oats", "3/8" }, { "Goretusk Liver Pie", "Livers", "4/8" } }
-
 -- == The pen ==
 --
 -- A picture is drawn in its own units, k px each, from the top left. Pen.On draws over all that came before it.
@@ -39,6 +34,8 @@ local function newPen(parent, k, x, y)
     f:EnableMouse(false)
     return setmetatable({ frame = f, k = k, x = x or 0, y = y or 0 }, Pen)
 end
+
+Pictures.Pen = newPen
 
 function Pen:On(x, y, k) return newPen(self.frame, self.k * (k or 1), self.x + (x or 0) * self.k, self.y + (y or 0) * self.k) end
 
@@ -124,15 +121,6 @@ function Pen:Box(x, y, w, h, ground, open)
     self:Fill(x, y, w, h, ground or C.panel, 1, -1)
 end
 
--- A window's head: a band in color c, its title on a tag and a quiet word at its right.
-function Pen:Head(x, y, w, h, title, wide, word, c)
-    self:Fill(x, y, w, h, Style.Mix(c, C.ink, 0.6), 1, 0)
-    self:Fill(x, y + h, w, 1.5, C.ink, 1, 1)
-    self:Tag(x, y, wide, h - 1, C.gold)
-    self:Text(title, "LEFT", x + 6, y + h / 2 - 1, h * 0.62, { face = ITALIC, color = C.ink })
-    if word then self:Text(word, "RIGHT", x + w - 5, y + h / 2, h * 0.5, { color = S.dim }) end
-end
-
 function Pen:Tag(x, y, w, h, color, shape)
     local cell = Render.Cell(self.frame, "ARTWORK", 0)
     local W, H = self:At(cell.box, x, y, w, h)
@@ -143,119 +131,6 @@ local function pairOf(token) return Style.M028.classes[token] end
 local function class() return (select(2, UnitClass("player"))) end
 
 -- == What the pictures are made of ==
-
-local function rows(p, x, y, w, h, gap, list)
-    for i, r in ipairs(list) do
-        local at, c = y + (i - 1) * (h + gap), pairOf(r[1])
-        p:Fill(x, at, w, h, S.well, 1, 0)
-        p:Fill(x, at, w * r[4], h, c[1], 1, 1)
-        p:Fill(x, at + h * 0.55, w * r[4], h * 0.45, c[2], 1, 2)
-        local over = { outline = "OUTLINE", color = C.white }
-        p:Text(i .. ". " .. r[2], "LEFT", x + 4, at + h / 2, h * 0.72, over)
-        p:Text(r[3], "RIGHT", x + w - 4, at + h / 2, h * 0.72, over)
-    end
-end
-
-local METER_HIGH, THREAT_HIGH = 92, 62
-local function meter(p, x, y, w, open)
-    p:Box(x, y, w, METER_HIGH, nil, open)
-    p:Head(x, y, w, 17, "Damage done", 66, "25.2K", Style.Accent())
-    rows(p, x + 4, y + 22, w - 8, 11.5, 2, METER)
-end
-
-local function threat(p, x, y, w)
-    p:Box(x, y, w, THREAT_HIGH)
-    p:Head(x, y, w, 17, "Threat", 42, nil, Style.Accent())
-    rows(p, x + 4, y + 22, w - 8, 11, 2, THREAT)
-end
-
-local MAP, STRIP = 128, 15
-local function strip(p, x, y, w)
-    p:Fill(x, y, w, STRIP, C.panel, 1, 0)
-    for i, word in ipairs({ "400g", "Gear 91%", "Bags 28", "60 fps" }) do
-        p:Text(word, "CENTER", x + w * (i - 0.5) / 4, y + STRIP / 2, 7.5)
-        if i > 1 then p:Fill(x + w * (i - 1) / 4, y, 1.5, STRIP, C.ink, 1, 1) end
-    end
-end
-
--- The map with its strip: docked, one box; else the strip under it on its own.
-local function map(p, x, y, docked)
-    if not docked then p:Box(x, y + MAP + 7, MAP, STRIP) end
-    p:Box(x, y, MAP, docked and MAP + STRIP + 2 or MAP, S.grass)
-    local g = p:On(x, y)
-    local at = Render.Area(g.frame, "BACKGROUND", 0)
-    g:At(at, 0, 0, MAP, MAP)
-    local unit, k = Geometry.Px(g.frame, 1), g.k
-    local road = { { 2, 97 }, { 34, 84 }, { 62, 78 }, { 90, 62 }, { 126, 30 } }
-    for i = 1, #road - 1 do
-        local a, b = road[i], road[i + 1]
-        local t = Render.Unsnapped(Render.Solid(g.frame, "BACKGROUND", 2))
-        Render.Stroke(t, at, { a[1] * k, a[2] * k }, { b[1] * k, b[2] * k }, 8 * k, 8 * k, unit)
-        Render.Paint(t, S.road, 1)
-    end
-    for i, d in ipairs({ { 72, 76, 48, 30, S.lake }, { 14, 34, 9, 9, S.tree }, { 29, 28, 8, 8, S.tree }, { 78, 24, 9, 9, S.tree }, { 26, 104, 9, 9, S.tree },
-        { 60, 104, 8, 8, S.tree }, { 104, 58, 8, 8, S.tree }, { 48, 54, 8, 8, S.tree } }) do
-        local t = Render.Solid(g.frame, "BACKGROUND", i == 1 and 1 or 3)
-        t:SetTexture(Media.DISC[64])
-        g:At(t, d[1], d[2], d[3], d[4])
-        Render.Paint(t, d[5], 1)
-    end
-    local over = p:On(x, y)
-    over:Shape({ { 63, 54 }, { 69, 70 }, { 63, 66 }, { 57, 70 } }, C.white, 1.5)
-    over:Shape({ { 87, 38 }, { 91, 42 }, { 87, 46 }, { 83, 42 } }, C.gold, 1.5)
-    over:Tag(0, 0, 74, 14, C.paper)
-    over:Text("Gravelmaw's Hollow", "LEFT", 5, 6.5, 8, { face = ITALIC, color = C.ink })
-    over:Text("48.2, 61.7", "LEFT", 5, MAP - 7, 8, { outline = "OUTLINE" })
-    over:Text("21:14", "RIGHT", MAP - 5, MAP - 7, 9, { outline = "OUTLINE" })
-    if docked then
-        over:Fill(0, MAP, MAP, 2, C.ink, 1, 4)
-        strip(over, 0, MAP + 2, MAP)
-    else
-        strip(over, 0, MAP + 7, MAP)
-    end
-end
-
-local function questsHigh(tight) return tight and 106 or 142 end
-local function quests(p, x, y, tight, open)
-    local h = questsHigh(tight)
-    p:Box(x, y, MAP, h, nil, open)
-    p:Head(x, y, MAP, 17, "Quests", 38, "5 of 25", Style.Accent())
-    local step, at = tight and 8 or 10.8, y + 17 + (tight and 6 or 9)
-    p:Text("Westfall", "LEFT", x + 6, at, 7.5, { color = S.dim })
-    for _, q in ipairs(QUESTS) do
-        p:Text(q[1], "LEFT", x + 6, at + step, tight and 7.5 or 8.5, { color = q[4] and Style.GOOD or C.text })
-        p:Text(q[2], "LEFT", x + 11, at + 2 * step, tight and 7 or 8)
-        p:Text(q[3], "RIGHT", x + MAP - 6, at + 2 * step, tight and 7 or 8, { color = S.dim })
-        at = at + 2 * step + (tight and 0.4 or 1)
-    end
-end
-
--- The drawer's handle under a box, its arrow down while it is closed.
-local function handle(p, x, y, open)
-    local h = p:On()
-    h:Fill(x, y, 22, 9, C.ink, 1, 0)
-    h:Fill(x + 1.5, y, 19, 7.5, C.gold, 1, 1)
-    local a, b = open and 5.5 or 2, open and 2 or 5.5
-    local pts = open and { { x + 11, y + b }, { x + 14, y + a }, { x + 8, y + a } } or { { x + 8, y + a }, { x + 14, y + a }, { x + 11, y + b } }
-    h:Shape(pts, C.ink, 0.3)
-end
-
--- A column of the three: how they stand is the style's option id. shut: the drawer is closed.
-local function column(p, x, y, id, tight, shut)
-    map(p, x, y, id ~= "apart")
-    if id == "apart" then
-        local at = y + MAP + 7 + STRIP + 8
-        quests(p, x, at, tight)
-        return meter(p, x, at + questsHigh(tight) + 10, MAP)
-    end
-    local at = y + MAP + STRIP + 2 + S.line
-    quests(p, x, at, tight, "top")
-    at = at + questsHigh(tight)
-    if id == "quests" then return meter(p, x, at + 22, MAP) end
-    if shut then return handle(p, x + MAP / 2 - 11, at + S.line) end
-    meter(p, x, at + S.line, MAP, "top")
-    if id == "drawer" then handle(p, x + MAP / 2 - 11, at + METER_HIGH + 2 * S.line, true) end
-end
 
 local function groupRow(p, x, y, w, h, m, look)
     local c = pairOf(m[1])
@@ -288,45 +163,6 @@ local function plate(p, x, y, w, name, share, picked)
         local top, tip, foot, notch = { at + side * 26, y - 4 }, { at, y + 10 }, { at + side * 26, y + 24 }, { at + side * 18, y + 10 }
         p:On():Shape(side < 0 and { top, tip, foot, notch } or { top, notch, foot, tip }, C.gold, 2.5)
     end
-end
-
--- An action button, side units, in the look of one of the Action bars page's styles.
-local function key(p, x, y, side, i, look)
-    local K = Style.KEYS[look]
-    local wide = K and side * K.wide or 0
-    local t = p:Image(Media.BAR_SAMPLE[i], x - wide, y, side + 2 * wide, side)
-    t:SetTexCoord(unpack(Render.ICON_CROP))
-    local over = p:On()
-    local at = Render.Area(over.frame, "ARTWORK", 0)
-    local W, H = over:At(at, x - wide, y, side + 2 * wide, side)
-    local pts = {}
-    for n, c in ipairs(K and K.corners or { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } }) do pts[n] = { c[1] * W, c[2] * H } end
-    if K then Render.CutTo(t, p.frame, Media.Nearest(Media.KEYS[look], W).file) end
-    local ink, white = math.max(1, over:Px(2)), K and math.max(1, over:Px(1.5)) or 0
-    if white > 0 then Render.InkPaint(Render.Ink(over.frame, "ARTWORK", 1), at, W, H, pts, -white, 0, C.white, 1) end
-    Render.InkPaint(Render.Ink(over.frame, "ARTWORK", 2), at, W, H, pts, -white - ink, -white, C.ink, 1)
-    local word = ({ "1", "2", "3", "4", "Q", "E", "R", "F", "Z", "X", "C", "V" })[i]
-    if K then
-        over:Fill(x + wide * 0.4, y + 3, side * 0.27, side * 0.27, C.paper, 1, 5):SetDrawLayer("OVERLAY", 0)
-        over:On():Text(word, "CENTER", x + wide * 0.4 + side * 0.135, y + 3 + side * 0.135, side * 0.24, { face = ITALIC, color = C.ink })
-    else
-        over:On():Text(word, "RIGHT", x + side - 3, y + side * 0.17, side * 0.27, { face = ITALIC, outline = "OUTLINE", color = C.white })
-    end
-end
-
-local function keys(p, x, y, side, look, columns, count)
-    local gap = look == "page" and 5 or look == "lean" and side * 0.2 + 3 or 6
-    local lines = math.ceil(count / columns)
-    if look == "page" then
-        local pad = 7
-        p:Fill(x - pad - 3, y - pad - 3, columns * (side + gap) - gap + 2 * pad + 6, lines * (side + gap) - gap + 2 * pad + 6, C.ink, 1, 0)
-        p:Fill(x - pad, y - pad, columns * (side + gap) - gap + 2 * pad, lines * (side + gap) - gap + 2 * pad, C.paper, 1, 1)
-    end
-    local on = p:On()
-    for i = 1, count do
-        key(on, x + ((i - 1) % columns) * (side + gap), y + math.floor((i - 1) / columns) * (side + (look == "lean" and 6 or gap)), side, i, look)
-    end
-    return columns * (side + gap) - gap
 end
 
 -- == Your own frame, live ==
@@ -376,30 +212,13 @@ local function face(p, host, w, h, option)
     end
 end
 
--- == The combat text, live ==
-
-local LINES = { { "miss", "Parry", false, 0.95 }, { "hit", "1,386", true, 0.75 }, { "hit", "412", false, 0.45 }, { "hit", "388", false, 0.2 } }
-local function combat(p, look)
-    local Text = ns.CombatText
-    local view = Text.New(p.frame)
-    view.look, view.still = look, true
-    local at = CreateFrame("Frame", nil, p.frame)
-    p:At(at, 131, 150, 1, 1)
-    local scale = p.k / Text.Share() * 1.05
-    local stream = view:Stream("foe", at, function() return scale end)
-    local ages = {}
-    for i, l in ipairs(LINES) do
-        view:Say(stream, l[1], l[3], true, "%s", l[2])
-        ages[i] = l[4] * Text.Get("time") / 1.35
-    end
-    view:Pose(stream, ages)
-end
-
 -- == Every picture ==
 --
 -- { the size it is drawn for in units, draw(p, o) }. One with live = true draws at the picture's own size: draw(p, o, host, w, h).
+-- Samples.lua adds the live windows.
 
 local MODULE = { 262, 194 }
+Pictures.MODULE = MODULE
 
 local DRAW = {
     frames = { MODULE, function(p, o, host, w, h) face(p, host, w, h, o.option or "eyes") end, live = true },
@@ -409,12 +228,6 @@ local DRAW = {
     plates = { MODULE, function(p)
         plate(p, 44, 66, 174, "Hollow Reaver", 0.83)
         plate(p, 44, 126, 174, "Gravelmaw", 0.46, true)
-    end },
-    bars = { MODULE, function(p) keys(p, 28, 20, 44, "lean", 4, 12) end },
-    buttons = { { 355, 194 }, function(p, o)
-        local side = 62
-        local wide = 4 * side + 3 * (o.option == "page" and 5 or o.option == "lean" and side * 0.2 + 3 or 6)
-        keys(p, (355 - wide) / 2, 32, side, o.option, 4, 8)
     end },
     buffs = { MODULE, function(p)
         for i, b in ipairs({ { 4, "4s" }, { 10, "22s" }, { 5, "41m" }, { 12, "50m" } }) do
@@ -427,8 +240,6 @@ local DRAW = {
             over:On():Text(b[2], "CENTER", x + 23, 116, 16, { face = ITALIC, color = C.ink })
         end
     end },
-    chat = { MODULE, function(p) meter(p:On(16, 22, 1.55), 0, 0, 148) end },
-    map = { MODULE, function(p) map(p:On(52, 10, 1.2), 0, 0, true) end },
     windows = { MODULE, function(p)
         local g = p:On(16, 28)
         g:Box(0, 0, 230, 134)
@@ -451,21 +262,8 @@ local DRAW = {
         over:Slab(10, 104, 208, 17, pairOf("PRIEST")[1], 0.84, { white = 0, line = 2, lean = 0 })
         over:On():Text("84%", "RIGHT", 214, 112.5, 11, { face = ITALIC, outline = "OUTLINE", color = C.white })
     end },
-    column = { { 157, 440 }, function(p, o) column(p, 15, 15, o.option, o.tight) end },
-    drawer = { { 330, 440 }, function(p, o)
-        column(p, 25, 15, "drawer", o.tight, true)
-        column(p, 177, 15, "drawer", o.tight)
-    end },
-    threat = { { 355, 194 }, function(p, o)
-        local at = ({ left = { 178, 45, 26, 45 }, right = { 27, 45, 179, 45 }, below = { 103, 14, 103, 117 }, free = { 30, 24, 180, 110 } })[o.option]
-        meter(p, at[1], at[2], 150)
-        threat(p, at[3], at[4], 146)
-    end },
-    text = { MODULE, function(p, o)
-        plate(p, 56, 164, 150, "", 0.46)
-        combat(p, o.option)
-    end },
 }
+Pictures.DRAW = DRAW
 
 function Pictures.Draw(host, name, w, h, o)
     local d = DRAW[name]

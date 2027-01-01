@@ -155,7 +155,7 @@ T.test("totems page: opening each section saves nothing", function()
     stub.RunTimers()
     local function saved() return whole(w.DUI.DB.Positions()) .. whole(w.DUI:GetModule("ActionBars").db) .. whole(w.ns.mod.db.totems) end
     local was = saved()
-    for _, tab in ipairs({ "Timers", "Look", "Fade" }) do
+    for _, tab in ipairs({ "Timers", "Look", "Animation", "Fade" }) do
         w:open("totems", tab)
         T.eq(saved(), was, tab)
     end

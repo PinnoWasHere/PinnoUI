@@ -268,7 +268,7 @@ T.test("controls hinge: keys open, move (wrapping), jump and pick; Escape closes
     local list = function() return _G.PinnoUIDropdownList end
     c.hit:GetScript("OnClick")(c.hit)
     T.truthy(ns.Controls.PopupShown(), "a click opens it")
-    T.truthy(c.view.jk.chL0 ~= nil, "its chevron is drawn")
+    T.truthy(c.arrowView.jk.chL0 ~= nil, "its chevron is drawn")
     c.hit:GetScript("OnClick")(c.hit)
     T.falsy(ns.Controls.PopupShown(), "a second click closes it")
     T.eq(ns.Controls.Focused(), c, "the field holds the keys")
@@ -495,6 +495,7 @@ local function linked(ns, kind)
     local win = ns.Workspace.Window()
     for _, b in ipairs(T.sections(win)) do
         b:GetScript("OnClick")(b)
+        stub.RunTimers()
         for _, row in ipairs(win.page.rows or {}) do
             for _, c in ipairs(row.controls or {}) do
                 if type(c) == "table" and c.kind == kind and c.src then return c end
@@ -553,7 +554,7 @@ T.test("controls seal rows: plan 2.4's choices are Seals, every other multi-choi
     T.eq(kindOf("portraits", "Shape"), "seal", "portrait housing")
     T.eq(kindOf("portraits", "Edge color"), "seal", "portrait edge color")
     T.eq(kindOf("minimap", "Map border color"), "seal", "Minimap accent")
-    T.eq(kindOf("minimap", "Strip border color"), "seal", "Data texts accent")
+    T.eq(kindOf("datatexts", "Border color"), "seal", "Data texts accent")
     T.eq(kindOf("player", "Fill"), "dropdown", "a row plan 2.4 does not name stays a Hinge")
     ns.Workspace.Close()
 end)

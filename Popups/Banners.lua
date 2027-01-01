@@ -9,7 +9,7 @@
 local _, ns = ...
 if not ns.ready then return end
 
-local Daylight, Style, Render, Geometry, Media, Passage = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Media, ns.Passage
+local Daylight, Style, Render, Geometry, Media, Passage, Pow = ns.Daylight, ns.Style, ns.Render, ns.Geometry, ns.Media, ns.Passage, ns.Pow
 local B = Style.BANNERS
 local DB = Daylight.Banners
 
@@ -109,12 +109,17 @@ local function reword(fs, k, change)
     k.worded = s ~= k.text
 end
 
--- The pull timer's last seconds, and the word at zero, take a color of their own.
+-- The pull timer's last seconds take a color of their own.
 local function last(fs)
     local s = fs:GetText()
-    if secret(s) or s == nil then return false end
-    local n = tonumber(s)
-    return n ~= nil and n <= get("pullLast") or not tostring(s):find("%d")
+    local n = not secret(s) and tonumber(s) or nil
+    return n ~= nil and n <= get("pullLast")
+end
+
+-- Whether p is the pull timer at zero, where Daylight UI writes a word in place of the seconds.
+local function atZero(p)
+    local s = p.id == "pull" and not p.sample and p.texts.Number:GetText()
+    return not secret(s) and type(s) == "string" and s ~= "" and not s:find("%d")
 end
 
 -- The color of the card fs stands on where good news filled it: a met objective's, a finished quest's or a return to life's. nil elsewhere.
@@ -147,7 +152,7 @@ local function natural(s)
     return s == "LEVEL" and "Level up" or s:sub(1, 1) .. s:sub(2):lower()
 end
 
-local arrange
+local arrange, zero
 
 local function dressText(p, fs, key, v)
     local layer = LAYERS[p.id][key]
@@ -183,15 +188,13 @@ local function dressText(p, fs, key, v)
                 k.paint()
             end
 
-            -- Daylight UI fades the last second out and leaves its word at zero that faint (3.5.2 Pull.lua, pulled).
-
-            if p.id == "pull" and not p.sample and not DB.Counting() then p.middle:SetAlpha(1) end
             arrange(p)
+            if p.id == "pull" then zero(p) end
         end
     end
     k.words()
     k.paint()
-    veil(fs, v[key].alpha)
+    veil(fs, p.zero and key == "Number" and 0 or v[key].alpha)
 end
 
 local function giveText(fs)
@@ -207,7 +210,7 @@ end
 
 -- == The cards, tags and stars ==
 
-local LEVEL = { burst = 0, card = 1, tag = 2 }      -- under the banner's own frame, which is lifted over them
+local LEVEL = { burst = 0, pow = 0, card = 1, tag = 2 }      -- under the banner's own frame, which is lifted over them
 local LIFT = 3
 
 local function fade(s, a) s.frame:SetAlpha(a) end
@@ -234,6 +237,13 @@ local function shape(p, l)
     if s.kind == "burst" then
         s.burst = ns.Burst.New(s.frame, "ARTWORK", 0)
         s.burst.box:SetPoint("CENTER")
+    elseif s.kind == "pow" then
+        local f = CreateFrame("Frame", nil, s.frame)
+        f:EnableMouse(false)
+        f:SetPoint("CENTER")
+        f:Hide()
+        s.pow = Pow.New(f)
+        return s
     else
         s.card = Render.Placard(s.frame, "ARTWORK", 0)
         s.card.box:SetAllPoints(s.frame)
@@ -245,22 +255,8 @@ local function shape(p, l)
         p.texts[l.of] = Render.Text(s.frame)
         p.texts[l.of]:SetText(l.text)
     end
-    if s.kind == "burst" then
-        if p.left then
-            follow(p, s, 0)
-            hooksecurefunc(p.left, "SetWidth", function(_, w)
-                local spread = w > 0.5 and math.min(1, 2 * w / p.wide) or 0
-                s.now = spread
-                s.frame:SetAlpha(spread)
-                s.frame:SetScale(0.6 + 0.4 * spread)
-            end)
-            local spread = math.min(1, 2 * p.left:GetWidth() / p.wide)
-            s.now = spread > 0.02 and spread or 0
-            s.frame:SetAlpha(s.now)
-        end
-        return s
-    end
-    local lead = p.texts[l.with or l.of]
+    if s.kind == "burst" then return s end
+    local lead = l.lead and p.lead or p.texts[l.with or l.of]
     s.now = lead:GetAlpha()
     s.frame:SetAlpha(s.now)
     hooksecurefunc(lead, "SetAlpha", function(_, a) follow(p, s, a) end)
@@ -303,12 +299,58 @@ local function empty(fs)
     return not secret(s) and (s == nil or s == "")
 end
 
+-- == Words on a beating burst ==
+
+-- What Pow.Show draws shape s with, for lasts seconds (nil: until it is told to go).
+local function burstOf(p, s, lasts)
+    local v = p.v[s.layer[1]]
+    return { words = s.layer.text, z = v.size * DB.TextScale() / Geometry.Px(p.frame, 1), text = p.v.Word.color, fill = v.color, wide = true, lasts = lasts }
+end
+
+-- Where the middle of the level's burst stands over that of its number, in Daylight UI's units.
+local function overNumber(p) return 1.3 * p.v.Burst.size * DB.TextScale() end
+
+local function layPow(p, s)
+    s.frame:SetFrameLevel(math.max(0, p.frame:GetFrameLevel() - LIFT))
+    s.frame:ClearAllPoints()
+    if p.sample and p.id == "pull" then
+
+        -- The sample has both, the word right of the number.
+
+        s.frame:SetPoint("CENTER", p.middle, "CENTER", 3 * p.v.Number.size * DB.TextScale(), 0)
+    else
+        s.frame:SetPoint("CENTER", p.middle, "CENTER", 0, p.id == "level" and overNumber(p) or 0)
+    end
+    s.frame:SetSize(1, 1)
+    s.frame:Show()
+
+    -- At rest in the settings, and on one that is up, whose colors or size changed.
+
+    if p.sample or s.pow.on then Pow.Rest(s.pow, burstOf(p, s)) end
+end
+
+-- Has p's burst land, and go after lasts seconds.
+local function landPow(p, key, lasts)
+    if p.on then Pow.Show(p.shapes[key].pow, burstOf(p, p.shapes[key], lasts)) end
+end
+
+-- The pull timer's word at zero takes the place of the number and its star. Daylight UI keeps it for a second.
+function zero(p)
+    local now = atZero(p)
+    if now == (p.zero == true) then return end
+    p.zero = now
+    veil(p.texts.Number, now and 0 or p.v.Number.alpha)
+    p.shapes.Burst.frame:SetShown(not now)
+    if now then landPow(p, "Go", 1 + Pow.Leaves()) else Pow.Leave(p.shapes.Go.pow) end
+end
+
 local function layShape(p, s)
+    if s.kind == "pow" then return layPow(p, s) end
     local l, u = s.layer, Geometry.Px(p.frame, 1)
     local fs = p.texts[l.of]
     local z = p.px[l.of]
     s.frame:SetFrameLevel(math.max(0, p.frame:GetFrameLevel() - LIFT + (l.alert and 0 or LEVEL[s.kind])))
-    s.frame:SetShown(l.alert or not empty(p.texts[l.needs or l.of]))
+    s.frame:SetShown(l.alert or not empty(p.texts[l.needs or l.of]) and not (p.zero and s.kind == "burst"))
     s.frame:ClearAllPoints()
     if l.alert then
         local v = p.v[l[1]]
@@ -339,7 +381,7 @@ local function layShape(p, s)
     if p.id == "quest" then
         s.frame:SetPoint("TOP", p.frame, "TOP")
     else
-        s.frame:SetPoint("CENTER", fs, "CENTER")
+        s.frame:SetPoint("CENTER", l.lead and p.middle or fs, "CENTER")
     end
     s.frame:SetSize(s.W * u, s.H * u)
     paintCard(p, s)
@@ -359,7 +401,13 @@ local function byStar(at)
 end
 
 local PLACE = {
-    level = { { "Tagged", byStar(0.76) }, { "Gains", byStar(-1.2) }, { "Talents", byStar(-1.63) } },
+    level = {
+        { "middle", function(p, r, from)
+            local at = from[1]
+            if at then r:SetPoint(at[1], at[2], at[3], at[4], at[5] - overNumber(p)) end
+        end },
+        { "Gains", byStar(-1.35) }, { "Talents", byStar(-1.98) },
+    },
     pull = { { "Tagged", byStar(-0.8) } },
     death = { { "Tagged", onCorner } },
     flight = { { "Tagged", onCorner } },
@@ -437,7 +485,7 @@ local function giveStand(r)
     for _, f in ipairs(s.from) do r:SetPoint(unpack(f, 1, 5)) end
 end
 
-local function regionOf(p, key) return key == "row" and p.frame or p.texts[key] end
+local function regionOf(p, key) return key == "row" and p.frame or key == "middle" and p.middle or p.texts[key] end
 
 -- Lays every shape of banner p round its text of now, and the texts that stand by one.
 function arrange(p)
@@ -621,7 +669,7 @@ end
 
 local parts = {}                                    -- id -> its parts, once Daylight UI made them
 local on = {}                                       -- id -> true while PinnoUI dresses it
-local quests, flights, alerting, landing            -- the hooks
+local quests, flights, alerting, landing, leveling  -- the hooks
 
 local function wanted(id) return ns.ModuleOn("banners") and get(id .. "On") and DB.Available(id) end
 
@@ -691,7 +739,14 @@ local function alertLands(f)
     if p and p.on then ns.AlertMoves.Land(p) end
 end
 
+-- Daylight UI began to play a level up, and holds it for lasts seconds.
+local function leveled(lasts)
+    if not on.level then return end
+    for _, p in ipairs(parts.level) do write("level", landPow, p, "Burst", lasts + Pow.Leaves()) end
+end
+
 local function hook()
+    leveling = leveling or DB.Available("level") and DB.OnLevel(leveled)
     landing = landing or DB.Available("cc") and DB.OnAlertLand(alertLands)
     alerting = alerting or DB.Available("cc") and DB.OnAlert(alertDrawn)
     quests = quests or DB.Available("quest") and DB.OnQuest(questDrawn)

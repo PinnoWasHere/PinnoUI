@@ -144,7 +144,9 @@ T.test("look1: the page edits the chosen set only, with a reset to the default",
             end
         end
     end
-    T.eq(ns.Plates.Editing(), "other", "the page starts on the other plates")
+    T.eq(ns.Plates.Editing(), "target", "the page starts on the targeted plate")
+    control("Settings for").o.set("other")
+    T.eq(ns.Plates.Editing(), "other")
     control("Settings for").o.set("target")
     T.eq(ns.Plates.Editing(), "target")
     control("Edge opacity (%)").o.set(30)

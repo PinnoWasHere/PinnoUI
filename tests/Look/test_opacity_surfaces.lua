@@ -31,7 +31,7 @@ test("nameplates", with(parity("plates", { points = true, module = true }), func
     { "Well opacity", "Daylight UI's own background is back at 0%, as its description says", 1, 0.8 },
     { "Face opacity", "Daylight UI's own health color is back at 0%, as its description says", 1, 1 },
     { "Crest opacity", "Daylight UI's own mark is back at 0%, as its description says", 1, 1 },
-    { "Threat fill opacity", "Plates.lua draws the face at it in a group" }, { "Quest color opacity", "Plates.lua draws the face at it on a quest's mob" },
+    { "Threat fill opacity", "Plates.lua draws the face at it in a group" }, { "Quest color opacity", "Daylight UI's own health color is back at 0%, as with the face's", 1, 1 },
 }, nil, { "General", "Body", "Rail", "Combo points" })
 test("buffs", parity("buffs"), { "buffs" }, nil, nil, { "General" })
 test("minimap", parity("minimap"), { "minimap" })

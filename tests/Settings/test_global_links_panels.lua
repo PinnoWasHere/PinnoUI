@@ -128,7 +128,7 @@ T.test("panel links: with no global stored every panel resolves every setting as
             for k in pairs(ns.Links.MAP[id]) do T.eq(text(ns.Get(id .. "." .. k)), text(ns.Palette.Of(ns.DEFAULTS[id][k])), id .. " " .. k) end
         end
     end
-    T.eq(n, 2 * 90, "every link looked at")
+    T.eq(n, 2 * 93, "every link looked at")
 end)
 
 T.test("panel links: a link is calibrated exactly while the panel draws something else than the global default", function()
@@ -182,7 +182,7 @@ T.test("panel links: a global value reaches what every panel draws; a calibrated
     T.near(now.xp.shadow.alpha, was.xp.shadow.alpha, 1e-9, "the bar keeps its shadow")
 
     for _, id in ipairs(IDS) do
-        for _, section in ipairs({ "ground", "border", "shadow" }) do
+        for _, section in ipairs({ "ground", "border", "shadow", "stripGround", "stripBorder", "stripShadow" }) do
             if ns.Links.SECTIONS[id] and ns.Links.SECTIONS[id][section] then
                 local _, ok = ns.Links.FollowSection(id, read(ns, id), section, function(k) return put(ns, id, k, nil) end)
                 T.truthy(ok, id .. " " .. section)
@@ -308,7 +308,7 @@ local function row(win, label)
 end
 
 local PAGES = { chat = { "chat", "appearance", 11 }, meter = { "meters", "appearance", 22 }, threat = { "threat", "appearance", 12 },
-    xp = { "xp", "appearance", 15 }, minimap = { "minimap", "general", 14 },
+    xp = { "xp", "appearance", 15 }, minimap = { "minimap", "general", 7, "map" }, strip = { "datatexts", "texts", 10, "strip" },
 
     -- The windows have their opacity alone, and the tooltips none (D42).
 
@@ -317,21 +317,29 @@ local PAGES = { chat = { "chat", "appearance", 11 }, meter = { "meters", "appear
 T.test("panel links: each page tags every linked setting, and its Follow global and Reset section work", function()
     local _, ns = W.fresh()
     setAll(ns)
-    for id, page in pairs(PAGES) do
+    for name, page in pairs(PAGES) do
         local win, n = tab(ns, page[1], page[2]), 0
+
+        -- The minimap's settings are on two pages, each with its sections (MM.SECTIONS).
+
+        local id, mine = page[4] and "minimap" or name, {}
+        for k in pairs(ns.Links.MAP[id]) do mine[k] = not page[4] or nil end
+        for _, sec in ipairs(page[4] and ns.Links.Sections(id, ns.Minimap.SECTIONS[page[4]]) or {}) do
+            for _, k in ipairs(sec.keys) do mine[k] = ns.Links.MAP[id][k] ~= nil or nil end
+        end
         for _, c in ipairs(controls(win)) do
             if c.o.source then
                 n = n + 1
                 T.truthy(c.o.source.state() == "global" or c.o.source.state() == "local", id .. " " .. c.o.label)
             end
         end
-        T.eq(n, page[3], id .. ": a tag for each link")
+        T.eq(n, page[3], name .. ": a tag for each link")
         local function press(b) b.hit:GetScript("OnClick")(b.hit) end
         press(win.actions.follow)
-        for k in pairs(ns.Links.MAP[id]) do T.eq(ns.Links.Source(id, read(ns, id), k), "global", id .. " " .. k) end
+        for k in pairs(mine) do T.eq(ns.Links.Source(id, read(ns, id), k), "global", id .. " " .. k) end
         press(win.actions.reset)
-        T.isnil(rawget(read(ns, id), "globalFollow"), id)
-        for k in pairs(ns.Links.MAP[id]) do T.isnil(rawget(read(ns, id), k), id .. " " .. k) end
+        T.isnil((rawget(read(ns, id), "globalFollow") or {})[page[4] == "strip" and "wellAlpha" or next(mine)], id)
+        for k in pairs(mine) do T.isnil(rawget(read(ns, id), k), id .. " " .. k) end
         ns.Workspace.Close()
     end
     clean()

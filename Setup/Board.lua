@@ -130,7 +130,17 @@ function Board.Check(host, x, y, size, c)
         Render.Paint(t, c, 1)
         mark[i] = t
     end
-    function mark.Alpha(a) for _, t in ipairs(mark) do t:SetAlpha(a) end end
+
+    -- One that is not there is hidden too, so no fade of what holds it can show it.
+
+    function mark.Alpha(a)
+        mark.alpha = a
+        for _, t in ipairs(mark) do
+            t:SetAlpha(a)
+            t:SetShown(a > 0)
+        end
+    end
+    function mark.Color(color) for _, t in ipairs(mark) do Render.Paint(t, color, mark.alpha or 1) end end
     return mark
 end
 
@@ -159,7 +169,7 @@ function Board.Tile(host, x, y, w, h, kind, o)
     -- The words and the shade lie over the picture, however deep its frames go.
 
     local over = Board.Frame(f, 0, 0, w, h)
-    over:SetFrameLevel(f:GetFrameLevel() + 60)
+    over:SetFrameLevel(f:GetFrameLevel() + 160)
     over:EnableMouse(false)
     local shade = Render.Solid(over, "BACKGROUND", 0)
     at(shade, over, 0, 0, w, ph)

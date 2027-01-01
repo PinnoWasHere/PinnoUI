@@ -36,8 +36,9 @@ local COPIES = { { "span", "BACKGROUND", 0, "face" }, { "ink", "ARTWORK", 0, "in
 
 local function letters(p, key) return key == "span" and p.fs or p.copies[key] end
 
--- Dresses p for letters z units high in color text, on a burst in color fill. wide: it is drawn for words.
-function Pow.Paint(p, z, text, fill, wide)
+-- Dresses p for letters z units high in color text, on a burst in color fill. wide: it is drawn for words, or a sheet of another shape
+-- (Media.COMIC.pow). dots: their color, else a darker fill.
+function Pow.Paint(p, z, text, fill, wide, dots)
     p.on = true
     Render.FontFace(p.fs, Media.POW.face, z, "")
     p.fs:SetShadowOffset(0, 0)
@@ -62,8 +63,9 @@ function Pow.Paint(p, z, text, fill, wide)
     Render.TextColor(letters(p, "ink"), Style.COMIC.ink)
     Render.TextColor(letters(p, "shine"), Style.Mix(text, Style.COMIC.white, S.shine))
 
-    local sheet, span = wide and ART.wide or ART.near, p.copies.span
-    local colors = { Style.COMIC.white, fill, Style.Shade(fill, S.dots) }
+    local sheet, span = type(wide) == "table" and wide or wide and ART.wide or ART.near, p.copies.span
+    local half, high = sheet.half or S.half, sheet.high or S.high
+    local colors = { Style.COMIC.white, fill, dots or Style.Shade(fill, S.dots) }
     for i = 1, 3 do
         local t = p.art[i]
         if not t then
@@ -74,9 +76,9 @@ function Pow.Paint(p, z, text, fill, wide)
         local col, row = (i - 1) % sheet.cols, math.floor((i - 1) / sheet.cols)
         t:SetTexCoord(col / sheet.cols, (col + 1) / sheet.cols, row / sheet.rows, (row + 1) / sheet.rows)
         t:ClearAllPoints()
-        t:SetPoint("LEFT", span, "LEFT", -S.half * S.box * z, 0)
-        t:SetPoint("RIGHT", span, "RIGHT", S.half * S.box * z, 0)
-        t:SetHeight(2 * S.high * S.box * z)
+        t:SetPoint("LEFT", span, "LEFT", -half * S.box * z, 0)
+        t:SetPoint("RIGHT", span, "RIGHT", half * S.box * z, 0)
+        t:SetHeight(2 * high * S.box * z)
         Render.Paint(t, colors[i])
         t:Show()
     end
@@ -167,13 +169,15 @@ end
 function Pow.Pace() return S.normal / Passage.Seconds() end
 function Pow.Leaves() return S.go[1][3] / Pow.Pace() end
 
--- Has p, whose text says its words and which goes in lasts s, land, beat and snap shut on frame. lasts nil: it stays.
-function Pow.Play(p, frame, lasts)
+-- Has p, whose text says its words and which goes in lasts s, land, beat and snap shut on frame. lasts nil: it stays. beats:
+-- the seconds it beats for, else as long as it stays.
+function Pow.Play(p, frame, lasts, beats)
     local turn = {}
     p.turn = turn
     if not Passage.Moves() then return Pow.Still(p.moves) end
     local ends = lasts and GetTime() + lasts - Pow.Leaves() or math.huge
-    Pow.Land(p.moves, frame, function() return ends - GetTime() end)
+    local rests = beats and math.min(ends, GetTime() + beats) or ends
+    Pow.Land(p.moves, frame, function() return rests - GetTime() end)
     if not lasts then return end
     C_Timer.After(math.max(0, lasts - Pow.Leaves()), function()
         if p.on and p.turn == turn and frame:IsShown() then Pow.Go(p.moves, frame) end
@@ -193,19 +197,24 @@ local function away(p, turn, s)
     end)
 end
 
--- Shows o.words on p, letters o.z px high in color o.text on a burst in color o.fill, for o.lasts s or until Pow.Leave. wide: for words, not a number.
--- gone() runs once it is away.
-function Pow.Show(p, o)
+-- Draws o (Pow.Show) on p with no movement. One that moves goes on moving.
+function Pow.Rest(p, o)
     local z = o.z * ns.Geometry.Px(p.front, 1)
-    Pow.Paint(p, z, o.text or S.letters, o.fill or S.red, o.wide)
+    Pow.Paint(p, z, o.text or S.letters, o.fill or S.red, o.wide, o.dots)
     p.fs:SetText(o.words)
     Pow.Say(p, "%s", o.words)
     local x, y = Pow.Reach(z, p.fs:GetStringWidth())
     p.front:SetSize(2 * x, 2 * y)
-    p.gone = o.gone
     p.front:SetAlpha(1)
     p.front:Show()
-    Pow.Play(p, p.front, o.lasts)
+end
+
+-- Shows o.words on p, letters o.z px high in color o.text on a burst in color o.fill, for o.lasts s or until Pow.Leave. wide: for words, not a number. beats: Pow.Play's.
+-- gone() runs once it is away.
+function Pow.Show(p, o)
+    Pow.Rest(p, o)
+    p.gone = o.gone
+    Pow.Play(p, p.front, o.lasts, o.beats)
     if o.lasts then away(p, p.turn, o.lasts) end
 end
 

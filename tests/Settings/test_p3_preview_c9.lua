@@ -239,7 +239,7 @@ T.test("C9: every module with a switch shows it in the header, reading its store
             T.isnil(win.switch, id .. ": no switch")
         end
     end
-    T.eq(seen, 26, "every module but Global appearance has one")
+    T.eq(seen, 27, "every module but Global appearance has one")
     ns.Workspace.Close()
 end)
 
@@ -337,7 +337,7 @@ T.test("header switch: one per module, no page-row copy, no label, a gap to the 
         end
         W.Close()
     end
-    T.eq(seen, 27, "the modules with a header switch")
+    T.eq(seen, 28, "the modules with a header switch")
 end)
 
 T.test("header switch: at the smallest window the title and switch keep the gap", function()

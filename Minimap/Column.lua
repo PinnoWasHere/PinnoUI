@@ -302,8 +302,9 @@ end
 
 -- == The meter in its drawer ==
 
-local function paintTab()
-    local t, D = parts.tab, Column.DRAWER
+-- Draws the drawer's tab t in its Render view. open: the drawer is out, or on its way.
+function Column.PaintTab(t, view, open)
+    local D = Column.DRAWER
     local tag = ns.Links.TitleTag() or { color = Style.PANEL.accent, alpha = 1, text = Style.COMIC.ink }
     local w, h = D.tabW, D.tabH
     t:SetSize(Geometry.Px(t, w), Geometry.Px(t, h))
@@ -321,9 +322,9 @@ local function paintTab()
     local x, y = floor((w - n) / 2), floor((h - n / 2 - 1) / 2)
     for i = 0, n - 1 do
         local in_ = floor(math.abs(i - (n - 1) / 2))
-        add("mark" .. i, "tabMark", 2, x + i, y + (slide.goal == 1 and in_ or n / 2 - 1 - in_), 1, 2)
+        add("mark" .. i, "tabMark", 2, x + i, y + (open and in_ or n / 2 - 1 - in_), 1, 2)
     end
-    Render.Execute(parts.tabView, list)
+    Render.Execute(view, list)
 end
 
 -- The px from the map's top to the drawer's foot, and how far it is lifted over the log to stay on the screen. The log gives that room
@@ -335,38 +336,40 @@ drawerFoot = function()
     return foot - over, over
 end
 
--- The clip, the meter in it and the tab at the slide's place (0 in, 1 out). The clip grows down from the log's foot, or the texts' while
--- the log has no box, and the meter rides its lower edge.
-applySlide = function()
-    local clip, t, mm = parts.clip, parts.tab, rawget(_G, "Minimap")
+-- Places clip, the meter's frame f in it and tab t under map mm with the drawer out by share k. o: w, meter and joint, its width, the meter's
+-- height and the line between two parts, foot, how far under the map's top it ends, and lifted, all px. The clip grows down from what the
+-- drawer hangs under, and the meter rides its lower edge.
+function Column.PlaceDrawer(clip, f, t, mm, k, o)
     local D = Column.DRAWER
+    local function u(n) return Geometry.Px(clip, n) end
+    clip:ClearAllPoints()
+    clip:SetPoint("BOTTOMLEFT", mm, "TOPLEFT", -u(D.room), -u(o.foot + D.room))
+    clip:SetSize(u(o.w + 2 * D.room), u(max(0.01, k * (o.joint + o.meter) + D.room - (o.lifted and 0 or select(2, MM.Joint())))))
+    clip:SetShown(k > 0)
+    if f:GetParent() ~= clip then f:SetParent(clip) end
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", mm, "TOPLEFT", 0, -Geometry.Px(f, o.foot - o.meter))
+    t:ClearAllPoints()
+    t:SetPoint("TOP", mm, "TOP", 0, -Geometry.Px(t, o.foot + D.tabGap))
+end
+
+-- The drawer at the slide's place (0 in, 1 out), under the log's foot, or the texts' while the log has no box.
+applySlide = function()
     local foot, over = drawerFoot()
     local lifted = over > 0
     if lifted ~= slide.lifted then
         slide.lifted = lifted
         joinMeter()
     end
-    local f = Meter.Instance(Column.METER).p.frame
-    local function u(n) return Geometry.Px(clip, n) end
-    local tall = slide.p * (plan.joint + plan.meter)
-    clip:ClearAllPoints()
-    clip:SetPoint("BOTTOMLEFT", mm, "TOPLEFT", -u(D.room), -u(foot + D.room))
-    clip:SetSize(u(plan.w + 2 * D.room), u(max(0.01, tall + D.room - (lifted and 0 or select(2, MM.Joint())))))
-    clip:SetShown(slide.p > 0)
-    if f:GetParent() ~= clip then f:SetParent(clip) end
-    f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", mm, "TOPLEFT", 0, -Geometry.Px(f, foot - plan.meter))
-    t:ClearAllPoints()
-    t:SetPoint("TOP", mm, "TOP", 0, -Geometry.Px(t, foot + D.tabGap))
+    Column.PlaceDrawer(parts.clip, Meter.Instance(Column.METER).p.frame, parts.tab, rawget(_G, "Minimap"), slide.p,
+        { w = plan.w, meter = plan.meter, joint = plan.joint, foot = foot, lifted = lifted })
     if num("columnShadow") > 0 or seen < 1 then paintBack() end
 end
 
 slideStep = function(self, dt)
     slide.t = min(1, slide.t + dt / Column.DRAWER.time)
-    local t = slide.t
-    local k = t < 0.5 and 4 * t * t * t or 1 - ((-2 * t + 2) ^ 3) / 2
-    slide.p = slide.from + (slide.goal - slide.from) * k
-    if t >= 1 then
+    slide.p = slide.from + (slide.goal - slide.from) * ns.Threat.Ease(slide.t)
+    if slide.t >= 1 then
         slide.p = slide.goal
         self:Hide()
     end
@@ -385,7 +388,7 @@ local function slideTo(goal)
     elseif not parts.driver:IsShown() then
         slide.p = goal
     end
-    paintTab()
+    Column.PaintTab(parts.tab, parts.tabView, slide.goal == 1)
     applySlide()
 end
 
@@ -534,7 +537,7 @@ newLines = function()
 
     local function light(b, on)
         ns.Passage.Light(b, on, function(_, k)
-            local v = Render.BoxLines(b.look) and b.look or Style.COMIC
+            local v = b.look or Style.COMIC
             Render.Paint(b.line, v.color or Style.PANEL.accent, k)
         end)
     end

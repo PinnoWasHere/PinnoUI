@@ -958,3 +958,30 @@ T.test("construct: the soft outline of a chassis with a 45 degree corner keeps r
         T.truthy(p.x + p.w <= 1e-6 or p.x >= W - 1e-6 or p.y + p.h <= 1e-6 or p.y >= H - 1e-6, "piece " .. i .. " is outside it")
     end
 end)
+
+local function area(pts)
+    local sum = 0
+    for i, p in ipairs(pts) do
+        local q = pts[i % #pts + 1]
+        sum = sum + p[1] * q[2] - q[1] * p[2]
+    end
+    return sum / 2
+end
+
+T.test("construct: the parts of a filled shape cover it whole, once, however deep its notches", function()
+    local ns = NS()
+    local comb = { { 0, 0 }, { 10, 30 }, { 20, 0 }, { 30, 30 }, { 40, 0 }, { 50, 30 }, { 60, 0 }, { 60, 40 }, { 0, 40 } }
+    local shapes = { comb }
+    for i, form in ipairs({ "balloon", "whisper", "burst", "parchment", "box", "panel" }) do
+        for k = 1, 3 do shapes[#shapes + 1] = ns.BubbleShape.Of(form, { 90 * k, 60 * k }, 24 * k, "words " .. i .. k, k).pts end
+    end
+    for i, pts in ipairs(shapes) do
+        local sum = 0
+        for _, q in ipairs(ns.Construct.Cuts(pts, 0)) do
+            local a = area({ q[1], q[2], q[4], q[3] })
+            T.truthy(a >= -1e-6, i .. ": a part the right way round")
+            sum = sum + a
+        end
+        T.near(sum, area(pts), 1e-3, i .. ": its area")
+    end
+end)

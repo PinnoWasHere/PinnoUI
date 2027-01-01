@@ -468,6 +468,24 @@ T.test("plates page: PinnoUI's four tabs, then Daylight UI's; every drawn layer 
     noErrors()
 end)
 
+T.test("plates page: the sizes stand on one card, each once, and none is on General", function()
+    local _, ns = W.load()
+    local function sizes(tab)
+        local out = {}
+        for _, row in ipairs(openTab(ns, tab).page.rows) do
+            for _, c in ipairs(row.controls or {}) do
+                local l = type(c) == "table" and labelOf(c)
+                if l and (l:find("Targeted ") or l:find("^Other plates$") or l:find("^Other plates: ") or l:find("^All plates") or l:find("Target: ")) then out[#out + 1] = l end
+            end
+        end
+        return table.concat(out, ", ")
+    end
+    T.eq(sizes(1), "")
+    T.eq(sizes(5), "All plates, Targeted plate, Targeted width, Targeted height, Other plates")
+    ns.Workspace.Close()
+    noErrors()
+end)
+
 T.test("plates page: the switch turns the plates on through PinnoUI's own setting; a slider repaints", function()
     local _, ns = W.load({ on = false })
     local p = W.show("nameplate1", W.mob())
@@ -477,6 +495,7 @@ T.test("plates page: the switch turns the plates on through PinnoUI's own settin
     T.eq(ns.Get("plates.enabled"), true)
     T.truthy(ns.Plates.Painting())
     T.truthy(skin(ns, p).on, "the open plate is drawn at once")
+    controls(ns, 1)["Settings for"].o.set("other")
     local edge = controls(ns, 2)["Edge opacity (%)"]
     edge.o.set(50)
     stub.RunTimers()

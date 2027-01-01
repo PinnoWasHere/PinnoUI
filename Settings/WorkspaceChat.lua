@@ -15,12 +15,21 @@ local Workspace, Theirs, Controls, ChatPanel, Panel, Style, Layout, Media, Dayli
 local WC = {}
 ns.WorkspaceChat = WC
 
--- The Settings Preview's lines: fixture text in the chat's channel colors, no gameplay calls.
+-- What the Settings Preview's people say: the game's kind of message, its channel as the game links it (none for speech), the speaker, their
+-- class and level, and the words.
 WC.FIXTURE = {
-    { "[G] Kael: Ready for the raid?", Style.CHAT_SAMPLE.guild },
-    { "[P] Mira: Pulling in 5.", Style.CHAT_SAMPLE.party },
-    { "[S] Rynn: Nice.", Style.CHAT_SAMPLE.say },
+    { kind = "GUILD", channel = "GUILD", label = "Guild", who = "Kael", class = "PALADIN", level = 60, says = "Ready for the raid?" },
+    { kind = "CHANNEL2", channel = "channel:2", label = "2. Trade", who = "Mira", class = "MAGE", level = 42, says = "Selling silk." },
+    { kind = "SAY", who = "Rynn", class = "HUNTER", level = 57, says = "Nice." },
 }
+
+-- Each kind of message on the Message colors page, by the word that shows its color.
+WC.KINDS = { { "SAY", "Say" }, { "YELL", "Yell" }, { "EMOTE", "Emote" }, { "WHISPER", "Whisper" }, { "BN_WHISPER", "Battle.net" },
+    { "PARTY", "Party" }, { "PARTY_LEADER", "Party leader" }, { "RAID", "Raid" }, { "RAID_LEADER", "Raid leader" },
+    { "RAID_WARNING", "Raid warning" }, { "INSTANCE_CHAT", "Instance" }, { "GUILD", "Guild" }, { "OFFICER", "Officer" },
+    { "CHANNEL1", "Channel 1" }, { "CHANNEL2", "Channel 2" }, { "CHANNEL3", "Channel 3" }, { "CHANNEL4", "Channel 4" },
+    { "CHANNEL5", "Channel 5" }, { "SKILL", "Skill-up" }, { "TRADESKILLS", "Crafting" }, { "LOOT", "Loot" }, { "MONEY", "Money" },
+    { "COMBAT_XP_GAIN", "Experience" }, { "COMBAT_FACTION_CHANGE", "Reputation" }, { "SYSTEM", "System" }, { "ACHIEVEMENT", "Achievement" } }
 WC.TYPED = { "Guild: ", "pull in ten" }
 WC.TABS = { "General", "Guild", "Trade" }
 
@@ -381,7 +390,55 @@ local visibility = rows({
 -- (ChatPanel.DrawWindow, wash tabs through Panel.Tabs), with the typing field active in its
 -- strip (Construct.ChatField at scale 1), so its highlight's settings show. The lines and the
 -- field sit on a frame over the window. No gameplay call.
-local specimen
+-- The previews: "lines" with people talking, and "kinds" with each kind of message in its color.
+local specimens = {}
+
+-- The game's color for a kind of message, as the chat's lines have it.
+local function inkOf(kind)
+    local c = type(ChatTypeInfo) == "table" and ChatTypeInfo[kind]
+    return type(c) == "table" and type(c.r) == "number" and { c.r, c.g, c.b } or Style.CHAT_SAMPLE[kind:lower()] or Style.CHAT_SAMPLE.say
+end
+
+-- 15:27:32 as the chat writes its times, with the space after, or nothing.
+local AT = { year = 2026, month = 1, day = 1, hour = 15, min = 27, sec = 32 }
+local function stamp()
+    local format = Daylight.Chat.Setting("timestamps")
+    if format == "game" then format = C_CVar and C_CVar.GetCVar("showTimestamps") end
+    return type(format) == "string" and format:find("%", 1, true) and date(format, time(AT)) or ""
+end
+
+-- A line of WC.FIXTURE as Daylight UI's settings have the chat write it.
+local function spoken(fx)
+    local name = "|Hplayer:" .. fx.who .. "|h[" .. fx.who .. "]|h"
+    local line = fx.channel and "|Hchannel:" .. fx.channel .. "|h[" .. fx.label .. "]|h " .. name .. ": "
+        or (type(CHAT_SAY_GET) == "string" and CHAT_SAY_GET or "%s: "):format(name)
+    line = Daylight.Chat.SampleLine(stamp() .. line .. fx.says, "CHAT_MSG_" .. fx.kind:gsub("%d", ""))
+    local shown = Daylight.Chat.Setting("classColors") == true and Style.TextCode(Style.ClassColor(fx.class), fx.who) or fx.who
+    local level, ink = "", Daylight.Chat.StampInk()
+    if Daylight.Chat.Setting("levels") == true then
+        level = "[" .. fx.level .. "]"
+        level = (ink and ink .. level .. "|r" or Style.TextCode(Style.COMIC.white, level)) .. " "
+    end
+    line = line:gsub("|Hplayer:.-|h%[.-%]|h", function() return level .. "[" .. shown .. "]" end)
+    return (line:gsub("|H.-|h(.-)|h", "%1"))
+end
+
+-- What stands between two of those words, and how far apart their rows are, in lines of text.
+local APART, ROWS = "      ", 1.7
+
+-- WC.KINDS in rows at most room wide in fs's font: each row's words in their colors.
+local function kindRows(fs, room)
+    local out, plain = {}, nil
+    for _, k in ipairs(WC.KINDS) do
+        local longer = plain and plain .. APART .. k[2]
+        fs:SetText(longer or "")
+        local fits = longer and (fs:GetStringWidth() or 0) <= room
+        local word = Style.TextCode(inkOf(k[1]), k[2])
+        if fits then out[#out] = out[#out] .. APART .. word else out[#out + 1] = word end
+        plain = fits and longer or k[2]
+    end
+    return out
+end
 
 -- What the preview takes from the live row (ChatTabs.Row), to tell when it has changed.
 local function rowKey(row)
@@ -393,15 +450,19 @@ local function rowKey(row)
     return table.concat(out, "|")
 end
 
-local function drawSpecimen(frame, w, h, s)
-    local S = st()
+local onPage
+
+local function draw(which, frame, w, h, s)
+    local S, specimen = st(), specimens[which]
     if not specimen then
         specimen = ChatPanel.NewWindow(frame)
+        specimens[which] = specimen
         specimen.over = CreateFrame("Frame", nil, specimen.frame)
         specimen.over:SetAllPoints(specimen.frame)
         specimen.over:SetFrameLevel(specimen.frame:GetFrameLevel() + 7)
         specimen.lines = {}
-        for i = 1, #WC.FIXTURE do specimen.lines[i] = Render.Text(specimen.over, "GameFontHighlightSmall", Style.PANEL.text) end
+        specimen.over:RegisterEvent("UPDATE_CHAT_COLOR")
+        specimen.over:SetScript("OnEvent", function() if onPage() == specimen then Workspace.Preview() end end)
         specimen.fieldBox = CreateFrame("Frame", nil, specimen.over)
         specimen.fieldBox:EnableMouse(false)
         specimen.field = Render.NewView(specimen.over, { id = "field", level = specimen.over:GetFrameLevel() + 1 })
@@ -483,21 +544,34 @@ local function drawSpecimen(frame, w, h, s)
     end
     local left = fg.pad + Layout.Px(15, s)
     local right = left + math.ceil((name:GetStringWidth() or 0) / Geometry.Px(box, 1))
-    local past = ns.ChatField.PaintTag(specimen.tag, fg, left, right, Style.CHAT_SAMPLE.guild, look.tag)
-    Render.TextColor(name, look.tag > 0 and Style.Letters(Style.CHAT_SAMPLE.guild) or Style.CHAT_SAMPLE.guild)
-    Render.TextColor(typed, Style.CHAT_SAMPLE.guild)
+    local guild = inkOf("GUILD")
+    local past = ns.ChatField.PaintTag(specimen.tag, fg, left, right, guild, look.tag)
+    Render.TextColor(name, look.tag > 0 and Style.Letters(guild) or guild)
+    Render.TextColor(typed, guild)
     name:SetPoint("LEFT", box, "LEFT", Geometry.Px(box, left), 0)
     typed:SetPoint("LEFT", box, "LEFT", Geometry.Px(box, look.tag > 0 and past + Layout.Px(Style.CHAT_TAG.gap, s) or right), 0)
     local gap = Daylight.Chat.Setting("lineSpacing")
     local line = size + Layout.Px(math.floor((type(gap) == "number" and gap or 0) * Layout.PxPerUnit() + 0.5), s)
-    for i, fs in ipairs(specimen.lines) do
-        local fx = WC.FIXTURE[i]
+    local function lineOf(i)
+        local fs = specimen.lines[i] or Render.Text(specimen.over, "GameFontHighlightSmall", Style.PANEL.text)
+        specimen.lines[i] = fs
         Render.Font(fs, text.font, size, { outline = text.outline })
-        Render.TextColor(fs, fx[2])
-        fs:SetText(fx[1])
-        fs:ClearAllPoints()
-        fs:SetPoint("TOPLEFT", f, "TOPLEFT", Geometry.Px(f, g.left), -Geometry.Px(f, g.top + (i - 1) * line))
+        return fs
     end
+    local said, inks = {}, {}
+    if which == "kinds" then said, line = kindRows(lineOf(1), Geometry.Px(f, mw)), line * ROWS
+    else for i, fx in ipairs(WC.FIXTURE) do said[i], inks[i] = spoken(fx), inkOf(fx.kind) end end
+    local toRight = Daylight.Chat.Setting("align") == "right"
+    local corner, edge = toRight and "TOPRIGHT" or "TOPLEFT", toRight and g.left + mw or g.left
+    for i, words in ipairs(said) do
+        local fs = lineOf(i)
+        Render.TextColor(fs, inks[i] or Style.PANEL.text)
+        fs:SetText(words)
+        fs:ClearAllPoints()
+        fs:SetPoint(corner, f, "TOPLEFT", Geometry.Px(f, edge), -Geometry.Px(f, g.top + (i - 1) * line))
+        fs:Show()
+    end
+    for i = #said + 1, #specimen.lines do specimen.lines[i]:Hide() end
     if rail then
         f:Show()
         return
@@ -522,31 +596,39 @@ local function drawSpecimen(frame, w, h, s)
     ns.ChatTabs.Sample(specimen.tabs, S, s, row, words)
     f:Show()
 end
+local function drawSpecimen(...) draw("lines", ...) end
+local function drawKinds(...) draw("kinds", ...) end
 WC.DrawSpecimen = drawSpecimen
+
+-- The preview the open tab shows, or nil.
+function onPage()
+    local win = Workspace.IsOpen() and Workspace.Window()
+    local on = win and win.pageTab and win.pageTab.specimen
+    return on == drawSpecimen and specimens.lines or on == drawKinds and specimens.kinds or nil
+end
 
 -- The live tabs were laid out again, some of it frames after a setting changed (the header
 -- icons going, a Daylight UI setting): the open preview follows when the row it drew differs.
 local asked = false
 function WC.RowChanged()
-    if asked or not specimen then return end
+    if asked or not next(specimens) then return end
     asked = true
     C_Timer.After(0, function()
         asked = false
-        local win = Workspace.IsOpen() and Workspace.Window()
-        if not (win and win.pageTab and win.pageTab.specimen == drawSpecimen) then return end
-        if rowKey(ns.ChatTabs.Row()) ~= specimen.rowKey then Workspace.Preview() end
+        local specimen = onPage()
+        if specimen and rowKey(ns.ChatTabs.Row()) ~= specimen.rowKey then Workspace.Preview() end
     end)
 end
-function WC.Specimen() return specimen end
+function WC.Specimen(which) return specimens[which or "lines"] end
 
 -- What a click on each part opens (WorkspaceReveal.lua). The tabs keep their own clicks.
 WC.PARTS = {
-    { to = { page = "chat", section = "appearance", row = "Fonts" }, at = function(add) add(specimen and specimen.lines) end },
-    { to = { page = "chat", section = "appearance", row = "Typing field" }, at = function(add) add(specimen and specimen.fieldBox) end },
+    { to = { page = "chat", section = "appearance", row = "Fonts" }, at = function(add) add((onPage() or {}).lines) end },
+    { to = { page = "chat", section = "appearance", row = "Typing field" }, at = function(add) add((onPage() or {}).fieldBox) end },
 }
 
-local function section(id, label, own, cards, actions)
-    return { id = id, label = label, rows = Theirs.Rows(own, cards), specimen = drawSpecimen, actions = actions }
+local function section(id, label, own, cards, actions, specimen)
+    return { id = id, label = label, rows = Theirs.Rows(own, cards), specimen = specimen or drawSpecimen, actions = actions }
 end
 
 local CHAT = "Chat.chat"
@@ -560,7 +642,7 @@ Workspace.AddModule({
         section("visibility", "Visibility", visibility, { { CHAT, "Opacity & fade" } }),
         section("messages", "Messages", nil, { { CHAT, "Messages", "Text", "Link tooltips", Theirs.REST, apart = { ["Your own short tags"] = "Text" } } }),
         section("filters", "Filters and alerts", nil, { { CHAT, "Filters and alerts", "Words and phrases to hide" } }),
-        section("colors", "Message colors", nil, { { CHAT, "Message colors" } }),
+        section("colors", "Message colors", nil, { { CHAT, "Message colors" } }, nil, drawKinds),
         section("whispers", "Whispers", nil, { { CHAT, "Whispers" } }),
         section("history", "History", nil, { { CHAT, "Chat history" } }),
         { id = "bubbles", label = "Speech bubbles", rows = Theirs.Rows(ns.WorkspaceBubbles.Rows, { { CHAT, "Chat bubbles" } }),

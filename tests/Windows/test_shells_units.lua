@@ -161,7 +161,10 @@ T.test("lone unit frames: the personal display's bars wear it, its combo points 
     stub.RunTimers()
     R.set(ns, "enabled", true)
     local h = UF.Personal.frame
-    T.eq(ns.Shells.Why(DUI.Style.GetShell(h.body)), nil, "its bars")
+    T.eq(ns.Shells.Why(DUI.Style.GetShell(h.body)).id, "personal", "PinnoUI draws its bars")
+    ns.Daylight.SetOwn("personal.enabled", false)
+    stub.RunTimers()
+    T.eq(ns.Shells.Why(DUI.Style.GetShell(h.body)), nil, "its bars, given back")
     T.truthy(h.combo and h.combo.pips[1], "a rogue has its points")
     T.eq(ns.Shells.Why(DUI.Style.GetShell(h.combo.pips[1])).id, "units", "a point")
     R.noErrors()

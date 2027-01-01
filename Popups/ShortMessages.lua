@@ -14,9 +14,9 @@ local M = S.note
 local Messages = {}
 ns.ShortMessages = Messages
 
--- Daylight UI's kinds of message -> how PinnoUI colors them. One not named here, such as mana gained, keeps its color and has no movement:
--- it may come many times a second.
-local KINDS = { proc = "note", other = "note", buff = "note", combat = "note", rep = "note", honor = "note", low = "warn", debuff = "warn" }
+-- Daylight UI's kinds of message -> how PinnoUI colors them, own for the color it has. One not named here, such as mana gained, keeps its color
+-- and has no movement: it may come many times a second.
+local KINDS = { proc = "note", other = "note", buff = "note", combat = "note", rep = "note", honor = "note", shield = "own", low = "warn", debuff = "warn" }
 
 -- The color of a message, "note" or "warn".
 function Messages.Color(how)
@@ -24,11 +24,12 @@ function Messages.Color(how)
     return Text.Get("noteSource") == "custom" and Text.Get("NoteColor") or Style.Accent()
 end
 
--- Text fs in the comic letters, size units high. Daylight UI gives its texts a plain font, which no family replaces, so this is one too. In a
+-- Text fs in the comic letters, or the font the player picked, size units high. Daylight UI gives its texts a plain font, which no family replaces, so this is one too. In a
 -- language the letters cannot draw, fs keeps the font it has.
 function Messages.Letters(fs, size)
-    if not Render.Speaks(S.face) then return end
-    Render.FontFace(fs, Media.FontFile(S.face), size, S.drawn.ink.outline)
+    local face = Text.Face()
+    if not Render.Speaks(face) then return end
+    Render.FontFace(fs, Media.FontFile(face), size, S.drawn.ink.outline)
     fs:SetShadowOffset(0, 0)
 end
 
@@ -133,7 +134,7 @@ local function paint(key, parts, info)
         return
     end
     if not how then return end
-    Render.TextColor(fs, Messages.Color(how))
+    if how ~= "own" then Render.TextColor(fs, Messages.Color(how)) end
 
     -- A warning stays up for as long as it holds, and its opacity is the game's to say. It has no frame of its own to move.
 
@@ -164,7 +165,11 @@ function Messages.Apply()
     ns.ReadyWords.Apply(on)
 end
 
+-- The settings a message is drawn with. The others are the numbers' own.
+local READS = { enabled = true, notes = true, words = true, noteSource = true, NoteColor = true, WarnColor = true, CritColor = true,
+    WordBurstColor = true }
+
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("^combattext%.")) then Messages.Apply() end
+    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or READS[path:match("^combattext%.(%w+)")]) then Messages.Apply() end
 end)
 ns.me.On("Login", Messages.Apply)

@@ -245,7 +245,7 @@ T.test("tracker preview: titles have the level, capitals and difficulty color Da
         for _, w in ipairs({ { "Defias driven back", "objective" }, { "2/3", "count" } }) do
             R.near({ word(ns, w[1]):GetTextColor() }, DUI:Get("Quests", "colors." .. w[2]), w[1] .. " as first drawn")
         end
-        T.rgb({ word(ns, "3/40"):GetTextColor() }, INK.quiet, "the count is quiet")
+        T.rgb({ word(ns, "4/40"):GetTextColor() }, INK.quiet, "the count is quiet")
         T.rgb({ word(ns, "Westfall"):GetTextColor() }, ns.Style.COMIC.ink, "the zone's name is dark on its paper tag")
         local fs = word(ns, ("[%d] THE DEFIAS BROTHERHOOD"):format(mine + 3))
         T.truthy(fs, "level and capitals")
@@ -328,4 +328,69 @@ T.test("tracker preview: the zone name loses its tag's size and room at 0, and h
     T.near(tagged[4], ns.Style.COMIC.ink[1], 1e-6, "dark on the tag")
     for i, v in ipairs(tagged) do T.near(again[i], v, math.abs(v) * 0.005, "as before " .. i) end      -- the fit is a hair off
     R.noErrors()
+end)
+
+T.test("tracker preview: no quest is drawn as under the pointer, and the ready one is green, under its own heading or folded as set", function()
+    local DUI, ns = Q.load()
+    open(ns)
+    local S = ns.WindowPreview.Sample("tracker")
+    for _, p in ipairs(S.parts) do T.falsy(p.state and p.state.hot, "a hovered row") end
+    local function seen(text) local fs = word(ns, text) return fs ~= nil and fs:IsVisible() end
+    local title, heading, line = "The Killing Fields", "Ready to turn in", "Return to Farmer Saldean"
+    DUI:Set("Quests", "capsTitles", false)
+    DUI:Set("Quests", "questLevels", false)
+    stub.RunTimers()
+    T.rgb({ word(ns, title):GetTextColor() }, ns.Style.TRACKER.ready, "green")
+    T.falsy(seen(heading), "among its zone's quests")
+    T.truthy(seen(line), "with where to hand it in")
+    local tall = S.root:GetHeight()
+    DUI:Set("Quests", "readyLast", true)
+    DUI:Set("Quests", "foldReady", true)
+    for _ = 1, 3 do stub.RunTimers() end
+    T.truthy(seen(heading), "under a heading of its own")
+    T.falsy(seen(line), "folded")
+    T.truthy(S.root:GetHeight() ~= tall, "the sample is as tall as its list")
+    R.noErrors()
+end)
+
+T.test("tracker preview: the title bar's strip runs behind the heading in the corner while the colors have one", function()
+    local _, ns = Q.load()
+    open(ns)
+    ns.Links.SetGlobal("bar.source", "custom")
+    ns.Palette.Changed()
+    for _ = 1, 3 do stub.RunTimers() end
+    T.truthy(ns.Style.TitleBar, "fixture: the colors have a title bar")
+    local shell = ns.WindowPreview.Sample("tracker").parts[1].frame
+    local function strip()
+        for _, r in ipairs({ shell:GetRegions() }) do if r.titleDots then return r end end
+    end
+    if ns.Style.TRACKER.corner then
+        T.truthy(strip() and strip():IsShown(), "it shows")
+        ns.Palette.Choose("dark")
+        for _ = 1, 3 do stub.RunTimers() end
+        T.eq(strip():IsShown(), false, "and goes with the title bar")
+    else
+        T.eq(strip(), nil, "retail's headings have none")
+    end
+    R.noErrors()
+end)
+
+T.test("tracker: the live list's title bar is as strong as its badge", function()
+    measured({}, function(_, ns, qns)
+        ns.Links.SetGlobal("bar.source", "custom")
+        ns.Palette.Changed()
+        Q.settle()
+        local strip = ns.Windows.Body(qns.Tracker.holder).titleStrip
+        local function set(v)
+            ns.Daylight.SetOwn("windows.trackerQuestsAlpha", v)
+            Q.settle()
+        end
+        set(1)
+        local whole = select(4, strip:GetVertexColor())
+        T.truthy(strip:IsShown() and whole > 0, "fixture: a title bar")
+        set(0.5)
+        T.near(select(4, strip:GetVertexColor()), whole / 2, 1e-6)
+        set(0)
+        T.falsy(strip:IsShown())
+    end)
 end)

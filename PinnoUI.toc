@@ -44,6 +44,7 @@ Chat\ChatTabs.lua
 Chat\ChatIcons.lua
 Chat\ChatField.lua
 Chat\ChatName.lua
+Chat\Say.lua
 Settings\Workspace.lua
 Settings\WorkspaceTheirs.lua
 Settings\WorkspaceMeter.lua
@@ -100,6 +101,7 @@ Nameplates\PlateCast.lua
 Buffs\Buffs.lua
 Buffs\Totems.lua
 UnitFrames\Druid.lua
+UnitFrames\Personal.lua
 UnitFrames\Resources.lua
 Windows\Windows.lua
 Windows\WindowText.lua
@@ -155,6 +157,7 @@ Popups\LootAlerts.lua
 Popups\Banners.lua
 Popups\AlertMoves.lua
 Popups\FlightLook.lua
+Popups\BossDown.lua
 Popups\HeadLook.lua
 Popups\TimelineLook.lua
 InfoBars\DataBar.lua
@@ -221,6 +224,7 @@ Settings\WorkspaceProfiles.lua
 Settings\Shortcuts.lua
 Setup\Answers.lua
 Setup\Pictures.lua
+Setup\Samples.lua
 Setup\Board.lua
 Setup\Setup.lua
 Warm.lua

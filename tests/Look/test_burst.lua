@@ -1,6 +1,5 @@
 local stub = require("stub")
 local W = require("banner_world")
-local H = require("pu_harness")
 
 -- A burst and the heavy line round big lettering (PinnoUI/Look/Burst.lua), on the banners that have them and in their settings' preview.
 
@@ -16,10 +15,10 @@ local function far(t)
     return math.sqrt(x * x + y * y)
 end
 
-T.test("burst: the level's number has a line a tenth of its size, and the banner off takes it away", function()
+T.test("burst: the pull timer's number has a line a tenth of its size, and the banner off takes it away", function()
     local w = W.load()
-    w:show("level")
-    local fs = w:part("level").texts.Number
+    w:show("pull")
+    local fs = w:part("pull").texts.Number
     local line = w.ns.Burst.LineOf(fs)
     T.truthy(line, "a heavy line")
     local _, size, flags = fs:GetFont()
@@ -30,7 +29,7 @@ T.test("burst: the level's number has a line a tenth of its size, and the banner
     T.eq(line[5]:GetText(), "42", "its words follow")
     fs:SetAlpha(0.5)
     T.near(line[5]:GetAlpha(), 0.5, 0.001, "so does its opacity")
-    w:set("levelOn", false)
+    w:set("pullOn", false)
     T.falsy(w.ns.Burst.LineOf(fs))
     T.falsy(line[1]:IsShown())
     noErrors()
@@ -52,9 +51,9 @@ T.test("burst: the line is a layer under its letters, in whatever layer those ar
         w.ns.Burst.Letters(fs, 40, 0.1, function(t) w.ns.Render.Font(t, w.ns.Media.DISPLAY, 40, { outline = "", shadow = false }) end)
         under(w.ns.Burst.LineOf(fs), fs, layer)
     end
-    w:show("level")
-    local number = w:part("level").texts.Number
-    under(w.ns.Burst.LineOf(number), number, "the level up banner")
+    w:show("pull")
+    local number = w:part("pull").texts.Number
+    under(w.ns.Burst.LineOf(number), number, "the pull timer")
     noErrors()
 end)
 
@@ -80,42 +79,31 @@ local function everyLine(ns, what)
     return n
 end
 
-T.test("burst: everything with extra bold letters has its line under them: banners, the count's end, a return to life, the AFK clock", function()
-    for _, id in ipairs({ "level", "pull", "death" }) do
+T.test("burst: everything with extra bold letters has its line under them: the pull timer and a return to life", function()
+    for _, id in ipairs({ "pull", "death" }) do
         local w = W.load()
         w:show(id)
         T.truthy(everyLine(w.ns, id) > 0, id)
-        if id == "pull" then
-            stub.Advance(3)
-            for _, d in ipairs(H.OnUpdateFrames()) do if d.src:find("Pull%.lua$") then stub.RunOnUpdate(d.frame, 0.1) end end
-            T.eq(w.UF.Pull.num:GetText(), "Pull")
-            T.truthy(everyLine(w.ns, "the word at zero") > 0)
-        elseif id == "death" then
+        if id == "death" then
             w:part("death").texts.Name:SetText("Another word")
             everyLine(w.ns, "death, its words changed")
         end
         noErrors()
     end
-    local w = W.load()
-    stub.units.player.afk = true
-    stub.FireEvent("PLAYER_FLAGS_CHANGED", "player")
-    w:settle()
-    T.truthy(everyLine(w.ns, "the AFK clock") > 0)
-    noErrors()
 end)
 
 T.test("burst: the settings' None outline leaves big lettering without a line", function()
     local w = W.load()
     w:set("outline", "")
-    w:show("level")
-    T.falsy(w.ns.Burst.LineOf(w:part("level").texts.Number))
+    w:show("pull")
+    T.falsy(w.ns.Burst.LineOf(w:part("pull").texts.Number))
     noErrors()
 end)
 
 T.test("burst: its settings reach a banner on the screen", function()
     local w = W.load()
-    w:show("level")
-    local p = w:part("level")
+    w:show("pull")
+    local p = w:part("pull")
     local fs, burst = p.texts.Number, p.shapes.Burst.burst
     local was = far(w.ns.Burst.LineOf(fs)[1])
     global(w.ns, "textSize", 2)

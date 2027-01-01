@@ -235,20 +235,26 @@ local DATABAR = { "the data bar", "its own page sweeps it (test_parity_databar.l
 local XPBAR = { "the experience bar", "the data bar asks whether it stands on it; its own page sweeps it" }
 
 R.minimap = {
-    name = "minimap", files_as = "minimap", shares = 1,
-    load = function() return require("minimap_parity").load() end, id = "minimap", tab = "General", tabs = { "General" },
+    name = "minimap", files_as = "minimap", shares = 2,
+    load = function() return require("minimap_parity").load() end, id = "minimap", tab = "General", tabs = { "General", { "datatexts", "Texts" } },
     files = { "DaylightUI_InfoPanel", "PinnoUI[/\\]Minimap[/\\]Minimap%.lua" },
     alone = { { "^InfoPanel:meters?%d?%.windows", "another meter window" }, { "^InfoPanel:xp%.", "the XP bar" }, { "^InfoPanel:rep%.", "the reputation bar" },
         { "^InfoPanel:threat%.", "the threat meter" }, { "^InfoPanel:databar%.", "the bar along the screen's edge" }, { "^InfoPanel:report%.", "the meter's report" },
         { "^InfoPanel:data%.panels%.", "the texts picked for a strip" }, { "^InfoPanel:orbs%.", "the experience orbs" }, { "^InfoPanel:breakdownWin%.", "another window" },
         { "^InfoPanel:tracker%.", "the quest list" }, { "^InfoPanel:frameStyle", "the box round the map, swept over the meter too" },
         { "^InfoPanel:map%.frameStyle", "the box round the map, swept over the meter too" } },
+
+    -- Read only while the meter is on, which one share alone sweeps.
+
+    sometimes = { ["PinnoUI:threat.enabled"] = true, ["PinnoUI:instances.threat.dock"] = true, ["PinnoUI:instances.threat.dockTo"] = true,
+        ["PinnoUI:instances.threat.dockW"] = true, ["PinnoUI:instances.threat.shown"] = true, ["PinnoUI:instances.threat.w"] = true },
     excused = excused({
         ["InfoPanel:map.enabled"] = { "the live map", "without Daylight UI's map there is none to dress, and the page says so" },
         ["InfoPanel:data.panels"] = { "a setting", "the table of the plugins' strips, each of whose slots is swept" },
         ["InfoPanel:data.panels.PinnoUI:minimap"] = { "a setting", "the table of the strip's slots, each of which is swept" },
         ["InfoPanel:meter2"] = OLD, ["InfoPanel:xp.customLo"] = OLD, ["InfoPanel:xp.customHi"] = OLD,
         ["InfoPanel:xp.shell.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
+        ["InfoPanel:rep.shell.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
         ["general:frameLocks"] = { "a setting", "the table of the locked movers, each of which is swept" },
         ["PinnoUI:minimap.globalFollow"] = { "the marks of settings that follow Global appearance", "the source tags write them (test_global_links_panels.lua)" },
         ["PinnoUI:databar.dropAlpha"] = DATABAR, ["PinnoUI:databar.dropColor"] = DATABAR, ["PinnoUI:databar.dropSize"] = DATABAR,
@@ -328,7 +334,7 @@ R.minimap = {
 
 -- == Tooltips ==
 
-local GLOBAL = { "PinnoUI's border", "set in Global appearance; the page has no row for it" }
+local SHARED = { "the border's own values", "tooltips follow Global appearance and have no control of their own (D42)" }
 
 for _, style in ipairs({ "rich", "simple", "verysimple" }) do
     R[style] = {
@@ -341,11 +347,11 @@ for _, style in ipairs({ "rich", "simple", "verysimple" }) do
         excused = excused({
             ["Tooltip:mobBar"] = OLD, ["Tooltip:addonLines"] = OLD,
             ["Tooltip:frameStyle.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
+            ["PinnoUI:tooltips.borderSource"] = SHARED, ["PinnoUI:tooltips.borderColor"] = SHARED, ["PinnoUI:tooltips.borderAlpha"] = SHARED,
+            ["PinnoUI:tooltips.borderSize"] = SHARED,
             ["PinnoUI:tooltips.schema"] = { "a setting", "the number of the saved settings' own form" },
             ["PinnoUI:tooltips.enabled"] = { "PinnoUI's border", "the page's own switch: off, the preview is dimmed and draws what on would" },
             ["PinnoUI:windows.enabled"] = { "PinnoUI's border", "the switch of all its windows: off, the page says so" },
-            ["PinnoUI:tooltips.borderSource"] = GLOBAL, ["PinnoUI:tooltips.borderColor"] = GLOBAL,
-            ["PinnoUI:tooltips.borderAlpha"] = GLOBAL, ["PinnoUI:tooltips.borderSize"] = GLOBAL,
         }),
         setters = setters({ { "^Tooltip:layout%.item$", { "stats|numbers,effects|foot", "foot,quote|numbers|stats,effects" } },
             { "^Tooltip:layout%.%l+$", { "effects|foot" } } }),

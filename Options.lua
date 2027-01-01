@@ -9,7 +9,7 @@ local MINIMAP = Style.MINIMAP
 local BUFFS = Style.BUFFS
 local PAPER = Style.AURA.paper
 local TOTEMS = Style.TOTEMS
-local DRUID = Style.DRUID
+local DRUID, PERSONAL = Style.DRUID, Style.PERSONAL
 local PORTRAIT = Style.PORTRAIT
 local COMBO = Style.COMBO
 local COMBO_PLATE = Style.COMBO_PLATE
@@ -140,7 +140,8 @@ local DEFAULTS = {
         shadowColor = copy(MINIMAP.shadow), shadowAlpha = Style.COMIC.drop.alpha, shadowSize = 0,
         dividerColor = copy(MINIMAP.divider), dividerAlpha = 0.8, dividerSize = 1, dividerInset = 5,
         textColor = copy(MINIMAP.text), textAlpha = 1, textSize = 16, textFont = MINIMAP.font,
-        gap = 10, height = 24, mailSize = 30, mailColor = copy(MINIMAP.mail), mailAlpha = 1 },
+        stripShadowColor = copy(MINIMAP.shadow), stripShadowAlpha = Style.COMIC.drop.alpha, stripShadowSize = 0,
+        gap = 10, height = 24, buttonColor = copy(MINIMAP.text), mailSize = 30, mailColor = copy(MINIMAP.mail), mailAlpha = 1 },
     -- The standalone buff and debuff bars (Study 041-A B; Buffs.lua): on means PinnoUI paints
     -- Daylight UI's bars through me.Paint("aura"). Look defaults come from
     -- Style.BUFFS. Colors are { r, g, b }, alphas 0-1. timeSize and stacksSize are logical units
@@ -179,7 +180,9 @@ local DEFAULTS = {
     -- start color) or "custom" (edgeColor). <resource>Start and <resource>End are each fill's pair.
     druidBars = { enabled = true, wellColor = copy(DRUID.well), wellAlpha = DRUID.wellAlpha,
         edgeSource = "custom", edgeColor = copy(DRUID.edge), edgeAlpha = DRUID.edgeAlpha,
-        edgeSize = DRUID.edgeSize, corner = DRUID.corner,
+        edgeSize = DRUID.edgeSize, lean = DRUID.lean,
+        lineColor = copy(DRUID.line), lineAlpha = DRUID.lineAlpha, lineSize = DRUID.lineSize,
+        toneColor = copy(DRUID.tone), toneAlpha = DRUID.toneAlpha, tonePitch = DRUID.tonePitch,
         glowAlpha = DRUID.glowAlpha, glowSpread = DRUID.glowSpread, glowSoft = DRUID.glowSoft,
         shadowColor = copy(DRUID.shadow), shadowAlpha = DRUID.shadowAlpha, shadowSpread = DRUID.shadowSpread,
         shadowDrop = DRUID.shadowDrop, shadowSoft = DRUID.shadowSoft,
@@ -187,6 +190,15 @@ local DEFAULTS = {
         manaStart = copy(DRUID.pairs.mana[1]), manaEnd = copy(DRUID.pairs.mana[2]),
         rageStart = copy(DRUID.pairs.rage[1]), rageEnd = copy(DRUID.pairs.rage[2]),
         energyStart = copy(DRUID.pairs.energy[1]), energyEnd = copy(DRUID.pairs.energy[2]) },
+    -- Daylight UI's personal display (Study 102; Personal.lua): on means PinnoUI draws it. Its place, sizes, texts and which bars show stay
+    -- Daylight UI's settings. Look defaults come from Style.PERSONAL.
+    personal = { enabled = true, wellColor = copy(PERSONAL.well), wellAlpha = PERSONAL.wellAlpha,
+        edgeColor = copy(PERSONAL.edge), edgeAlpha = PERSONAL.edgeAlpha, edgeSize = PERSONAL.edgeSize,
+        lineColor = copy(PERSONAL.line), lineAlpha = PERSONAL.lineAlpha, lineSize = PERSONAL.lineSize,
+        toneColor = copy(PERSONAL.tone), toneAlpha = PERSONAL.toneAlpha, tonePitch = PERSONAL.tonePitch,
+        shineColor = copy(PERSONAL.shine), shineAlpha = PERSONAL.shineAlpha, shineSize = PERSONAL.shineSize,
+        slashColor = copy(PERSONAL.slash), slashAlpha = PERSONAL.slashAlpha, slashSize = PERSONAL.slashSize,
+        fadeAlpha = PERSONAL.fadeAlpha, fadeWidth = PERSONAL.fadeWidth },
     -- Combo points on PinnoUI's Target (Study 042-B C; Combo.lua): Daylight UI's own row laid out
     -- on the Target and dressed in C's look. It ships on (D28), with the Target; the Target page's
     -- Combo points tab owns the switch. Look defaults come from Style.COMBO. Colors are { r, g, b }, alphas 0-1; edge,
@@ -373,6 +385,7 @@ local STEPS = {
         ns.Buffs.Apply()
         ns.Totems.Apply()
         ns.Druid.Apply()
+        ns.Personal.Apply()
         ns.Resources.Apply()
     end,
     function()
@@ -465,6 +478,8 @@ DUI:RegisterModule("PinnoUI", {
             ns.Totems.Apply()
         elseif path:find("^druidBars%.") then
             ns.Druid.Apply()
+        elseif path:find("^personal%.") then
+            ns.Personal.Apply()
         elseif path == "portraits" or path:find("^portraits%.") then
             ns.Portrait.Apply(path)
             if path == "portraits" or path == "portraits.collection" then                    -- the class icons elsewhere

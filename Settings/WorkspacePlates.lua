@@ -18,7 +18,7 @@ local function missing() return ns.mod == nil end
 local function changed() Workspace.Refresh() end
 
 -- The set the page edits: "target" or "other". Page state, never saved.
-local editing = "other"
+local editing = "target"
 function Plates.Editing() return editing end
 
 -- A set's settings as the page reads them: its own values, else the seed, else the defaults
@@ -260,17 +260,22 @@ local general = B.rows({
     { chooser },
     "Look",
     { B.dropdown("Body", "body", function() return BODIES end), B.check("Daylight UI's target outline", "targetOutline") },
-    "Size",
-    { size("scale", "All plates", "The size of every enemy plate. The two sizes below are on top of it."),
-      size("targetScale", "Size the target apart", "Your target's plate and the others each have a size of their own while you have a target.") },
-    { size("target.scale", "Targeted plate", "The size of your target's plate. Set it and Other plates alike to have them the same size."),
-      size("target.height", "Targeted height", "How tall your target's health bar is, as a share of the other plates' height.") },
-    { size("others.scale", "Other plates", "The size of every other plate while you have a target.") },
     "Target highlight",
     { highlight("targetStyle", "Target highlight", "dropdown"),
       highlight("targetAccent", "Target highlight in accent color", "toggle") },
     { highlight("targetGlow", "Glow color", "color"), highlight("targetOutline", "Outline color", "color"),
       highlight("targetLight", "Outline light", "dropdown") },
+})
+
+-- The one card of sizes. The bars' width and height, for every plate, are on the card after it.
+local sizes = B.rows({
+    "Size",
+    { size("scale", "All plates", "The size of every enemy plate. The sizes below are on top of it."),
+      size("targetScale", "Size the target apart", "Your target's plate and the others each have a size of their own while you have a target.") },
+    { size("target.scale", "Targeted plate", "The size of your target's plate. Set it and Other plates alike to have them the same size."),
+      size("target.width", "Targeted width", "How wide your target's health bar is, as a share of the health bar width."),
+      size("target.height", "Targeted height", "How tall your target's health bar is, as a share of the health bar height.") },
+    { size("others.scale", "Other plates", "The size of every other plate while you have a target.") },
 })
 
 -- The nameplate combo row's switch and look on a tab of their own, so they are there with
@@ -421,8 +426,9 @@ local function section(id, label, ...)
     if tab.specimen then
         tab.preview = { note = cards[1].note or "plateWhole", parts = ns.WorkspacePlatePreview.PARTS }
     else
-        tab.specimen, tab.specimenHeight = Theirs.Sample(cards[1][1], 240, 420)
-        tab.preview = { note = "theirs" }
+        local whole
+        tab.specimen, tab.specimenHeight, whole = Theirs.Sample(cards[1][1], 240, 420)
+        tab.preview = { note = "theirs", parts = { ns.WorkspaceReveal.Part("plates", id, nil, whole) } }
     end
     return tab
 end
@@ -437,7 +443,7 @@ Workspace.AddModule({
         { id = "body", label = "Body", rows = body, specimen = draw.body },
         { id = "rail", label = "Rail", rows = rail, specimen = draw.rail, actions = B.actions("text") },
         { id = "combo", label = Daylight.Plates.PointsName(ns.WorkspacePreview.OwnClass()), rows = combo, specimen = draw.combo, preview = { note = "platePoints", parts = ns.WorkspacePlatePreview.PARTS } },
-        section("place", "Size and place", { "Nameplates.plates", Theirs.REST },
+        section("place", "Size and place", { "Nameplates.plates", Theirs.REST, own = sizes },
             { "Nameplates.target", "Sizing", "Target highlight", "Target arrows", "Combo points", "Other plates", "Out of range", "Not in the fight", "Your focus", Theirs.REST }),
         section("texts", "Texts and marks", { "Nameplates.bars", "Name", "Health text", "Level", "Guild names", "NPC jobs", "Enemy's target", "Quest mark", "DoT skull", "Raid marker",
             labels = { levelColor = "Daylight UI's level color", levelCustom = "Daylight UI's custom level color" } }),

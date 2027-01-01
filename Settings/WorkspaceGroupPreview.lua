@@ -527,8 +527,12 @@ end
 
 -- Gives a page's tabs group g's preview, whose parts open places. lineups names the sections with states of their own.
 function GP.Tabs(g, places, tabs, lineups)
+    -- Not raised: a cast's state label (Kicked by/Interrupted) draws past the member row's own
+    -- height, unmeasured by plot()'s plan.h, and overflows the box's bottom edge once this grows
+    -- past native size (owner, 2026-12-31; group-previews.lua "who interrupted it"). Party and
+    -- Raid stay at native size until that measurement is fixed.
     for _, t in ipairs(tabs) do
-        t.specimen, t.build, t.specimenHeight, t.preview = g.Draw, g.Build, g.Height, inputs(g, places)
+        t.specimen, t.build, t.specimenHeight, t.preview, t.keeps = g.Draw, g.Build, g.Height, inputs(g, places), true
         for _, id in ipairs(lineups or {}) do
             if t.id == id then t.preview.lineup = id end
         end
@@ -812,6 +816,11 @@ function GP.DrawArt(world)
     end
 end
 function GP.Art() return art end
+
+-- What a click on the art opens (WorkspaceReveal.lua).
+GP.ART_PARTS = { ns.WorkspaceReveal.Part("portraits", "general", "Artwork", function(add)
+    for i = 1, art and #art or 0 do add(art[i].frame) end
+end) }
 
 -- A unit's own preview with its portrait: its page's whole preview (WorkspacePlayer's PreviewOf), drawn
 -- with this page's settings.

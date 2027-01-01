@@ -1,10 +1,23 @@
 # PinnoUI 0.1.0
 
 - First scaffold.
+- The first-time setup shows the real thing: action bars, the meter, the map with its quests, the threat window and combat text look as they do in play, drawers slide out and numbers fly. A step or a style gets its check once you are past it or picked something.
+- The Enemy nameplates page opens on your target's plate. All the sizes are on one card, under Size and place, and each size is there once.
+- The personal display, your health and power under your character, has PinnoUI's look: your class color for health, blue for mana, yellow for energy and red for rage, printed dots, and one leaning border round both bars. Combo points stand in the same ink. Its place, sizes and what it shows are the settings you had. Combat > Personal display has the switch and a Look section.
+- The druid form bars are drawn the same way: one leaning border round the bars that stand together, with a thin line between them. The Druid bars page, Look, has how far they lean, the white line and the dots.
+- The Hatch on enemy nameplates can be seen when you turn it on: stronger lines, up to the slanted end of the health.
 - Speech bubbles look drawn by hand: comic letters, an ink line that gets heavier toward the lower right, a tail that swings out, uneven spikes on yells and lines of words that fill the shape. All five bubble looks have it. Yells are in capitals, and "All capitals" letters everything that way. Creatures' whispers have a dashed balloon.
 - A yell bubble's yellow no longer shows outside its line.
 - The settings window's cards fill the page: they stand side by side where they end level, one that has no match is as wide as the page, and comic rays fill what is left at the foot. The empty panels are gone.
-- Settings that change nothing while PinnoUI draws the part are off its pages: the borders, shadows and backgrounds of the flight timer, loot feed, data texts, minimap and battleground boxes, the zone title's line, diamond, glow and light, the loot ribbons' ends, the reputation bar's colors and border, the buff bars' second set of text sizes and the interrupt colors on cast bars. In Daylight UI's own window they are gray, and say where PinnoUI has the setting.
+- Settings that change nothing while PinnoUI draws the part are off its pages: the heavy border and rounded corners of the flight timer, loot feed and battleground boxes, the zone title's line, diamond, glow and light, the loot ribbons' ends, the reputation bar's gradient and the buff bars' second set of text sizes. In Daylight UI's own window they are gray, and say where PinnoUI has the setting.
+- The border, shadow and background settings of the flight timer, the loot feed, the battleground boxes and the info panel work on PinnoUI's look. Turn off "Use Daylight UI global style" on the part's page to set them. It starts as it was, and each change shows at once.
+- The reputation bar can have a text size, border and shadow of its own. Until you set them it follows the experience bar.
+- Interrupt colors work on PinnoUI's cast bars: an enemy's cast changes color while your interrupt is on cooldown.
+- The data texts under the minimap have their own settings page, Info & Chat > Data texts, with font, text size, color, background, border, shadow and dividers. The Minimap page keeps what is the map's.
+- The Chat page's preview follows its message settings: short tags, channel numbers, times, levels, class-colored names and the side the lines stand on. Message colors shows every kind of message in its color.
+- The Flight timer page's preview shows the flight timer, with the pieces, sizes and width you set, in place of the banner for landing.
+- The Cooldown Manager page's preview has that page's own look and keybinds. Its border, shape and glow settings are off the page while the icons match the action buttons, which set them.
+- The borders in a settings preview keep their width when you change a General setting. They got thicker until the page was opened again.
 - Where a settings preview shows you, it has your own name, level, race, class and health.
 - Global appearance, Typography is now called Fonts. Search still finds it under the old word.
 - Small pieces of a unit frame no longer flash over the window when you open a settings page for the first time after a reload.
@@ -149,6 +162,7 @@
 - A popup of the game, such as "Resurrect now?", no longer opens without the bottom line of its border.
 - Daylight UI's AFK screen is a comic page: your class's figure in a leaning panel, with your name, the time away, the clock and your details, each sliding in after the last. Info & Chat > AFK screen also has a strip along the bottom with your class's eyes, sizes, and a color and opacity for every part. Off gives Daylight UI's look back.
 - The map, its data texts, Daylight UI's quest list and the damage meter can be one window: Info & Chat > Minimap, "Quest log", "Joined under the map". Drag the lines between them to size them. The meter stands at the bottom, slides out from under the log, or stays apart.
+- The white line round that window runs unbroken from the map to the meter, and pointing at one of the lines between its parts no longer raises an error.
 - Retail: the world map wears PinnoUI's look all the way in. Its quest log has your campaign on a card, a badge over each group and each quest's symbol and goals; one quest shows its goals as bars and its rewards on cards; Events stand on a line of time; and Quests, Events and Map Legend are tabs in the title strip. One page fades into the next, and the plate on the picked tab or quest moves over softly. Windows > World map turns it off.
 - A cast bar no longer stays up at 0.0 when the game never says how the cast ended, as for a party member who went out of range. It leaves half a second after the cast's time is up.
 - An enemy health bar in three or more colors is slanted at both ends from the start.
@@ -179,3 +193,9 @@
 - Every buff has a paper edge round its picture, with a time or without, so a buff that never runs out no longer looks like a plain black square. "Icon rim" sets its width.
 - Buffs and debuffs stand the same distance apart along a row, at any UI scale. With paper tags, the gap between categories of buffs shows only if you set one yourself.
 - The gold plate under a stack count is as wide as its number, and the digits are sharper.
+- Comic bursts in five more places: "Level Up!" in your class color, "Go!" as the pull timer ends, "Mine!" on a loot roll you win, "All Set!" at the end of the setup, and "K.O.!" with the boss's name when a dungeon or raid boss dies. They land, beat while they stay and snap shut. K.O.! takes the place of the game's boss banner, but the list of who got what stays. It has its switch and colors in Text banners, Boss down. The AFK screen's time is in comic letters on a white cloud.
+- Combat text: "Combat text font" and "Plus and minus signs" change PinnoUI's numbers now, and are on the Numbers tab. "Color hits by magic school" there gives Fire, Frost, Shadow and the others a color each, on the hits you deal and take. It is off until you turn it on.
+- Combat text, Bursts: every number stands on a jagged comic burst like the POW! of a critical hit, orange for your hits, red for damage you take, green for healing and dark for a miss. "Your hits' burst" on the Colors tab is its color.
+- The combat text page has a taller preview, with a training dummy and your own character in it, so you see where each number lands. A shield you gain pops up as other short messages do.
+- PinnoUI's messages in chat start with its name on a comic tag: gold for news and warnings, blue for something done, red for an error. What you can type is gold.
+- Pointing at a line between the map, the quest list and the meter no longer raises an error.

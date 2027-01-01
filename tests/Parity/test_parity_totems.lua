@@ -30,7 +30,7 @@ for look, drawn in pairs(DRAWN) do T.test("parity: totems, the four timers at th
     w:clean("as shipped")
 end) end
 
-for _, c in ipairs({ { "Timers" }, { "Look" }, { "Look", "graphite" }, { "Fade" } }) do
+for _, c in ipairs({ { "Timers" }, { "Look" }, { "Look", "graphite" }, { "Animation" }, { "Fade" } }) do
     local tab, look = c[1], c[2]
     T.test("parity: totems, every control, " .. tab .. (look and ", " .. look or ""), function()
         local w = L.load({ look = look })

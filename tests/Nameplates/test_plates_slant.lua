@@ -185,3 +185,17 @@ T.test("slant: heals on their way and a shield are PinnoUI's bands, leaning with
     end
     noErrors()
 end)
+
+T.test("slant: the hatch lies over the face and leans with the printed end, inside the body", function()
+    local _, ns = W.load()
+    local s = skin(ns, W.show("nameplate1", W.mob()))
+    T.falsy(s.tex.hatch:IsShown(), "off by default")
+    ns.Daylight.SetOwn("plates.hatch", true)
+    T.truthy(s.tex.hatch:IsShown())
+    T.near(select(4, s.tex.hatch:GetVertexColor()), 0.3, 1e-6, "strong enough to see")
+    T.truthy(leans(s, s.tex.hatch) and wears(s.tex.hatch, s.tex.inside), "cut to the body")
+    T.truthy(s.tex.endCut > 0, "fixture: the printed end leans")
+    local lean = s.tex.leaned[s.tex.hatch]
+    T.near(lean[1] - lean[2], s.tex.endCut * ns.Geometry.Px(s.tex.bar, 1), 1e-6, "as far as the printed end")
+    noErrors()
+end)

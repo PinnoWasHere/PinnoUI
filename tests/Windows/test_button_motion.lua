@@ -292,6 +292,25 @@ local function standing(box, b, x, right, down)
     for _, r in ipairs({ b, x }) do r.GetCenter = function() return 1000 - right, 800 - down end end
 end
 
+T.test("button motion: a windows setting draws the Xs again only when it changes their window's border", function()
+    local DUI, ns = load()
+    closing(DUI, ns)
+    local drawn, crosses = 0, ns.ButtonMotion.Crosses
+    ns.ButtonMotion.Crosses = function() drawn = drawn + 1 return crosses() end
+    for _, key in ipairs({ "trackerBodyAlpha", "bodyColor", "sectionSize" }) do
+        T.truthy(ns.Style.WindowReach(key), key .. " is a layer's")
+        ns.WindowButtons.Apply("windows." .. key)
+        T.eq(drawn, 0, key)
+    end
+    ns.WindowButtons.Apply("windows.borderSize")
+    T.eq(drawn, 1, "the border")
+    ns.WindowButtons.Apply("windows.characterOn")
+    T.eq(drawn, 2, "a switch")
+    ns.WindowButtons.Apply()
+    T.eq(drawn, 3, "any")
+    R.noErrors()
+end)
+
 T.test("button motion: the whole tag takes the pointer, and nothing past it", function()
     local DUI, ns = load()
     local _, b, m = closing(DUI, ns)

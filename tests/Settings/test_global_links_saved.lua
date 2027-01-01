@@ -23,6 +23,8 @@ end
 -- Whether key k of module id has no control of its own now.
 local function gone(id, k) return id == "tooltips" or id == "windows" and k ~= "bodyAlpha" end
 
+local APART = { textColor = "buttonColor", shadowColor = "stripShadowColor", shadowAlpha = "stripShadowAlpha", shadowSize = "stripShadowSize" }
+
 -- As that build's logout left them, what each setting of them reads as now, and as a copy of that build held them:
 -- every default filled in.
 local function stripped(ns)
@@ -48,6 +50,10 @@ local function stripped(ns)
         end
     end
 
+    -- That build drew the strip's shadow as the map's, and the map's buttons in the strip's text color.
+
+    for from, to in pairs(APART) do want.minimap[to], held.minimap[to] = W.deep(want.minimap[from]), nil end
+
     for _, id in ipairs({ "tooltips", "windows" }) do
         for k in pairs(ns.Links.MAP[id]) do if gone(id, k) then want[id][k] = W.deep(d[id][k]) end end
     end
@@ -58,6 +64,7 @@ end
 local function mine(ns, saved)
     local out = {}
     for _, id in ipairs(IDS) do for k in pairs(saved[id]) do if ns.Links.Of(id, k) and not gone(id, k) then out[id .. "." .. k] = true end end end
+    for from, to in pairs(APART) do if saved.minimap[from] ~= nil then out["minimap." .. to] = true end end
     return out
 end
 

@@ -7213,12 +7213,16 @@ function Player.New(o)
     end
 
     -- The power area's cap: its faded opacity while the power rests at an end, else nil. A
-    -- stopped frame watches nothing.
+    -- stopped frame watches nothing, and its settings are not made for the asking.
     function I.PowerCap()
+        if not f.running then
+            watchEnds(false)
+            return nil
+        end
         local t = store().powerFade
         t = type(t) == "table" and t or {}
         local empty, full = t.empty == true, t.full == true
-        local on = (empty or full) and f.running == true and I.OwnFade()
+        local on = (empty or full) and I.OwnFade()
         watchEnds(on)
         if not on then return nil end
         ends.on, ends.empty, ends.full = false, empty, full

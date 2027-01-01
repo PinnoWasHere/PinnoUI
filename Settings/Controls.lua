@@ -1425,11 +1425,19 @@ Controls.SWITCH = { on = "On", off = "Off" }
 -- The switch's tick: its two strokes, each from and to in shares of its width, and how thick they are.
 local TICK = { wide = 0.19, { { 0.13, 0.5 }, { 0.457, 0.827 } }, { { 0.328, 0.832 }, { 0.88, 0.19 } } }
 
--- Draws the switch's tick n px wide in the middle of box b.
+-- Draws the switch's tick n px wide in the middle of box b: once per size, color and state, and a new place only moves it.
 local function paintTick(c, b, n, a)
-    local f = c.frame
-    local x, y, unit = b.x + (b.w - n) / 2, b.y + (b.w - n) / 2, Geometry.Px(f, 1)
-    c.tick = c.tick or { Render.Unsnapped(Render.Solid(c.view.layer, "ARTWORK", 2)), Render.Unsnapped(Render.Solid(c.view.layer, "ARTWORK", 2)) }
+    local f, unit = c.tickAt, Geometry.Px(c.frame, 1)
+    if not f then
+        f = CreateFrame("Frame", nil, c.view.layer)
+        c.tickAt, c.tick = f, { Render.Unsnapped(Render.Solid(f, "ARTWORK", 2)), Render.Unsnapped(Render.Solid(f, "ARTWORK", 2)) }
+    end
+    f:ClearAllPoints()
+    Geometry.AtUnit(f, c.frame, unit, b.x, b.y, b.w, b.w)
+    local art = table.concat({ b.w, n, a, unit, Style.ToHex(c.accent) }, ":")
+    if c.tickArt == art then return end
+    c.tickArt = art
+    local x, y = (b.w - n) / 2, (b.w - n) / 2
     for i, t in ipairs(c.tick) do
         local p, q = TICK[i][1], TICK[i][2]
         Render.Stroke(t, f, { x + p[1] * n, y + p[2] * n }, { x + q[1] * n, y + q[2] * n }, TICK.wide * n, TICK.wide * n, unit)
@@ -1476,7 +1484,15 @@ function Controls.Check(parent, o)
         local widest = self.stateW
         -- The width it needs whole: its label (none when bare), the mark's room, the state and the switch.
         self.label:SetShown(not self.bare)
-        self.need = (self.bare and 0 or textPx(self.label, f)) + (self.mark and Layout.Px(Controls.RESET.w + 4, s) or 0)
+        local tp = k(self, "text")
+        local key = table.concat({ tostring(self.fontFile or self.font), tp, cp, Geometry.Px(f, 1), self.label:GetText() or "" }, ":")
+        if self.labelKey ~= key then
+            self.labelKey = key
+            placeText(self, self.label, 0, round((cp - tp) / 2), tp, Style.SHELL.text)
+            self.label:SetWordWrap(false)
+            self.labelW = textPx(self.label, f)
+        end
+        self.need = (self.bare and 0 or self.labelW) + (self.mark and Layout.Px(Controls.RESET.w + 4, s) or 0)
             + (self.bare and 0 or gap) + widest + floor(gap / 2) + b
         self.state:ClearAllPoints()
         -- In a row the word, then the switch at the end; a bare one begins with the switch.
@@ -1489,8 +1505,6 @@ function Controls.Check(parent, o)
             self.state:SetPoint("RIGHT", f, "TOPLEFT", Geometry.Px(f, w - b - half), -Geometry.Px(f, cp / 2))
         end
         local room = max(1, w - b - floor(gap / 2) - widest - gap)
-        placeText(self, self.label, 0, round((cp - k(self, "text")) / 2), k(self, "text"), Style.SHELL.text)
-        self.label:SetWordWrap(false)
         self.label:SetWidth(Geometry.Px(f, max(1, room - (self.mark and Layout.Px(Controls.RESET.w + 4, s) or 0))))
         self.hit:ClearAllPoints()
         self.hit:SetAllPoints(f)
@@ -1878,6 +1892,8 @@ function Controls.Dropdown(parent, o)
     c.label:SetText(labelOf(o))
     local ink = Style.SHELL.text
     c.value = Render.Text(c.frame, "GameFontHighlightSmall", ink)
+    c.arrow = CreateFrame("Frame", nil, c.frame)
+    c.arrowView = Render.NewView(c.arrow, { id = "c", level = c.arrow:GetFrameLevel() })
     c.hit = CreateFrame("Button", nil, c.frame)
     c.hit:SetScript("OnClick", function()
         if not live(c) then return end
@@ -1903,6 +1919,20 @@ function Controls.Dropdown(parent, o)
         local tip = rawget(_G, "GameTooltip")
         if c.cut and tip and tip:GetOwner() == c.hit then tip:Hide() end
     end)
+    -- Draws the chevron at the right end of field r in strength a: once per size, color and state, and a new width only moves it.
+    local function chevron(r, cv, open, a)
+        local line, unit = max(2, k(c, "lit")), Geometry.Px(c.frame, 1)
+        local art = table.concat({ cv, r.h, line, unit, open and 1 or 0, a, Style.ToHex(c.accent) }, ":")
+        if c.arrowArt ~= art then
+            c.arrowArt = art
+            local list = Style.PanelContext(COOL, c.accent)
+            Art.Chevron(list, { x = 0, y = 0, w = cv, h = r.h }, cv, 0, open, "accent", a, line)
+            Render.Execute(c.arrowView, list)
+        end
+        c.arrow:ClearAllPoints()
+        Geometry.AtUnit(c.arrow, c.frame, unit, r.x + r.w - k(c, "gap") - cv, r.y, cv, r.h)
+    end
+
     -- Down, Up, Home, End, Enter or Space opens the list lit on the picked row (059-J's keydown
     -- opens a closed Hinge on the arrows, Home and End).
     local OPENS = { DOWN = true, UP = true, HOME = true, END = true, ENTER = true, SPACE = true }
@@ -1959,7 +1989,7 @@ function Controls.Dropdown(parent, o)
             pv.file = file
             list[#list + 1] = pv
         end
-        Art.Chevron(list, r, cv, k(self, "gap"), open, "accent", a, max(2, k(self, "lit")))
+        chevron(r, cv, open, a)
         focusRing(self, list, r)
         drawLit(self, list)
     end
@@ -2159,15 +2189,19 @@ function Controls.Action(parent, o)
         self.s = s
         local f = self.frame
         local tp, cp = k(self, "text"), k(self, "control")
-        -- In a row it takes the control column; stacked, o.alignBelowLabel lines it up with
-        -- the fields of labelled controls beside it.
+        Render.Font(self.text, Controls.PlateFont(self.font), tp)
+        -- In a row it takes the control column, and as much of an empty label column as its words need; stacked,
+        -- o.alignBelowLabel lines it up with the fields of labelled controls beside it.
         local ax, aw, top = 0, w, (o.alignBelowLabel or self.label) and (tp + k(self, "gap")) or 0
-        if self.split then ax, aw, top = self.split, max(1, w - self.split), 0 end
+        if self.split then
+            aw, top = max(1, w - self.split), 0
+            if not self.label then aw = min(w, max(aw, textPx(self.text, f) + 2 * Layout.Px(Style.SHELL.button.pad, s))) end
+            ax = w - aw
+        end
         f:ClearAllPoints()
         Geometry.At(f, parent, x, y, w, top + cp)
         if self.label then placeLabel(self, w, tp, cp) end
         self.rect = { x = ax, y = top, w = aw, h = cp }
-        Render.Font(self.text, Controls.PlateFont(self.font), tp)
         self.text:ClearAllPoints()
         self.text:SetPoint("CENTER", f, "TOPLEFT", Geometry.Px(f, ax + aw / 2), -Geometry.Px(f, top + cp / 2))
         self.hit:ClearAllPoints()
@@ -3200,6 +3234,53 @@ local function stackOf(cards)
     return plan
 end
 
+-- == Rows under the fold ==
+--
+-- The first layout of a control makes all its art, most of what a page costs. One whose row starts under what the page
+-- shows is laid out after the page is on the screen, for LATER_MS of each frame (false: with the page), those scrolled to
+-- first. Its row's height is known: these kinds are one control line tall beside their label. A card that starts there is
+-- drawn then too.
+
+Controls.LATER_MS = 8
+local EVEN = { slider = true, check = true, dropdown = true, stepper = true, swatch = true }
+
+-- The px of parent scrolled past the top of what shows.
+local function scrolled(parent)
+    local view = parent:GetParent()
+    return view and view.GetVerticalScroll and view:GetVerticalScroll() / Geometry.Px(parent, 1) or 0
+end
+
+-- parent.pinnoLater: { list (its controls and cards, top first), at (each one still waiting -> x, y, w, or a card's
+-- height), s, high (px the page shows) }.
+local function layLater(parent)
+    local q = parent.pinnoLater
+    local ends, top = debugprofilestop() + Controls.LATER_MS, scrolled(parent)
+    local function lay(c)
+        local at = q.at[c]
+        q.at[c] = nil
+        if c.kind == "section" then return c:Close(at[1]) end
+        c:Layout(at[1], at[2], at[3], q.s)
+    end
+    for _, c in ipairs(q.list) do
+        if q.at[c] and c.rowTop < top + q.high and c.rowTop + c.rowH > top then lay(c) end
+    end
+    for _, c in ipairs(q.list) do
+        if q.at[c] then
+            if debugprofilestop() >= ends then return end
+            lay(c)
+        end
+    end
+    parent.pinnoLater = nil
+end
+
+local function runLater(parent)
+    C_Timer.After(0, function()
+        if parent.pinnoLater then ns.Daylight.Run(function() ns.Daylight.KeepRows(layLater, parent) end) end
+        if parent.pinnoLater then return runLater(parent) end
+        parent.pinnoRuns = nil
+    end)
+end
+
 -- Lays a list of rows out down parent from y: label left, control right. A section is a card that holds the rows after it, up
 -- to the next one. A hidden control takes no row. Every second row has a darker ground, parent's own texture.
 -- items: { section = control }, { note = control } or { controls = { control or false, ... } }.
@@ -3223,6 +3304,8 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
     -- A row's control is one control line tall, so its top is known before it lays out.
     local cp = Layout.Px(Style.KIT.control, s)
     local inset = floor((max(least, cp + 2 * pad) - cp) / 2)
+    local fold = Controls.LATER_MS and o and o.least and scrolled(parent) + y + o.least or math.huge
+    local later = {}
     local stripes, n = parent.pinnoStripes or {}, 0
     parent.pinnoStripes = stripes
 
@@ -3257,6 +3340,12 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
         if not live then c.labelKey = nil end
         c.split = not spans(c) and split or nil
         local rx, rt = cx + left, c.split and inset or pad
+        if not c.s and cy >= fold and c.split and EVEN[c.kind] then
+            later[c] = { rx, cy + inset, inner }
+            c.rowTop, c.rowH, c.rowX, c.rowW = cy, max(least, cp + 2 * pad), cx, wide
+            return c.rowH
+        end
+        later[c] = nil
         local h = c:Layout(rx, cy + rt, inner, s)
         local rh = max(least, h + 2 * pad)
         c.rowTop, c.rowH, c.rowX, c.rowW = cy, rh, cx, wide
@@ -3351,7 +3440,9 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
             if i == #plan and floorAt and low < floorAt and floorAt - low < enough then low = floorAt end
             for q = g.from, g.to do
                 local last = g.sides or q == g.last or q == g.to
-                cards[q].section:Close(last and low - tops[q] or tall[q], live)
+                local c, h = cards[q].section, last and low - tops[q] or tall[q]
+                later[c] = tops[q] >= fold and not c.drawn and { h } or nil
+                if later[c] then c.rowTop, c.rowH = tops[q], h else c:Close(h, live) end
             end
             cy = low + gap
         end
@@ -3383,6 +3474,17 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
     end
     parent.pinnoPlan, rows.regroup = plan, nil
     for i = n + 1, #stripes do stripes[i]:Hide() end
+    parent.pinnoLater = nil
+    if next(later) then
+        local list = {}
+        for c in pairs(later) do list[#list + 1] = c end
+        table.sort(list, function(a, b) return a.rowTop < b.rowTop end)
+        parent.pinnoLater = { list = list, at = later, s = s, high = o.least }
+        if not parent.pinnoRuns then
+            parent.pinnoRuns = true
+            runLater(parent)
+        end
+    end
     if not floorAt then return max(low, y) - y end
     local top = cards[1] and low + gap or y
     paintStrip(parent, x, top, w, floorAt - low >= enough and floorAt - top or nil, s, live)

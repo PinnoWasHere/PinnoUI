@@ -63,7 +63,7 @@ function Geometry.SizePx(frame)
     local okW, w = pcall(frame.GetWidth, frame)
     local okH, h = pcall(frame.GetHeight, frame)
     if not (okW and okH) or not readable(w) or not readable(h) then return nil end
-    local unit = unitOf(frame)
+    local unit = Geometry.Px(frame, 1)
     return w / unit, h / unit
 end
 

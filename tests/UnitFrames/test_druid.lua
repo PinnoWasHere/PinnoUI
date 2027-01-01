@@ -92,6 +92,12 @@ local function look(DUI, r)
         fill = { r.bar:GetStatusBarColor() }, backColor = { back:GetVertexColor() } }
 end
 
+-- The shell row r stands in: the one its stack's head row draws.
+local function shellOf(ns, r)
+    local cells = ns.Druid.Cells()
+    return cells[cells[r].group.head].stack
+end
+
 local function dressed(ns, r)
     local c = ns.Druid.Cells()[r]
     return c ~= nil and c.shown == true and c.frame:IsShown() and c.bar.face:IsShown()
@@ -124,13 +130,16 @@ T.test("druid bars: a never-chosen profile picks up the new default; an explicit
     T.eq(ns2.Druid.State(), "off")
 end)
 
-T.test("druid bars: on dresses every shown row as 042-B A, cut at the far end, the faces on the fill", function()
+T.test("druid bars: on dresses every shown row, in one leaning shell, the faces on the fill", function()
     local DUI, ns, UF = load()
     T.truthy(row(UF, "rage").on and row(UF, "energy").on, "fixture: a caster's rage and energy rows")
+    local S = ns.Style.DRUID
+    ns.mod.db.druidBars.edgeSize = S.edgeSize
+    local function low() return select(5, row(UF, "energy"):GetPoint(1)) + _G.DaylightUIDruidBars:GetHeight() end
+    local was = low()
     set(ns, "enabled", true)
     T.eq(ns.Druid.State(), "on")
-    local S = ns.Style.DRUID
-    local n = 0
+    local n, shellsSeen = 0, {}
     for _, r in ipairs(rows(UF)) do
         if r.on then
             n = n + 1
@@ -147,12 +156,19 @@ T.test("druid bars: on dresses every shown row as 042-B A, cut at the far end, t
             T.truthy(c.bar.hatch:IsShown(), "the engraved texture")
             local hc = { c.bar.hatch:GetVertexColor() }
             T.near(hc[4], ns.DEFAULTS.druidBars.hatchAlpha, 1e-6)
-            T.eq(c.frame:GetParent(), r, "the housing fades and hides with the row")
-            T.eq(c.housing.mirror, true, "the corner at the far (right) end")
-            T.truthy(c.bar.clip.mask:GetWidth() > 0, "the corner cut")
+            T.eq(c.frame:GetParent(), r, "the shell fades and hides with the row")
+            shellsSeen[shellOf(ns, r)] = true
         end
     end
     T.eq(n, 2)
+    local shell = next(shellsSeen)
+    T.isnil(next(shellsSeen, shell), "one shell round both rows")
+    T.truthy(shell.box:IsShown() and shell.seams[1]:IsShown(), "with a seam between them")
+    local span = ns.Druid.Cells()[row(UF, "energy")].span
+    T.eq(span[1] - ns.Druid.Cells()[row(UF, "rage")].span[2], ns.Geometry.Snap(2 / ns.Geometry.Px(row(UF, "rage"), 1)), "as wide as Daylight UI's spacing")
+    T.near(low(), was, 1, "the lowest row stays on the frame")
+    T.near(shell.housing.last.cut / shell.housing.last.h, S.lean, 1e-6, "its end leaning")
+    T.near(shell.housing.last.tail.cut, shell.housing.last.cut, 1e-6, "and the other as far")
     errors()
 end)
 
@@ -193,9 +209,7 @@ T.test("druid bars: under, over, pills, detached, reversed and grown up are all 
                 seen = seen + 1
                 T.truthy(dressed(ns, r), case[1] .. "=" .. tostring(case[2]) .. ": " .. r.power.key)
                 local c = ns.Druid.Cells()[r]
-                if c.housing.last then
-                    T.eq(c.housing.mirror, not r.bar:GetReverseFill(), "the corner at the fill's far end")
-                end
+                T.truthy(c.group and c.span, "it has a place in a shell")
             end
         end
         T.truthy(seen > 0, case[1])
@@ -228,16 +242,17 @@ T.test("druid bars: settings repaint; Custom edge and colors reach the rows", fu
     set(ns, "enabled", true)
     local r = row(UF, "rage")
     local c = ns.Druid.Cells()[r]
-    T.deq(c.housing.last.border.color, ns.Druid.Pair("rage")[1], "the edge in the resource's start color")
+    local function last() return shellOf(ns, r).housing.last end
+    T.deq(last().border.color, ns.Druid.Pair(c.group.head.power.key)[1], "the edge in the start color of the shell's top row")
     set(ns, "edgeSource", "custom")
     set(ns, "edgeColor", { 0.1, 0.2, 0.3 })
-    T.deq(c.housing.last.border.color, { 0.1, 0.2, 0.3 })
+    T.deq(last().border.color, { 0.1, 0.2, 0.3 })
     set(ns, "rageStart", { 0.5, 0.6, 0.7 })
     T.deq(ns.Druid.Pair("rage")[1], { 0.5, 0.6, 0.7 })
-    set(ns, "corner", 0)
-    T.eq(c.housing.last.cut, 0, "square")
-    set(ns, "glowAlpha", 0)
-    T.eq(c.housing.last.glow.alpha, 0)
+    set(ns, "lean", 0)
+    T.eq(last().cut, 0, "upright")
+    set(ns, "glowAlpha", 0.5)
+    T.eq(last().glow.alpha, 0.5)
     errors()
 end)
 
@@ -538,8 +553,9 @@ local function playerAngle(DUI, lean)
     stub.RunTimers()
 end
 
-T.test("druid bars: hung under the frame, a full fill reaches the housing's far end", function()
+T.test("druid bars: hung under the frame, a full fill reaches the shell's far end", function()
     local DUI, ns, UF = load({ layout = "under" })
+    ns.mod.db.druidBars.lean = 0
     local r = row(UF, "rage")
     local default = insets(r)
     playerAngle(DUI, 0.4)
@@ -573,6 +589,8 @@ local function energyLeaving(dress)
         if select(1, self:GetPoint(1)) ~= "TOPLEFT" then l, rt = rt, l end
         return 160 - l + rt
     end)
+    rawset(r, "GetWidth", function() return 160 end)
+    ns.mod.db.druidBars.lean = 0
     if dress then set(ns, "enabled", true) end
     stub.EnterCombat()
     stub.FireEvent("UNIT_POWER_FREQUENT", "player", "ENERGY")

@@ -11,25 +11,12 @@ local S, PAPER = Style.BUFFS, Style.AURA.paper
 
 local function changed() Workspace.Refresh() end
 
-local function sameValue(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-    for i = 1, math.max(#a, #b) do if a[i] ~= b[i] then return false end end
-    return true
-end
-
 -- One buffs setting: get, set, and its reset mark back to the shipped default.
 local function own(key)
     local path = "buffs." .. key
     local function set(v) Daylight.SetOwn(path, v); changed() end
-    local function default()
-        local v = ns.DEFAULTS.buffs[key]
-        if type(v) == "table" then return { v[1], v[2], v[3] } end
-        return v
-    end
-    return function() return ns.Get(path) end, set, {
-        isDefault = function() return sameValue(ns.Get(path), default()) end,
-        run = function() set(default()) end,
-    }, Workspace.OwnKeep(path, changed)
+    local function get() return ns.Get(path) end
+    return get, set, Workspace.OwnReset(ns.DEFAULTS.buffs[key], get, set), Workspace.OwnKeep(path, changed)
 end
 
 local function unavailable() return not Daylight.Buffs.Available() end
@@ -157,5 +144,5 @@ Workspace.AddModule({
         section("missing", "Missing buffs", nil, { "Buffs.buffs", "Missing buffs", "Missing buffs look", "Raid buffs", "Self buffs", "Consumables",
             "Combine into one icon" }),
         section("categories", "Categories", nil, { "Buffs.categories", Theirs.REST }) },
-    preview = { note = "buffs" },
+    preview = { note = "buffs", parts = ns.WorkspaceBuffsPreview.PARTS },
 })

@@ -69,15 +69,16 @@ WPv.NOTE = {
     map = "Stills and sample texts. Quest list and panel place not shown.",
     tooltip = "A sample item. In the two Simple looks its size and line spacing are estimates.",
     banner = "A still of made-up words. Place and motion are Daylight UI's.",
+    flight = "A still of a made-up flight. Its place and the welcome on landing are not shown.",
     druid = "Sample values. The player frame and the bars' place are not shown.",
     druidOther = "Only druids see these bars. Sample values, place not shown.",
     druidOff = "Daylight UI's druid form bars are off: turn them on under What shows.",
     databar = "Sample texts. Its place, fade and hover light are not shown.",
     databarOff = "The data bar is off: changes apply when you turn it on.",
     afk = "A still with sample texts and your class.",
-    combattext = "Made-up numbers on a sample enemy and on you, as your class's figure.",
-    combatmessages = "Sample messages where they come: over you and beside you, as your class's figure.",
-    combatgame = "The game's own numbers on a sample enemy, as in a group or an instance.",
+    combattext = "Made-up numbers on a training dummy and on your character.",
+    combatmessages = "Sample messages where they come: over your character and beside it.",
+    combatgame = "The game's own numbers on a training dummy, as in a group or an instance.",
     bar = "Bar 1 and sample icons, at rest, no spell costs. Touching bars share a panel.",
     buffs = "Sample buffs. Times stand still; the bars' places are not shown.",
     totems = "Sample totems. Times stand still. Place and fading are not shown.",
@@ -86,7 +87,7 @@ WPv.NOTE = {
     plateWhole = "A sample. Its cast, auras and marks are where a plate in play has them.",
     plateKinds = "Sample enemies, one of each kind. A color shows while its switch is on.",
     platePoints = "A sample. The points always show here, on any class.",
-    healermana = "Three sample healers. The list's place and fade are not shown.",
+    healermana = "Three sample healers. The list shows players whose group role is Healer. Its place and fade are not shown.",
     shared = "Shared appearance sample. Local overrides remain independent.",
     material = "Shared health material.",
     cast = "One bar for each state. A cast bar's own settings remain its own.",
@@ -102,6 +103,7 @@ WPv.NOTE = {
     theirPets = "Daylight UI's own party member, for the bar of their pet.",
     window = "A sample window. Its colors and borders are set in Global appearance.",
     unseen = "A sample. These settings show only in the game.",
+    unseenIcons = "Sample icons. Their places, groups and fading are not shown.",
     unseenBar = "Bar 1 and sample icons. The bag bar and the menu are not shown.",
     details = "Sample fight. Its tabs work here; Report and Close do not.",
     native = "Live sample. Native layout and behavior are not simulated.",
@@ -271,9 +273,13 @@ local function dropSoon()
 end
 
 -- What the preview on stage (WPv.NewStage) draws from changed where no setting is told of: if it shows, it is
--- drawn again on the next frame, once however many changes came. Any other page's preview is left alone.
+-- drawn again on the next frame, once however many changes came. Any other page's preview is drawn as its page opens.
 function WPv.LookChanged(stage)
-    if stage.host and stage.host:IsVisible() then WPv.Soon("look", function() WPv.Again("look") end) end
+    if stage.host and stage.host:IsVisible() then
+        WPv.Soon("look", function() WPv.Again("look") end)
+    elseif ns.Workspace then
+        ns.Workspace.News()
+    end
 end
 
 local stages = {}      -- every WPv.NewStage
@@ -598,7 +604,7 @@ function WPv.FitScale(aw, ah, ceil)
         guess = min(guess or k, k)
     end
     if not guess then return nil, false end
-    return max(WPv.FIT_MIN, min(ceil or 1, floor(min(1, guess) * 1000 + 1e-6) / 1000)), spill, guess
+    return max(WPv.FIT_MIN, min(ceil or 1, floor(guess * 1000 + 1e-6) / 1000)), spill, guess
 end
 
 -- The world took scale f: each frame placed in it goes back to its px, so it never draws from
@@ -688,10 +694,10 @@ function WPv.NewStage(movers, applied)
             s.host = CreateFrame("Frame", nil, world)
             s.host:SetPoint("TOPLEFT", world, "TOPLEFT", 0, 0)
             s.host:SetSize(1, 1)
+            ns.Daylight.ShownShrunk(s.host)
             s.frame = CreateFrame("Frame", nil, s.host)
             s.frame:SetPoint("TOPLEFT", s.host, "TOPLEFT", 0, 0)
             s.frame:SetSize(1, 1)
-            ns.Daylight.Fits(s.frame)
         elseif s.host:GetParent() ~= world then
             s.host:SetParent(world)
         end

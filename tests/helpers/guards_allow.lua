@@ -59,8 +59,6 @@ return {
             "Daylight UI's own banner words; where it puts them last is kept to give back (text-banners)",
         [require("stub").PLUGIN_DIR .. "Popups/Banners.lua|lead|SetAlpha"] =
             "Daylight UI's own banner words; PinnoUI's card under them fades as they do (text-banners)",
-        [require("stub").PLUGIN_DIR .. "Popups/Banners.lua|p.left|SetWidth"] =
-            "Daylight UI's own level up line; PinnoUI's star grows by the same share (text-banners)",
         [require("stub").PLUGIN_DIR .. "Popups/Banners.lua|bar|SetValue"] =
             "Daylight UI's bar on a banner; PinnoUI's card fills to the same value (text-banners)",
         [require("stub").PLUGIN_DIR .. "Popups/Banners.lua|a.bar|SetTimerDuration"] =
