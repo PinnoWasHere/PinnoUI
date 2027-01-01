@@ -337,6 +337,7 @@ T.test("global links: Reset section leaves every row of its tab at the default, 
 
                 local tagged = 0
                 press(win.actions.follow)
+                stub.RunTimers()
                 for _, c in ipairs(linkedRows(win)) do
                     tagged = tagged + 1
                     T.eq(c.o.source.state(), "global", what .. ": " .. tostring(c.o.label))

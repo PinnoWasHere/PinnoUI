@@ -22,16 +22,22 @@ local shares = {}
 -- Says frame shows at share of its size, or at rest (nil).
 function Geometry.Share(frame, share) shares[frame] = share end
 
+-- The share of its size at rest that frame shows now, its parents' moves in it: 1 while none moves.
+local function shareOf(frame)
+    local share = 1
+    if not next(shares) then return share end
+    while frame do
+        share = share * (shares[frame] or 1)
+        frame = frame.GetParent and frame:GetParent()
+    end
+    return share
+end
+Geometry.ShareOf = shareOf
+
 -- One physical pixel in frame's units.
 local function unitOf(frame)
     local unit = Pixel.Unit(frame)
-    if not next(shares) then return unit end
-    local f = frame
-    while f do
-        unit = unit * (shares[f] or 1)
-        f = f.GetParent and f:GetParent()
-    end
-    return unit
+    return next(shares) and unit * shareOf(frame) or unit
 end
 
 -- Each frame's physical pixel in its units, while a layout runs under Geometry.KeepUnits.

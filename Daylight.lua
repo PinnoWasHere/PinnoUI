@@ -3310,7 +3310,10 @@ end
 -- Draws the bar of buttons (each a plain check button) in holder: d = { holder, buttons, slots (each { key, cooldown
 -- }), panel }. values: the look to draw over the player's (nil: Daylight UI's as it stands); class: the player's. Returns
 -- the panel, or nil and false when it could not be drawn. over and keys: the bars' own look, as SetKeys takes it. grid: { icons, rows, pad ... },
--- a layout of the sample's own over the player's.
+-- a layout of the sample's own over the player's. d.dressed: the buttons dressed since anything changed, which keep it (each by
+-- its place); d.only: the one to dress, when a preview is made over frames. Cooldowns.DrawSample takes both too.
+local function dresses(d, i) return not (d.dressed and d.dressed[i]) and (d.only == nil or d.only == i) end
+
 function Daylight.ActionBars.DrawSample(d, values, class, over, keys, grid)
     local m, B, Shape, K, def, kind = sampleParts()
     if not m then return nil, false end
@@ -3337,8 +3340,10 @@ function Daylight.ActionBars.DrawSample(d, values, class, over, keys, grid)
                 btn:SetSize(base, tall)
                 btn:ClearAllPoints()
                 btn:SetPoint(corner, d.holder, corner, col * dx, row * dy)
-                d.pieces[i] = d.pieces[i] or newPieces(K, btn, L)
-                dress(m, K, d.pieces[i], btn, L, tall / base, d.slots[i].key, d.slots[i].cooldown ~= nil)
+                if dresses(d, i) then
+                    d.pieces[i] = d.pieces[i] or newPieces(K, btn, L)
+                    dress(m, K, d.pieces[i], btn, L, tall / base, d.slots[i].key, d.slots[i].cooldown ~= nil)
+                end
             end
         end
     end)
@@ -3361,7 +3366,7 @@ function Daylight.Cooldowns.DrawSample(d, values, class, over, keys)
             outline = DUI.Style.Outline(), key = L.keybindSize }
         d.holder:SetScale(DUI.Movers.Scale())
         d.holder:SetSize(#d.buttons * (size + d.gap) - d.gap, size)
-        for i, btn in ipairs(d.buttons) do
+        local function draw(i, btn)
             local s, p = d.slots[i], d.pieces[i] or newPieces(K, btn, L)
             d.pieces[i] = p
             btn:SetSize(size, size)
@@ -3387,6 +3392,7 @@ function Daylight.Cooldowns.DrawSample(d, values, class, over, keys)
                 Keys.Left(btn, p.left, s.left)
             end
         end
+        for i, btn in ipairs(d.buttons) do if dresses(d, i) then draw(i, btn) end end
     end) == true
 end
 end

@@ -3408,11 +3408,21 @@ end
 -- hides goes to the setter whole: it floods in at half way and has no dots.
 function Render.EyePanelPaint(e, o)
     local E, C, k = Style.EYES, Media.COMIC, o.k
+    local unit = Geometry.Px(e.frame, 1)
+
+    -- The same values again draw nothing. A secret cell can't be compared, so it is always painted.
+
+    if secret(o.cell) then
+        e.last = nil
+    elseif e.last and e.unit == unit and sameValues(e.last, o) then
+        return e.frame:Show()
+    else
+        e.last, e.unit = copyValues(o), unit
+    end
     local side = o.mirror and "right" or "left"
     local pts, box = Construct.EyePanel(o.w, o.h, o.cut, E.foot * k, o.mirror, o.lean)
     local q = math.max(0, math.min(1, (o.h / k - E.rest) / (E.full - E.rest)))
     local x, y, w, h = Construct.EyeArt(o.w, box, o.art.aspect, o.art, q, E, o.mirror)
-    local unit = Geometry.Px(e.frame, 1)
     local split = o.split or 0
     local shapes = { pts }
     if split > 0 then

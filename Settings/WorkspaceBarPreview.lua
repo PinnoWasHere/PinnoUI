@@ -94,10 +94,22 @@ for _, p in ipairs({
     part("actionbars", "text", "Text", texts("Count")), part("actionbars", "text", "Text", texts("Name")),
 }) do BP.PARTS[#BP.PARTS + 1] = p end
 
-local function row(slots)
-    local d = { holder = CreateFrame("Frame", nil, stage.frame), buttons = {}, slots = slots }
-    for i, s in ipairs(slots) do d.buttons[i] = BP.Button(d.holder, s, s.icon or i) end
+-- A row of slots' buttons, each made as it is first asked for.
+local function row(slots) return { holder = CreateFrame("Frame", nil, stage.frame), buttons = {}, slots = slots } end
+local function fill(d, upTo)
+    for i = #d.buttons + 1, upTo or #d.slots do d.buttons[i] = BP.Button(d.holder, d.slots[i], d.slots[i].icon or i) end
     return d
+end
+local function barRow()
+    bar = bar or row(BP.SLOTS)
+    return bar
+end
+local function iconRow()
+    if not icons then
+        icons = row(BP.ICONS)
+        icons.size, icons.gap = BP.ICON.size, BP.ICON.gap
+    end
+    return icons
 end
 
 local function still(d)
@@ -123,10 +135,7 @@ local function drawIcons(values, token, held)
         if icons then icons.holder:Hide() end
         return nil
     end
-    if not icons then
-        icons = row(BP.ICONS)
-        icons.size, icons.gap = BP.ICON.size, BP.ICON.gap
-    end
+    fill(iconRow())
     if held and icons.holder:IsShown() and ActionBars.Same(icons.look, { over, K }) then return part(icons) end
     icons.holder:Show()
     icons.look = { over, K }
@@ -143,15 +152,17 @@ local function drawIcons(values, token, held)
     return part(icons)
 end
 
+-- While the look is held it is Daylight UI's own already; off, the values the switch would hold.
+local function looks()
+    local token = WPv.OwnClass()
+    return ActionBars.State() ~= "held" and ActionBars.Values(token) or nil, token
+end
+
 local function lay()
     local held = ns.Workspace.HeldKey()
     local drawnBar = bar ~= nil and ActionBars.ICON_KEYS[held] == true
-    bar = bar or row(BP.SLOTS)
-
-    -- While the look is held it is Daylight UI's own already; off, the values the switch would hold.
-
-    local token = ns.WorkspacePreview.OwnClass()
-    local values = ActionBars.State() ~= "held" and ActionBars.Values(token) or nil
+    fill(barRow())
+    local values, token = looks()
     if not drawnBar then
         local panel, drawn = Daylight.ActionBars.DrawSample(bar, values, token, ActionBars.Keys())
         if not drawn then return false end
@@ -161,6 +172,45 @@ local function lay()
     return stage.Stack({ part(bar), drawIcons(values, token, held ~= nil) }, WPv.APART)
 end
 
+-- Makes and dresses the next button, before the first draw (Workspace.lua, tab.build). False with none left. The draw keeps what
+-- was dressed since the last change.
+local dressedAt
+local function undress()
+    if bar then bar.dressed = nil end
+    if icons then icons.dressed = nil end
+end
+local function dressNext(d, draw)
+    d.dressed = d.dressed or {}
+    local i = #d.dressed + 1
+    if not d.slots[i] then return false end
+    fill(d, i)
+    d.only = i
+    local ok = draw(d)
+    d.only, d.dressed[i] = nil, ok and true or nil
+    return ok == true
+end
+
+function BP.Build(world)
+    if not Daylight.ActionBars.SampleAvailable() then return false end
+    stage.Show(world)
+    return stage.At(function()
+        local values, token = looks()
+        local over, K = ActionBars.CooldownKeys()
+        if dressedAt ~= ns.Workspace.NewsAt() then
+            dressedAt = ns.Workspace.NewsAt()
+            undress()
+        end
+        if dressNext(barRow(), function(d)
+            local _, drawn = Daylight.ActionBars.DrawSample(d, values, token, ActionBars.Keys())
+            return drawn
+        end) then return true end
+        return over ~= nil and dressNext(iconRow(), function(d) return Daylight.Cooldowns.DrawSample(d, values, token, over, K) end)
+    end)
+end
+
 function BP.Draw(frame)
-    if Daylight.ActionBars.SampleAvailable() then stage.Draw(frame, lay) end
+    if not Daylight.ActionBars.SampleAvailable() then return end
+    if dressedAt ~= ns.Workspace.NewsAt() then undress() end
+    stage.Draw(frame, lay)
+    undress()
 end

@@ -331,11 +331,11 @@ end
 
 -- == Scale and px ==
 
--- The frame's local scale: its effective scale over UIParent's.
+-- The frame's local scale: its effective scale over UIParent's, at rest while it or a parent grows or shrinks (Geometry.Share).
 function Layout.Scale(frame)
     local es, ps = frame:GetEffectiveScale(), UIParent:GetEffectiveScale()
     if type(es) ~= "number" or type(ps) ~= "number" or ps <= 0 then return 1 end
-    return es / ps
+    return es / ps / Geometry.ShareOf(frame)
 end
 
 -- n px at local scale s, whole. A half rounds up, also when s is a product of scales that reads a hair under what it

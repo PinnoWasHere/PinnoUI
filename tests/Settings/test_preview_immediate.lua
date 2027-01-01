@@ -389,6 +389,29 @@ T.test("immediate: a control's value changed while its section was away shows as
     T.eq(c.state:GetText(), ns.Controls.SWITCH[was and "off" or "on"])
 end)
 
+T.test("immediate: a page's first preview is drawn the frame after its pick, and a page seen before keeps it", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("general")
+        stub.RunTimers()
+        local win, drawn = W.Window(), 0
+        W.Pick("target")
+        local tab = win.pageTab
+        local draw = tab.specimen
+        tab.specimen = function(...) drawn = drawn + 1; return draw(...) end
+        win.fits[tab.specimen], win.fits[draw] = win.fits[draw], nil
+        T.eq(win.growing, win.world, "the pick waits for its preview")
+        T.eq(drawn, 0, "not drawn in the pick")
+        stub.RunTimersOnce()
+        T.eq(drawn > 0, true, "drawn on the next frame")
+        stub.RunTimers()
+        T.eq(win.scroll:GetAlpha(), 1, "the page and")
+        T.eq(win.specimen:GetAlpha(), 1, "its preview are seen together")
+        tab.specimen = draw
+    end)
+end)
+
 T.test("immediate: a group's preview is made over frames in an open window, its page held until it is whole", function()
     local _, ns = load()
     measured(function()
@@ -426,6 +449,178 @@ T.test("immediate: a group's preview is made over frames in an open window, its 
         W.Pick("party")
         stub.RunTimers()
         T.eq(win.world.ready, true, "whole later")
+    end)
+end)
+
+T.test("immediate: Daylight UI's sample of a page is made on one frame and laid out on a later one", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("party")
+        stub.RunTimers()
+        W.GROW_MS = 0
+        local sample, made, laid = ns.Daylight.Rows.Sample, 0, 0
+        ns.Daylight.Rows.Sample = function(...)
+            local frame, lay = sample(...)
+            made = made + 1
+            return frame, lay and function() laid = laid + 1; return lay() end
+        end
+        local function tab(name) for i, l in ipairs(W.TabLabels("party")) do if l == name then W.SelectTab(i) end end end
+        tab("Pets")
+        T.eq(made, 0, "not in the click")
+        stub.RunTimersOnce()
+        T.eq(made, 1, "made")
+        T.eq(laid, 0, "not laid out yet")
+        stub.RunTimers()
+        T.eq(made, 1, "made once")
+        T.truthy(laid > 0, "laid out")
+        T.eq(W.Window().world.ready, true)
+
+        -- It draws from settings alone, so it stands until one changes.
+
+        tab("Health")
+        stub.RunTimers()
+        laid = 0
+        tab("Pets")
+        stub.RunTimers()
+        T.eq(laid, 0, "kept")
+        W.News()
+        tab("Health")
+        tab("Pets")
+        stub.RunTimers()
+        T.truthy(laid > 0, "laid out again after a change")
+        ns.Daylight.Rows.Sample = sample
+    end)
+end)
+
+T.test("immediate: what is drawn while the window grows out of its button has its own size once the window stands", function()
+    for _, page in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "arena", "party", "raid", "meters" }) do
+        local _, ns = load()
+        measured(function()
+            local W = ns.Workspace
+            W.Open(page)
+            for _ = 1, 10 do stub.RunTimers() end
+            local win = W.Window()
+
+            -- Every shown frame of the preview and the page, as wide and high as the screen has it.
+
+            local function sizes()
+                local out = {}
+                local function walk(f, path)
+                    for i, c in ipairs({ f:GetChildren() }) do
+                        if c:IsShown() then
+                            local k = c:GetEffectiveScale()
+                            out[#out + 1] = ("%s.%d %.1f x %.1f"):format(path, i, (c:GetWidth() or 0) * k, (c:GetHeight() or 0) * k)
+                            walk(c, path .. "." .. i)
+                        end
+                    end
+                end
+                walk(win.world.frame, "preview")
+                walk(win.scroll, "page")
+                return out
+            end
+            W.Refresh()
+            W.Layout()
+            stub.RunTimers()
+            local want = sizes()
+            local f, scale = win.p.frame, win.p.frame:GetScale()
+            ns.Geometry.Share(f, 0.125)                   -- as Passage.Whole has it on its way
+            f:SetScale(scale * 0.125)
+            W.Refresh()
+            W.Layout()
+            stub.RunTimers()
+            ns.Geometry.Share(f, nil)
+            f:SetScale(scale)
+            stub.RunTimers()
+            local got, off = sizes(), {}
+            for i = 1, math.max(#want, #got) do
+                if want[i] ~= got[i] then off[#off + 1] = tostring(got[i]) .. ", at rest " .. tostring(want[i]) end
+            end
+            T.eq(#off, 0, page .. ": " .. table.concat(off, "; ", 1, math.min(4, #off)))
+        end)
+    end
+end)
+
+T.test("immediate: a growing window gives its frames their scale at rest, and leaves every other frame alone", function()
+    local _, ns = load()
+    local Layout, Geometry = ns.Layout, ns.Geometry
+    ns.Workspace.Open("target")
+    stub.RunTimers()
+    local f, live = ns.Workspace.Window().p.frame, CreateFrame("Frame", nil, UIParent)
+    live:SetScale(0.8)
+    local function read() return { Layout.Scale(f), Geometry.Px(f, 1), Layout.Scale(live), Geometry.Px(live, 1) } end
+    local want, scale = read(), f:GetScale()
+    Geometry.Share(f, 0.125)
+    f:SetScale(scale * 0.125)
+    local got = read()
+    Geometry.Share(f, nil)
+    f:SetScale(scale)
+    for i = 1, 2 do T.near(got[i], want[i], 1e-9) end
+    for i = 3, 4 do T.eq(got[i], want[i]) end
+end)
+
+-- How many frames and regions of the open preview show.
+local function showing(f)
+    local n = 0
+    for _, list in ipairs({ { f:GetChildren() }, { f:GetRegions() } }) do
+        for _, c in ipairs(list) do
+            if c:IsShown() then n = n + 1 + (c.GetChildren and showing(c) or 0) end
+        end
+    end
+    return n
+end
+
+T.test("immediate: a preview left partway is whole when its page comes back", function()
+    for _, page in ipairs({ "target", "party", "raid" }) do
+        local function whole(leave)
+            local n
+            local _, ns = load()
+            measured(function()
+                local W = ns.Workspace
+                W.Open("general")
+                stub.RunTimers()
+                W.GROW_MS = 0
+                W.HoldAhead(true)
+                if leave then
+                    for frames = 0, 3 do
+                        W.Pick(page)
+                        for _ = 1, frames do stub.RunTimersOnce() end
+                        leave(W)
+                    end
+                end
+                W.Pick(page)
+                local win = W.Window()
+                for _ = 1, 10 do stub.RunTimers() end
+                T.eq(win.growing, nil, page .. " comes to an end")
+                T.eq(win.world.ready, true, page .. " is measured")
+                T.eq(win.scroll:GetAlpha(), 1, page .. " shows")
+                n = showing(win.world.frame)
+            end)
+            return n
+        end
+        local want = whole()
+        T.truthy(want > 5, page .. " draws")
+        T.eq(whole(function(W) W.Pick("general") stub.RunTimersOnce() end), want, page .. " after another page")
+        T.eq(whole(function(W) W.Close() W.Open("general") stub.RunTimersOnce() end), want, page .. " after the window closed")
+        T.eq(whole(function(W) W.SelectTab(2) stub.RunTimersOnce() W.SelectTab(1) end), want, page .. " after another tab")
+    end
+end)
+
+T.test("immediate: a preview that raises leaves its page shown", function()
+    local _, ns = load()
+    measured(function()
+        local W = ns.Workspace
+        W.Open("general")
+        stub.RunTimers()
+        W.Pick("target")
+        local win = W.Window()
+        local tab, draw = win.pageTab, win.pageTab.specimen
+        tab.specimen = function() error("no preview") end
+        stub.RunTimers()
+        tab.specimen = draw
+        T.eq(win.scroll:GetAlpha(), 1, "the page shows")
+        T.eq(win.turn, nil)
+        for i = #stub.errors, 1, -1 do stub.errors[i] = nil end
     end)
 end)
 

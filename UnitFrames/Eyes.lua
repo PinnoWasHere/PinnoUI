@@ -151,13 +151,13 @@ function Eyes.New(I, o)
         local dir = I.Mirrored() and -1 or 1
         local how = figured(Eyes.Key(I))
         local h = (how == "splash" and ES.figure.splash.z - ES.rests.y or st["eyes.rest"] + (st["eyes.open"] - st["eyes.rest"]) * open) * k
+        local c, alpha, unit = st["rest.color"], st["rest.alpha"], Geometry.Px(f.frame, 1)
         for i, z in ipairs(zs) do
-            local c = st["rest.color"]
-            Render.ComicText(z, (ES.rests.size + (i - 1) * ES.rests.grow) * k, c, st["rest.alpha"] * (1 - (i - 1) * ES.rests.fade))
+            Render.ComicText(z, (ES.rests.size + (i - 1) * ES.rests.grow) * k, c, alpha * (1 - (i - 1) * ES.rests.fade))
             z:ClearAllPoints()
             z:SetPoint("BOTTOM", f.health, I.Mirrored() and "TOPRIGHT" or "TOPLEFT",
-                Geometry.Px(f.frame, -dir * (ES.rests.x + (i - 1) * ES.rests.dx) * k),
-                Geometry.Px(f.frame, h + (ES.rests.y + (i - 1) * ES.rests.dy) * k))
+                -dir * (ES.rests.x + (i - 1) * ES.rests.dx) * k * unit,
+                (h + (ES.rests.y + (i - 1) * ES.rests.dy) * k) * unit)
         end
     end
 

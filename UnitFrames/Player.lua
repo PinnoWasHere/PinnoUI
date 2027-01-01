@@ -540,11 +540,12 @@ for _, t in ipairs(Player.BAR_TEXTS) do V2[t .. ".source"] = "neutral" end
 -- The body the live stand-in frame draws, by its store (weak keys; Player.Body). A body asked for
 -- in a fight is stored at once but drawn only when the layout runs, so until then every default
 -- resolved from that store follows the body drawn.
-Player.APPLIED = setmetatable({}, { __mode = "k" })
+local APPLIED = setmetatable({}, { __mode = "k" })
+Player.APPLIED = APPLIED
 
 -- The body a store's defaults follow: the one its live frame draws, else the one it chose.
 function Player.Body(t)
-    local applied = Player.APPLIED[t]
+    local applied = APPLIED[t]
     if applied then return applied end
     return rawget(t, "architecture") == "porcelain" and "porcelain" or "v2"
 end
@@ -552,7 +553,7 @@ end
 Player.FOLLOW.computed = {}
 for key in pairs(Player.ARCHITECTURE.v2) do
     Player.FOLLOW.computed[key] = function(t)
-        local v = Player.ARCHITECTURE[Player.Body(t)][key]
+        local v = (APPLIED[t] == "v2" and V2 or Player.ARCHITECTURE[Player.Body(t)])[key]
         if type(v) == "table" then return { v[1], v[2], v[3] } end
         return v
     end
@@ -585,7 +586,7 @@ end
 -- The record of what first use found on Daylight UI's frames (adopted; owner, 2026-12-12): only
 -- Porcelain reads it, for a key the store does not hold. V2 never does.
 Player.FOLLOW.over = function(t, k)
-    if k == "architecture" or Player.Body(t) ~= "porcelain" then return nil end
+    if APPLIED[t] == "v2" or k == "architecture" or Player.Body(t) ~= "porcelain" then return nil end
     local rec = rawget(t, "adopted")
     if type(rec) ~= "table" then return nil end
     local v = rec[k]

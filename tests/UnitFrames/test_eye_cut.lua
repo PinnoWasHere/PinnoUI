@@ -63,3 +63,31 @@ for _, side in ipairs({ { "the Player's", false }, { "the Target's", true } }) d
         T.truthy(gaps[1] > 8, "the parts stand clear: " .. gaps[1])
     end)
 end
+
+T.test("eye panel: the same values again draw nothing, a changed or a secret one draws", function()
+    local _, ns = stub.LoadPlugin({ module = true })
+    local host = CreateFrame("Frame", nil, UIParent)
+    local body = CreateFrame("Frame", nil, host)
+    body:SetSize(W, 40)
+    body:SetPoint("CENTER", UIParent)
+    local e, ink, drawn = ns.Render.EyePanel(host, body), ns.Render.InkPaint, 0
+    ns.Render.InkPaint = function(...) drawn = drawn + 1 return ink(...) end
+    local color, cell = { 1, 1, 1 }, 1
+    local function paint()
+        drawn = 0
+        ns.Render.EyePanelPaint(e, { w = W, k = 1, cut = CUT, h = 96, file = "x", art = ns.Style.EYES.art.MAGE, cell = cell,
+            tint = 1, color = color, deep = color, alpha = 1, border = { color = color, alpha = 1, size = 2 },
+            keyline = { color = color, alpha = 1, size = 2 } })
+        return drawn > 0
+    end
+    T.eq(paint(), true, "first")
+    T.eq(paint(), false, "again")
+    ns.Render.EyePanelAway(e)
+    T.eq(paint(), false, "back after it was put away")
+    T.eq(e.frame:IsShown(), true, "shown again")
+    color[1] = 0.5
+    T.eq(paint(), true, "a color changed in place")
+    cell = stub.Secret(3)
+    T.eq(paint() and paint(), true, "a secret cell, each time")
+    ns.Render.InkPaint = ink
+end)

@@ -102,7 +102,8 @@ local saved, view, profile
 function Party.Settings()
     local s, db = Layout.Peek("party"), ns.mod and ns.mod.db
     if view and saved == s and profile == db then return view end
-    saved, view, profile = s, {}, db
+    -- A view is built fresh from the saved values; it has nothing to migrate.
+    saved, view, profile = s, { schema = Layout.SCHEMA }, db
     if s then
         for _, key in ipairs(follow.keys) do view[key] = allowed(key, rawget(s, key)) end
         view[Links.FOLLOW_KEY] = rawget(s, Links.FOLLOW_KEY)

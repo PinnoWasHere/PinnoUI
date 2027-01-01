@@ -1306,6 +1306,23 @@ local function moves(g, name)
     return name == g or e ~= nil and e.takes == g
 end
 
+-- The keys of each module an edit of global key g reaches (id to its list), found once: a held slider asks on every
+-- step, and Links.MAP is whole before the first edit.
+local reached = {}
+local function reachedBy(g)
+    local by = reached[g]
+    if by then return by end
+    by = {}
+    for id, map in pairs(Links.MAP) do
+        by[id] = {}
+        for k, e in pairs(map) do
+            if moves(g, (parts(e))) or type(e) == "table" and e.with == g then by[id][#by[id] + 1] = k end
+        end
+    end
+    reached[g] = by
+    return by
+end
+
 -- A count of the cast bars' global edits. A cast bar is laid out again only when its settings'
 -- version changed (Player I.Version), and one not drawn during the edit hears of it here.
 local castEdits = 0
@@ -1327,15 +1344,15 @@ function Links.Changed(g)
             break
         end
     end
-    for id, map in pairs(Links.MAP) do
+    for id, keys in pairs(reachedBy(g)) do
         local redraw = Links.REDRAW[id]
         local whole = KEYLINE[g] and KEYLINED[id] or TAG[g] and TAGGED[id] or BARS[g] and BARRED[id]
             or BUTTONS[g] and id == "windows" and "buttonEdgeSize"
         if redraw and whole then
             redraw(whole, true)
         elseif redraw then
-            for k, e in pairs(map) do
-                if (moves(g, (Links.Of(id, k))) or type(e) == "table" and e.with == g) and redraw(k) then break end
+            for _, k in ipairs(keys) do
+                if redraw(k) then break end
             end
         end
     end

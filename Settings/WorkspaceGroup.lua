@@ -322,9 +322,10 @@ local tabs = GP.Tabs(group, GP.PARTY, {
 local petsDraw, petsHeight, petsWhole = Theirs.Sample(PARTY, 200, 420)
 local targetsDraw, targetsHeight, targetsWhole = Theirs.Sample("UnitFrames.partyTarget", 160, 420)
 tabs[#tabs + 1] = { id = "pets", label = "Pets", rows = Theirs.Rows(nil, { { PARTY, "Pets" } }), specimen = petsDraw, specimenHeight = petsHeight,
-    preview = { note = "theirPets", parts = { ns.WorkspaceReveal.Part("party", "pets", "Pets", petsWhole) } } }
+    keeps = true, preview = { note = "theirPets", parts = { ns.WorkspaceReveal.Part("party", "pets", "Pets", petsWhole) } } }
 tabs[#tabs + 1] = { id = "targets", label = "Targets", rows = Theirs.Rows(nil, { { "UnitFrames.partyTarget", Theirs.REST } }), specimen = targetsDraw,
-    specimenHeight = targetsHeight, preview = { note = "theirs", parts = { ns.WorkspaceReveal.Part("party", "targets", "Health and power", targetsWhole) } } }
+    specimenHeight = targetsHeight, keeps = true,
+    preview = { note = "theirs", parts = { ns.WorkspaceReveal.Part("party", "targets", "Health and power", targetsWhole) } } }
 
 Workspace.AddModule({
     id = "party", label = "Party",

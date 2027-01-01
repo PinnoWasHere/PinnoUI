@@ -639,7 +639,7 @@ function WPv.NewStage(movers, applied)
 
     local function shown(f)
         if not movers then return end
-        local k = (applied and 1 or saw[movers[1]]) * UIParent:GetEffectiveScale() / s.host:GetEffectiveScale() * f
+        local k = (applied and 1 or saw[movers[1]]) / Layout.Scale(s.host) * f
         if s.frame:GetScale() ~= k then s.frame:SetScale(k) end
     end
 

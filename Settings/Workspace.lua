@@ -352,6 +352,11 @@ local previewCeils = setmetatable({}, { __mode = "k" })
 function Workspace.RaisePreviewCeil(specimen) previewCeils[specimen] = true end
 local function ceilFor(tab) return tab and previewCeils[tab.specimen] and Workspace.PREVIEW_CEIL or 1 end
 
+-- The parts of a preview several sections share are made by build, as a section's own tab.build does.
+local builds = setmetatable({}, { __mode = "k" })
+function Workspace.BuildsWith(specimen, build) builds[specimen] = build end
+local function buildOf(tab) return tab.build or builds[tab.specimen] end
+
 local function redraws(want, f)
     if want > f and want < 1 then return want - f >= Workspace.GROW end
     return math.abs(want - f) >= 0.0005
@@ -479,6 +484,10 @@ local measureNext
 local function measureWorld(w, tab)
     if w ~= win.ahead and not (w == win.world and win.pageTab and win.pageTab.specimen == tab.specimen) then return end
     if w.left <= 0 then return rest(w) end
+
+    -- What is read off the screen while the window grows or shrinks is not its size at rest.
+
+    if Geometry.ShareOf(w.frame) ~= 1 then return measureNext(tab, w) end
     local WPv = ns.WorkspacePreview
     WPv.FitOn(w.box.w, w.box.h, w.f, w.over, w.at, w.drawn)
     if not WPv.FitMeasure(w.waited >= Workspace.FRAMES and GetTime() - w.asked >= Workspace.TRUST) then
@@ -541,6 +550,7 @@ end
 -- Something a preview may draw from changed, so each is drawn again when its section next opens.
 
 function Workspace.News() if win then win.news = (win.news or 0) + 1 end end
+function Workspace.NewsAt() return win and win.news end
 
 -- Whether two sections' inputs ask the same of a preview. The parts to click and the note are the column's.
 local COLUMNS = { parts = true, note = true }
@@ -560,10 +570,11 @@ local function kept(w, tab, box, s)
         and at.x == box.x and at.y == box.y and at.w == box.w and at.h == box.h and sameInputs(w.inputs, previewOf())
 end
 
--- == A preview of many parts, over frames ==
+-- == A preview's first draw, over frames ==
 --
--- Its page is picked in an open window and it was never made: the page is held as for any preview not yet measured, and the parts
--- (tab.build) are made for GROW_MS of each frame, at least one. The draw follows on a frame of its own.
+-- Its page is picked in an open window and it was never made: the pick shows at once, the page is held as for any preview not yet
+-- measured, and the draw follows on the next frame. A preview of many parts makes them first (tab.build), for GROW_MS of each frame,
+-- at least one.
 
 Workspace.GROW_MS = 12
 
@@ -571,13 +582,23 @@ local function grow()
     local tab, w = win.pageTab, win.world
     if win.growing ~= w or not win.p.frame:IsShown() then return end
     local ends = debugprofilestop() + Workspace.GROW_MS
+    local build = buildOf(tab)
     local ok, more
     repeat
-        ok, more = Daylight.Run(function() return Daylight.KeepRows(tab.build, w.frame) end)
+        ok, more = Daylight.Run(function() return build and Daylight.KeepRows(build, w.frame) end)
     until not (ok and more) or debugprofilestop() >= ends
     if ok and more then return C_Timer.After(0, grow) end
     win.growing = nil
-    Daylight.KeepRows(drawPreview, true)
+
+    -- What the parts were made with still stands.
+
+    win.turn = true
+    local drew = Daylight.Run(function() Daylight.KeepRows(drawPreview, true) end)
+    win.turn = nil
+
+    -- A preview that raised leaves its page to be used.
+
+    if not drew then ready(w) end
     showHeld()
 end
 
@@ -606,9 +627,10 @@ end
 -- in its world, hidden until it is drawn.
 local function drawAhead(tab, m)
     local s, w = Layout.Scale(win.p.frame), worldOf(tab)
-    if tab.build then
+    local build = buildOf(tab)
+    if build then
         if not w.box then w.frame:Hide() end
-        if tab.build(w.frame) then return true end
+        if build(w.frame) then return true end
     end
     w.box = worldBox(placesFor(tab, m, win.p.w, win.p.h, s))
     win.ahead = w
@@ -1394,7 +1416,7 @@ local function layoutStage(s, live)
         c:Hide()
     end
     local tab = win.pageTab
-    local grows = tab and tab.build and not w.ready and not win.opening and w or nil
+    local grows = tab and tab.specimen and not w.ready and not win.opening and w or nil
     if grows and win.growing ~= w then C_Timer.After(0, grow) end
     win.growing = grows
     drawPreview(true)
@@ -3157,6 +3179,7 @@ local globalBursts, burstActions = globalTab(ns.Links.GLOBAL_TABS.bursts, "burst
 local function typography(...) return ns.WorkspacePreview.Typography(...) end
 local function typographyPx(s) return ns.WorkspacePreview.TypographyPx(s) end
 local function actionBar(frame) return ns.WorkspaceBarPreview.Draw(frame) end
+Workspace.BuildsWith(actionBar, function(frame) return ns.WorkspaceBarPreview.Build(frame) end)
 Workspace.ActionBar = actionBar      -- one function, so the Action bars and Cooldown Manager pages share a preview
 local function unitSample(frame) return ns.WorkspacePreview.UnitFrames(frame) end
 local function sampleUnit() return ns.WorkspacePreview.Sample() end

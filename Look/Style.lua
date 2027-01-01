@@ -1731,6 +1731,23 @@ local FIELDS = {
 local OWN = { saturation = true, brightness = true, alpha = true }
 for _, p in ipairs(Style.MATERIAL_PROPS) do if p.own then OWN[p[1]] = true end end
 
+-- Each field's store key under a prefix and layers, joined once.
+local KEYS = {}
+local function keysOf(prefix, layers)
+    local set = KEYS[prefix]
+    if not set then
+        set = {}
+        KEYS[prefix] = set
+    end
+    local keys = set[layers]
+    if not keys then
+        keys = {}
+        for field, name in pairs(FIELDS) do keys[field] = (OWN[name] and prefix or layers) .. name end
+        set[layers] = keys
+    end
+    return keys
+end
+
 -- The material's settings from store st: own names under prefix, the rest under layers (as
 -- Style.MaterialProps). A key the store does not hold takes its default, over's first. width and
 -- height are the chassis in reference px. A secret value takes the default too: nothing that
@@ -1745,9 +1762,9 @@ function Style.MaterialRead(st, prefix, layers, over)
     if held and held.layers == layers and held.over == over then return held.s end
     checkOver(over)
     local s = {}
-    for field, name in pairs(FIELDS) do
-        local v = st[(OWN[name] and prefix or layers or "") .. name]
-        if type(v) == "nil" or (secretTest and secretTest(v)) then v = Style.MaterialDefault(name, over) end
+    for field, key in pairs(keysOf(prefix, layers or "")) do
+        local v = st[key]
+        if type(v) == "nil" or (secretTest and secretTest(v)) then v = Style.MaterialDefault(FIELDS[field], over) end
         s[field] = v
     end
     s.width, s.height = Style.MaterialDefault("width", over), Style.MaterialDefault("height", over)

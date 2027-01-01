@@ -185,18 +185,22 @@ Workspace.PlaceTheirs(Theirs.Rows)
 -- == Previews ==
 
 -- A sample's draw and height functions. make(root) gives lay(), which lays the sample out under root and answers its width and
--- height in root's units, or nil. scale() is what it is drawn at beside General's; tall is its height before it is first drawn.
+-- height in root's units, or nil. A page's first visit makes it and lays it out on frames of their own. scale() is what it is
+-- drawn at beside General's; tall is its height before it is first drawn.
 -- The third answer is whole(add), for the sample as one part (WorkspaceReveal.lua).
 function Theirs.Preview(movers, scale, tall, make)
     local WPv = ns.WorkspacePreview
     local stage, root, lay = WPv.NewStage(movers, true), nil, nil
-    local function draw()
+    local function ready()
         if not root then
             root = CreateFrame("Frame", nil, stage.frame)
             root:SetPoint("TOPLEFT", stage.frame, "TOPLEFT")
         end
         root:SetScale(scale())
         lay = lay or make(root)
+    end
+    local function draw()
+        ready()
         local w, h
         if lay then w, h = lay() end
         if not w then return false end
@@ -204,7 +208,14 @@ function Theirs.Preview(movers, scale, tall, make)
         local px = Geometry.Px(root, 1)
         return math.ceil(w / px), math.ceil(h / px)
     end
-    return function(frame) stage.Draw(frame, draw) end, function(s)
+    local function specimen(frame) stage.Draw(frame, draw) end
+    Workspace.BuildsWith(specimen, function(frame)
+        if root then return false end
+        stage.Show(frame)
+        stage.At(ready)
+        return true
+    end)
+    return specimen, function(s)
         return WPv.Tall(math.floor(tall * scale() / Geometry.Px(UIParent, 1) + 0.5), 5, s)
     end, function(add) add(root) end
 end
