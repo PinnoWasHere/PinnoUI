@@ -34,6 +34,9 @@ end
 -- Its copies of the text: { key, layer, sublevel, font }.
 local COPIES = { { "span", "BACKGROUND", 0, "face" }, { "ink", "ARTWORK", 0, "ink" }, { "shine", "OVERLAY", 1, "shine" } }
 
+-- The client turns letters by whole pixels, in small steps, unless it draws them from their outlines.
+local FLAGS = "SLUG"
+
 local function letters(p, key) return key == "span" and p.fs or p.copies[key] end
 
 -- Whether p was last painted this way. Notes the way when it was not.
@@ -55,12 +58,13 @@ local function dress(p, z, text, fill, wide, dots)
             t = Render.Text(p.front, nil, nil, c[2])
             t:SetDrawLayer(c[2], c[3])
             t:SetWordWrap(false)
+            t:SetShadowOffset(0, 0)
             t:SetPoint("CENTER", p.fs, "CENTER")
             t:SetRotation(span and 0 or S.tilt)
             t:SetAlpha(span and 0 or 1)
             p.copies[c[1]] = t
         end
-        Render.FontFace(t, Media.POW[c[4]], span and z * S.box or z, "")
+        Render.FontFace(t, Media.POW[c[4]], span and z * S.box or z, FLAGS)
     end
     Render.TextColor(letters(p, "ink"), Style.COMIC.ink)
     Render.TextColor(letters(p, "shine"), Style.Mix(text, Style.COMIC.white, S.shine))
@@ -92,7 +96,7 @@ end
 -- (Media.COMIC.pow). dots: their color, else a darker fill.
 function Pow.Paint(p, z, text, fill, wide, dots)
     p.on = true
-    Render.FontFace(p.fs, Media.POW.face, z, "")
+    Render.FontFace(p.fs, Media.POW.face, z, FLAGS)
     p.fs:SetShadowOffset(0, 0)
     p.fs:SetRotation(S.tilt)
     Render.TextColor(p.fs, text)

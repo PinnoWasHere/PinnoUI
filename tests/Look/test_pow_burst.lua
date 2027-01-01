@@ -109,3 +109,20 @@ T.test("beating burst: one at rest does not move", function()
     T.eq(next(p.moves), nil)
     noErrors()
 end)
+
+T.test("beating burst: its tilted letters are drawn from their outlines, with no shadow of the game's", function()
+    local ns = load()
+    local p = new(ns)
+    ns.Pow.Show(p, { words = "Boom!", z = 40, wide = true })
+    local all = { p.fs }
+    for _, t in pairs(p.copies) do all[#all + 1] = t end
+    T.eq(#all, 4)
+    for _, t in ipairs(all) do
+        local _, _, flags = t:GetFont()
+        local x, y = t:GetShadowOffset()
+        T.eq(flags, "SLUG")
+        T.eq(x, 0)
+        T.eq(y, 0)
+    end
+    noErrors()
+end)

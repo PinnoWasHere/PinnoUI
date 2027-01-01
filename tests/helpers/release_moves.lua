@@ -6,6 +6,4 @@
 -- failing test gives. The release script empties it when it
 -- writes the release's snapshot.
 return {
-    { why = "Basic takes the place of the Bursts look of combat text, and a miss is written in its words' color (owner, 2026-12-31, Study 103)",
-        to = "gone", names = { "^combattext/HitBurstColor$", "^combattext/MissColor$" } },
 }
