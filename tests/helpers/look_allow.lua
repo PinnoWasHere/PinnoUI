@@ -18,6 +18,8 @@ return {
             "an easing curve's control points (059-J's Inset Sweep), not a color",
         ["Look/Construct.lua|Construct.CssEase = Construct.Bezier(0.25, 0.1, 0.25, 1)"] =
             "an easing curve's control points (CSS ease, the Fuse's hover growth), not a color",
+        ['Settings/WorkspacePlayer.lua|amount("Seconds to open", "eyes.time", 0, 1, 0.01) },'] =
+            "a slider's lowest, highest and step, not a color",
     },
     textLine = {
         ["Look/Burst.lua|Render.Single(t)"] = "Burst.Letters itself, the one line of copies",

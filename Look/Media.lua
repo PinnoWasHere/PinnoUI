@@ -365,8 +365,16 @@ Media.Fonts.Pinline450Tabular = ROOT .. "Media\\Fonts\\Pinline-450-Tabular.ttf"
 Media.Fonts.AsapCondensed500 = ROOT .. "Media\\Fonts\\AsapCondensed-500.ttf"
 Media.Fonts.AsapCondensed600 = ROOT .. "Media\\Fonts\\AsapCondensed-600.ttf"
 Media.Fonts.AsapCondensed700 = ROOT .. "Media\\Fonts\\AsapCondensed-700.ttf"
--- The settings window's headings (059-J: bold italic); same family and license.
+-- The titles, tags and names on PinnoUI's own art, and the bolder cut a player can pick; same family and license.
+Media.Fonts.AsapCondensed600Italic = ROOT .. "Media\\Fonts\\AsapCondensed-600-Italic.ttf"
 Media.Fonts.AsapCondensed700Italic = ROOT .. "Media\\Fonts\\AsapCondensed-700-Italic.ttf"
+
+-- The comic letters of titles, tags, buttons and figures: Komika Display by Apostrophic Labs, unchanged, with its maker's words
+-- (Media/Fonts/Komika.txt). Small letters are small capitals. It has no "Ø", "Þ" or Russian letters.
+Media.Fonts.KomikaDisplay = ROOT .. "Media\\Fonts\\KomikaDisplay.ttf"
+
+-- Komika Axis, heavier, from the same maker and unchanged too. Nothing takes it until the player picks it.
+Media.Fonts.KomikaAxis = ROOT .. "Media\\Fonts\\KomikaAxis.ttf"
 
 -- The speech bubbles' letters, both SIL OFL 1.1, as they come: Balsamiq Sans (Media/Fonts/OFL-BalsamiqSans.txt), Russian letters too, and
 -- Bangers (OFL-Bangers.txt), capitals alone.
@@ -382,10 +390,11 @@ Media.CYRILLIC = { [Media.Fonts.BalsamiqSans700Italic] = true }
 
 -- Names the fonts carry in every menu, by Fonts key.
 Media.FONT_NAMES = { AsapCondensed500 = "Comic Standard", AsapCondensed600 = "Comic Text", AsapCondensed700 = "Comic Title",
-    AsapCondensed700Italic = "Comic Slant", Pinline450 = "Comic Page", Pinline600 = "Comic Page Bold", Pinline450Tabular = "Comic Page Num",
-    BalsamiqSans700Italic = "Comic Bubble", Bangers400 = "Comic Shout" }
-Media.FONT_ORDER = { "AsapCondensed500", "AsapCondensed600", "AsapCondensed700", "AsapCondensed700Italic",
-    "Pinline450", "Pinline600", "Pinline450Tabular", "BalsamiqSans700Italic", "Bangers400" }
+    AsapCondensed600Italic = "Comic Slant Fine", AsapCondensed700Italic = "Comic Slant",
+    Pinline450 = "Comic Page", Pinline600 = "Comic Page Bold", Pinline450Tabular = "Comic Page Num",
+    KomikaDisplay = "Comic Letters", KomikaAxis = "Comic Smash", BalsamiqSans700Italic = "Comic Bubble", Bangers400 = "Comic Shout" }
+Media.FONT_ORDER = { "KomikaDisplay", "KomikaAxis", "AsapCondensed500", "AsapCondensed600", "AsapCondensed700",
+    "AsapCondensed600Italic", "AsapCondensed700Italic", "Pinline450", "Pinline600", "Pinline450Tabular", "BalsamiqSans700Italic", "Bangers400" }
 
 -- SharedMedia names a saved pick can still hold ("lsm:Asap Condensed 600"), and the file each means. No menu lists them.
 Media.OLD_NAMES = {
@@ -522,19 +531,30 @@ local function generalPick(key)
 end
 Media.GeneralPick = generalPick
 
--- The settings window's heading face: the General heading font once the player picked one, else Asap
--- Condensed's bold italic while the General font is Asap Condensed, else the General font.
+-- The faces of PinnoUI's own titles, tags, buttons and figures, and of players' names among them, which keep their small letters.
+Media.TITLE, Media.SLANT = "KomikaDisplay", "AsapCondensed600Italic"
+
+-- The settings window's heading face: the General heading font once the player picked one, else the comic
+-- letters while the General font is Asap Condensed, else the General font.
 function Media.HeadingKey()
     local st = Media.GeneralStore()
     if st ~= Media.GENERAL_DEFAULTS and type(rawget(st, "headingFont")) ~= "nil" then return Media.GENERAL_HEADING end
     local pick = generalPick(Media.GENERAL)
-    if (ownKey("font", pick) or pick):find("^AsapCondensed") then return "AsapCondensed700Italic" end
+    if (ownKey("font", pick) or pick):find("^AsapCondensed") then return Media.TITLE end
     return Media.GENERAL
 end
 
 -- The face of the big italic texts (the comic look's percent, cast and spell words): the settings
 -- window's heading face.
 Media.DISPLAY = "pinlineDisplay"
+
+-- The face of a player's name where a title would stand, as in a tooltip and on a name's tag in the chat.
+Media.NAME = "pinnoName"
+
+local function nameKey()
+    local face = Media.HeadingKey()
+    return face == Media.TITLE and Media.SLANT or face
+end
 
 -- A font key's name in menus.
 function Media.FontName(key)
@@ -544,6 +564,10 @@ function Media.FontName(key)
     if key == Media.DISPLAY then
         local face = Media.HeadingKey()
         return Media.FontName(PICKS[face] and generalPick(face) or face) .. " (Titles)"
+    end
+    if key == Media.NAME then
+        local face = nameKey()
+        return Media.FontName(PICKS[face] and generalPick(face) or face) .. " (Names)"
     end
     if type(key) == "string" and key:sub(1, 4) == "lsm:" then return key:sub(5) end
     return tostring(key)
@@ -598,6 +622,7 @@ function Media.FontChoices(kind)
         local g = kind == "numbers" and Media.GENERAL_NUMBERS or Media.GENERAL
         out[#out + 1] = { g, Media.FontName(generalPick(g)) .. (kind == "numbers" and " (General numbers)" or " (General)"), nil, g }
         out[#out + 1] = { Media.DISPLAY, Media.FontName(Media.DISPLAY), nil, Media.DISPLAY }
+        out[#out + 1] = { Media.NAME, Media.FontName(Media.NAME), nil, Media.NAME }
     end
     for _, key in ipairs(Media.FONT_ORDER) do out[#out + 1] = { key, Media.FONT_NAMES[key], nil, key } end
     out[#out + 1] = { Media.DAYLIGHT, "Daylight UI font", nil, Media.DAYLIGHT }
@@ -626,7 +651,7 @@ end
 -- SharedMedia font, a Media.Fonts key one of ours, anything else a Daylight UI font key.
 function Media.FontFile(key)
     local API = ns.API
-    if key == Media.DISPLAY then key = Media.HeadingKey() end
+    if key == Media.DISPLAY then key = Media.HeadingKey() elseif key == Media.NAME then key = nameKey() end
     if PICKS[key] then key = generalPick(key) end
 
     -- A SharedMedia name of ours draws our file, whoever registered it first.
@@ -643,6 +668,12 @@ function Media.FontFile(key)
         return API.FontFile(key)
     end
     return type(API.Font) == "function" and API.Font() or Media.FALLBACK_FONT
+end
+
+-- A plain name as the font setting key can write it: the comic letters have "ø" and "þ", drawn as capitals, and no "Ø" or "Þ".
+function Media.Spelled(key, name)
+    if Media.FontFile(key) ~= Media.Fonts.KomikaDisplay then return name end
+    return (name:gsub("Ø", "ø"):gsub("Þ", "þ"))
 end
 
 -- The game's own size grabber, shown on a window's corner only while unlocked (Daylight UI

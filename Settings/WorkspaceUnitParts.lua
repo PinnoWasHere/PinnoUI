@@ -20,6 +20,30 @@ local UP = {}
 local NONE = {}
 ns.WorkspaceUnitParts = UP
 
+-- == The unit's picture ==
+
+local PICTURES = { { "eyes", "Eyes" }, { "breakout", "Figure in a fight" }, { "splash", "Figure always" },
+    { "round", "Round portrait" }, { "none", "None" } }
+
+-- The choice of unit's picture ("player" or "target"), M its frame's module, on its page and on the Portraits page.
+function UP.Picture(unit, M)
+    local Portrait, Workspace = ns.Portrait, ns.Workspace
+    local function get() return Portrait.Picture(unit, M) end
+    local function missing() return Workspace.CannotStore(M.KEY) end
+    local function set(id)
+        if missing() then return end
+        Portrait.Pick(unit, M, id)
+        Workspace.Refresh()
+    end
+    local own = M.DEFAULTS["eyes.art"]
+    return function(parent)
+        return ns.Controls.Dropdown(parent, { label = "Portrait", desc = "What stands with the frame, one at a time. Each keeps its "
+            .. "settings for when you pick it again. A creature has no figure and shows its eyes.",
+            get = get, set = set, choices = function() return PICTURES end, disabled = missing,
+            reset = { isDefault = function() return get() == own end, run = function() set(own) end } })
+    end
+end
+
 -- == Aura fixtures ==
 --
 -- What the fixture unit carries, as the client would tell it: icon (Media.AURA_SAMPLE), left and dur
@@ -437,7 +461,7 @@ function UP.Auras(D, classOf, beside, friend)
         for _, kind in ipairs({ "debuff", "buff" }) do
             local c = api.Set()[kind]
             if c then
-                c:SetFrameLevel(frame:GetFrameLevel() + 1 + Player.BODY_RISE)
+                ns.Layers.Set(c, frame, st["auras." .. kind .. "Layer"], frame:GetFrameLevel() + 1 + Player.BODY_RISE, kind, true)
                 side(c, foe())
                 fill(c)
             end

@@ -1307,6 +1307,7 @@ function PT.New(I, o)
         if P.free then
             mover(state.shown and live)
             holder:SetScale(live and Layout.MoverScale(MOVER) or o.partScale and o.partScale(MOVER) or 1)
+            holder:SetFrameStrata(I.Frame().frame:GetFrameStrata())
             if o.stand then
                 o.stand(MOVER, holder, s.castHome or Player.DEFAULTS.castHome)
             elseif not live then

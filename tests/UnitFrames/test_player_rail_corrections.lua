@@ -107,6 +107,26 @@ T.test("rail corrections: a new maximum health lays the rail out again at once; 
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
+-- == The comic letters ==
+
+T.test("rail: your name takes the comic letters when picked, with a letter they lack as its small one", function()
+    local seen
+    local ns, P, f = load({ spy = function(ns) seen = faces(ns) end })
+    local M = ns.Media
+    local name = "Ørn"
+    UnitName = function() return name end
+    ns.Daylight.UnitName = function() return name end
+    T.truthy(P.Set("rail.name.font", "AsapCondensed700"))
+    f.railDirty = true
+    P.Redraw()
+    T.eq(f.rail.name:GetText(), "Ørn", "as it is in letters that have it")
+    T.truthy(P.Set("rail.name.font", "KomikaDisplay"))
+    T.eq(seen[f.rail.name], M.Fonts.KomikaDisplay)
+    T.eq(f.rail.name:GetText(), "ørn")
+    T.eq(M.Spelled("KomikaDisplay", "Þór"), "þór")
+    T.eq(table.concat(stub.errors, "\n"), "")
+end)
+
 -- == The General font ==
 
 T.test("rail corrections: a General font change reaches the rail's face and its measured width", function()

@@ -38,7 +38,7 @@ local function plain(v) return not secret(v) and type(v) == "number" end
 local function face(fs, titled, isFlat)
     local file, size, flags = fs:GetFont()
     if secret(file) or secret(flags) or not plain(size) then return end
-    Render.FontFace(fs, titled and Media.FontFile(Style.TYPE.title.font) or file, size, flags, isFlat)
+    Render.Face(fs, titled and Media.FontFile(Media.NAME) or file, size, not isFlat and flags or nil, isFlat)
     fs.slot = nil
 end
 

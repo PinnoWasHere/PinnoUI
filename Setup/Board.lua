@@ -12,7 +12,7 @@ local C, P, T = Style.COMIC, Style.SHEET, Style.SETUP
 local Board = { W = 1140, H = 742 }
 ns.SetupBoard = Board
 
-local BOLD, ITALIC = "AsapCondensed600", "AsapCondensed700Italic"
+local BOLD, ITALIC = "AsapCondensed600", "AsapCondensed600Italic"
 
 -- == Scale and place ==
 

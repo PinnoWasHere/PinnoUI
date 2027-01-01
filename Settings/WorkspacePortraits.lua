@@ -1,6 +1,7 @@
 -- The Portraits page (docs/tasks/p3-portraits.yaml): the switch, the art collection, the
 -- fallback, the shape, and each drawn layer with its color, opacity and size (the housing's
--- well, the art, the edge), then each unit's own switch, side, alignment, size, gap, artwork
+-- well, the art, the edge), then each unit's own switch (the
+-- Player's and the Target's is their one Portrait choice), side, alignment, size, gap, artwork
 -- opacity and tint, and offsets. The portraits draw no motion, so no layer has a timing
 -- control. Every control is one of PinnoUI's own portraits settings through Daylight.SetOwn,
 -- with its reset mark. Opening the page writes nothing.
@@ -115,15 +116,22 @@ local general = B.rows({
       amount("Outer line size (px)", "keylineSize", 0.25, beveled) },
 })
 
-local function unitRows(unit, label)
-    return B.rows({
-        { check("Show on " .. label, unit), dropdown("Side", unit .. "Side", SIDES),
-          dropdown("Height", unit .. "Align", ALIGNS) },
+-- A unit's rows. first: the control that turns its portrait on.
+local function unitRows(unit, first)
+    return {
+        { first, dropdown("Side", unit .. "Side", SIDES), dropdown("Height", unit .. "Align", ALIGNS) },
         { amount("Size (px)", unit .. "Size"), amount("Gap (px)", unit .. "Gap", 0.5),
           percent("Artwork opacity (%)", unit .. "Alpha") },
         { swatch("Artwork tint", unit .. "Tint") },
         { amount("Portrait X", unit .. "X"), amount("Portrait Y", unit .. "Y") },
-    })
+    }
+end
+
+-- The Player's and the Target's, M the frame's module: the portrait is one of its pictures, and its rows show while it is the one.
+local function pictureRows(unit, M)
+    local function round() return Portrait.Picture(unit, M) == "round" end
+    local own = unitRows(unit, dropdown("Portrait layer", unit .. "Layer", ns.Layers.Choices, ns.Layers.NOTE))
+    return B.rows({ { ns.WorkspaceUnitParts.Picture(unit, M) }, unpack(Workspace.ShownRows(round, own)) })
 end
 
 -- The previews (WorkspaceGroupPreview.lua): the art alone, then each unit with its portrait.
@@ -140,12 +148,12 @@ Workspace.AddModule({
     tabs = {
         { id = "general", label = "General", rows = general, specimen = GP.DrawArt, build = GP.BuildArt,
             preview = { note = "Class art and a creature, at the player's size.", parts = GP.ART_PARTS } },
-        { id = "player", label = "Player", rows = unitRows("player", "the player"), specimen = drawPlayer,
+        { id = "player", label = "Player", rows = pictureRows("player", ns.Player), specimen = drawPlayer,
             preview = playerInputs },
-        { id = "target", label = "Target", rows = unitRows("target", "the target"), specimen = drawTarget,
+        { id = "target", label = "Target", rows = pictureRows("target", ns.WorkspacePlayer.Facade(ns.Player.Target)), specimen = drawTarget,
             preview = targetInputs },
-        { id = "arena", label = "PvP frames", rows = unitRows("arena", "the PvP frames"), specimen = drawCarriers, build = buildCarriers,
+        { id = "arena", label = "PvP frames", rows = B.rows(unitRows("arena", check("Show on the PvP frames", "arena"))), specimen = drawCarriers, build = buildCarriers,
             preview = carrierInputs },
-        GP.Tabs(group, GP.PARTY, { { id = "party", label = "Party", rows = unitRows("party", "party members") } })[1],
+        GP.Tabs(group, GP.PARTY, { { id = "party", label = "Party", rows = B.rows(unitRows("party", check("Show on party members", "party"))) } })[1],
     },
 })

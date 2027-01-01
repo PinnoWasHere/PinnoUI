@@ -703,6 +703,7 @@ function WPv.NewStage(movers, applied)
             s.host:SetSize(1, 1)
             ns.Daylight.ShownShrunk(s.host)
             s.frame = CreateFrame("Frame", nil, s.host)
+            s.frame:SetFrameLevel(s.host:GetFrameLevel() + 1 + ns.Layers.ROOM)        -- a piece on a layer behind it stays over the page
             s.frame:SetPoint("TOPLEFT", s.host, "TOPLEFT", 0, 0)
             s.frame:SetSize(1, 1)
         elseif s.host:GetParent() ~= world then

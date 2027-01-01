@@ -2508,6 +2508,29 @@ function Workspace.Binder(o)
     return B
 end
 
+-- A control made by make, shown only while on() holds: one that would change nothing takes no row.
+function Workspace.ShownWhen(on, make)
+    return function(parent)
+        local c = make(parent)
+        local hidden = c.o.hidden
+        c.o.hidden = function() return not on() or hidden ~= nil and hidden() end
+        return c
+    end
+end
+
+-- Every row of a page's rows, shown only while on() holds. A card with no row left is not drawn.
+function Workspace.ShownRows(on, list)
+    local out = {}
+    for i, row in ipairs(list) do
+        out[i] = row
+        if type(row) == "table" then
+            out[i] = {}
+            for k, make in ipairs(row) do out[i][k] = Workspace.ShownWhen(on, make) end
+        end
+    end
+    return out
+end
+
 -- == The V2 material's settings (Style.MATERIAL_PROPS) ==
 
 -- Labels, choices, sections and tooltips for the material's settings, by name. Wording for the

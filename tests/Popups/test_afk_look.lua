@@ -37,7 +37,7 @@ T.test("afk page: the clock is in gold comic letters on a white cloud with the c
     local w, L = load()
     away(w, true)
     local view = L.Live()
-    local clock, cloud = view.form.time, w.ns.Media.COMIC.pow.cloud
+    local clock, cloud = view.form.bursts.Clock, w.ns.Media.COMIC.pow.cloud
     T.eq(clock.fs:GetText(), view.said.clock)
     T.rgb({ clock.fs:GetTextColor() }, w.ns.Style.Hex("ffc21f"))
     T.eq(clock.art[2]:GetTexture(), cloud.file)
@@ -202,5 +202,57 @@ T.test("afk page: its switch is its one setting, and values from before are left
     T.truthy(L.Live().form.art.figure:IsVisible(), "the splash page's figure")
     local color = L.Live():color("Panel")
     T.falsy(color[1] == 0 and color[2] == 1 and color[3] == 0, "the class's color")
+    noErrors()
+end)
+
+local COIN = "|TInterface\\AddOns\\DaylightUI\\Media\\coin-%s.png:0:0:0:0:64:64:-4:60:0:64|t"
+
+T.test("afk page: a fact's number goes on the burst, and a number it begins with leaves the tag", function()
+    local _, L = load()
+    local gold, silver = COIN:format("gold"), COIN:format("silver")
+    local money = "You carry 1,234" .. gold .. " 5" .. silver .. "."
+    local earned = "+12" .. silver .. " since you logged in. Nice."
+    for _, c in ipairs({
+        { "412 quests done. That's a lot of boar livers.", "412", "quests done. That's a lot of boar livers." },
+        { "2d 20h played. That's 2 whole days in Azeroth.", "2d 20h", "played. That's 2 whole days in Azeroth." },
+        { "3h 5min gespielt. Gerade erst angefangen.", "3h 5min", "gespielt. Gerade erst angefangen." },
+        { "12,345 XP to level 24. You've got this.", "12,345", "XP to level 24. You've got this." },
+        { "4\194\160123 missions.", "4 123", "missions." },
+        { "Level 60. Now it's all about the gear.", "60" },
+        { "Mining 150 / 300. 150 more to go.", "150" },
+        { "Epic mount fund: 45%. Keep saving!", "45%" },
+        { "It's 02:13. Just one more quest?", "02:13" },
+        { money, "1,234" .. (GOLD_AMOUNT_SYMBOL or "") },
+        { earned, "+12" .. (SILVER_AMOUNT_SYMBOL or "") },
+        { "Fully rested. Go spend it!", nil },
+        { "\229\183\178\230\184\184\230\136\1432\229\164\16920\229\176\143\230\151\182\227\128\130", nil },
+    }) do
+        local number, rest = L.Number(c[1])
+        T.eq(number, c[2], c[1])
+        T.eq(rest, c[3] or c[1])
+    end
+    noErrors()
+end)
+
+T.test("afk page: the fact's burst shows with a number only, and the tag and its words fade with it", function()
+    local w, L = load()
+    away(w, true)
+    local view = L.Live()
+    local said, form = view.said, view.form
+    said.head, said.number, said.fact, said.shown = "Quests", "412", "quests done.", 0.5
+    view:Say(said)
+    local burst = form.bursts.Fact
+    T.truthy(burst.art[2]:IsVisible())
+    T.eq(burst.fs:GetText(), "412")
+    T.eq(form.texts.fact:GetText(), "quests done.")
+    T.eq(form.words:GetAlpha(), 0.5)
+    T.eq(burst.front:GetParent(), form.words)
+    T.eq(form.cards.Fact.host, form.words)
+    local left = select(4, form.cards.Fact.box:GetPoint(1))
+    said.number, said.fact = nil, "Fully rested."
+    view:Say(said)
+    T.falsy(burst.art[2]:IsVisible())
+    T.eq(burst.fs:GetText() or "", "")
+    T.truthy(select(4, form.cards.Fact.box:GetPoint(1)) < left, "the tag has the burst's room")
     noErrors()
 end)

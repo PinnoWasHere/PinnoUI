@@ -36,11 +36,11 @@ local CURATED = {
     debuffs = true, debuffSize = 30, maxDebuffs = 8, debuffPerRow = 0, debuffRows = 2, debuffSpacing = 7,
     debuffSpot = "above", debuffGrow = "right", debuffX = 0, debuffY = 0, debuffFilter = "all", debuffTimers = true,
     debuffShortTimers = false, debuffSwipe = false, debuffTips = true, debuffTimeSize = 12, debuffCountSize = 10,
-    debuffHide = "hidden", debuffBoss = false, debuffMaxTime = 0,
+    debuffLayer = ns.Layers.DEFAULT, debuffHide = "hidden", debuffBoss = false, debuffMaxTime = 0,
     buffs = true, buffSize = 22, maxBuffs = 5, buffPerRow = 0, buffRows = 1, buffSpacing = 6,
     buffSpot = "above", buffGrow = "right", buffX = 0, buffY = 0, buffFilter = "all", buffTimers = true,
     buffShortTimers = false, buffSwipe = false, buffTips = true, buffTimeSize = 9, buffCountSize = 10,
-    buffHide = "hidden", buffOnly = "none", buffTimed = true,
+    buffLayer = ns.Layers.DEFAULT, buffHide = "hidden", buffOnly = "none", buffTimed = true,
     borderPx = 2, borderDebuff = "dispel", borderNoType = "wine", borderBuff = "plain", borderColor = false,
 
     -- The buff border glow (Daylight UI's iconBorder glowPart and its colors; ShellGlow.lua v2.8.2):
@@ -69,13 +69,14 @@ local SIZE, COUNT, OFF = { lo = 6, hi = 80 }, { lo = 0, hi = 40 }, { lo = -600, 
 local TEXT = { lo = 4, hi = 40 }
 local SHARE = { lo = 0, hi = 1 }
 local LIST = "list"
+local LAYER = ns.Layers.LEVELS
 local SPECS = {
     debuffs = "switch", debuffSize = SIZE, maxDebuffs = COUNT, debuffPerRow = { lo = 0, hi = 40 },
     debuffRows = { lo = 1, hi = 10 }, debuffSpacing = { lo = 0, hi = 30 }, debuffSpot = { "above", "below", "beside" },
     debuffGrow = { "left", "right" }, debuffX = OFF, debuffY = OFF, debuffFilter = { "all", "dispel" },
     debuffTimers = "switch", debuffShortTimers = "switch", debuffSwipe = "switch", debuffTips = "switch",
     debuffTimeSize = TEXT, debuffCountSize = TEXT, debuffHide = LIST, debuffBoss = "switch",
-    debuffMaxTime = { lo = 0, hi = 3600 },
+    debuffMaxTime = { lo = 0, hi = 3600 }, debuffLayer = LAYER, buffLayer = LAYER,
     buffs = "switch", buffSize = SIZE, maxBuffs = COUNT, buffPerRow = { lo = 0, hi = 40 }, buffRows = { lo = 1, hi = 10 },
     buffSpacing = { lo = 0, hi = 30 }, buffSpot = { "above", "below", "beside" }, buffGrow = { "left", "right" }, buffX = OFF,
     buffY = OFF, buffFilter = { "all", "mine" }, buffTimers = "switch", buffShortTimers = "switch", buffSwipe = "switch",
@@ -631,7 +632,7 @@ local function newContainer(S, frame, kind, st)
     c:EnableMouse(false)
     c.set, c.kind, c.groups, c.buttons = S, kind, {}, setmetatable({}, { __mode = "k" })
     prep(c, st)
-    c.px, c.sig = S.px, {}
+    c.px, c.sig, c.own = S.px, {}, frame:GetFrameLevel() + 1 + Player.BODY_RISE
     if not S.sample then PA.StyleCount() end
     addGroup(c, groupsOf(S, kind)[1])
     return c
@@ -1023,6 +1024,13 @@ local function above(S, fn)
     end
 end
 
+-- Puts a row on its layer. A preview's page does it for its own rows, which are not the frame's (WorkspaceUnitParts.lua).
+local function layered(c, frame, st)
+    local want = opt(st, c.kind, "Layer")
+    if c.set.sample or want == (c.layer or ns.Layers.DEFAULT) then return end
+    if Daylight.Guarded(ns.Layers.Set, c, frame, want, c.own, c.kind) then c.layer = want end
+end
+
 -- Makes, styles, counts and places both rows of set S from its frame's settings st. Placing
 -- waits for the fight's end (the containers sit on the protected button); styling built buttons
 -- waits for restrictions.
@@ -1052,6 +1060,7 @@ local function apply(S, frame, st)
             S.counts[kind] = r.count
             if kind == "debuff" then trail(c, hang and hang.room or 0) else c.hang = S.debuff and hang end
             place(c, r, frame)
+            layered(c, frame, st)
             c:SetShown(r.want > 0)
         end
     end
@@ -1112,24 +1121,9 @@ local function below(S, h, fw, fh, px)
     return true
 end
 
--- The eye art over the frame reaches h over its top now, in its units: the rows above move with it, but in a fight.
-local function lift(S, h)
-    if S.lift == h then return end
-    S.lift = h
-    if S.sample then
-        above(S, function(c, r) point(c, r, S.frame) end)
-    elseif InCombatLockdown() then
-        S.waiting = true
-    elseif not S.braced then
-        above(S, function(c, r) Daylight.Guarded(point, c, r, S.frame) end)
-    end
-end
-
--- Puts the rows above at h until the next call, or back on the art with nil. They fade in at a place more than a px away.
+-- Places the rows above where they stand now. They fade in at a place more than a px from was, how far they stood over the texts.
 local function fadeRow(c, share) c:SetAlpha(share) end
-local function put(S, h)
-    local was = stands(S)
-    S.braced = h
+local function settle(S, was)
     local far = math.abs(stands(S) - was) > (S.px or 1)
     above(S, function(c, r)
         Daylight.Guarded(point, c, r, S.frame)
@@ -1138,6 +1132,26 @@ local function put(S, h)
         ns.Passage.Forget(c)
         ns.Passage.Light(c, true, fadeRow, false, "NORMAL")
     end)
+end
+
+-- The eye art over the frame reaches h over its top now, in its units: the rows above move with it, but in a fight.
+-- turned: another picture stands there, so they fade in at their new place.
+local function lift(S, h, turned)
+    if S.lift == h then return end
+    local was = stands(S)
+    S.lift = h
+    if InCombatLockdown() and not S.sample then
+        S.waiting = true
+    elseif S.sample or not S.braced then
+        settle(S, turned and was or stands(S))
+    end
+end
+
+-- Puts the rows above at h until the next call, or back on the art with nil.
+local function put(S, h)
+    local was = stands(S)
+    S.braced = h
+    settle(S, was)
 end
 
 -- A fight starts, the last moment a row can be placed: the rows above go to h, where the art opens to, until it ends.
@@ -1175,7 +1189,7 @@ end
 -- The player frame's set, the module's own.
 function PA.Apply(frame, st) return apply(set, frame, st) end
 function PA.Head(h) return head(set, h) end
-function PA.Lift(h) return lift(set, h) end
+function PA.Lift(h, turned) return lift(set, h, turned) end
 function PA.Brace(h) return brace(set, h) end
 function PA.Below(...) return below(set, ...) end
 function PA.Hide() return hide(set) end
@@ -1654,7 +1668,7 @@ local function calls(S)
     S.api = {
         Apply = function(frame, st) return apply(S, frame, st) end,
         Head = function(h) return head(S, h) end,
-        Lift = function(h) return lift(S, h) end,
+        Lift = function(h, turned) return lift(S, h, turned) end,
         Brace = function(h) return brace(S, h) end,
         Below = function(...) return below(S, ...) end,
         Hide = function() return hide(S) end,

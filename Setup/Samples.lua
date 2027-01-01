@@ -312,7 +312,7 @@ local JOIN = { size = { 142, 306 }, w = 118, map = 95, quests = 75, tight = 61, 
 
 local function tag(p, x, y, text)
     local J, over = JOIN.tag, p:On():On()
-    local fs = over:Text(text, "LEFT", x + J.x, y + J.h / 2 - 1, J.size, { face = "AsapCondensed700Italic", color = C.ink })
+    local fs = over:Text(text, "LEFT", x + J.x, y + J.h / 2 - 1, J.size, { face = "AsapCondensed600Italic", color = C.ink })
     p:On():Tag(x, y, (fs:GetStringWidth() or 0) / Geometry.Px(over.frame, 1) / over.k + J.room, J.h, C.gold)
 end
 

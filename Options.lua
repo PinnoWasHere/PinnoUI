@@ -243,6 +243,7 @@ local DEFAULTS = {
         keylineColor = copy(PORTRAIT.keyline.color), keylineAlpha = PORTRAIT.keyline.alpha, keylineSize = PORTRAIT.keyline.size,
         player = false, playerSide = "right", playerAlign = "top", playerSize = PORTRAIT.size,
         playerGap = PORTRAIT.tagGap, playerAlpha = PORTRAIT.alpha, playerTint = copy(PORTRAIT.tint), playerX = 0, playerY = 0,
+        playerLayer = ns.Layers.DEFAULT, targetLayer = ns.Layers.DEFAULT,
         target = false, targetSide = "left", targetAlign = "top", targetSize = PORTRAIT.size,
         targetGap = PORTRAIT.tagGap, targetAlpha = PORTRAIT.alpha, targetTint = copy(PORTRAIT.tint), targetX = 0, targetY = 0,
         party = true, partySide = "left", partyAlign = "center", partySize = PORTRAIT.party.size,

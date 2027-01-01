@@ -16,7 +16,7 @@ local Daylight = ns.Daylight
 local Pictures = {}
 ns.SetupPictures = Pictures
 
-local BOLD, ITALIC = "AsapCondensed600", "AsapCondensed700Italic"
+local BOLD, ITALIC = "AsapCondensed600", "AsapCondensed600Italic"
 
 local GROUP = { { "SHAMAN", "Brannoc", 0.84 }, { "ROGUE", "Sable", 0.63 }, { "PRIEST", "Ysolde", 0.97 }, { "MAGE", "Ilmar", 0.62 } }
 local METER = { { "SHAMAN", "Brannoc", "601", 1 }, { "ROGUE", "Sable", "523", 0.87 }, { "MAGE", "Ilmar", "468", 0.78 },

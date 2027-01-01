@@ -24,7 +24,7 @@ local function sameColor(a, b, what)
     for i = 1, 3 do T.near(a[i], b[i], 1e-3, (what or "color") .. " " .. i) end
 end
 
-local function comic(ns) return ns.Media.FontFile(ns.Style.TYPE.title.font) end
+local function comic(ns) return ns.Media.FontFile(ns.Media.NAME) end
 
 -- What a player sees at the top of tooltip tip: the comic name words, over a line, with room for both.
 local function titled(ns, tip, words)
@@ -205,3 +205,16 @@ for _, kept in ipairs({ true, false }) do
         noErrors()
     end)
 end
+
+T.test("simple tooltip: a player's name has the game's letters for other alphabets", function()
+    local _, ns = load()
+    _G.CreateFontFamily = function(_, m) return { members = m } end
+    W.fill(Unit, { "Дмитрий", "Level 60 Mage" }, function(t) t.__unit = "mouseover" end)
+    local by = {}
+    for _, m in ipairs(ns.TipTitle.Of(GameTooltip).name:GetFontObject().members) do by[m.alphabet] = m.file end
+    _G.CreateFontFamily = nil
+    T.eq(by.roman, comic(ns))
+    T.eq(by.russian, ns.Media.ALPHABET_FONTS.russian)
+    T.eq(by.korean, ns.Media.ALPHABET_FONTS.korean)
+    noErrors()
+end)

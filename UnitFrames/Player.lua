@@ -645,7 +645,7 @@ do
         { "time", E.time, { lo = 0, hi = 1 } }, { "tint", "always", { "always", "fight", "never" } },
         { "source", "class", { "class", "custom" } }, { "custom", Style.COMIC.white, COLOR }, { "alpha", 1, SHARE },
         { "dots", 1, SHARE }, { "cut", true, SWITCH },
-        { "art", "eyes", { "eyes", "breakout", "splash" } }, { "figure.scale", 1, { lo = 0.4, hi = 2 } },
+        { "art", "eyes", { "eyes", "breakout", "splash" } }, { "layer", ns.Layers.DEFAULT, ns.Layers.LEVELS }, { "figure.scale", 1, { lo = 0.4, hi = 2 } },
         { "figure.x", 0, { lo = -200, hi = 200 } }, { "figure.y", 0, { lo = -200, hi = 200 } },
         { "figure.color", Style.TINT_WHITE, COLOR }, { "figure.alpha", 1, SHARE },
         { "print.on", false, SWITCH }, { "print.color", E.print.color, COLOR }, { "print.alpha", E.print.alpha, SHARE },
@@ -2903,8 +2903,9 @@ function Player.New(o)
 
     -- The eye art reaches px over the frame's top now (Eyes.lua): the aura rows above stand on it. A guest that rides on
     -- the art too stands between them.
+    -- turned: it is another picture than before.
     local lifted
-    function I.Lift(px)
+    function I.Lift(px, turned)
         local PA = auras()
         if not (f and f.px) then return end
         lifted = px
@@ -2912,7 +2913,7 @@ function Player.New(o)
         for _, g in ipairs(guests[I] or NO_KIDS) do
             if g.lift then over = over + g.lift(h) end
         end
-        if PA and PA.Lift then PA.Lift(h + over) end
+        if PA and PA.Lift then PA.Lift(h + over, turned) end
     end
 
     -- A guest's room over the art changed: the aura rows move with it.
@@ -4249,7 +4250,7 @@ function Player.New(o)
         local pvp = gameFlag("UnitIsPVP", U)
         local fight = inFight()
         s.shown.leader = st.showLeader and leader
-        s.shown.rest = I.Resting() and not (f.arch == "v2" and st["eyes.on"] ~= false and st["rest.look"] == "zs")
+        s.shown.rest = I.Resting() and not (f.arch == "v2" and st["eyes.on"] ~= false and st["rest.look"] == "zs" and not I.Rounded())
         s.shown.pvp = st.showPvP and pvp
         s.shown.combat = draws.combat and st.showThreat and fight
         s.pvpOn = (draws.pvpTimer and st.showPvP and pvp and not gameFlag("UnitIsPVPFreeForAll", U)) or false
@@ -4266,6 +4267,24 @@ function Player.New(o)
             if spot then return spot end
         end
         return nil
+    end
+
+    -- Whether the unit's round portrait is on. It stands in for the eyes and the figure.
+    function I.Rounded()
+        for _, p in ipairs(parts or I.Parts() or {}) do
+            if p.Rounded and p.Rounded() then return true end
+        end
+        return false
+    end
+
+    -- The icons, the countdown and the level go along with a portrait on a layer of its own (spot.over), and back.
+    function I.Ride(spot)
+        local to, s = spot and spot.over or f.text.layer, f.status
+        if (f.rideOn or f.text.layer) == to then return end
+        for _, t in pairs(s.icons) do t:SetParent(to) end
+        s.countdown:SetParent(to)
+        f.level:SetParent(to)
+        f.rideOn = to
     end
 
     -- Whether the last status placement ran to its end. Every caller of I.PlaceStatus (the
@@ -4300,6 +4319,7 @@ function Player.New(o)
         local s, st, g = f.status, store(), f.px
         local k = g.k
         local spot = I.PortraitSpot()
+        I.Ride(spot)
 
         -- The level moves only when the portrait it rides on comes, goes or resizes; a layout
         -- places it otherwise (placeTexts). A level that fails is reported and placed again by
@@ -5214,7 +5234,7 @@ function Player.New(o)
         else
             local limit = st.nameLimitLen
             if plain(limit) and limit > 0 then name = Player.Cut(name, limit) end
-            f.text.name:SetText(name)
+            f.text.name:SetText(ns.Media.Spelled(st["name.font"], name))
         end
         f.text.name:SetShown(I.NameShown(st))
         I.Rail()
@@ -5694,6 +5714,7 @@ function Player.New(o)
         local limit = st.nameLimitLen
         local cut = plain(limit) and limit > 0
         if type(name) == "nil" then name = "" elseif cut then name = Player.Cut(name, limit) end
+        if not secret(name) then name = ns.Media.Spelled(st["rail.name.font"], name) end
         rail.name:SetText(name)
         Render.TextGradientSpan(rail.name, cut and limit or nil)
         -- The Target's rail runs from the body's square end. An amount box on its rows keeps its place, and the rail takes the wider room
@@ -6532,6 +6553,7 @@ function Player.New(o)
             frame = CreateFrame("Button", o.name or D.frameName, o.holder and o.holder() or UIParent,
                 "SecureUnitButtonTemplate, PingableUnitFrameTemplate")
             frame:SetAttribute("unit", U)
+            frame:SetFrameStrata(ns.Layers.DEFAULT)
 
             -- A button the unit watch shows and hides takes its detached power bar and that
             -- bar's mover along.

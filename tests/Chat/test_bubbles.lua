@@ -48,6 +48,7 @@ T.test("speech bubble: a line heard has its speaker's name on a tag in their cla
     local f = bubble(CH, "lol")
     local o = drawn(ns, DUI, f)
     T.eq(tag(o), "Secky", "the name without its realm")
+    T.eq((select(3, o.name:GetFont())), "SLUG", "turned letters are drawn from their outlines")
     R.near(R.vc(o.tag.fill.parts[1]), ns.Style.MaterialPair("class", "MAGE")[1], "a mage's")
     R.near(ground(o), ns.Style.COMIC.paper, "paper")
     R.near({ o.words:GetTextColor() }, ns.Style.COMIC.ink, "dark words")

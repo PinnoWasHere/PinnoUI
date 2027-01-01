@@ -40,8 +40,8 @@ end
 
 -- The letters of a tag measure as the line's do.
 local function measured(ns)
-    local face = ns.Render.FontFace
-    ns.Render.FontFace = function(fs, ...)
+    local face = ns.Render.Face
+    ns.Render.Face = function(fs, ...)
         face(fs, ...)
         fs.GetStringWidth = function(self) return #self:GetText() * LETTER end
     end
@@ -145,5 +145,18 @@ T.test("chat name: a tag fades with its line, goes with the setting and with Pin
     for _ = 1, 4 do stub.RunTimers() end
     fx.redraw()
     T.eq(#fx.tags(), 1, "the chat on")
+    noErrors()
+end)
+
+T.test("chat name: a name on a tag has the game's letters for other alphabets", function()
+    local ns, fx = world()
+    _G.CreateFontFamily = function(_, m) return { members = m } end
+    measured(ns)
+    fx.say("shang and " .. me())
+    local by = {}
+    for _, m in ipairs(fx.tags()[1].words:GetFontObject().members) do by[m.alphabet] = m.file end
+    _G.CreateFontFamily = nil
+    T.eq(by.russian, ns.Media.ALPHABET_FONTS.russian)
+    T.eq(by.korean, ns.Media.ALPHABET_FONTS.korean)
     noErrors()
 end)

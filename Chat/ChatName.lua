@@ -76,8 +76,8 @@ end
 -- A name of PinnoUI's own may be narrower: its colon is under the tag too.
 local function write(fs, m, line, wide)
     local file, size = line:GetFont()
-    for _, face in ipairs({ ns.Media.FontFile(Style.TYPE.title.font), file }) do
-        Render.FontFace(fs, face, size, "", true)
+    for _, face in ipairs({ ns.Media.FontFile(ns.Media.NAME), file }) do
+        Render.Face(fs, face, size, "", true)
         Render.TextColor(fs, Style.Letters(m.color or Style.COMIC.gold))
         fs:SetText(m.words)
         local over, slack = fs:GetStringWidth() - wide, Style.CHAT_NAME.slack * size

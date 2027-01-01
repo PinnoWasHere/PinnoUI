@@ -342,12 +342,14 @@ T.test("heading font: it follows the General font until picked, and then reaches
     T.eq(M.HeadingKey(), M.GENERAL)
     for _, name in ipairs({ "AsapCondensed600", "lsm:Comic Text", "lsm:pUI 600", "lsm:Asap Condensed 600" }) do
         general.font = name
-        T.eq(M.HeadingKey(), "AsapCondensed700Italic", name .. ": the settings window's headings are bold italic")
+        T.eq(M.HeadingKey(), "KomikaDisplay", name .. ": headings are in the comic letters")
+        T.eq(M.FontFile(M.NAME), M.Fonts.AsapCondensed600Italic, name .. ": players' names keep small letters")
     end
     general.font = "Pinline450"
     general.headingFont = "AsapCondensed700"
     ns.Workspace.GeneralChanged()
     T.eq(M.HeadingKey(), M.GENERAL_HEADING)
+    T.eq(M.FontFile(M.NAME), M.FontFile("AsapCondensed700"), "a picked heading font reaches names too")
     for name, o in pairs({ meter = ns.Meter.Instance("main").p.o, threat = ns.Threat.SizesFor(ns.Threat.Instance().store, 1) }) do
         T.eq(M.FontFile(o.titleFont), M.FontFile("AsapCondensed700"), name .. "'s title")
         T.eq(M.FontFile(o.font), M.FontFile("Pinline450"), name .. "'s rows")

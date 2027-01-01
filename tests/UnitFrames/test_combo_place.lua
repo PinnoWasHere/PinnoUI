@@ -324,7 +324,7 @@ T.test("combo level: a row on its own follows the layer picked for it, a reset i
     T.eq(holder:GetFrameStrata(), "LOW", "taken with the layer picked")
     u.Layers.Reset("target", "combo")
     stub.RunTimers()
-    T.eq(holder:GetFrameStrata(), "MEDIUM", "reset")
+    T.eq(holder:GetFrameStrata(), "LOW", "reset: with PinnoUI's own target frame, under the map")
     pick("HIGH")
     T.eq(holder:GetFrameStrata(), "HIGH", "picked while PinnoUI has the row")
     ns.Daylight.SetOwn("target.enabled", false)

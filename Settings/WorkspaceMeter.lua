@@ -263,25 +263,7 @@ local content = rows({
         slider("Icon opacity", "icon.alpha", 0, 100, 5, 100) },
 })
 
--- A control made by make, shown only while on() holds: one that would change nothing takes no row.
-local function shownWhen(on, make)
-    return function(parent)
-        local c = make(parent)
-        local hidden = c.o.hidden
-        c.o.hidden = function() return not on() or hidden ~= nil and hidden() end
-        return c
-    end
-end
-
--- Every row of a page's rows, shown only while on() holds. A card with no row left is not drawn.
-local function shownRows(on, list)
-    local out = {}
-    for i, row in ipairs(list) do
-        out[i] = {}
-        for k, make in ipairs(row) do out[i][k] = shownWhen(on, make) end
-    end
-    return out
-end
+local shownWhen, shownRows = Workspace.ShownWhen, Workspace.ShownRows
 
 -- Lists of page rows, one after another.
 local function joined(...)

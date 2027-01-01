@@ -3,6 +3,8 @@
 -- at rest and opens in a fight, in the unit's color; at rest it can be black ink instead
 -- ("eyes.tint"). An interrupt cuts it in two for a moment.
 --
+-- A unit has one picture. Its round portrait (Portrait.lua), when on, stands in for this art, whose settings stay as they are.
+--
 -- A player shows their class's eyes, another unit the eyes of its creature type, a world boss its
 -- own (Eyes.Key). "eyes.art" can put a class's own figure there instead: Breakout leaps up behind the body in a
 -- fight, with the eyes at rest, and Splash page stands at the body's end all the time. A unit with no figure (a
@@ -45,6 +47,8 @@ function Eyes.New(I, o)
     local panel, figure, impact, events, ticker, zs
     local open, tint, cut = 0, 0, 0          -- 0 to 1 each, as drawn
     local cutLeft, laid = nil, false
+    local shows = {}                         -- a piece of the art -> true while it is meant to be seen
+    local picture, turning                   -- what the settings had drawn last, and whether that changes now
     local wordAge                            -- seconds the interrupt's word has shown; nil: none
 
     local function fighting() return I.InFight() == true end
@@ -59,9 +63,29 @@ function Eyes.New(I, o)
     -- The seconds the art takes from its resting height to its open one.
     local function pace() return ns.Daylight.MotionOn() and I.Store()["eyes.time"] or 0 end
 
-    local function on()
+    -- Whether the settings draw this art, with or without a unit there.
+    local function picked()
         local f = I.Frame()
-        return laid and f and f.px and f.arch == "v2" and I.Store()["eyes.on"] ~= false and I.Present()
+        return laid and f and f.px and f.arch == "v2" and I.Store()["eyes.on"] ~= false and not I.Rounded()
+    end
+
+    local function on() return picked() and I.Present() end
+
+    -- Takes the piece of art e off the screen, faded while the picture changes.
+    local function away(e)
+        shows[e] = false
+        if turning then return ns.Passage.Frame(e.frame, false) end
+        local leaving = e.frame:IsShown() and not ns.Passage.Shown(e.frame)
+        if leaving then return end
+        if e == panel then Render.EyePanelAway(e) else Render.FigureAway(e) end
+    end
+
+    -- The piece of art e was painted. It fades in when the picture changed to it.
+    local function came(e)
+        if shows[e] then return end
+        shows[e] = true
+        if not ns.Passage.Shown(e.frame) then return ns.Passage.Frame(e.frame, true) end
+        if turning then ns.Passage.In(e.frame) end
     end
 
     -- The figure drawn now ("breakout" or "splash") for face key, or nil.
@@ -73,7 +97,7 @@ function Eyes.New(I, o)
     local function paintFigure(key, how, k)
         local st, E, dead = I.Store(), ES.figure[how], select(2, I.State())
         local up = how == "breakout" and open or 1
-        if up <= 0 then return Render.FigureAway(figure) end
+        if up <= 0 then return away(figure) end
         local grow = E.from and E.from + (1 - E.from) * up or 1
         local h = E.size * st["eyes.figure.scale"] * grow * k
         Render.FigurePaint(figure, Media.FIGURES .. key .. ".tga", h * ES.figure.aspect, h, { mirror = I.Mirrored(),
@@ -81,6 +105,7 @@ function Eyes.New(I, o)
             y = (how == "splash" and I.Frame().px.H or 0) + ((1 - up) * (E.drop or 0) + (E.sink or 0) - st["eyes.figure.y"]) * k,
             color = st["eyes.figure.color"],
             alpha = st["eyes.figure.alpha"] * math.min(1, up * (E.rush or 1)), dead = dead and ES.figure.dead or nil })
+        came(figure)
     end
 
     -- How far the art reaches over the body's top, px, when it has opened at (0 to 1): from its resting top to its open one.
@@ -117,11 +142,11 @@ function Eyes.New(I, o)
         local get = function(key) return st["eyes." .. key] end
         local key, cell = Eyes.Key(I)
         local how = figured(key)
-        I.Lift(top(how, k, open))
-        if how then paintFigure(key, how, k) else Render.FigureAway(figure) end
+        I.Lift(top(how, k, open), turning)
+        if how then paintFigure(key, how, k) else away(figure) end
         local h = get("rest") + (get("open") - get("rest")) * open
         if how == "breakout" then h = get("rest") * (1 - math.min(1, open * ES.figure.breakout.away)) end
-        if how == "splash" or h < 3 then return Render.EyePanelAway(panel) end
+        if how == "splash" or h < 3 then return away(panel) end
         local pair = get("source") == "class" and I.BodyPair(I.ClassToken())
         local own = pair and pair()
         local class = Style.M028.classes[key] ~= nil
@@ -138,6 +163,7 @@ function Eyes.New(I, o)
             keyline = { color = get("keyline.color"), alpha = get("keyline.alpha"), size = get("keyline.size") },
             print = get("print.on") and get("print.alpha") > 0 and { color = get("print.color"), alpha = get("print.alpha"), size = get("print.size") } or nil,
             split = cut })
+        came(panel)
     end
 
     -- Z z z over the panel's free top corner while the player rests.
@@ -164,10 +190,10 @@ function Eyes.New(I, o)
     function P.Refresh()
         if not panel then return end
         if not on() then
-            Render.EyePanelAway(panel)
-            Render.FigureAway(figure)
+            away(panel)
+            away(figure)
             Render.ImpactAway(impact)
-            if I.Present() then I.Lift(0) end
+            if I.Present() then I.Lift(0, turning) end
             return rest()
         end
         paint()
@@ -202,17 +228,24 @@ function Eyes.New(I, o)
     -- The aura rows go to where the art opens to, with no unit there too: one can come in the fight.
     local function brace()
         local f = I.Frame()
-        if not (laid and f and f.px and f.arch == "v2" and I.Store()["eyes.on"] ~= false) then return end
-        I.Brace(top(I.Present() and figured(Eyes.Key(I)) or nil, f.px.k / REF, 1))
+        if not (laid and f and f.px and f.arch == "v2") then return end
+        I.Brace(picked() and top(I.Present() and figured(Eyes.Key(I)) or nil, f.px.k / REF, 1) or 0)
     end
 
-    -- Draws the state that belongs now, with no movement: a layout, a setting.
+    -- Draws the state that belongs now, with no movement: a layout, a setting. Another picture fades in as the last one goes.
     local function settle()
         open, tint = wants()
         cut, cutLeft, wordAge = 0, nil, nil
         if ticker then ticker:SetScript("OnUpdate", nil) end
+        local now = picked() and I.Store()["eyes.art"] or "none"
+        turning = picture ~= nil and picture ~= now
+        picture = now
         P.Refresh()
+        turning = false
     end
+
+    -- The unit's round portrait came or went (Portrait.Apply).
+    function P.Turned() if panel then settle() end end
 
     function P.Fighting() wake() end
     function P.Resting() if panel then rest() end end
@@ -261,9 +294,9 @@ function Eyes.New(I, o)
         if not build() then return end
         laid = true
         local f = I.Frame()
-        local under = math.max(0, f.health:GetFrameLevel() - ES.under)
-        Render.EyePanelLevel(panel, under)
-        Render.FigureLevel(figure, under)
+        local under, layer, sample = math.max(0, f.health:GetFrameLevel() - ES.under), I.Store()["eyes.layer"], o.fixture ~= nil
+        ns.Layers.Set(panel.frame, f.frame, layer, under, "art", sample, function(_, n) Render.EyePanelLevel(panel, n) end)
+        ns.Layers.Set(figure.frame, f.frame, layer, under, "art", sample)
         settle()
     end
 

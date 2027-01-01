@@ -97,7 +97,8 @@ end
 
 local function face(line, kind, px, c)
     local look = S.drawn[line.look]
-    Render.Font(line.text, Text.Face(), px, { outline = (kind == "plain" or line.crit and look.heavy) and "" or look.outline })
+    local outline = (kind == "plain" or line.crit and look.heavy) and "" or look.outline
+    Render.Font(line.text, Text.Face(), px, { outline = kind == "turned" and Render.TURNED or outline })
     Render.TextColor(line.text, c)
 end
 
@@ -178,7 +179,7 @@ function OWN.pow(line) onBurst(line, "Crit", behind(line)) end
 -- between them is as wide as the number.
 function OWN.ripped(line)
     local A, d, z = Media.COMIC.ripped, S.own.ripped, line.z * line.unit
-    face(line, "plain", line.z, color("Ink"))
+    face(line, "turned", line.z, color("Ink"))
     line.text:SetRotation(d.tilt)
     line.torn = line.torn or {}
     local ends, cut = (A.half - A.number) * z, (A.half - A.number) / (2 * A.half)
@@ -209,7 +210,7 @@ function OWN.ripped(line)
         fs:SetPoint("CENTER", t)
         line.torn.words = fs
     end
-    Render.Font(fs, Text.Face(), line.z * w.z, { outline = "" })
+    Render.Font(fs, Text.Face(), line.z * w.z, { outline = Render.TURNED })
     Render.TextColor(fs, Style.COMIC.white)
     fs:SetRotation(w.turn)
     fs:SetText(w.words)

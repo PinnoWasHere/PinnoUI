@@ -5,8 +5,9 @@ local H = require("pu_harness")
 -- ships: Daylight UI's own lists hold them, a pick saved under an old name still draws, and no menu has a font or a bar twice.
 
 local BARS = { SoftRelief = "Comic Relief", Embedded = "Comic Embedded", Glass = "Comic Glass", Inlay = "Comic Inlay", Porcelain = "Comic Porcelain" }
-local FONTS = { AsapCondensed500 = "Comic Standard", AsapCondensed600 = "Comic Text", AsapCondensed700 = "Comic Title",
-    AsapCondensed700Italic = "Comic Slant", Pinline450 = "Comic Page", Pinline600 = "Comic Page Bold", Pinline450Tabular = "Comic Page Num" }
+local FONTS = { KomikaDisplay = "Comic Letters", KomikaAxis = "Comic Smash", AsapCondensed500 = "Comic Standard", AsapCondensed600 = "Comic Text", AsapCondensed700 = "Comic Title",
+    AsapCondensed600Italic = "Comic Slant Fine", AsapCondensed700Italic = "Comic Slant",
+    Pinline450 = "Comic Page", Pinline600 = "Comic Page Bold", Pinline450Tabular = "Comic Page Num" }
 local BACKGROUNDS = { "Comic Dots", "Comic Corner", "Comic Fade", "Comic Grain", "Comic Slate" }
 local OLD = {
     font = { AsapCondensed500 = "Asap Condensed 500", AsapCondensed600 = "Asap Condensed 600", AsapCondensed700 = "Asap Condensed 700",
@@ -90,7 +91,7 @@ end)
 
 T.test("shared media: every shared name starts with Comic and has at most 16 characters, and no file is listed twice", function()
     with({}, function(_, ns, lib)
-        for kind, want in pairs({ font = 9, statusbar = 5, background = 5 }) do
+        for kind, want in pairs({ font = 12, statusbar = 5, background = 5 }) do
             local files, ours = {}, 0
             for _, name in ipairs(lib:List(kind)) do
                 local file = lib:Fetch(kind, name)
@@ -289,7 +290,8 @@ T.test("shared media: the General numbers font is Comic Standard", function()
         T.eq(M.FontName(M.GeneralPick(M.GENERAL_NUMBERS)), "Comic Standard")
         T.eq(M.FontFile(M.GENERAL_NUMBERS), M.Fonts.AsapCondensed500)
         T.eq(M.FontChoices("numbers")[1][2], "Comic Standard (General numbers)")
-        T.eq(M.FontName(M.DISPLAY), "Comic Slant (Titles)")
+        T.eq(M.FontName(M.DISPLAY), "Comic Letters (Titles)")
+        T.eq(M.FontName(M.NAME), "Comic Slant Fine (Names)")
     end)
 end)
 

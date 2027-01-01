@@ -4887,7 +4887,7 @@ local faces = setmetatable({}, { __mode = "k" })
 local bareOf = setmetatable({}, { __mode = "k" })
 local function bare(obj) return bareOf[obj] or obj end
 
--- Dark letters in the title face and the speech bubbles' are drawn twice: the client draws them again beside themselves, as a shadow in
+-- Dark letters in the speech bubbles' face are drawn twice: the client draws them again beside themselves, as a shadow in
 -- their own color (Style.TAG_LETTERS). Drawn once, its soft edges leave them thinner than the drawings.
 local weigh
 do
@@ -4906,7 +4906,7 @@ local function dark(fs, r, g, b)
     local own = shadows[fs]
     if own == true or type(own) == "table" and own.alpha > 0 then return false end     -- the shadow somebody chose
     local file = fs:GetFont()
-    return not secret(file) and (file == Media.FontFile(Style.TYPE.title.font) or file == Media.Fonts.BalsamiqSans700Italic)
+    return not secret(file) and file == Media.Fonts.BalsamiqSans700Italic
 end
 
 -- fs's shadow { x, y, r, g, b, a }, or nil where the client keeps it to itself.
@@ -5040,9 +5040,6 @@ function Render.Text(parent, template, c, layer)
     if c then Render.TextColor(fs, c) end
     return fs
 end
-
--- Text fs in font file at size of its own units, with no outline unless flags has one.
-function Render.Face(fs, file, size, flags) fs:SetFont(file, size, flags or "") end
 
 -- The plain text of the game's SimpleHTML h in font file at size and color c. Gives back what brings its own back.
 function Render.Html(h, file, size, c)
@@ -5906,9 +5903,48 @@ local function plain(...)
     return true
 end
 
--- Sets fs, a text of Daylight UI's, in file at its own size and flags; flat: with no outline or shadow.
+-- The outline of a turned text. The client turns letters by whole pixels, in small steps, unless it draws them from their outlines.
+Render.TURNED = "SLUG"
+
+-- Sets fs, a text of Daylight UI's with no player's name in it, in file at its own size and flags; flat: with no outline or shadow.
 function Render.FontFace(fs, file, size, flags, flat)
     fs:SetFont(file, size, flat and "" or flags or "")
+    if flat then fs:SetShadowColor(0, 0, 0, 0) end
+end
+
+-- Puts family fam on fs, which keeps its color and justification, and its shadow with keep.
+local function wear(fs, fam, keep)
+    local ink = inks[fs]
+    local r, g, b, a, sx, sy, sr, sg, sb, sa
+    if not ink then
+        r, g, b, a = fs:GetTextColor()
+        if not plain(r, g, b, a) then r = nil end
+    end
+    if keep then
+        sx, sy = fs:GetShadowOffset()
+        sr, sg, sb, sa = fs:GetShadowColor()
+        if not plain(sx, sy, sr, sg, sb, sa) then sx, sr = nil, nil end
+    end
+    local jh, jv = fs:GetJustifyH(), fs:GetJustifyV()
+    if not plain(jh, jv) then jh, jv = nil, nil end
+    fs:SetFontObject(fam)
+    if ink then
+        if ink[4] then fs:SetTextColor(ink[1], ink[2], ink[3], ink[4]) else fs:SetTextColor(ink[1], ink[2], ink[3]) end
+    elseif r then
+        fs:SetTextColor(r, g, b, a)
+    end
+    if sx then fs:SetShadowOffset(sx, sy) end
+    if sr then fs:SetShadowColor(sr, sg, sb, sa) end
+    if sx and sr and twins[fs] then splitShadow(fs, sx, sy, sr, sg, sb, sa) end
+    if jh then fs:SetJustifyH(jh) end
+    if jv then fs:SetJustifyV(jv) end
+end
+
+-- Text fs in font file at size of its own units, with no outline unless flags has one. Letters the file lacks, as in a Russian or Korean
+-- name, are in the game's fonts. flat: with no shadow.
+function Render.Face(fs, file, size, flags, flat)
+    local fam = Render.Family(file, size, flags)
+    if fam then wear(fs, fam, true) else fs:SetFont(file, size, flags or "") end
     if flat then fs:SetShadowColor(0, 0, 0, 0) end
 end
 
@@ -5938,30 +5974,7 @@ function Render.Font(fs, key, px, style)
     local sh = cast(unit, given)
     local fam = Render.Family(file, size, flags, sh) or Render.Family(Media.FALLBACK_FONT, size, flags, sh)
     if fam then
-        local ink = inks[fs]
-        local r, g, b, a, sx, sy, sr, sg, sb, sa
-        if not ink then
-            r, g, b, a = fs:GetTextColor()
-            if not plain(r, g, b, a) then r = nil end
-        end
-        if given == nil then
-            sx, sy = fs:GetShadowOffset()
-            sr, sg, sb, sa = fs:GetShadowColor()
-            if not plain(sx, sy, sr, sg, sb, sa) then sx, sr = nil, nil end
-        end
-        local jh, jv = fs:GetJustifyH(), fs:GetJustifyV()
-        if not plain(jh, jv) then jh, jv = nil, nil end
-        fs:SetFontObject(fam)
-        if ink then
-            if ink[4] then fs:SetTextColor(ink[1], ink[2], ink[3], ink[4]) else fs:SetTextColor(ink[1], ink[2], ink[3]) end
-        elseif r then
-            fs:SetTextColor(r, g, b, a)
-        end
-        if sx then fs:SetShadowOffset(sx, sy) end
-        if sr then fs:SetShadowColor(sr, sg, sb, sa) end
-        if sx and sr and twins[fs] then splitShadow(fs, sx, sy, sr, sg, sb, sa) end
-        if jh then fs:SetJustifyH(jh) end
-        if jv then fs:SetJustifyV(jv) end
+        wear(fs, fam, given == nil)
     elseif not fs:SetFont(file, size, flags) then
         fs:SetFont(Media.FALLBACK_FONT, size, flags)
     end

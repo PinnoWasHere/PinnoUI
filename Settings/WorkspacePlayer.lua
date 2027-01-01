@@ -607,6 +607,8 @@ local function build(Player, WP)
         end
     end
 
+    local function layer(label, key) return described(pick(label, key, ns.Layers.Choices), ns.Layers.NOTE) end
+
     local general = rows({
         "Preset",
         { dropdown("Preset", "preset", PRESETS),
@@ -655,6 +657,7 @@ local function build(Player, WP)
             dropdown("Buffs sit", "auras.buffSpot", list({ { "above", "Above" }, { "below", "Below" } })) },
         { dropdown("Buffs grow", "auras.buffGrow", list({ { "right", "Right" }, { "left", "Left" } })),
             slider("Buffs X", "auras.buffX", -200, 200, 1), slider("Buffs Y", "auras.buffY", -200, 200, 1) },
+        { layer("Buffs layer", "auras.buffLayer") },
         "Debuffs",
         { slider("Debuff size", "auras.debuffSize", 8, 64, 1), stepper("Most debuffs", "auras.maxDebuffs", 0, 40),
             stepper("Debuffs per row", "auras.debuffPerRow", 0, 40) },
@@ -662,6 +665,7 @@ local function build(Player, WP)
             dropdown("Debuffs sit", "auras.debuffSpot", list({ { "above", "Above" }, { "below", "Below" } })) },
         { dropdown("Debuffs grow", "auras.debuffGrow", list({ { "left", "Left" }, { "right", "Right" } })),
             slider("Debuffs X", "auras.debuffX", -200, 200, 1), slider("Debuffs Y", "auras.debuffY", -200, 200, 1) },
+        { layer("Debuffs layer", "auras.debuffLayer") },
         "Reset",
         { moverAction("Reset position", "position"), action("Reset size", function() Player.ResetPart("size") end),
             moverAction("Reset scale", "scale") },
@@ -1050,10 +1054,16 @@ local function build(Player, WP)
     -- The comic art (Eyes.lua). Its style is a name for a few of its settings; each is the player's
     -- to change after, and a mix no style names shows as Custom.
 
-    local function eyesOn(s) return s["eyes.on"] ~= false end
-    local function figureOn(s) return eyesOn(s) and s["eyes.art"] ~= "eyes" end
-    local function wordOn(s) return eyesOn(s) and s["eyes.word"] ~= "none" end
-    local function eyesAnd(key, value) return function(s) return eyesOn(s) and s[key] == value end end
+    local unit = D.player and "player" or "target"
+    local function picture() return ns.Portrait.Picture(unit, Player) end
+    local function roundOn() return picture() == "round" end
+    local function artOn() return picture() ~= "round" and picture() ~= "none" end
+    local function figureOn() return artOn() and picture() ~= "eyes" end
+    local function wordOn(s) return s["eyes.word"] ~= "none" end
+    local function when(key, value) return function(s) return s[key] == value end end
+    local function shown(on, list)
+        for _, row in ipairs(Workspace.ShownRows(on, list)) do body[#body + 1] = row end
+    end
     local function eyeStyle(parent)
         local function get()
             local s = st()
@@ -1088,32 +1098,32 @@ local function build(Player, WP)
                     changed()
                 end } })
     end
-    for _, row in ipairs({
-        "Comic art",
-        { eyeStyle, toggle("Show the art", "eyes.on"),
-            described(pick("Class art", "eyes.art", list({ { "eyes", "Eyes" }, { "breakout", "Figure in a fight" }, { "splash", "Figure always" } }), eyesOn),
-                "A creature has no figure and shows its eyes.") },
-        { described(opacity("Figure opacity", "eyes.figure.alpha", figureOn), "The class figure the last two choices draw."),
-            color("Figure tint", "eyes.figure.color", figureOn), amount("Figure size (%)", "eyes.figure.scale", 40, 200, 5, 100, figureOn) },
-        { amount("Figure X", "eyes.figure.x", -200, 200, 1, nil, figureOn), amount("Figure Y", "eyes.figure.y", -200, 200, 1, nil, figureOn) },
+    body[#body + 1] = "Comic art"
+    body[#body + 1] = { ns.WorkspaceUnitParts.Picture(unit, Player),
+        Workspace.ShownWhen(function() return not roundOn() end, eyeStyle), Workspace.ShownWhen(artOn, layer("Art layer", "eyes.layer")) }
+    body[#body + 1] = { Workspace.ShownWhen(roundOn, action("Round portrait settings", function() Workspace.Reveal({ page = "portraits", section = unit }) end)) }
+    shown(figureOn, {
+        { opacity("Figure opacity", "eyes.figure.alpha"), color("Figure tint", "eyes.figure.color"),
+            amount("Figure size (%)", "eyes.figure.scale", 40, 200, 5, 100) },
+        { amount("Figure X", "eyes.figure.x", -200, 200, 1), amount("Figure Y", "eyes.figure.y", -200, 200, 1) },
+    })
+    shown(artOn, {
         "Eye panel",
-        { pick("In the unit's color", "eyes.tint", list({ { "always", "Always" }, { "fight", "In a fight" }, { "never", "Never" } }), eyesOn) },
-        { pick("Eye panel color", "eyes.source", list({ { "class", "The body's color" }, { "custom", "Custom color" } }), eyesOn),
-            color("Custom eye panel color", "eyes.custom", eyesAnd("eyes.source", "custom")), opacity("Eye panel opacity", "eyes.alpha", eyesOn) },
-        { amount("Height at rest (px)", "eyes.rest", 20, 160, 1, nil, eyesOn), amount("Height in a fight (px)", "eyes.open", 20, 160, 1, nil, eyesOn),
-            amount("Seconds to open", "eyes.time", 0, 1, 0.01, nil, eyesOn) },
-        { described(opacity("Eye panel dots opacity", "eyes.dots", eyesOn), "The dots over the open panel. 0 draws none."),
-            described(toggle("Cut on an interrupt", "eyes.cut", eyesOn), "The panel splits for a moment when the unit's cast is interrupted.") },
-        { color("Eye panel border color", "eyes.border.color", eyesOn), opacity("Eye panel border opacity", "eyes.border.alpha", eyesOn),
-            amount("Eye panel border thickness (px)", "eyes.border.size", 0, 8, 0.25, nil, eyesOn) },
-        { color("Eye panel outer line color", "eyes.keyline.color", eyesOn), opacity("Eye panel outer line opacity", "eyes.keyline.alpha", eyesOn),
-            amount("Eye panel outer line size (px)", "eyes.keyline.size", 0, 8, 0.25, nil, eyesOn) },
-        { toggle("Flat print behind it", "eyes.print.on", eyesOn), color("Print color", "eyes.print.color", eyesAnd("eyes.print.on", true)),
-            opacity("Print opacity", "eyes.print.alpha", eyesAnd("eyes.print.on", true)),
-            amount("Print offset (px)", "eyes.print.size", 0, 20, 0.5, nil, eyesAnd("eyes.print.on", true)) },
-    }) do
-        body[#body + 1] = row
-    end
+        { pick("In the unit's color", "eyes.tint", list({ { "always", "Always" }, { "fight", "In a fight" }, { "never", "Never" } })) },
+        { pick("Eye panel color", "eyes.source", list({ { "class", "The body's color" }, { "custom", "Custom color" } })),
+            color("Custom eye panel color", "eyes.custom", when("eyes.source", "custom")), opacity("Eye panel opacity", "eyes.alpha") },
+        { amount("Height at rest (px)", "eyes.rest", 20, 160, 1), amount("Height in a fight (px)", "eyes.open", 20, 160, 1),
+            amount("Seconds to open", "eyes.time", 0, 1, 0.01) },
+        { described(opacity("Eye panel dots opacity", "eyes.dots"), "The dots over the open panel. 0 draws none."),
+            described(toggle("Cut on an interrupt", "eyes.cut"), "The panel splits for a moment when the unit's cast is interrupted.") },
+        { color("Eye panel border color", "eyes.border.color"), opacity("Eye panel border opacity", "eyes.border.alpha"),
+            amount("Eye panel border thickness (px)", "eyes.border.size", 0, 8, 0.25) },
+        { color("Eye panel outer line color", "eyes.keyline.color"), opacity("Eye panel outer line opacity", "eyes.keyline.alpha"),
+            amount("Eye panel outer line size (px)", "eyes.keyline.size", 0, 8, 0.25) },
+        { toggle("Flat print behind it", "eyes.print.on"), color("Print color", "eyes.print.color", when("eyes.print.on", true)),
+            opacity("Print opacity", "eyes.print.alpha", when("eyes.print.on", true)),
+            amount("Print offset (px)", "eyes.print.size", 0, 20, 0.5, nil, when("eyes.print.on", true)) },
+    })
     local function edgeOn(s) return s["plate.when"] ~= "never" end
     for _, row in ipairs({
         "Combat edge",
@@ -1126,21 +1136,18 @@ local function build(Player, WP)
         body[#body + 1] = row
     end
     if not D.player then
-        for _, row in ipairs({
+        shown(artOn, {
             "Impact word",
-            { described(pick("Impact word", "eyes.word", list({ { "shrip", "SHRIP!" }, { "krakk", "KRAKK!" }, { "none", "None" } }), eyesOn),
+            { described(pick("Impact word", "eyes.word", list({ { "shrip", "SHRIP!" }, { "krakk", "KRAKK!" }, { "none", "None" } })),
                 "Lands when you interrupt this unit. When the game hides who did it, any interrupt shows it."),
                 toggle("Burst behind it", "eyes.word.burst", wordOn), opacity("Word opacity", "eyes.word.alpha", wordOn) },
             { amount("Word width (px)", "eyes.word.size", 60, 400, 1, nil, wordOn), amount("Seconds it stays", "eyes.word.time", 0.1, 2, 0.05, nil, wordOn) },
             { amount("Word X", "eyes.word.x", -200, 200, 1, nil, wordOn), amount("Word Y", "eyes.word.y", -200, 200, 1, nil, wordOn) },
-        }) do
-            body[#body + 1] = row
-        end
+        })
     end
     if D.player then
-        body[#body + 1] = "Resting"
-        body[#body + 1] = { pick("Resting shows as", "rest.look", list({ { "zs", "Z z z" }, { "icon", "Rest icon" } }), eyesOn),
-            color("Z color", "rest.color", eyesAnd("rest.look", "zs")), opacity("Z opacity", "rest.alpha", eyesAnd("rest.look", "zs")) }
+        shown(artOn, { "Resting", { pick("Resting shows as", "rest.look", list({ { "zs", "Z z z" }, { "icon", "Rest icon" } })),
+            color("Z color", "rest.color", when("rest.look", "zs")), opacity("Z opacity", "rest.alpha", when("rest.look", "zs")) } })
     end
 
     local porcelainPredict = predictRows("porcelain", PREDICT)

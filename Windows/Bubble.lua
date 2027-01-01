@@ -24,13 +24,14 @@ for _, l in ipairs(S.layers) do LAYERS[l[1]] = l end
 local function layer(key) return LAYERS[key][2], LAYERS[key][3] end
 
 local PLAIN = { outline = "", shadow = false }
+local TURNED = { outline = Render.TURNED, shadow = false }
 
 -- == Lettering ==
 
 -- The font and size of words of this kind at px high: the comic letters, or the font the player picked for headings.
 local function face(kind, px)
     local of = S.faces[kind] and kind or "words"
-    if Media.HeadingKey() ~= "AsapCondensed700Italic" then return Style.TYPE.title.font, px * S.own[of] end
+    if Media.HeadingKey() ~= Media.TITLE then return Style.TYPE.title.font, px * S.own[of] end
     return S.faces[of][1], px * S.faces[of][2]
 end
 
@@ -142,7 +143,7 @@ local function drawTag(o, who, form, shape, one, at, up, k)
     o.tag.box:SetSize(W * unit, H * unit)
     Render.FanPaint(o.tag.fill, o.tag.box, pts, color, alpha)
     Render.InkPaint(o.tag.ink, o.tag.box, W, H, pts, -0.5, T.line, layer("Line"))
-    Render.Font(o.name, font, px, PLAIN)
+    Render.Font(o.name, font, px, TURNED)
     Render.TextColor(o.name, Style.Letters(color))
     o.name:SetText(who.name)
     o.name:SetRotation(T.turn)

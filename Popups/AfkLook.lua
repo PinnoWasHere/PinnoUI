@@ -32,9 +32,9 @@ local ORDER = { "Dim", "Panel", "Figure", "Name", "Level", "Tag", "Clock", "Card
 
 function View:color(key) return Style.AfkLayer(LAYERS[key], self.token) end
 
--- The page's pieces { root, frames, cards, texts, art }, made on its first draw.
+-- The page's pieces { root, frames, cards, texts, art, bursts }, made on its first draw.
 local function newForm(host)
-    local form = { root = CreateFrame("Frame", nil, host), frames = {}, cards = {}, texts = {}, art = {} }
+    local form = { root = CreateFrame("Frame", nil, host), frames = {}, cards = {}, texts = {}, art = {}, bursts = {} }
     form.root:SetAllPoints(host)
     form.root:EnableMouse(false)
     for i, key in ipairs(ORDER) do
@@ -72,21 +72,22 @@ function View:lines(lines)
         whiteColor = self:color("Edge"), shadow = lines.shadow, shadowAlpha = lines.shadowAlpha }
 end
 
--- A card on piece, x, y, w by h px, each end leaning lean px, filled with layer's color.
-function View:card(piece, layer, x, y, w, h, lean, lines)
+-- A card on piece, x, y, w by h px, each end leaning lean px, filled with layer's color. f: the frame in the piece it is on, else the piece's own.
+function View:card(piece, layer, x, y, w, h, lean, lines, f)
     local o = self.form.cards[piece]
+    f = f or self.form.frames[piece]
     if not o then
-        o = Render.Placard(self.form.frames[piece], "ARTWORK", 0)
+        o = Render.Placard(f, "ARTWORK", 0)
         self.form.cards[piece] = o
     end
     local color, alpha, light = self:color(layer)
-    put(o.box, self.form.frames[piece], x, y, w, h)
+    put(o.box, f, x, y, w, h)
     Render.PlacardPaint(o, w, h, lean, lean, { color = color, alpha = alpha }, self:lines(lines))
     return light, alpha
 end
 
 -- Text key on frame f in layer's color, px tall, its letters' foot at base px: from x to the right, to the left ("RIGHT") or round it
--- ("CENTER"). o: font, outline, room (the px it must fit in), lines (it wraps in room, this many lines at most).
+-- ("CENTER"). o: font, outline, room (the px it must fit in), lines (it wraps in room, this many lines at most, and is smaller where it needs more).
 function View:text(key, f, layer, words, px, align, x, base, o)
     local fs = self.form.texts[key]
     if not fs then
@@ -106,6 +107,8 @@ function View:text(key, f, layer, words, px, align, x, base, o)
         fs:SetJustifyV("TOP")
         fs:SetPoint("TOPLEFT", f, "TOPLEFT", x * p, -(base - px * 0.85) * p)
         fs:SetWidth(o.room * p)
+        local share = S.wraps * o.lines * o.room * p / math.max(1, fs:GetUnboundedStringWidth() or 0)
+        if share < 1 then Render.Font(fs, o.font or Media.GENERAL, px * math.max(S.least, share), { outline = o.outline or "", shadow = false }) end
     else
         fs:SetPoint(align, f, "TOPLEFT", x * p, -(base - px * 0.35) * p)
         if o.room then Render.FitFont(fs, o.room * p, math.min(px, 10)) end
@@ -140,37 +143,57 @@ function View:tag()
     self:card("Tag", "Tag", at.x, round(at.y), w, h, round(h * 0.2), S.slim)
 end
 
--- The time in comic letters on a white cloud, which holds still. A long one is smaller, so that the cloud keeps to its room.
-function View:clock()
-    local at, f = self.clockAt, self.form.frames.Clock
-    local host = self.form.cloud
-    if not host then
-        host = CreateFrame("Frame", nil, f)
+-- Draws o (Pow.Show) as the burst key with its middle at.x, at.y px from f's top left. It holds still. Long words are smaller, so that no side of
+-- it reaches past at.room px.
+function View:burst(key, f, at, o)
+    local p = self.form.bursts[key]
+    if not p then
+        local host = CreateFrame("Frame", nil, f)
         host:EnableMouse(false)
-        self.form.cloud, self.form.time = host, ns.Pow.New(host)
+        p = ns.Pow.New(host)
+        self.form.bursts[key] = p
     end
-    host:ClearAllPoints()
-    host:SetPoint("CENTER", f, "TOPLEFT", Geometry.Px(f, at.x), -Geometry.Px(f, at.y))
-    local cloud, letters, _, _, dots = Media.COMIC.pow.cloud, self:color("Clock"), self:color("Panel")
-    local o = { words = self.said.clock, z = at.px, text = letters, fill = self:color("Cloud"), wide = cloud, dots = dots }
-    ns.Pow.Rest(self.form.time, o)
-    local half = self.form.time.fs:GetStringWidth() / Geometry.Px(host, 1) / 2 + cloud.half * o.z
+    p.front:ClearAllPoints()
+    p.front:SetPoint("CENTER", f, "TOPLEFT", Geometry.Px(f, at.x), -Geometry.Px(f, at.y))
+    ns.Pow.Rest(p, o)
+    local half = p.fs:GetStringWidth() / Geometry.Px(p.front, 1) / 2 + (type(o.wide) == "table" and o.wide.half or Style.POW.half) * o.z
     if half > at.room then
         o.z = o.z * at.room / half
-        ns.Pow.Rest(self.form.time, o)
+        ns.Pow.Rest(p, o)
     end
 end
 
--- The fact's words, on a frame of their own that fades as one goes and the next comes.
+-- The time in comic letters on a white cloud.
+function View:clock()
+    local at = self.clockAt
+    local cloud, letters, _, _, dots = Media.COMIC.pow.cloud, self:color("Clock"), self:color("Panel")
+    self:burst("Clock", self.form.frames.Clock, at, { words = self.said.clock, z = at.px, text = letters, fill = self:color("Cloud"), wide = cloud, dots = dots })
+end
+
+-- The fact: its number on a burst over the end of a leaning paper tag that says the rest. Without a number the tag has the burst's room too. All
+-- of it fades as one fact goes and the next comes.
 function View:fact()
     local at, f, said = self.factAt, self.form.frames.Fact, self.said
     self.form.words = self.form.words or CreateFrame("Frame", nil, f)
-    local words = self.form.words
+    local words, number = self.form.words, said.number
     words:SetAllPoints(f)
     f:SetShown(said.fact ~= nil)
     if not said.fact then return end
-    self:text("factHead", words, "FactHead", said.head, at.px * 0.82, "LEFT", at.x, at.y, { font = Media.DISPLAY, room = at.room })
-    self:text("fact", words, "FactText", said.fact, at.px, "LEFT", at.x, at.y + at.px * 1.25, { room = at.room, lines = 2 })
+    local left = number and at.tag or at.left
+    self:card("Fact", "Fact", left, at.y, at.right - left, at.h, at.lean, S.lines, words)
+    local x = number and at.x or at.left + at.pad
+    local room = at.right - at.pad - x
+    local line = self:text("fact", words, "FactText", said.fact, at.px, "LEFT", x, at.y + at.h * 0.58, { room = room, lines = 2 })
+    local one = wide(line, words) <= room
+    if one then line:SetPoint("TOPLEFT", words, "TOPLEFT", Geometry.Px(words, x), -Geometry.Px(words, at.y + at.h * 0.5)) end
+    self:text("factHead", words, "FactHead", said.head, at.px * 0.82, "LEFT", x, at.y + at.h * (one and 0.42 or 0.29), { font = Media.DISPLAY, room = room })
+    if number then
+        self:burst("Fact", words, at.burst, { words = number, z = at.burst.px, text = self:color("FactNumber"), fill = self:color("FactBurst"), wide = #number > 4,
+            dots = self:color("FactDots") })
+    elseif self.form.bursts.Fact then
+        ns.Pow.Off(self.form.bursts.Fact)
+        self.form.bursts.Fact.fs:SetText("")
+    end
     words:SetAlpha(said.shown)
 end
 
@@ -250,9 +273,9 @@ function View:page()
     else
         ch = 0
     end
-    local top, fh = Y(620) + ch + (ch > 0 and N(44) or 0), N(128)
-    self.factAt = { x = X(1526), y = top + 36 * k, px = 28 * k, room = N(436) }
-    self:card("Fact", "Fact", X(1504), top, N(480), fh, 0, S.lines)
+    local top, fh = Y(620) + ch + (ch > 0 and N(44) or 0), N(137)
+    self.factAt = { left = X(1504), tag = X(1587), x = X(1786), right = X(2166), y = top, h = fh, lean = N(22), pad = N(36), px = 31 * k,
+        burst = { x = X(1612), y = top + round(fh / 2), px = 80 * k, room = 126 * k } }
     self:fact()
     self:text("hint", F.Hint, "Hint", said.hint, 25 * k, "CENTER", round(self.x + S.page[1] / 2 * k), Y(1376), { outline = "OUTLINE" })
 end
@@ -320,12 +343,45 @@ function Look.On() return wanted() end
 -- What is drawn (tests), or nil.
 function Look.Live() return view end
 
+-- A fact's first number with its units ("2d 20h", "45%", "12g"), nil without one the burst's letters can write, and the words for the tag. A number
+-- the line begins with is left out of them. Money shows its largest coin on the burst and stays whole in the line.
+function Look.Number(line)
+    local plain = line:gsub("\194\160", " "):gsub("\226\128\175", " ")
+    local from, to = plain:find("%+?%d[%d.,:]*")
+    if not from then return nil, line end
+    while plain:find("^[.,:]", to) do to = to - 1 end
+
+    -- French and Russian part thousands with a space.
+
+    while plain:find("^ %d%d%d%f[%D]", to + 1) do to = to + 4 end
+    local coin = plain:match("^|T[^|]-coin%-(%a+)", to + 1)
+    if coin then
+        local letter = _G[coin:upper() .. "_AMOUNT_SYMBOL"]
+        return plain:sub(from, to) .. (type(letter) == "string" and letter:find("^%a$") and letter or ""), line
+    end
+
+    -- Its units, and a time's second part.
+
+    local last = select(2, plain:find("^%a+", to + 1))
+    while last do
+        to = last
+        last = select(2, plain:find("^ %d+%a+", to + 1))
+    end
+    if plain:find("^%%", to + 1) then to = to + 1 end
+
+    -- Letters right after it that the burst can't write are its unit, or the word it counts.
+
+    if plain:find("^[\128-\255]", to + 1) then return nil, line end
+    return plain:sub(from, to), from == 1 and plain:match("^%s+(.+)", to + 1) or line
+end
+
 local function words()
     local said = DA.Read()
     if not said then return nil end
     said.away, said.clock = DA.Times()
     said.head, said.fact, said.shown = DA.Fact()
     said.head, said.fact = Style.PlainText(said.head or ""), said.fact and Style.PlainText(said.fact)
+    if said.fact then said.number, said.fact = Look.Number(said.fact) end
     if said.guild then table.insert(said.rows, 1, { Daylight.Text("Guild"), (said.guild:gsub("^<(.*)>$", "%1")) }) end
     return said
 end

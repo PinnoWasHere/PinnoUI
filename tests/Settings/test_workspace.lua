@@ -738,8 +738,9 @@ T.test("general font: text set to General follows it, explicit picks resolve to 
     T.eq(choices[1][2], "Arial (General)", "named after the font it stands for, as Daylight UI's are")
     T.eq(choices[2][1], M.DISPLAY, "then the titles' face, by name")
     T.eq(choices[2][2], "Arial (Titles)")
-    for i, key in ipairs(M.FONT_ORDER) do T.eq(choices[i + 2][1], key, "then PinnoUI's own fonts") end
-    T.eq(choices[#M.FONT_ORDER + 3][1], "general", "then the player's Daylight UI font")
+    T.eq(choices[3][1], M.NAME, "and the names' face")
+    for i, key in ipairs(M.FONT_ORDER) do T.eq(choices[i + 3][1], key, "then PinnoUI's own fonts") end
+    T.eq(choices[#M.FONT_ORDER + 4][1], "general", "then the player's Daylight UI font")
     T.eq(M.FontChoices("numbers")[1][2], "Comic Standard (General numbers)")
     for _, c in ipairs(M.FontChoices("base")) do
         T.truthy(c[1] ~= M.GENERAL and c[1] ~= M.GENERAL_NUMBERS, "the General settings offer no General pick")
@@ -894,10 +895,10 @@ T.test("settings framework: the window's text draws PinnoUI's General font and f
     for name, fs in pairs({ subtitle = win.subtitle, status = win.status }) do
         T.eq(seen[fs], general, name .. " drawn in General")
     end
-    -- 059-J's bold italic: the same family's face while General is Asap Condensed.
+    -- The comic letters while General is Asap Condensed.
     for name, fs in pairs({ title = win.title, preview = win.inputs.title,
         card = win.page.rows[1].section.heading }) do
-        T.eq(seen[fs], M.Fonts.AsapCondensed700Italic, name .. " drawn in the heading face")
+        T.eq(seen[fs], M.Fonts.KomikaDisplay, name .. " drawn in the heading face")
     end
     seen = drawnFiles(ns, function()
         M.GeneralStore(true).font = "Pinline450"

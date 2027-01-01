@@ -2584,7 +2584,7 @@ function Style.AccentWords(r, g, b)
 end
 end
 
--- Dark letters in the title face are drawn twice (Render.TextColor): again beside px to the right, at share of their opacity. dark: the
+-- Dark letters in the speech bubbles' face are drawn twice (Render.TextColor): again beside px to the right, at share of their opacity. dark: the
 -- most red, green or blue a dark color has.
 Style.TAG_LETTERS = { dark = 0.06, beside = 1, share = 1 }
 
@@ -3140,11 +3140,12 @@ Style.TARGET_SIGNALS = {
 -- A round one (Study 068's party badge) is a circle, and like a square one has an outer line, keyline, around its
 -- edge. The edge's pigments: black ink, the unit's class (or reaction) color, graphite or ivory.
 -- tagGap is the Player's and the Target's gap, clear of the name tag's end, which runs past the body.
+-- riders: how many levels over a portrait on a layer of its own the icons and the level on it stand.
 -- faceCrop trims the game's 2D face to its icon area, as Daylight UI crops its faces
 -- (DaylightUI/Style.lua:141 ICON_CROP, UnitFrames.lua:3597 UF.FaceCoords).
 Style.PORTRAIT = {
     collection = "Figure", shape = "round", cut = 5, cutShare = 0.25,
-    size = 40, gap = 4, tagGap = 12, alpha = 1,
+    size = 40, gap = 4, tagGap = 12, alpha = 1, riders = 4,
     party = { size = 66, gap = 9, alpha = 1 },
     tint = Style.TINT_WHITE,
     housing = { color = Style.Hex("1a2022"), alpha = 0.85 },
@@ -4062,7 +4063,7 @@ Style.DATABAR = {
 -- The data bar's comic looks (DataBarLook.lua; Study 074), in physical px. lift: how far the bar stands off the screen's edge past its lines.
 -- foot: the line under the pointed-at text, inset its ink's room round it with no strip. face and clock: the texts' and the middle one's
 -- letters. empty: what is worn off the shield. bad and warn: the shield of gear about to break and of worn gear.
-Style.DATABAR_LOOK = { lift = 1, foot = 3, inset = 2, face = "AsapCondensed600", clock = "AsapCondensed700Italic",
+Style.DATABAR_LOOK = { lift = 1, foot = 3, inset = 2, face = "AsapCondensed600", clock = "AsapCondensed600Italic",
     empty = Style.Hex("4a4c58"), bad = Style.BAD, warn = Style.COMIC.gold }
 
 -- The databar settings as defaults. lineSource "auto": Daylight UI's line keeps the color it has (Shells.lua's, or its accent), the slanted one
@@ -4083,6 +4084,7 @@ end
 -- Sizes and places are px on a page 2560 by 1440 px. layers: { key, color, opacity (nil: it has its owner's), from }; from "class": the
 -- class's color, color for a class not known. time: how long a piece takes to come in, in seconds. art: the bottom of the world's dimming, the top of it as
 -- a share of that and how far up its dots come. lines: a card's ink and white lines and its shadow; big: the panel's, slim: a tag's.
+-- wraps: how much of its lines' room a wrapped text can count on, least: the share of its size it may shrink to.
 -- steps: when each piece starts to come in and from how far, in shares of the time a piece takes and px; Dim comes with the screen.
 
 do
@@ -4111,15 +4113,18 @@ Style.AFK = {
         { "Label", Style.Hex("bdb7a6"), 1 },
         { "Text", C.text, 1 },
         { "Fact", C.paper, 1 },
-        { "FactHead", Style.Hex("7a6a3c"), 1 },
+        { "FactHead", Style.Hex("a3660a"), 1 },
         { "FactText", INK, 1 },
+        { "FactBurst", Style.Hex("ffdf49"), 1 },
+        { "FactDots", Style.Hex("e9a800"), 1 },
+        { "FactNumber", C.white, 1 },
         { "Hint", C.text, 0.92 },
         { "Line", C.ink },
         { "Edge", C.white },
     },
     art = { bottom = 0.74, top = 0.51, dots = 0.55, dotsAlpha = 0.72 },
     lines = lines(4.5, 2.5, 6, 8, 0.55), big = lines(6, 3, 10, 14, 0.5), slim = lines(4.5, 2.5, 0, 0, 0),
-    dots = 0.95, light = 0.35, bob = { away = 4, pace = 1.6, after = 1 },
+    wraps = 0.88, least = 0.6, dots = 0.95, light = 0.35, bob = { away = 4, pace = 1.6, after = 1 },
     steps = { Panel = { 0.3, -110, 0 }, Figure = { 0.6, -190, 0 }, Name = { 0.8, -90, 0 }, Level = { 1.4, 0, 22 }, Tag = { 1.6, 0, -22 },
         Clock = { 1.3, 80, 0 }, Card = { 1.5, 80, 0 }, Fact = { 1.7, 80, 0 }, Hint = { 2.3, 0, 0 } },
 }

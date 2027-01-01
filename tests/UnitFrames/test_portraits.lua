@@ -231,7 +231,7 @@ T.test("portraits: each layer's controls on the page change the drawing and rese
                 local o = c and c.o
                 if o and o.label then
                     labels[o.label] = b.text:GetText()
-                    if o.get and o.set and o.reset and o.label ~= "PinnoUI portraits"
+                    if o.get and o.set and o.reset and o.label ~= "PinnoUI portraits" and o.label ~= "Portrait"
                         and not (type(o.disabled) == "function" and o.disabled()) then
                         T.truthy(o.reset.isDefault(), "at its default: " .. o.label)
                         local v = o.get()
@@ -255,8 +255,8 @@ T.test("portraits: each layer's controls on the page change the drawing and rese
     ns.Workspace.Close()
     for _, label in ipairs({ "PinnoUI portraits", "Art style", "Without class art", "Shape", "Bevel size (px)",
         "Mirror on the left", "Housing color", "Housing opacity (%)", "Edge color", "Edge opacity (%)",
-        "Edge thickness (px)", "Show on the player", "Size (px)", "Gap (px)", "Artwork opacity (%)", "Portrait X",
-        "Portrait Y", "Side", "Height", "Show on the target", "Show on party members", "Artwork tint" }) do
+        "Edge thickness (px)", "Portrait", "Portrait layer", "Size (px)", "Gap (px)", "Artwork opacity (%)", "Portrait X",
+        "Portrait Y", "Side", "Height", "Show on the PvP frames", "Show on party members", "Artwork tint" }) do
         T.truthy(labels[label], "a control: " .. label)
     end
     T.truthy(swept >= 30, "swept " .. swept)

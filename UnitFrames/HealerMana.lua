@@ -41,7 +41,7 @@ HM.DEFAULTS = {
     width = 190, height = 18, spacing = 6, growUp = false, showIn = "both", onlyCombat = false,
     barColor = "class", barCustom = Style.COMIC.resources.MANA[1], barAlpha = 1,
     trackColor = Style.PANEL.track, trackAlpha = 0.8, low = 30, lowColor = Style.HARM, lowAlpha = 1,
-    font = Media.DISPLAY, textSize = 13, textColor = "auto", textCustom = Style.PANEL.text, textAlpha = 1,
+    font = Media.NAME, textSize = 13, textColor = "auto", textCustom = Style.PANEL.text, textAlpha = 1,
     fade = { mode = "never", opacity = 1, alpha = 0, mouseover = true, target = false, targetEnemy = false, delay = 4.5 },
 }
 HM.FOLLOW = { keys = {}, filled = {}, since = {} }

@@ -301,8 +301,9 @@ T.test("media: the 005-E bars and the shipped fonts are on disk, Pieces empty, B
         if f then f:close() end
         T.truthy(ns.Media.FONT_NAMES[key], key .. " has a menu name")
     end
-    T.eq(fonts, 9, "Comic Standard, Text, Title and Slant, the three Comic Page fonts, Comic Bubble and Comic Shout")
+    T.eq(fonts, 12, "Comic Letters, Smash, Standard, Text, Title, Slant Fine and Slant, the three Comic Page fonts, Comic Bubble and Comic Shout")
     T.truthy(io.open(stub.PLUGIN_DIR .. "Media/Fonts/OFL.txt", "rb"), "the licence ships with the fonts")
+    T.truthy(io.open(stub.PLUGIN_DIR .. "Media/Fonts/Komika.txt", "rb"), "so do the comic letters' own words")
     local asap = io.open(stub.PLUGIN_DIR .. "Media/Fonts/OFL-AsapCondensed.txt", "rb")
     T.truthy(asap and asap:read("*a"):find("The Asap Project Authors", 1, true), "Asap's licence ships beside it")
     if asap then asap:close() end
@@ -409,6 +410,28 @@ T.test("fonts: text takes a cached font family, never SetFont, and keeps its col
     T.truthy(sx > 0 and sy < 0 and sa > 0, "shadow on when asked")
     ns.Render.Font(fs, "Pinline600", 13, { shadow = false })
     T.eq(sa, 0, "shadow off when asked")
+    _G.CreateFontFamily = nil
+end)
+
+T.test("fonts: a Russian, Korean or Chinese name in any face of ours is in the game's letters, and the text keeps its color and shadow", function()
+    local _, ns = load()
+    local made = {}
+    _G.CreateFontFamily = function(_, m) made[#made + 1] = { members = m } return made[#made] end
+    for key, file in pairs(ns.Media.Fonts) do
+        local fs = UIParent:CreateFontString()
+        fs:SetTextColor(0.2, 0.4, 0.6, 1)
+        fs:SetShadowColor(0, 0, 0, 0.7)
+        ns.Render.Face(fs, file, 14)
+        local by = {}
+        for _, m in ipairs(fs:GetFontObject().members) do by[m.alphabet] = m.file end
+        T.eq(by.roman, file, key)
+        if not ns.Media.CYRILLIC[file] then T.eq(by.russian, "Fonts\\FRIZQT___CYR.TTF", key) end
+        T.eq(by.korean, "Fonts\\2002.ttf", key)
+        T.eq(by.simplifiedchinese, "Fonts\\ARKai_T.ttf", key)
+        T.eq(by.traditionalchinese, "Fonts\\blei00d.TTF", key)
+        T.near(select(2, fs:GetTextColor()), 0.4, 0.001, key)
+        T.near(fs.__shadowColor[4], 0.7, 0.001, key)
+    end
     _G.CreateFontFamily = nil
 end)
 

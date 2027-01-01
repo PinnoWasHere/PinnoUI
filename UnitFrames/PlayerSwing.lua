@@ -1546,6 +1546,7 @@ function PS.New(I, o)
             k, W = a.k, a.W
         else
             mover(PS.MOVER, holder, s.swingHome or Player.DEFAULTS.swingHome, on and live)
+            holder:SetFrameStrata(I.Frame().frame:GetFrameStrata())
             if not live then
                 local pf = I.Frame()
                 holder:ClearAllPoints()

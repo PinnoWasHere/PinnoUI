@@ -78,7 +78,7 @@ function Secondary.Defaults(recipe, w, h, o)
         showPercent = true, percentSign = true, bigNumber = true, healthText = "percent", ["percent.size"] = size / REF,
         ["percent.align"] = "RIGHT",
         showName = true, nameLimitLen = 0, ["name.size"] = math.min(h * S.name.share, S.name.size) / REF, ["name.align"] = "LEFT",
-        ["name.font"] = ns.Media.DISPLAY, ["name.outline"] = "THICKOUTLINE",
+        ["name.font"] = ns.Media.NAME, ["name.outline"] = "THICKOUTLINE",
         showLevel = false, showLeader = false, showPvP = false, showThreat = false,
         predictHeals = true, predictAbsorbs = true,
         showPower = o.power == true, ["cast.on"] = o.cast == true,

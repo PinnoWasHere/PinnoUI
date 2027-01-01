@@ -277,6 +277,7 @@ T.test("combat text: a critical one of Paper tags is a torn tag over a red one, 
             T.eq(inked(l.torn[12 + part]), colored(L, "Crit"))
         end
         T.eq(l.torn.words:GetText(), "CRIT!")
+        for _, fs in ipairs({ l.text, l.torn.words }) do T.eq((select(3, fs:GetFont())), "SLUG", "turned letters are drawn from their outlines") end
         T.truthy(l.moves.land:IsPlaying())
         T.falsy(l.pow and l.pow.on)
     end

@@ -1,9 +1,11 @@
 local stub = require("stub")
 local W = require("banner_world")
 
--- Dark letters in the title face are drawn twice (Render.TextColor), so a tag's words are as heavy as in the drawings.
+-- A tag's words are drawn once, so they stay sharp. Dark letters in the speech bubbles' face are drawn twice (Render.TextColor).
 
 local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
+
+local BUBBLE = "BalsamiqSans700Italic"
 
 -- The stub keeps a text's shadow and does not tell it.
 local function told(fs)
@@ -25,12 +27,14 @@ local function heavy(ns, fs, what)
     T.truthy(sa > 0.9, what .. ": as strong")
 end
 
-T.test("tag letters: every banner's tag has them heavy", function()
+T.test("tag letters: every banner's tag has the comic letters, drawn once", function()
     local w = W.load()
     for _, id in ipairs({ "level", "death", "zone", "pull", "rep" }) do
         w:show(id)
         local texts = w:part(id).texts
-        heavy(w.ns, texts.Tagged or texts.Number, id)      -- the level up's tag has the level
+        local fs = texts.Tagged or texts.Number      -- the level up's tag has the level
+        T.eq(w.ns.Render.Heavy(fs), false, id)
+        T.eq((fs:GetFont()), w.ns.Media.Fonts.KomikaDisplay, id)
     end
     noErrors()
 end)
@@ -39,10 +43,10 @@ T.test("tag letters: light letters, another face and a chosen shadow keep their 
     local ns = W.load().ns
     local R, S = ns.Render, ns.Style
     local fs = told(R.Text(CreateFrame("Frame", nil, UIParent)))
-    R.Font(fs, S.TYPE.title.font, 14, { outline = "", shadow = false })
+    R.Font(fs, BUBBLE, 14, { outline = "", shadow = false })
     R.TextColor(fs, S.COMIC.ink)
     heavy(ns, fs, "dark")
-    R.Font(fs, S.TYPE.title.font, 11, { outline = "", shadow = false })
+    R.Font(fs, BUBBLE, 11, { outline = "", shadow = false })
     heavy(ns, fs, "set smaller")
     R.TextColor(fs, S.COMIC.white)
     T.eq(R.Heavy(fs), false)
@@ -53,7 +57,7 @@ T.test("tag letters: light letters, another face and a chosen shadow keep their 
     T.eq(R.Heavy(fs), false, "words to read are as light as they were")
 
     local look = { color = { 1, 0, 0 }, alpha = 0.5, x = 2, y = -2 }
-    R.Font(fs, S.TYPE.title.font, 14, { outline = "", shadow = look })
+    R.Font(fs, BUBBLE, 14, { outline = "", shadow = look })
     R.TextColor(fs, S.COMIC.ink)
     T.eq(R.Heavy(fs), false, "a shadow somebody chose")
     T.eq((fs:GetShadowColor()), 1)
@@ -65,7 +69,7 @@ T.test("tag letters: heavy again after Daylight UI cleared the shadow, or at ano
     local R, S = ns.Render, ns.Style
     local host = CreateFrame("Frame", nil, UIParent)
     local fs = told(R.Text(host))
-    R.Font(fs, S.TYPE.title.font, 14, { outline = "", shadow = false })
+    R.Font(fs, BUBBLE, 14, { outline = "", shadow = false })
     R.TextColor(fs, S.COMIC.ink)
     fs:SetShadowColor(0, 0, 0, 0)
     R.TextColor(fs, S.COMIC.ink)

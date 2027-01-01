@@ -17,6 +17,9 @@
 -- holds (the Settings preview on "Your class") draws the player's own portrait as the live
 -- frame does: the unit's class, the face fallback and the body's edge pair.
 --
+-- A Player or a Target has one picture: its portrait, when on, stands in for the eye art (Eyes.lua), and both pages pick it
+-- with Portrait.Picture and Portrait.Pick.
+--
 -- Settings are PinnoUI's own (portraits.* in Options.lua), shipped off. Every portrait draws
 -- from one snapshot of them and of PinnoUI's own switch, taken by Portrait.Apply out of
 -- combat, so a change made in a fight reaches placement and drawing together once it ends. The
@@ -64,6 +67,7 @@ for _, u in ipairs(Portrait.UNITS) do
     S[u .. "Size"], S[u .. "Gap"] = { lo = 8, hi = 96 }, { lo = 0, hi = 60 }
     S[u .. "Alpha"], S[u .. "Tint"], S[u .. "X"], S[u .. "Y"] = SHARE, "color", OFFSET, OFFSET
 end
+Portrait.SETTINGS.playerLayer, Portrait.SETTINGS.targetLayer = ns.Layers.LEVELS, ns.Layers.LEVELS
 
 -- The setting key's saved value, or its shipped default when it is missing, secret or not one
 -- of its kind. A secret is never compared: the test for one comes first.
@@ -117,6 +121,26 @@ end
 -- Whether unit's portraits draw at all: PinnoUI, the portraits switch and the unit's own.
 function Portrait.On(unit)
     return S("master") == true and S("enabled") == true and DRAWS[unit] == true and S(unit) == true
+end
+
+-- The picture of unit ("player" or "target"), whose frame's module is M (Player or Player.Target): "round", "eyes", "breakout",
+-- "splash" or "none". The round portrait is it whatever the art's own settings say.
+function Portrait.Picture(unit, M)
+    if Portrait.Get("enabled") and Portrait.Get(unit) then return "round" end
+    local st = M.Settings()
+    return st["eyes.on"] == false and "none" or st["eyes.art"]
+end
+
+-- Gives unit that picture. The others keep their settings. The art's are set first, under a portrait that still shows.
+function Portrait.Pick(unit, M, id)
+    local own = ns.Daylight.SetOwn
+    if id == "round" then
+        if not Portrait.Get("enabled") then own("portraits.enabled", true) end
+        return own("portraits." .. unit, true)
+    end
+    M.Set("eyes.on", id ~= "none")
+    if id ~= "none" then M.Set("eyes.art", id) end
+    if Portrait.Get(unit) then own("portraits." .. unit, false) end
 end
 
 -- The unit a factory instance draws a portrait for (one of Portrait.UNITS), or nil.
@@ -279,6 +303,7 @@ function Portrait.New(I, o)
     local stopped, started, listening, built = false, false, false, false
     local drawn, down = false, true
     local placed, laid, anchored
+    local off, over                          -- off: its switch was off last. over: what rides on it, on a layer of its own
     local spot = {}
 
     -- Whether an event's unit u is the one this portrait draws. A unit the client hides is
@@ -349,13 +374,24 @@ function Portrait.New(I, o)
     -- home included, so the next refresh tries again what failed. Put away already, it places
     -- the status group home again while the last placement, by any caller, is unfinished
     -- (I.StatusWhole), whatever placed holds. A finished one was made home, as nothing shows.
+    -- One that is switched off fades out.
     local function hide()
         if not built then return end
+        local was = off
+        off = not stopped and not Portrait.On(unit)
         if down then
             if I.StatusWhole and not I.StatusWhole() then show(false) end
             return
         end
         local run = ns.Daylight.Run
+        if off and not was and ns.Passage.Moves() and box:IsVisible() then
+            local home = show(false)
+            down = home
+            return ns.Passage.Frame(box, false, function()
+                local ran, away = run(Render.HousingAway, box.housing)
+                down = down and ran and away ~= false
+            end)
+        end
         local ran, away = run(Render.HousingAway, box.housing)
         local hidden = run(box.Hide, box)
         local home = hidden and show(false)
@@ -419,6 +455,12 @@ function Portrait.New(I, o)
         Render.HousingRound(h, round and { px = plan.size, border = { color = edge.color, alpha = edge.alpha, size = edge.size * k },
             keyline = edge.keyline and { color = line.color, alpha = line.alpha, size = line.size * k } } or nil)
         box:Show()
+        if not ns.Passage.Shown(box) then
+            ns.Passage.Frame(box, true)
+        elseif off then
+            ns.Passage.In(box)
+        end
+        off = false
         show(true)
     end
 
@@ -491,6 +533,17 @@ function Portrait.New(I, o)
             box:SetPoint("TOPRIGHT", f.health, "TOPLEFT", Geometry.Px(f.frame, plan.x - plan.gap), dy)
         end
         anchored = true
+        local layer = S(unit .. "Layer") or ns.Layers.DEFAULT
+        ns.Layers.Set(box, f.frame, layer, f.health:GetFrameLevel(), "portrait", o.fixture ~= nil, function(_, n)
+            Player.HoldLevel(box, n)
+            Render.HousingLevel(box.housing)
+        end)
+        if layer ~= ns.Layers.DEFAULT and not over then
+            over = CreateFrame("Frame", nil, box)
+            over:SetAllPoints(f.text.layer)
+            over:SetFrameLevel(box:GetFrameLevel() + PS.riders)
+        end
+        spot.over = layer ~= ns.Layers.DEFAULT and over or nil
         if o.secure then
             local b = P.Clicks(f.frame, f.px, 0)
             if b and not cast then cast = ns.Daylight.ClickCast(b) end
@@ -537,7 +590,20 @@ function Portrait.New(I, o)
 
     function P.Box() return box end
     P.unit = unit
+
+    -- Whether it is this unit's picture, on a unit that has other ones.
+    function P.Rounded() return (unit == "player" or unit == "target") and Portrait.On(unit) end
+
+    -- Its switch changed: the eye art comes back or goes, and the rest mark with it.
+    function P.Turn()
+        for _, p in ipairs(I.Parts() or {}) do
+            if p.Turned then p.Turned() end
+        end
+        I.Status()
+    end
     if o.portraits then
+        local rounded = P.Rounded
+        function P.Rounded() return Portrait.With(o.portraits(), rounded) == true end
         for _, name in ipairs({ "Refresh", "Layout" }) do
             local fn = P[name]
             P[name] = function() Portrait.With(o.portraits(), fn) end
@@ -554,9 +620,11 @@ end
 local function apply()
     local run = ns.Daylight.Run
     applying = true
+    local was = { player = Portrait.On("player"), target = Portrait.On("target") }
     run(Portrait.Take)
     for P in pairs(live) do
         if P.Layout then run(P.Layout) end
+        if was[P.unit] ~= nil and was[P.unit] ~= Portrait.On(P.unit) then run(P.Turn) end
     end
     if ns.Party and ns.Party.Apply and ns.IsOn("party.enabled") then run(ns.Party.Apply) end
     applying = false

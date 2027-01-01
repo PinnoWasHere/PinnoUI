@@ -221,17 +221,17 @@ T.test("portraits review6 2: a level font that raises still moves the icons home
     T.truthy(inst.Set("showLevel", true))
     local box = partOf(inst).Box()
     T.eq(select(2, s.icons.leader:GetPoint(1)), box, "on the portrait")
-    local real, armed = ns.Render.Font, true
+    local real, left = ns.Render.Font, 2        -- as the portrait goes, and as the eye art comes back for it
     ns.Render.Font = function(fs, ...)
-        if armed and fs == f.level then
-            armed = false
+        if left > 0 and fs == f.level then
+            left = left - 1
             error("injected level font failure")
         end
         return real(fs, ...)
     end
     ns.Daylight.SetOwn("portraits.player", false)
     ns.Render.Font = real
-    T.falsy(armed, "the font raised")
+    T.eq(left, 0, "the font raised")
     T.truthy(errors():find("injected level font failure", 1, true), "reported")
     T.eq(select(2, s.icons.leader:GetPoint(1)), f.frame, "the crown home all the same")
     T.truthy(f.level:GetNumPoints() > 0 and select(2, f.level:GetPoint(1)) ~= box, "the level anchored home")

@@ -1,6 +1,9 @@
 # PinnoUI 0.1.0
 
 - First scaffold.
+- Your frame and your target's have one Portrait dropdown: eyes, a figure in a fight, a figure always, the round portrait or none. They no longer stand on top of each other, each keeps its settings for when you pick it again, and a change fades in. If you had the round portrait on with the eyes, the round portrait stays.
+- Buffs, debuffs, the eyes or figure and the round portrait each have a Layer: Background, Low, Medium, High or Dialog. They start on Low with the frame, so the map and other windows cover them.
+- The AFK screen's fun fact has its number on a gold comic burst, and the rest on a leaning paper tag.
 - The first-time setup shows the real thing: action bars, the meter, the map with its quests, the threat window and combat text look as they do in play, drawers slide out and numbers fly. A step or a style gets its check once you are past it or picked something.
 - Two action bar looks are redrawn. Comic page is inked panels, each in a white line with a gold tag, on a dark blue page whose color and opacity you can set. Plain is a clean ink border with the key on a paper tag in the corner, and it lights up gold when a spell does.
 - The setup's map, quests and meter choices are clear drawings with the three parts named, and the meter slides out as a drawer.

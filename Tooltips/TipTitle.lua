@@ -49,14 +49,14 @@ end
 local function letters(fs)
     local _, size, flags = GameTooltipHeaderText:GetFont()
     if not plain(size) then return end
-    Render.FontFace(fs, Media.FontFile(Style.TYPE.title.font), size, flags)
+    Render.Face(fs, Media.FontFile(Media.NAME), size, flags)
 end
 
 -- The game's first line in the letters too, so the client makes the tooltip as wide as they are. Set again when the setting changed or
 -- somebody gave the line another font. True when it was set.
 local function face(own)
     local _, size = GameTooltipHeaderText:GetFont()
-    local file = Media.FontFile(Style.TYPE.title.font)
+    local file = Media.FontFile(Media.NAME)
     local reads, high = own.left:GetFont()
     if secret(reads) or not plain(high) or own.file == file and own.size == size and own.reads == reads and own.high == high then return end
     letters(own.left)
@@ -116,7 +116,7 @@ local function write(tip, own, words, c)
     end
     if beside then
         local file, size, flags = right:GetFont()
-        if not secret(file) and plain(size) then Render.FontFace(own.side, file, size, flags) end
+        if not secret(file) and plain(size) then Render.Face(own.side, file, size, flags) end
         own.side:SetText(right:GetText())
         Render.TextColor(own.side, { right:GetTextColor() })
     end

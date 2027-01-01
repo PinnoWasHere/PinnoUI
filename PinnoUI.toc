@@ -25,6 +25,7 @@ Look\Sheet.lua
 Look\Compose.lua
 Look\Panel.lua
 Look\Layout.lua
+Look\Layers.lua
 Settings\Links.lua
 Look\Palette.lua
 Settings\Former.lua
