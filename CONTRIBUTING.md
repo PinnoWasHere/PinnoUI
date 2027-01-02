@@ -1,26 +1,26 @@
-# Contributing to PinnoUI
+# Contributing to PenUltimate UI
 
-PinnoUI is a Daylight UI plugin for WoW: Forever. It gives Daylight UI's frames a look
+PenUltimate UI is a Daylight UI plugin for WoW: Forever and retail. It gives Daylight UI's frames a look
 of its own. This page covers setup, the tests, the
 rules a change must follow, and how to send it.
 
 ## Setup
 
 1. Fork this repository and clone your fork into a folder named `PinnoUI`,
-   somewhere outside the game folder. The game's launcher can't update while an editor
-   holds files open inside it.
+   the name the code has until the next version. Put it somewhere outside the game
+   folder. The game's launcher can't update while an editor holds files open inside it.
 2. Link the clone into the game. On Windows, in PowerShell:
 
    ```
    New-Item -ItemType Junction -Path "<game>\_forever_\Interface\AddOns\PinnoUI" -Target "<your clone>"
    ```
 
-3. Install Daylight UI in the game as usual. PinnoUI needs it.
+3. Install Daylight UI in the game as usual. PenUltimate UI needs it.
 4. In the game, `/reload` loads your changes, new files included.
 
 ## Tests
 
-The tests run PinnoUI on top of Daylight UI in a fake copy of the game, with no
+The tests run PenUltimate UI on top of Daylight UI in a fake copy of the game, with no
 WoW running. You need [LuaJIT](https://luajit.org), Python 3 and git. On Ubuntu, build
 LuaJIT from source: the packaged one adds Lua 5.2 behavior, and a few tests fail on it.
 
@@ -60,8 +60,8 @@ client does.
 
 ## Rules
 
-- **WoW: Forever only.** Interface 16001: classic content on the modern client. Code
-  written for the old Classic clients often doesn't work here.
+- **WoW: Forever and retail.** Interface 16001, classic content on the modern client, and
+  120107. Code written for the old Classic clients often doesn't work here.
 - **Secret values.** In combat and in restricted content, many API returns are secret.
   You may pass one to a setter, but you can't compare it, do math on it, test it in an
   `if`, or use it as a table key. Check what a game function returns before using it.
@@ -70,7 +70,7 @@ client does.
 - **Never hook the game's frames.** No `hooksecurefunc` on a game object's method: in
   this client it breaks the game's own protected calls. React to events, or to Daylight
   UI's API, instead. `tests/Core/test_guards.lua` catches most of these.
-- **One look, one builder.** PinnoUI has a look of its own, and Daylight UI supplies the
+- **One look, one builder.** PenUltimate UI has a look of its own, and Daylight UI supplies the
   function behind it. Every visible piece goes through the one builder for its treatment.
   Only `Render.lua` creates and colors textures and sets fonts, only `Style.lua` holds
   colors and names a typeface (text roles in `Style.TYPE`), and only `Media.lua` names media
@@ -93,9 +93,9 @@ client does.
 
 ## License
 
-PinnoUI is source-available, not open source. Read `LICENSE` before you start.
+PenUltimate UI is source-available, not open source. Read `LICENSE` before you start.
 You may fork this repository to prepare pull requests to it; you may not republish
-PinnoUI or reuse its code, art or text elsewhere. `AGENTS.md` asks automated tools not
+PenUltimate UI or reuse its code, art or text elsewhere. `AGENTS.md` asks automated tools not
 to copy or train on this code, and applies to any tool you work with here.
 
 By opening a pull request, you confirm the work is yours to give, and you give the author the

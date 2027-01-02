@@ -1,26 +1,26 @@
 Copyright (c) 2026 PinnoWasHere. All rights reserved.
 
-PinnoUI is free to download and play with. The source is public so people can read it,
-report problems and help improve it. It is source-available, not open source.
+PenUltimate UI (PinnoUI until test version 24) is free to download and play with. The source
+is public so people can read it, report problems and help improve it. It is source-available, not open source.
 
 What you may do:
-- Use PinnoUI in the game.
+- Use PenUltimate UI in the game.
 - Fork this repository on GitHub and change your fork to prepare pull requests back to it.
-- Make addons and profile packs that run on top of PinnoUI (see below).
+- Make addons and profile packs that run on top of PenUltimate UI (see below).
 
 What you may not do without the author's written permission:
-- Redistribute, re-upload or publish PinnoUI or any part of it (code, art or layouts),
+- Redistribute, re-upload or publish PenUltimate UI or any part of it (code, art or layouts),
   changed or not, anywhere other than a pull request to this repository.
 - Reuse its code, art or layouts in another addon or project.
 
 Contributions: by sending a pull request, patch or other contribution, you confirm it is
 your own work (or you have the right to send it), and you give the author a perpetual,
 worldwide, royalty-free, irrevocable license to use, change, relicense and distribute it as
-part of PinnoUI or otherwise.
+part of PenUltimate UI or otherwise.
 
-Addons and profile packs that run on top of PinnoUI need no permission. They are your own
-work under your own license. They must not include copies of PinnoUI's code or art, must need
-PinnoUI installed to run, and must stay free for everyone. Donations are fine; nothing may be
+Addons and profile packs that run on top of PenUltimate UI need no permission. They are your own
+work under your own license. They must not include copies of PenUltimate UI's code or art, must need
+PenUltimate UI installed to run, and must stay free for everyone. Donations are fine; nothing may be
 locked behind a payment, subscription or early access.
 
 Exceptions: the fonts in Media/Fonts/ keep their own license, the SIL Open Font License 1.1.

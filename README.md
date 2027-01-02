@@ -1,20 +1,24 @@
-# PinnoUI (DaylightUI Plugin)
+# PenUltimate UI (DaylightUI Plugin)
 
-![PinnoUI](.github/logo.png)
+<img src=".github/logo.png" alt="PenUltimate UI" width="280">
 
-A comic book look for [Daylight UI](https://github.com/dayightt/DaylightUI) on WoW: Forever.
-Daylight UI does the work; PinnoUI draws the frames, bars, windows and icons.
+A comic book look for [Daylight UI](https://github.com/dayightt/DaylightUI) on WoW: Forever and retail.
+Daylight UI does the work; PenUltimate UI draws the frames, bars, windows and icons.
+
+**PenUltimate UI is the new name of PinnoUI.** The newest download, test version 24, still has the old
+name, so its folder is `PinnoUI` and its command is `/pui`. The next version brings the new name.
 
 This is a test version. Expect rough edges, and please report them.
 
 ## Install
 
-You need **Daylight UI 3.4 or newer**. PinnoUI stays off without it.
+You need **Daylight UI 3.4 or newer**. PenUltimate UI stays off without it.
 
 1. Install or update Daylight UI.
 2. Download `PinnoUI-<version>.zip` from this repository's Releases page. The green Code button's
    zip is the source, not the addon.
-3. Unzip it into `World of Warcraft\_forever_\Interface\AddOns`. You should end up with
+3. Unzip it into `Interface\AddOns`, under `World of Warcraft\_forever_` for Forever and
+   `World of Warcraft\_retail_` for retail. You should end up with
    `AddOns\PinnoUI\PinnoUI.toc`.
 4. Start the game, or type `/reload` if it is running. `/pui` opens the settings.
 
@@ -33,7 +37,7 @@ Pull requests are welcome, from people and from people working with AI tools. Re
 ## License
 
 All rights reserved. You may read the code, and fork it to send pull requests here. You may not
-reuse PinnoUI's code or art anywhere else, by hand or with an AI tool, without permission. See
+reuse PenUltimate UI's code or art anywhere else, by hand or with an AI tool, without permission. See
 `LICENSE` and `AGENTS.md`.
 
 The fonts have their own license, the SIL Open Font License 1.1. Pinno is a modified version of
