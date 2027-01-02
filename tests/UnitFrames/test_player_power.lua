@@ -13,7 +13,7 @@ local function player(o)
         powerToken = o.powerToken or "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440 and UI scale 0.64, the player module on, V2 by default.
+-- PenUltimate UI after login at 5120 x 1440 and UI scale 0.64, the player module on, V2 by default.
 local function load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, before = function()

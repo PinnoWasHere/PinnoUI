@@ -5,7 +5,7 @@ local Style, Media, Geometry, Render, Daylight = ns.Style, ns.Media, ns.Geometry
 
 -- The shapes of an action button (Study 071): Leaning keys, Cut corners and a square, which a comic page and plain buttons wear.
 -- Daylight UI draws a shaped button already: its border, band, background, shadow and masks, their colors and every ease between them (ActionBars Skin.Shape, PaintShape). This gives
--- those pieces PinnoUI's art and places, and puts the key on a tag. So a proc, a press, the pointer, range and an empty slot
+-- those pieces PenUltimate UI's art and places, and puts the key on a tag. So a proc, a press, the pointer, range and an empty slot
 -- stay Daylight UI's to show.
 --
 -- K, a look (ActionBars.Keys): { shape ("lean", "cut" or "box"), line and ink (px), lineColor, inkColor, lit, tag, tagText, corner (the px
@@ -75,7 +75,7 @@ local function same(was, now)
 end
 
 -- Text key and its tag in the corner of btn, H units tall. w keeps the tag and has the art and its room (wide). Daylight UI places and
--- colors the key with each draw. The tag is PinnoUI's and hangs on the key, so it is drawn again only when its look or the button's
+-- colors the key with each draw. The tag is PenUltimate UI's and hangs on the key, so it is drawn again only when its look or the button's
 -- size changed.
 local function dressTag(btn, key, w, K, H)
     local S, wide = Style.KEYS[K.shape], w.wide
@@ -160,7 +160,7 @@ function ActionKeys.Paper(st, shape, across)
     skin(st, art, art, art)
 end
 
--- Daylight UI's shape pieces st on btn, W x H units, in look K: PinnoUI's art and places. w gets the
+-- Daylight UI's shape pieces st on btn, W x H units, in look K: PenUltimate UI's art and places. w gets the
 -- shape, its box's width in px (across), its room on each side and the art inside the line.
 local function dressShape(btn, st, w, K, W, H)
     local wide, edge = W * Style.KEYS[K.shape].wide, K.line + K.ink
@@ -249,7 +249,7 @@ function ActionKeys.Dress(btn, o, K, stands)
     w.made = madeOf(btn, o, K)
 end
 
--- Daylight UI drew the button of pieces st in its own look again: PinnoUI's places on the icon and its washes go. The tag's
+-- Daylight UI drew the button of pieces st in its own look again: PenUltimate UI's places on the icon and its washes go. The tag's
 -- textures stay with the pieces for the next look.
 function ActionKeys.Undress(st)
     local w = worn[st]

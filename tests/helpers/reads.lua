@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- Records what a live surface asks: each setting key its code reads, Daylight UI's and PinnoUI's, and each game
+-- Records what a live surface asks: each setting key its code reads, Daylight UI's and PenUltimate UI's, and each game
 -- function it calls with the answers it got. The parity sweep (parity_reads.lua) tries what is found here, so a
 -- setting or a state nobody listed fails it by name.
 --
@@ -18,7 +18,7 @@ local rget, rset, rnext = real.rawget, real.rawset, real.next
 local ASIDE = { "Workspace%a*Preview%.lua$", "[/\\]Options%.lua$", "[/\\]Options[/\\]", "[/\\]Sample%.lua$", "[/\\]Preview%a*%.lua$" }
 
 -- Functions that read a setting for their caller.
-local FOR_OTHERS = { "DaylightUI[/\\]BarFx%.lua$", "DaylightUI[/\\]Media%.lua$", "DaylightUI[/\\]DB%.lua$", "DaylightUI[/\\]Core%.lua$", "PinnoUI[/\\]PinnoUI%.lua$" }
+local FOR_OTHERS = { "DaylightUI[/\\]BarFx%.lua$", "DaylightUI[/\\]Media%.lua$", "DaylightUI[/\\]DB%.lua$", "DaylightUI[/\\]Core%.lua$", "PenUltimateUI[/\\]PenUltimateUI%.lua$" }
 
 -- What asks for no setting: a table told from a frame or a secret by a name no setting has, and the two functions of
 -- Daylight UI's that go through whole tables without using a value: whether a table is its own (API.lua ours, asked

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local C = require("chat_art_world")
 
--- Daylight UI's whispers beside PinnoUI's chat: the tiles, the conversation, a new line's preview and the words to click in them wear the
+-- Daylight UI's whispers beside PenUltimate UI's chat: the tiles, the conversation, a new line's preview and the words to click in them wear the
 -- look, and a new whisper keeps its color.
 
 local function world()
@@ -39,7 +39,7 @@ T.test("whispers: the tile, the conversation and the preview wear the look, insi
         if s and s.opts.window and f:GetObjectType() == "Button" then preview = s end
     end
     T.truthy(preview and ns.Shells.On(preview), "the preview")
-    T.falsy(ns.Shells.On(S.GetShell(CH.Chat.Panel())), "the chat's own box stays PinnoUI's chat's")
+    T.falsy(ns.Shells.On(S.GetShell(CH.Chat.Panel())), "the chat's own box stays PenUltimate UI's chat's")
     ns.Daylight.SetOwn("windows.otherOn", false)
     for _ = 1, 4 do stub.RunTimers() end
     T.falsy(ns.Shells.On(tile) or ns.Shells.On(card), "off gives them back")

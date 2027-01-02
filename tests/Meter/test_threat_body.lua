@@ -15,7 +15,7 @@ local function drawn(v)
     return false
 end
 
--- PinnoUI's threat window up, free (no meter window in this world).
+-- PenUltimate UI's threat window up, free (no meter window in this world).
 local function up(o)
     local ns, fx = W.fake(o)
     ns.Threat.Apply()

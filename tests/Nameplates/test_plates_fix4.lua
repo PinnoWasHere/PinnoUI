@@ -18,7 +18,7 @@ local function lockCalls(fn)
     return stub.lockErrors - before
 end
 
--- Every piece of PinnoUI's art on skin s that would draw now.
+-- Every piece of PenUltimate UI's art on skin s that would draw now.
 local function shownArt(s)
     local out = {}
     for _, key in ipairs({ "body", "levelBox", "rail", "nameText", "levelText", "crest" }) do
@@ -70,18 +70,18 @@ T.test("fix4 B1: Navani never shows Rank, with only the root refused, before any
         T.eq(q, p, "Daylight UI reused the frame")
         T.truthy(q.friendly, "Daylight UI sees a friend")
         T.isnil(readName(s), "while the root refuses: no replacement name")
-        T.eq(shownArt(s), "", "while the root refuses: no PinnoUI art")
+        T.eq(shownArt(s), "", "while the root refuses: no PenUltimate UI art")
     end)
     T.eq(calls, 0, "nothing refused was called")
     W.allow(s.root)
     T.isnil(readName(s), "access back: no replacement name")
-    T.eq(shownArt(s), "", "access back: no PinnoUI art")
+    T.eq(shownArt(s), "", "access back: no PenUltimate UI art")
     T.eq(p.name:GetAlpha(), 1, "Navani's own name shows")
     for _ = 1, 10 do stub.FireEvent("UNIT_HEALTH", "nameplate2") end
     stub.RunTimers()
     T.isnil(readName(s), "after health updates and timers")
     T.eq(shownArt(s), "", "after health updates and timers: no art")
-    DUI:Set("PinnoUI", "plates.body", "C")
+    DUI:Set("PenUltimateUI", "plates.body", "C")
     stub.RunTimers()
     T.falsy(s.dirty, "the settings repaint finished the cleanup with the plates off")
     T.falsy(s.root:IsShown(), "the root hidden")
@@ -135,7 +135,7 @@ for _, key in ipairs(TEX) do
         W.forbid(t)
         recycle(ns, t)
         W.allow(t)
-        DUI:Set("PinnoUI", "plates.hatchAlpha", 0.5)
+        DUI:Set("PenUltimateUI", "plates.hatchAlpha", 0.5)
         stub.RunTimers()
         T.falsy(t:IsShown(), key .. ": hidden by the repaint")
         T.falsy(s.dirty)
@@ -254,7 +254,7 @@ end)
 
 -- == C1: a failed release on the rail-off path ==
 
-T.test("fix4 C1: a failed level release with the rail turned off raises nothing of PinnoUI's own", function()
+T.test("fix4 C1: a failed level release with the rail turned off raises nothing of PenUltimate UI's own", function()
     local _, ns = W.load()
     local p = W.show("nameplate1", W.mob("Ranked", { classification = "elite" }))
     local s = skin(ns, p)

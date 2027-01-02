@@ -5,9 +5,6 @@
 A comic book look for [Daylight UI](https://github.com/dayightt/DaylightUI) on WoW: Forever and retail.
 Daylight UI does the work; PenUltimate UI draws the frames, bars, windows and icons.
 
-**PenUltimate UI is the new name of PinnoUI.** The newest download, test version 24, still has the old
-name, so its folder is `PinnoUI` and its command is `/pui`. The next version brings the new name.
-
 This is a test version. Expect rough edges, and please report them.
 
 ## Install
@@ -15,14 +12,17 @@ This is a test version. Expect rough edges, and please report them.
 You need **Daylight UI 3.4 or newer**. PenUltimate UI stays off without it.
 
 1. Install or update Daylight UI.
-2. Download `PinnoUI-<version>.zip` from this repository's Releases page. The green Code button's
+2. Download `PenUltimateUI-<version>.zip` from this repository's Releases page. The green Code button's
    zip is the source, not the addon.
 3. Unzip it into `Interface\AddOns`, under `World of Warcraft\_forever_` for Forever and
    `World of Warcraft\_retail_` for retail. You should end up with
-   `AddOns\PinnoUI\PinnoUI.toc`.
-4. Start the game, or type `/reload` if it is running. `/pui` opens the settings.
+   `AddOns\PenUltimateUI\PenUltimateUI.toc`.
+4. Start the game, or type `/reload` if it is running. `/puui` opens the settings.
 
-To remove it, delete the `PinnoUI` folder and `/reload`. Daylight UI's own look comes back.
+PinnoUI is called PenUltimate UI now. If you had it, delete the old `PinnoUI` folder when you install
+this one.
+
+To remove it, delete the `PenUltimateUI` folder and `/reload`. Daylight UI's own look comes back.
 
 ## Report a problem
 
@@ -40,7 +40,7 @@ All rights reserved. You may read the code, and fork it to send pull requests he
 reuse PenUltimate UI's code or art anywhere else, by hand or with an AI tool, without permission. See
 `LICENSE` and `AGENTS.md`.
 
-The fonts have their own license, the SIL Open Font License 1.1. Pinno is a modified version of
+The fonts have their own license, the SIL Open Font License 1.1. Comic Page is a modified version of
 [Epilogue](https://github.com/Etcetera-Type-Co/Epilogue) by The Epilogue Project Authors
 (`Media/Fonts/OFL.txt`). Asap Condensed is by The Asap Project Authors
 (`Media/Fonts/OFL-AsapCondensed.txt`). The speech bubbles' letters are Balsamiq Sans by The Balsamiq Sans Project Authors

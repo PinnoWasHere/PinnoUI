@@ -4,7 +4,7 @@ local R = require("reach")
 local W = require("tooltip_world")
 require("former_look").Use()
 
--- Daylight UI's Border glow round PinnoUI's border (docs/tasks/window-small-fixes.yaml): in that border's color, at Daylight UI's size and
+-- Daylight UI's Border glow round PenUltimate UI's border (docs/tasks/window-small-fixes.yaml): in that border's color, at Daylight UI's size and
 -- strength, on windows, every other box and tooltips. Off there, nothing is made.
 
 local HALO = "halo%-"
@@ -91,7 +91,7 @@ T.test("border glow: on, it lies round a window's and a box's border, and follow
     T.eq(#lights(win) + #lights(s), 0, "off again")
     glow(DUI, "soft", 14, 0.8)
     R.set(ns, "enabled", false)
-    T.eq(#lights(win), 0, "PinnoUI's gone with its windows")
+    T.eq(#lights(win), 0, "PenUltimate UI's gone with its windows")
     R.noErrors()
 end)
 
@@ -112,7 +112,7 @@ T.test("border glow: Neon adds its edge light, and a box inside a window has non
     R.noErrors()
 end)
 
-T.test("border glow: a tooltip's takes PinnoUI's border color, and Daylight UI's again with it off", function()
+T.test("border glow: a tooltip's takes PenUltimate UI's border color, and Daylight UI's again with it off", function()
     local DUI, ns, TT = W.load("simple")
     glow(DUI, "soft", 8, 0.5)
     stub.units.mouseover = { name = "Jaina", class = "MAGE", isPlayer = true }

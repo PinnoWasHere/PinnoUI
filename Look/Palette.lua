@@ -208,7 +208,7 @@ function Palette.Sync()
 end
 
 local due
-local owed = false       -- the colors changed since the rest of PinnoUI was last drawn
+local owed = false       -- the colors changed since the rest of PenUltimate UI was last drawn
 
 -- Brings the colors to their settings and draws the settings window in them. True when it did.
 local function show()
@@ -219,7 +219,7 @@ local function show()
     return true
 end
 
--- Draws everything of PinnoUI's in the colors as they are now, if any changed: the settings window at once and the rest on the next frame,
+-- Draws everything of PenUltimate UI's in the colors as they are now, if any changed: the settings window at once and the rest on the next frame,
 -- or all of it at the end of a fight. A color dragged in the picker draws the rest at most every WAIT seconds. True when the settings window
 -- is drawn.
 local WAIT = 0.1

@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("profiles_world")
 local Party, Raid, Plates, Client = require("party_world"), require("raid_world"), require("plates_world"), require("aura_client")
 
--- A look moves, resizes, shows and hides nothing (PinnoUI/Settings/Profiles.lua carries): every setting of every module is set
+-- A look moves, resizes, shows and hides nothing (PenUltimateUI/Settings/Profiles.lua carries): every setting of every module is set
 -- to another value in a profile, its look is used, and everything on the screen is compared with before: each frame,
 -- bar, icon, texture and text, by its place, size, scale and whether it is seen. One round for each file, so each stays
 -- inside its time.
@@ -80,7 +80,7 @@ local function seen()
 
     -- A panel's title bar and the band along a bar's foot are paint, which a look's color preset brings: no piece of their own.
 
-    local foot = _G.PinnoUI.Style.PRESET.foot
+    local foot = _G.PenUltimateUI.Style.PRESET.foot
     for _, f in ipairs(stub.frames) do
         local dots = rawget(f, "titleDots")
         if dots then band[f], band[dots] = true, true end
@@ -217,7 +217,7 @@ local function scenes(DUI)
     end
     moving()
     out.casting = seen()
-    SlashCmdList.PINNOUI("unlock")
+    SlashCmdList.PENULTIMATEUI("unlock")
     T.truthy(DUI.Movers.unlocked, "fixture: unlocked")
     for _ = 1, 3 do stub.RunTimers() end
     moving()
@@ -333,9 +333,9 @@ function F.round(nth, free, raid)
         DUI, ns = load(saved, raid)
         local base = W.deep(ns.mod.db)
         local was = scenes(DUI)
-        for _, id in ipairs({ "PinnoUIPlayerFrame", "PinnoUIThreatPanel", "PinnoUIPlayerSwing", "PinnoUIPlayerCastBar",
-            raid and "PinnoUIRaidGroup1HeaderUnit2" or "PinnoUIPartyHeader" }) do
-            local there = id == "PinnoUIPlayerSwing" and DUI.IS_RETAIL     -- there is none
+        for _, id in ipairs({ "PenUltimateUIPlayerFrame", "PenUltimateUIThreatPanel", "PenUltimateUIPlayerSwing", "PenUltimateUIPlayerCastBar",
+            raid and "PenUltimateUIRaidGroup1HeaderUnit2" or "PenUltimateUIPartyHeader" }) do
+            local there = id == "PenUltimateUIPlayerSwing" and DUI.IS_RETAIL     -- there is none
             for _, scene in pairs(was) do for at in pairs(scene) do there = there or at:find(id .. " ", 1, true) end end
             T.truthy(there, "fixture: " .. id)
         end

@@ -74,7 +74,7 @@ function L.load(o)
     if o.before then o.before(DUI, ns) end
     local w = S.new(L, { DUI = DUI, ns = ns })
 
-    -- PinnoUI's own meter takes Daylight UI's out; here it is off, so Daylight UI's is there to dock.
+    -- PenUltimate UI's own meter takes Daylight UI's out; here it is off, so Daylight UI's is there to dock.
 
     ns.mod.db.meter.enabled = false
     ns.Meter.Apply()

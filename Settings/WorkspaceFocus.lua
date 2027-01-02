@@ -16,8 +16,8 @@ local B = P.B
 -- Reset position waits for a fight's end and rests while the mover is locked (or its lock cannot be read).
 local function fixed() return P.missing() or InCombatLockdown() or WS.Locked(inst) end
 
-local SWITCH = { "focus.enabled", "PinnoUI focus",
-    "PinnoUI's focus in place of Daylight UI's. Off gives Daylight UI's back as it was." }
+local SWITCH = { "focus.enabled", "PenUltimate UI focus",
+    "PenUltimate UI's focus in place of Daylight UI's. Off gives Daylight UI's back as it was." }
 
 local general = B.rows(WS.General(P, SWITCH[1], SWITCH[2], SWITCH[3],
     { { WS.ResetPosition(P, fixed) } }))
@@ -58,7 +58,7 @@ local parts = WS.Parts("focus", preview, ns.WorkspaceIcons.Places("focus", {
 Workspace.AddModule({
     id = "focus", label = "Focus",
     enabled = SWITCH[1], switch = WS.Switch(P, SWITCH[1], SWITCH[2], SWITCH[3]),
-    subtitle = "PinnoUI's focus in place of Daylight UI's",
+    subtitle = "PenUltimate UI's focus in place of Daylight UI's",
     preview = { class = true, type = "player", states = true, instance = preview, parts = parts },
     tabs = {
         { id = "general", label = "General", rows = general, specimen = draw },

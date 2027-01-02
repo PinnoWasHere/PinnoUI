@@ -1,4 +1,4 @@
--- PinnoUI's PvP frames (D31; docs/tasks/lane-look-pvp.yaml): the enemy players the game shows as arena1 to arena3, a
+-- PenUltimate UI's PvP frames (D31; docs/tasks/lane-look-pvp.yaml): the enemy players the game shows as arena1 to arena3, a
 -- battleground's flag and orb carriers, standing in for Daylight UI's while arena.enabled is on. Each is the unit factory
 -- in the focus's construction (Study 042-A B): the hatched body, the level and name on a rail with the raid marker, leader
 -- crown and PvP flag, the percent, the power lane, and the class portrait (Portrait.lua). No cast bar, threat or auras, as
@@ -49,7 +49,7 @@ local PROPS = {
 for _, p in ipairs(Secondary.PROPS) do PROPS[#PROPS + 1] = p end
 Player.LAYOUT_KEYS["stack.direction"], Player.LAYOUT_KEYS["stack.gap"] = true, true
 
--- Daylight UI's own choices for its PvP frames win while PinnoUI's store holds none (Secondary.Follow).
+-- Daylight UI's own choices for its PvP frames win while PenUltimate UI's store holds none (Secondary.Follow).
 local defaults = Secondary.Defaults("B", SIZE.w, SIZE.h, { power = true })
 defaults["stack.direction"], defaults["stack.gap"] = "down", 30
 local computed, follows = Secondary.Follow("arena", defaults, { ["rail.level.on"] = "showLevel", levelColor = "levelColor",
@@ -70,12 +70,12 @@ local function firstSpot(s)
 end
 
 -- Retail's arena opponents have their trinket, crowd control, diminishing returns, spec, casts and auras on Daylight
--- UI's frames, and PinnoUI's have none of them, so Daylight UI's stay there.
+-- UI's frames, and PenUltimate UI's have none of them, so Daylight UI's stay there.
 Carriers.STAYS = Daylight.Retail() and "Daylight UI's arena frames stay on retail" or nil
 
 Player.UNITS.arena = Player.Describe({
-    stays = Carriers.STAYS, name = "arena", unit = "arena1", player = false, key = "arena", label = "PinnoUI PvP frames",
-    powerLabel = "PinnoUI PvP frame power bar", piece = "arena", enabled = "arena.enabled", noun = "PvP frame",
+    stays = Carriers.STAYS, name = "arena", unit = "arena1", player = false, key = "arena", label = "PenUltimate UI PvP frames",
+    powerLabel = "PenUltimate UI PvP frame power bar", piece = "arena", enabled = "arena.enabled", noun = "PvP frame",
     watch = true, mirror = false, ownAmount = true, range = true, rightClick = "focus", textV2 = Secondary.TEXT,
     daylightMover = "unitframes.arena", firstSpot = firstSpot, ownMover = true, railLayout = RAIL,
     material = Secondary.Material, fill = Secondary.FillFrom("arena", "left"), follows = follows, healthText = true,
@@ -95,21 +95,21 @@ Player.UNITS.arena = Player.Describe({
 local holder
 local function hold()
     if not holder then
-        holder = CreateFrame("Frame", "PinnoUIArenaHolder", UIParent)
+        holder = CreateFrame("Frame", "PenUltimateUIArenaHolder", UIParent)
         holder:SetSize(1, 1)
     end
     return holder
 end
 function Carriers.Holder() return holder end
 
-local lead = Player.New({ unit = "arena1", key = "arena", description = Player.UNITS.arena, name = "PinnoUIArenaFrame1",
+local lead = Player.New({ unit = "arena1", key = "arena", description = Player.UNITS.arena, name = "PenUltimateUIArenaFrame1",
     holder = hold, standIn = true, mover = true, secure = true, spot = true })
 Player.Arena = lead
 
 local all, rest = { lead }, {}
 for i = 2, Carriers.COUNT do
     local inst = Player.New({ unit = "arena" .. i, key = "arena" .. i, description = Player.UNITS.arena,
-        name = "PinnoUIArenaFrame" .. i, holder = hold, secure = true, store = function() return lead.Store() end })
+        name = "PenUltimateUIArenaFrame" .. i, holder = hold, secure = true, store = function() return lead.Store() end })
     inst.StoodIn = lead.StoodIn
     all[i], rest[i - 1] = inst, inst
 end
@@ -171,7 +171,7 @@ local fades = false
 local function registerFade()
     if fades then return end
     local shown, of = {}, {}
-    fades = Daylight.RegisterFade({ key = "arena", scope = "PinnoUI", path = "instances.arena.fade", whole = true, float = false,
+    fades = Daylight.RegisterFade({ key = "arena", scope = "PenUltimateUI", path = "instances.arena.fade", whole = true, float = false,
         frames = function()
             local n = 0
             for _, inst in ipairs(all) do

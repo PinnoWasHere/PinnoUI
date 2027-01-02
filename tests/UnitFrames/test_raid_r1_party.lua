@@ -1,9 +1,9 @@
 local stub = require("stub")
 local W = require("raid_world")
 
--- Daylight UI's "raid frames in a party" with PinnoUI's raid on: our raid takes the party,
+-- Daylight UI's "raid frames in a party" with PenUltimate UI's raid on: our raid takes the party,
 -- and Party's step-aside follows our raid while Daylight UI's raid is stood in for.
-T.test("raid R1: with raid frames in a party, PinnoUI's raid shows the party and Party steps aside", function()
+T.test("raid R1: with raid frames in a party, PenUltimate UI's raid shows the party and Party steps aside", function()
     local DUI, ns, UF = W.Load({ party = true })
     local R, P = ns.Raid, ns.Party
     local function check(raidShows, label)

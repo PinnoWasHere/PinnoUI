@@ -11,7 +11,7 @@ local function player(o)
         leader = o.leader, pvp = o.pvp, level = o.level or 60 }
 end
 
--- PinnoUI on Daylight UI's unit frames after login, at 5120 x 1440 and UI scale 0.64. o.on
+-- PenUltimate UI on Daylight UI's unit frames after login, at 5120 x 1440 and UI scale 0.64. o.on
 -- turns the player module on (the Developer Studio's switch) and applies it. These tests hold
 -- the Porcelain body as built before V2 became the default (owner, 2026-12-12), so each selects
 -- architecture = "porcelain" (o.bare: none, for a test of first adoption, whose store must

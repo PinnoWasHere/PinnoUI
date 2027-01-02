@@ -1,7 +1,7 @@
 local stub = require("stub")
 local R = require("reach")
 
--- PinnoUI on Daylight UI's own chat module with its speech bubbles on (test_bubbles, test_opacity_surfaces).
+-- PenUltimate UI on Daylight UI's own chat module with its speech bubbles on (test_bubbles, test_opacity_surfaces).
 
 local M = {}
 
@@ -33,7 +33,7 @@ local function measure()
     end
 end
 
--- before(): runs before the addon loads. Returns PinnoUI's namespace, the chat module's and Daylight UI.
+-- before(): runs before the addon loads. Returns PenUltimate UI's namespace, the chat module's and Daylight UI.
 function M.load(before)
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, login = false, before = function()
         if before then before() end

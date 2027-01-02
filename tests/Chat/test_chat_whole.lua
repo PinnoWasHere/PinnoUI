@@ -3,11 +3,11 @@ local Clip = require("chat_clip")
 local R = require("reach")
 require("former_look").Use()
 
--- Nothing Daylight UI's chat does or shows is lost under PinnoUI's (docs/tasks/lane-final-chat.yaml): the drag by the
+-- Nothing Daylight UI's chat does or shows is lost under PenUltimate UI's (docs/tasks/lane-final-chat.yaml): the drag by the
 -- tab row, the click on the open tab, a tab dropped on the other panel, the second panel's window and Copy icon, the
 -- "Newest" pill. Every case runs on Daylight UI's own chat module.
 
--- PinnoUI's chat on Daylight UI's real chat. second: a tab on the second panel.
+-- PenUltimate UI's chat on Daylight UI's real chat. second: a tab on the second panel.
 local function load(second)
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, login = false, before = function()
         stub.addonMeta.DaylightUI = { Version = "3.4" }
@@ -20,7 +20,7 @@ local function load(second)
     _G.EventRegistry = { RegisterCallback = function() end, UnregisterCallback = function() end }
     _G.IsMouseButtonDown = function() return false end
     _G.IsShiftKeyDown = function() return false end
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.FireEvent("PLAYER_LOGIN")
     stub.RunTimers()
     if second then
@@ -193,13 +193,13 @@ T.test("second chat panel: the main panel's window, from the same settings, on D
     ns.ChatPanel.Set("look", "tonal")
     T.falsy(side.rail.frame:IsShown(), "Header band: no rail")
     T.eq(ns.ChatTabs.Strip(true).tabs.o.style, "wash")
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     T.falsy(side.frame:IsShown(), "off: gone")
     R.noErrors()
 end)
 
-T.test("second chat panel: the Copy icon is PinnoUI's and opens that panel's lines", function()
+T.test("second chat panel: the Copy icon is PenUltimate UI's and opens that panel's lines", function()
     local ns, CH = load(true)
     local copy = ns.ChatIcons.Pane(true).icons.copy
     T.truthy(copy and copy.frame:IsShown())
@@ -218,7 +218,7 @@ T.test("a window pulled out of the game's dock is out of sight in Daylight UI's 
     T.eq(ns.ChatPanel.State(), "taken")
 end)
 
-T.test("chat pill: Newest wears the chip of the windows' look on both panels while PinnoUI draws the chat", function()
+T.test("chat pill: Newest wears the chip of the windows' look on both panels while PenUltimate UI draws the chat", function()
     local ns, CH = load(true)
     R.set(ns, "enabled", true)
     T.eq(ns.ChatPanel.State(), "taken")

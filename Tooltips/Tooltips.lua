@@ -3,20 +3,20 @@
 -- their border's color and opacity. Daylight UI's background reaches out to it; its body, text,
 -- rows, bars, icons, banner, corner curve, cut, shadow and glow stay its own. The colored light it
 -- draws along the top lies in its border's width, so it goes with the border. It ships off
--- behind tooltips.enabled, and follows the windows: with PinnoUI's windows off, the tooltips
+-- behind tooltips.enabled, and follows the windows: with PenUltimate UI's windows off, the tooltips
 -- keep Daylight UI's border too.
 --
 -- Each tooltip shell (Daylight.Tooltips: a game tooltip's box and its compare tab, the Rich card,
 -- the fight pill, a fading ghost) keeps every one of Daylight UI's pieces where Daylight UI lays
--- it. PinnoUI sets only the shell's opts.onPaint, the last step of each of Daylight UI's paints
+-- it. PenUltimate UI sets only the shell's opts.onPaint, the last step of each of Daylight UI's paints
 -- (Style.lua 1948-1995), which follows every layout. It clears Daylight UI's border pieces and
--- lays PinnoUI's own thin ring along the same outer curve and cut, with a skirt in the
+-- lays PenUltimate UI's own thin ring along the same outer curve and cut, with a skirt in the
 -- background's color between the ring and Daylight UI's background (Daylight.Tooltips.Thin).
 -- Nothing of Daylight UI's is laid out again and no size is read, so a secret-sized tooltip (a
 -- fight's frame-only card) is dressed as any other.
 --
--- Off, a Daylight UI the part does not fit (Daylight.Fit), the windows off and PinnoUI off each hide
--- PinnoUI's pieces and give every shell its own onPaint back. Daylight UI paints its border's colors again
+-- Off, a Daylight UI the part does not fit (Daylight.Fit), the windows off and PenUltimate UI off each hide
+-- PenUltimate UI's pieces and give every shell its own onPaint back. Daylight UI paints its border's colors again
 -- at once; when its shell code changed no internal is called, and the shell is laid out at its next show
 -- (its dirty mark, Style.lua 1368-1370). A paint or give-back that fails is tried again at the
 -- next Apply. Nothing of Daylight UI's settings is written or held.
@@ -65,7 +65,7 @@ function Tooltips.Store()
     return t
 end
 
--- Whether Daylight UI shell s wears PinnoUI's border now. Read only.
+-- Whether Daylight UI shell s wears PenUltimate UI's border now. Read only.
 function Tooltips.On(s)
     local r = recs[s]
     return r ~= nil and r.on == true
@@ -83,7 +83,7 @@ end
 -- The border as resolved at the last Apply, or nil while off. Read only.
 function Tooltips.Border() return on and border or nil end
 
--- The box PinnoUI's border is on at frame f and the border's px, or nil. Read only.
+-- The box PenUltimate UI's border is on at frame f and the border's px, or nil. Read only.
 function Tooltips.Corner(f)
     local s = on and Daylight.Shells.Of(f)
     if s and border and Tooltips.On(s) then return s, ns.Render.EdgePx(border) end
@@ -105,7 +105,7 @@ end
 
 local function resolve() border = bordered(playerClass()) end
 
--- Whether the tooltips are dressed: their switch, the windows' switch and PinnoUI on, and a
+-- Whether the tooltips are dressed: their switch, the windows' switch and PenUltimate UI on, and a
 -- Daylight UI the part fits, whose Tooltip module draws them (not PrettyTooltip).
 local function wanted()
     return ns.ModuleOn("tooltips") and ns.ModuleOn("windows") and Tips.Checked() and Tips.Available()
@@ -114,7 +114,7 @@ end
 -- == One shell ==
 
 -- The shells' opts.onPaint while dressed: the shell's own onPaint first, if it had one, then
--- PinnoUI's colors over Daylight UI's.
+-- PenUltimate UI's colors over Daylight UI's.
 local function recolor(s)
     local r = recs[s]
     if not r then return end
@@ -174,7 +174,7 @@ local function take(r)
     return true
 end
 
--- Daylight UI paints shell s's colors again, and with them PinnoUI's while it is dressed. A
+-- Daylight UI paints shell s's colors again, and with them PenUltimate UI's while it is dressed. A
 -- failed paint is kept as what to try again.
 local function paint(s, what)
     if Tips.Paint(s) then
@@ -185,7 +185,7 @@ local function paint(s, what)
     return false
 end
 
--- Shell s (kind, base and tab as Daylight.Tooltips.Kind) takes PinnoUI's border. Its record, or
+-- Shell s (kind, base and tab as Daylight.Tooltips.Kind) takes PenUltimate UI's border. Its record, or
 -- nil when s or its tooltip is forbidden.
 local function dress(s, kind, base, tab)
     if not (on and s) then return nil end
@@ -403,7 +403,7 @@ end
 -- == Settings schema ==
 
 -- The tooltips settings' schema, stored as tooltips.schema. 1: the switch, off for every profile,
--- and the border's tokens. 2: the border's settings are PinnoUI's to default (Links.Settle). 3: the border is Global
+-- and the border's tokens. 2: the border's settings are PenUltimate UI's to default (Links.Settle). 3: the border is Global
 -- appearance's alone (D42), so what a tooltip's own had is removed.
 -- A later step that changes a shipped value stores the earlier one on
 -- each table marked before it, as Windows.SCHEMA does, so nothing changes on a player by itself
@@ -417,12 +417,12 @@ local function markSchema(t)
     rawset(t, "schema", Tooltips.SCHEMA)
 end
 
--- A profile Daylight UI builds (Daylight.OnProfileBuilt), as it came. A profile with no PinnoUI
+-- A profile Daylight UI builds (Daylight.OnProfileBuilt), as it came. A profile with no PenUltimate UI
 -- or tooltips settings is a fresh one, and fills from the defaults.
 function Tooltips.Upgrade(p)
     if type(p) ~= "table" or secret(p) then return end
     local mods = rawget(p, "modules")
-    local mod = type(mods) == "table" and not secret(mods) and rawget(mods, "PinnoUI")
+    local mod = type(mods) == "table" and not secret(mods) and rawget(mods, "PenUltimateUI")
     local t = type(mod) == "table" and not secret(mod) and rawget(mod, "tooltips")
     if type(t) == "table" and not secret(t) then markSchema(t) end
 end

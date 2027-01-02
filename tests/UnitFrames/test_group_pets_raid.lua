@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("raid_world")
 
--- Daylight UI's raid pets beside PinnoUI's Raid, and the first spots of its Focus target and Pet target
+-- Daylight UI's raid pets beside PenUltimate UI's Raid, and the first spots of its Focus target and Pet target
 -- (docs/tasks/group-pets.yaml). The block is Daylight UI's own, on the game's pet header (stub.PetHeaders).
 
 local function settle()
@@ -63,7 +63,7 @@ local function lastEdge(ns, groups)
     return (groups * l.w + (groups - 1) * l.across) / ns.Geometry.Px(ns.Raid.Holder(), 1)
 end
 
-T.test("raid pets: the raid's pets show beside PinnoUI's raid as tiles of its tiles' size", function()
+T.test("raid pets: the raid's pets show beside PenUltimate UI's raid as tiles of its tiles' size", function()
     local DUI, ns, UF = load(true)
     raid(10, { 6, 7 })
     local list = tiles(UF)
@@ -89,7 +89,7 @@ T.test("raid pets: the raid's pets show beside PinnoUI's raid as tiles of its ti
     clean()
 end)
 
-T.test("raid pets: they follow PinnoUI's tile size, growth and shown groups", function()
+T.test("raid pets: they follow PenUltimate UI's tile size, growth and shown groups", function()
     local _, ns, UF = load(true)
     raid(10, { 1, 2, 7 })
     ns.Raid.Set("width", 120)
@@ -165,7 +165,7 @@ local function shape(UF)
     return table.concat(out, "\n")
 end
 
-T.test("raid pets: with PinnoUI's Raid off again the block is Daylight UI's own to the last setting", function()
+T.test("raid pets: with PenUltimate UI's Raid off again the block is Daylight UI's own to the last setting", function()
     local _, _, own = load(false)
     raid(10, { 6 })
     local want = shape(own)
@@ -183,7 +183,7 @@ T.test("raid pets: with PinnoUI's Raid off again the block is Daylight UI's own 
     clean()
 end)
 
-T.test("raid pets: PinnoUI's raid used in a party takes the party's pets along", function()
+T.test("raid pets: PenUltimate UI's raid used in a party takes the party's pets along", function()
     local DUI, ns, UF = load(true)
     DUI:Set("UnitFrames", "party.enabled", false)
     DUI:Set("UnitFrames", "raid.showInParty", true)
@@ -198,7 +198,7 @@ T.test("raid pets: PinnoUI's raid used in a party takes the party's pets along",
     clean()
 end)
 
-T.test("raid pets: on a handle of their own they first stand by PinnoUI's raid, and a spot set by hand stays", function()
+T.test("raid pets: on a handle of their own they first stand by PenUltimate UI's raid, and a spot set by hand stays", function()
     local DUI, ns, UF = load(true, { ["raid.pets.at"] = "free" })
     raid(10, { 6 })
     T.truthy(box(ns, UF.RaidPets.holder).l > lastEdge(ns))
@@ -215,9 +215,9 @@ end)
 
 -- == First spots ==
 
-T.test("focus target and pet target: their first spot follows PinnoUI's Focus and Pet while those are on", function()
-    for what, o in pairs({ focus = { "focustarget", "PinnoUIFocusFrame", "DaylightUIFrame_focus" },
-        pet = { "pettarget", "PinnoUIPetFrame", "DaylightUIFrame_pet" } }) do
+T.test("focus target and pet target: their first spot follows PenUltimate UI's Focus and Pet while those are on", function()
+    for what, o in pairs({ focus = { "focustarget", "PenUltimateUIFocusFrame", "DaylightUIFrame_focus" },
+        pet = { "pettarget", "PenUltimateUIPetFrame", "DaylightUIFrame_pet" } }) do
         local DUI, ns, UF = W.Load({ on = false })
         local f = UF.frames[o[1]]
         local function on() return (select(2, f:GetPoint(1))) end
@@ -237,7 +237,7 @@ T.test("focus target and pet target: their first spot follows PinnoUI's Focus an
     end
 end)
 
-T.test("focus target: a spot the player set stays, with PinnoUI's Focus on or off", function()
+T.test("focus target: a spot the player set stays, with PenUltimate UI's Focus on or off", function()
     local DUI, ns, UF = W.Load({ on = false })
     DUI.DB.Positions()["unitframes.focustarget"] = { 120, -80 }
     DUI.Movers.Apply("unitframes.focustarget")
@@ -252,7 +252,7 @@ T.test("focus target: a spot the player set stays, with PinnoUI's Focus on or of
     clean()
 end)
 
-T.test("focus target: PinnoUI's Focus switched on in a fight moves it after the fight", function()
+T.test("focus target: PenUltimate UI's Focus switched on in a fight moves it after the fight", function()
     local _, ns, UF = W.Load({ on = false })
     stub.EnterCombat()
     ns.Daylight.SetOwn("focus.enabled", true)
@@ -261,6 +261,6 @@ T.test("focus target: PinnoUI's Focus switched on in a fight moves it after the 
     stub.LeaveCombat()
     settle()
     settle()
-    T.eq(select(2, UF.frames.focustarget:GetPoint(1)), _G.PinnoUIFocusFrame)
+    T.eq(select(2, UF.frames.focustarget:GetPoint(1)), _G.PenUltimateUIFocusFrame)
     clean()
 end)

@@ -12,6 +12,6 @@ local page = ns.WorkspaceTargetTarget.Page(ns.FocusTarget, { id = "focustarget",
 ns.Workspace.AddModule({
     id = "focustarget", label = "Focus target",
     enabled = "focustarget.enabled", switch = page.switch,
-    subtitle = "PinnoUI's focus target in place of Daylight UI's",
+    subtitle = "PenUltimate UI's focus target in place of Daylight UI's",
     preview = page.preview, tabs = page.tabs,
 })

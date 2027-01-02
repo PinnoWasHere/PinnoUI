@@ -1,7 +1,7 @@
 local stub = require("stub")
 
--- PinnoUI's minimap, Codex's round-two findings on 9c19c95 (docs/tasks/p1-minimap.yaml
--- corrections.round2): a rival carrying PinnoUI's title, the friends button with the strip's
+-- PenUltimate UI's minimap, Codex's round-two findings on 9c19c95 (docs/tasks/p1-minimap.yaml
+-- corrections.round2): a rival carrying PenUltimate UI's title, the friends button with the strip's
 -- layout out of reach, and the stand-down's hover following the pointer.
 
 local function load()
@@ -44,12 +44,12 @@ local function endFriends()
     _G.SlashCmdList.PINNOTESTCLICK, _G.SLASH_PINNOTESTCLICK1 = nil, nil
 end
 
-T.test("minimap round2: a rival carrying PinnoUI's title is not PinnoUI's hold", function()
+T.test("minimap round2: a rival carrying PenUltimate UI's title is not PenUltimate UI's hold", function()
     local DUI, ns = load()
-    DUI.Plugins.list.Rival = { name = "Rival", title = "PinnoUI" }
+    DUI.Plugins.list.Rival = { name = "Rival", title = "PenUltimate UI" }
     local rival = ns.API.For("Rival").Override("InfoPanel", "map.size", 250)
-    T.truthy(rival, "fixture: the rival holds map.size at PinnoUI's value")
-    T.eq(DUI.APIReport.HeldBy("InfoPanel", "map.size"), "PinnoUI", "fixture: the hold list names PinnoUI")
+    T.truthy(rival, "fixture: the rival holds map.size at PenUltimate UI's value")
+    T.eq(DUI.APIReport.HeldBy("InfoPanel", "map.size"), "PenUltimate UI", "fixture: the hold list names PenUltimate UI")
     switch(ns, true)
     T.eq(ns.Minimap.State(), "refused")
     T.eq(ns.mod.db.minimap.enabled, false, "the switch reads off")
@@ -66,7 +66,7 @@ end)
 T.test("minimap round2: with the strip's layout out of reach the friends button is never armed", function()
     local DUI, ns = load()
 
-    -- Daylight UI keeps its own Broker; PinnoUI finds no panels on it.
+    -- Daylight UI keeps its own Broker; PenUltimate UI finds no panels on it.
 
     local broker = infoNs(DUI).Broker
     infoNs(DUI).Broker = {}
@@ -79,7 +79,7 @@ T.test("minimap round2: with the strip's layout out of reach the friends button 
     -- Gold 999 to 1,000: Friends moves 10.5 units and gold's slot lies where it was.
 
     at.l, at.r = at.l + 10.5, at.r + 10.5
-    broker.panels["PinnoUI:minimap"].strip.Layout(true)
+    broker.panels["PenUltimateUI:minimap"].strip.Layout(true)
     stub.RunTimers()
     if b and b:IsShown() then stub.SecureClick(b, "LeftButton") end
     T.eq(fired.n, 0, "clicking Gold never fires Friends")
@@ -94,7 +94,7 @@ T.test("minimap round2: the stand-down's hover follows the pointer from Gold to 
     stub.secure = true
     stub.EnterCombat()
     at.l, at.r = at.l + 10.5, at.r + 10.5
-    infoNs(DUI).Broker.panels["PinnoUI:minimap"].strip.Layout(true)
+    infoNs(DUI).Broker.panels["PenUltimateUI:minimap"].strip.Layout(true)
     local b = ns.Minimap.Frames().blocker
     T.truthy(b and b:IsShown(), "fixture: the stand-down lies over the button")
     local gold = ns.Minimap.Slots()[1]

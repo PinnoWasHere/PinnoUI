@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- PinnoUI's color engine (Style.lua) against its reference math. tests/data/color_vectors.lua
+-- PenUltimate UI's color engine (Style.lua) against its reference math. tests/data/color_vectors.lua
 -- holds the rows Daylight-SundownUI's studio/beams/oklch.py wrote; never edit it by hand.
 
 local function load()

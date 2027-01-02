@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("player_world")
 local player, load, setting, shown = W.player, W.load, W.setting, W.shown
 
--- PinnoUI's player frame (PinnoUI/UnitFrames/Player.lua) on the real pinned Daylight UI unit frames:
+-- PenUltimate UI's player frame (PenUltimateUI/UnitFrames/Player.lua) on the real pinned Daylight UI unit frames:
 -- shipped off; the Developer Studio's switch takes the stand-in at enable and gives Daylight
 -- UI's frame back; the secure button and its click-casting; combat waits; first adoption; the
 -- approved health and power construction (unit contract 4.1 to 4.5, timing-power 4.5) drawn
@@ -22,9 +22,9 @@ end)
 T.test("player: the switch takes the stand-in and Daylight UI's frame turns off", function()
     local DUI, ns = load()
     T.truthy(ns.Player.StoodIn(), "held")
-    T.truthy(DUI.APIReport.StoodIn("player"), "Daylight UI records PinnoUI standing in")
+    T.truthy(DUI.APIReport.StoodIn("player"), "Daylight UI records PenUltimate UI standing in")
     T.eq(setting(DUI, "player.enabled"), false, "Daylight UI's frame is off")
-    T.truthy(shown(ns), "PinnoUI's frame shows")
+    T.truthy(shown(ns), "PenUltimate UI's frame shows")
 end)
 
 T.test("player: a secure unit button that targets, opens the menu and pings", function()
@@ -74,7 +74,7 @@ T.test("player: off gives Daylight UI's frame back at once, and on again takes i
     T.truthy(ns.Player.StoodIn() and shown(ns), "taken again without a reload")
 end)
 
-T.test("player: PinnoUI's Enabled off gives Daylight UI's frame back", function()
+T.test("player: PenUltimate UI's Enabled off gives Daylight UI's frame back", function()
     local DUI, ns = load()
     ns.mod.db.enabled = false
     ns.Player.Apply()
@@ -94,7 +94,7 @@ T.test("player: a frame the player had off in Daylight UI stays off and nothing 
     T.eq(setting(DUI, "player.enabled"), false, "as the player left it")
 end)
 
-T.test("player: the player switching Daylight UI's frame back on ends PinnoUI's until it is given back", function()
+T.test("player: the player switching Daylight UI's frame back on ends PenUltimate UI's until it is given back", function()
     local DUI, ns = load()
     T.truthy(ns.me.SetSetting("UnitFrames", "player.enabled", true), "the player's own switch")
     T.falsy(ns.Player.StoodIn(), "yielded")
@@ -150,7 +150,7 @@ T.test("player: health and power update in a fight", function()
     stub.secure = false
 end)
 
-T.test("player: its mover handle shows only while the frame is PinnoUI's", function()
+T.test("player: its mover handle shows only while the frame is PenUltimate UI's", function()
     local DUI, ns = load()
     local key = ns.Layout.MoverKey(ns.Player.KEY)
     T.truthy(DUI.Movers.InUse(key))
@@ -186,7 +186,7 @@ local function snapshot(v, seen)
     return out
 end
 
--- Daylight UI's fade rows of path, set to values that all differ from PinnoUI's defaults
+-- Daylight UI's fade rows of path, set to values that all differ from PenUltimate UI's defaults
 -- (never, 0, 4.5, on, on): a mode, a share, a zero, and two switches off.
 local function customFade(DUI, path)
     DUI:Set("UnitFrames", path .. ".fade.mode", "always")
@@ -202,7 +202,7 @@ local function adopted(fade, what)
     T.eq(fade.delay, 2, what .. ": delay")
     T.eq(fade.mouseover, false, what .. ": a switch that is off stays off")
     T.eq(fade.target, false, what .. ": and so does the second")
-    T.eq(fade.targetEnemy, false, what .. ": a row on its default keeps PinnoUI's default")
+    T.eq(fade.targetEnemy, false, what .. ": a row on its default keeps PenUltimate UI's default")
 end
 
 for _, point in ipairs({ false, true }) do
@@ -271,7 +271,7 @@ T.test("player A3: detached power records its own fade rows, false and zero incl
     DUI:Set("UnitFrames", "player.powerFade.mouseover", false)
     DUI:Set("UnitFrames", "player.powerFade.delay", 0)
     T.truthy(ns.Player.DEFAULTS.powerFade.opacity ~= 0 and ns.Player.DEFAULTS.powerFade.delay ~= 0,
-        "the zeros below are not PinnoUI's defaults")
+        "the zeros below are not PenUltimate UI's defaults")
     local daylight = snapshot(DUI:GetModule("UnitFrames").db)
     local st = ns.Player.Production.Store()
     local rec = st.adopted.powerFade
@@ -484,7 +484,7 @@ end)
 
 -- == Settings and resets ==
 
-T.test("player: size, appearance and component resets put PinnoUI's keys back and touch no Daylight UI value", function()
+T.test("player: size, appearance and component resets put PenUltimate UI's keys back and touch no Daylight UI value", function()
     local DUI, ns = load()
     T.truthy(ns.Player.Set("w", 200))
     T.truthy(ns.Player.Set("preset", "quiet"))
@@ -584,7 +584,7 @@ T.test("player S1: Daylight UI's colors.* rows color the segments, its pinned va
     local r, g, b = predict(ns).heals:GetStatusBarColor()
     T.truthy(r == 0.1 and g == 0.2 and b == 0.3, "the player's heal color")
     T.truthy(ns.Player.Set("predictHeals", false))
-    T.falsy(predict(ns).heals:IsShown(), "PinnoUI's switch hides the heals")
+    T.falsy(predict(ns).heals:IsShown(), "PenUltimate UI's switch hides the heals")
 end)
 
 T.test("player S1: the health ghost holds the lost part until its wait ends, then drains; nothing waits at rest", function()

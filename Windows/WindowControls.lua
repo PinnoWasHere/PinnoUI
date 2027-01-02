@@ -6,7 +6,7 @@
 -- A field, a chip and a tab's line are painted by the 14 windows' own painters (WindowLists.lua). The number beside a slider is 059-J's rule.
 -- A tab with no word keeps a box, with the tab line along its foot while picked.
 --
--- The art is ControlArt.lua's, as PinnoUI's settings draw it, in textures of the control itself. 059-J's px are the control's UI units.
+-- The art is ControlArt.lua's, as PenUltimate UI's settings draw it, in textures of the control itself. 059-J's px are the control's UI units.
 -- Daylight UI's pieces are hidden under it. Its size, place, value, keys, sounds and clicks stay, and so do its words but for a slider's
 -- number and an open list's rows, which take the art's color and place.
 
@@ -745,7 +745,7 @@ local list = {}
 
 function WC.ListRow(row) return rows[row] end
 
--- The popup hangs from no window, so its owner is asked. A list of PinnoUI's own frames is dressed all the same.
+-- The popup hangs from no window, so its owner is asked. A list of PenUltimate UI's own frames is dressed all the same.
 local ASKED = { window = true, options = true }
 
 local function noteLight(r, share) r.light = share end
@@ -1061,7 +1061,7 @@ end
 
 -- == On and off ==
 
--- PinnoUI's chat, or another plugin that claims the windows' tabs, took or gave back what it draws: every field, chip and tab is asked again.
+-- PenUltimate UI's chat, or another plugin that claims the windows' tabs, took or gave back what it draws: every field, chip and tab is asked again.
 function WC.Stale()
     if not on then return end
     for _, r in pairs(known) do if WB.CHAT[r.d.kind] then later(r) end end
@@ -1110,7 +1110,7 @@ local function listen()
         if type(path) == "string" and path:lower():find("scale$") then
             Daylight.AfterCombat(function() DB.AfterScale(hears.scaled, "controls.scaled") end, "controls.scale")
         end
-        if scope ~= "PinnoUI" then return end
+        if scope ~= "PenUltimateUI" then return end
         if not wanted() then return WC.Stop() end
         if type(path) ~= "string" or not path:find("^windows%.%a+On$") then return end
         for _, r in pairs(known) do if r.on then reach(dropLeftOut, r) end end

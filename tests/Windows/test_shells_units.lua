@@ -2,7 +2,7 @@ local stub = require("stub")
 local R = require("reach")
 require("former_look").Use()
 
--- Daylight UI's unit frames that PinnoUI has none of its own for wear the shared window look (PinnoUI/Windows/Shells.lua;
+-- Daylight UI's unit frames that PenUltimate UI has none of its own for wear the shared window look (PenUltimateUI/Windows/Shells.lua;
 -- docs/tasks/lane-final-carriers.yaml), on Daylight UI's real frames in a fake game.
 
 local LONE = { "DaylightUIFrame_focustarget", "DaylightUIFrame_arena1", "DaylightUIFrame_arena2" }
@@ -33,7 +33,7 @@ local function wears(DUI, ns, f, what, c)
     T.truthy(ns.Shells.On(s), what .. " wears the look")
     T.falsy(s.bg:IsShown() or s.border.TOP:IsShown() or s.band.TOP:IsShown(), what .. ": Daylight UI's border and background hidden")
     local b = ns.Shells.Box(s)
-    T.truthy(b.back:IsShown() and b.top:IsShown() and b.bottom:IsShown(), what .. ": PinnoUI's stand in their place")
+    T.truthy(b.back:IsShown() and b.top:IsShown() and b.bottom:IsShown(), what .. ": PenUltimate UI's stand in their place")
     R.near(R.vc(b.top), c or R.classColor(ns), what .. ": the border's color")
     return b, s
 end
@@ -49,7 +49,7 @@ local function thick(ns, b)
     return n
 end
 
-T.test("lone unit frames: Focus Target and the carriers wear the border, with PinnoUI's Focus off and on", function()
+T.test("lone unit frames: Focus Target and the carriers wear the border, with PenUltimate UI's Focus off and on", function()
     local DUI, ns = load()
     appear()
     R.set(ns, "enabled", true)
@@ -161,7 +161,7 @@ T.test("lone unit frames: the personal display's bars wear it, its combo points 
     stub.RunTimers()
     R.set(ns, "enabled", true)
     local h = UF.Personal.frame
-    T.eq(ns.Shells.Why(DUI.Style.GetShell(h.body)).id, "personal", "PinnoUI draws its bars")
+    T.eq(ns.Shells.Why(DUI.Style.GetShell(h.body)).id, "personal", "PenUltimate UI draws its bars")
     ns.Daylight.SetOwn("personal.enabled", false)
     stub.RunTimers()
     T.eq(ns.Shells.Why(DUI.Style.GetShell(h.body)), nil, "its bars, given back")

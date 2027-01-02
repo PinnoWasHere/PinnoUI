@@ -26,7 +26,7 @@ local pages = {}                                    -- a game window's global na
 
 function Game.Add(name, page) pages[name] = page end
 
-local lettered = {}                                 -- the texts in a color of PinnoUI's by the frame they are on: each one's color
+local lettered = {}                                 -- the texts in a color of PenUltimate UI's by the frame they are on: each one's color
 local sheer = setmetatable({}, { __mode = "k" })    -- and their opacity, where it is not 1
 
 local relights = ns.Daylight.Retail()
@@ -110,7 +110,7 @@ end
 
 -- == A button ==
 
--- A leaning plate of PinnoUI's own over the game's button b, W by H reference px, for one with a picture where the drawing has words. hot: its
+-- A leaning plate of PenUltimate UI's own over the game's button b, W by H reference px, for one with a picture where the drawing has words. hot: its
 -- color under the pointer (nil: a button's). kind: "main" for a gold one, "tab" for a word alone until it is picked. Its Say(words, size) writes
 -- on it, paint(_, share) draws it lit by share, Pick(is, now) says whether it is the picked one of its row, and f is its frame.
 function Game.Plate(b, W, H, hot, kind)
@@ -392,8 +392,8 @@ function Game.New()
         if justify then fs:SetJustifyH(justify) end
     end
 
-    -- Status bar b in ink on the field's ground. words: the game's text on it, or nil. PinnoUI draws them itself, size reference px high (nil:
-    -- 16) in the bar's middle, or right reference px from its right end: a split text has functions of PinnoUI's on it, which the game would run.
+    -- Status bar b in ink on the field's ground. words: the game's text on it, or nil. PenUltimate UI draws them itself, size reference px high (nil:
+    -- 16) in the bar's middle, or right reference px from its right end: a split text has functions of PenUltimate UI's on it, which the game would run.
     function page.Bar(b, words, size, right)
         local o = bars[b]
         if not o then
@@ -450,7 +450,7 @@ function Game.New()
         end
     end
 
-    -- PinnoUI's pieces on status bar b. Read only.
+    -- PenUltimate UI's pieces on status bar b. Read only.
     function page.BarOf(b) return bars[b] end
 
     -- Region r at at, { x, y, width, height } from window f's top left, in reference px.

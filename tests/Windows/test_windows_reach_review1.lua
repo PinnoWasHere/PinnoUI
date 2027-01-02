@@ -19,11 +19,11 @@ local function frame(n)
     end
 end
 
--- The PinnoUI module's saved windows table in every profile of a saved DaylightUIDB.
+-- The PenUltimate UI module's saved windows table in every profile of a saved DaylightUIDB.
 local function savedWindows(sv)
     local out = {}
     for _, p in pairs(sv.profileData or {}) do
-        local m = type(p) == "table" and type(p.modules) == "table" and p.modules.PinnoUI
+        local m = type(p) == "table" and type(p.modules) == "table" and p.modules.PenUltimateUI
         if type(m) == "table" and type(m.windows) == "table" then out[#out + 1] = m.windows end
     end
     return out
@@ -150,7 +150,7 @@ T.test("windows reach review 1: a peer's flat top line after Daylight UI's gradi
     for _ = 1, 60 do stub.RunTimersOnce() end
     print(("  peer callbacks: %d over the switch and 60 ticks, %d over 60 more"):format(first, calls - first))
 
-    -- PinnoUI asks one repaint. Daylight UI repaints them itself as each of the switch's own paints ends.
+    -- PenUltimate UI asks one repaint. Daylight UI repaints them itself as each of the switch's own paints ends.
 
     T.truthy(first <= 4 * windows, ("%d peer callbacks for %d windows"):format(first, windows))
     T.eq(calls - first, 0, "no more repaints")

@@ -1,12 +1,12 @@
--- The experience bar's pages in PinnoUI Settings, by player intent (settings contract 7.11):
+-- The experience bar's pages in PenUltimate UI Settings, by player intent (settings contract 7.11):
 -- General, Layout, Content, Appearance, Gains, Visibility, Reputation. Every control before Reputation is
--- the bar's own (xp contract 7), but for two of Daylight UI's rows that rule PinnoUI's bar too: the gain
+-- the bar's own (xp contract 7), but for two of Daylight UI's rows that rule PenUltimate UI's bar too: the gain
 -- effects' switch and the tooltip's side. Its own: size, scale, lanes, the right tag, the font, the look, the
 -- fill's construction, each Study 036 B layer's switch, color, opacity and size (border, bloom,
 -- shadow, ticks), and the replacements for Daylight UI's XP rows the stand-in makes unwritable,
 -- with Daylight UI's labels (ledger 1.9ap, 1.9aq item 1): text size, colors, the finished-quest
--- switch and the fade. The background is PinnoUI's extension (1.9aq item 3). Reputation
--- presents Daylight UI's own reputation bar rows, which take public writes while PinnoUI
+-- switch and the fade. The background is PenUltimate UI's extension (1.9aq item 3). Reputation
+-- presents Daylight UI's own reputation bar rows, which take public writes while PenUltimate UI
 -- stands in (1.9aq (d)). The Settings Preview is the production bar on the contract's fixture.
 --
 -- The page reads the bar's settings through XPBar.Shown, which never creates the store: the first
@@ -83,10 +83,10 @@ end
 local function moverKey() return Layout.MoverKey(XPBar.KEY) end
 
 -- The module's switch, in the header. Daylight UI's own switch for the experience bar goes with
--- PinnoUI's, from this click alone (Daylight.SyncNativeSwitch; see WorkspaceSecondary.lua's
+-- PenUltimate UI's, from this click alone (Daylight.SyncNativeSwitch; see WorkspaceSecondary.lua's
 -- WS.Switch for the full reasoning).
 local function switch(parent)
-    return Controls.Check(parent, { label = "PinnoUI experience bar",
+    return Controls.Check(parent, { label = "PenUltimate UI experience bar",
         get = function() return ns.IsOn("xp.enabled") end,
         set = function(v)
             v = v == true
@@ -95,7 +95,7 @@ local function switch(parent)
             if not v then Daylight.SyncNativeSwitch("xpbar", false) end
             changed()
         end,
-        reset = Workspace.DaylightReset("PinnoUI", "xp.enabled") })
+        reset = Workspace.DaylightReset("PenUltimateUI", "xp.enabled") })
 end
 
 local layout = rows({
@@ -432,7 +432,7 @@ end
 
 local Theirs, BAR = ns.WorkspaceTheirs, "InfoPanel.xp"
 
--- The card has the experience bar's animation and the reputation bar's, one at a time. With PinnoUI's experience bar drawn
+-- The card has the experience bar's animation and the reputation bar's, one at a time. With PenUltimate UI's experience bar drawn
 -- the reputation bar's is all there is to set.
 local function animated(row)
     if not Daylight.Holds("xpbar") then return true end
@@ -460,7 +460,7 @@ end
 local TEXTS, REP = { "content", "Text" }, { "reputation", "Reputation bar" }
 
 Workspace.AddModule({
-    id = "xp", label = "Experience bar", subtitle = "PinnoUI's bar in place of Daylight UI's experience bar",
+    id = "xp", label = "Experience bar", subtitle = "PenUltimate UI's bar in place of Daylight UI's experience bar",
     enabled = "xp.enabled", switch = switch, preview = parts({ "appearance", "Colors" }, TEXTS),
     tabs = {
         { id = "layout", label = "Layout", rows = Theirs.Rows(layout, { { BAR, "Experience bar size" } }), specimen = drawSpecimen },

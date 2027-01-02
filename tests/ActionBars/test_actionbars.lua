@@ -1,7 +1,7 @@
 local stub = require("stub")
 require("former_look").Use()
 
--- The action button border hold (PinnoUI/ActionBars/ActionBars.lua, Daylight.ActionBars), on the real
+-- The action button border hold (PenUltimateUI/ActionBars/ActionBars.lua, Daylight.ActionBars), on the real
 -- Daylight UI action bars module: one batch me.Override on the ActionBars look rows while the
 -- switch is on, released when it goes off, and ended by the player's own change to a held row.
 
@@ -65,7 +65,7 @@ T.test("actionbars: off gives the player's values back, the color table included
     T.truthy(near(get(DUI, "look.borderCustom"), 0.1, 0.2, 0.3), "the table comes back as the player had it")
 end)
 
-T.test("actionbars: PinnoUI off releases the hold and on holds again", function()
+T.test("actionbars: PenUltimate UI off releases the hold and on holds again", function()
     local DUI, ns = load()
     switch(ns, true)
     ns.mod.db.enabled = false
@@ -150,7 +150,7 @@ T.test("actionbars: class pigment uses class only when Daylight UI's class color
     _G.CUSTOM_CLASS_COLORS = nil
 end)
 
--- == The bar panel: its fill and PinnoUI's border round it ==
+-- == The bar panel: its fill and PenUltimate UI's border round it ==
 
 local FILL = "ActionBars\1look.backColor"
 
@@ -231,7 +231,7 @@ T.test("actionbars panel: the player changing the fill in Daylight UI ends the h
     T.eq(get(DUI, "look.border"), 3, "the rest is given back")
 end)
 
--- Every border stroke shown on a PinnoUI panel border.
+-- Every border stroke shown on a PenUltimate UI panel border.
 local function strokes(f)
     local n, list = 0, {}
     for key, t in pairs(f.housing.view.jk) do
@@ -408,7 +408,7 @@ T.test("actionbars panel border: a panel first shown in combat is bordered with 
     T.eq(#stub.errors, 0, tostring(stub.errors[1]))
 end)
 
-T.test("actionbars panel border: switch off, PinnoUI off and a yielded hold release it", function()
+T.test("actionbars panel border: switch off, PenUltimate UI off and a yielded hold release it", function()
     local DUI, ns, Bars = panels()
     local f = ns.ActionBars.Borders()[Bars.backs.main]
     sized(ns, Bars, 300, 40)
@@ -421,7 +421,7 @@ T.test("actionbars panel border: switch off, PinnoUI off and a yielded hold rele
     T.truthy(f:IsShown())
     ns.mod.db.enabled = false
     ns.ActionBars.Apply()
-    T.falsy(f:IsShown(), "PinnoUI off")
+    T.falsy(f:IsShown(), "PenUltimate UI off")
     ns.mod.db.enabled = true
     ns.ActionBars.Apply()
     T.truthy(f:IsShown())

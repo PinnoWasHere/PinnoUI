@@ -14,7 +14,7 @@ local notes = {}                              -- the page's changing lines, by c
 local KINDS = function() return { { "look", "Look only" }, { "full", "Full setup" } } end
 local KIND = { look = "Look only", full = "Full setup" }
 
-local KEPT = "Look only: colors, textures and fonts. Full setup: every setting, which modules are on and where PinnoUI's frames sit."
+local KEPT = "Look only: colors, textures and fonts. Full setup: every setting, which modules are on and where PenUltimate UI's frames sit."
 
 local HOW = "Type a name, then create, duplicate or rename."
 
@@ -30,8 +30,8 @@ local function read()
 end
 
 local LOOK = "A look carries colors, textures and fonts with their shadows. Every size, place, opacity and switch stays yours."
-local FULL = "It changes every setting, which modules are on and where PinnoUI's frames sit."
-local RELOAD = "PinnoUI goes off, switches at once and asks for a reload."
+local FULL = "It changes every setting, which modules are on and where PenUltimate UI's frames sit."
+local RELOAD = "PenUltimate UI goes off, switches at once and asks for a reload."
 
 -- What the list's card says under it.
 local function status()
@@ -124,7 +124,7 @@ end
 
 local function goBack(parent)
     return action(parent, { label = "Go back", hidden = function() return not Profiles.HasBack() end, disabled = fighting, reason = after,
-        desc = RELOAD .. " If this window does not open, type /pui back.", run = function() switched(Profiles.GoBack()) end })
+        desc = RELOAD .. " If this window does not open, type /puui back.", run = function() switched(Profiles.GoBack()) end })
 end
 
 local function name(parent)
@@ -144,7 +144,7 @@ local function made(ok, id, said)
 end
 
 local function create(parent)
-    return action(parent, { label = "Create", primary = true, desc = "A new profile with PinnoUI's default look, and the modules and places of now. You keep using the one you are on.",
+    return action(parent, { label = "Create", primary = true, desc = "A new profile with PenUltimate UI's default look, and the modules and places of now. You keep using the one you are on.",
         run = function()
             local ok, id = Profiles.Create(typed(), page.kind)
             made(ok, id, "Created. Use it from the list.")
@@ -196,10 +196,10 @@ local function delete(parent)
 end
 
 local ABOUT = {
-    "These are PinnoUI's own profiles, kept inside the Daylight UI profile you use. Each Daylight UI profile has its own list.",
+    "These are PenUltimate UI's own profiles, kept inside the Daylight UI profile you use. Each Daylight UI profile has its own list.",
     "They never change Daylight UI's profiles or settings. Daylight UI's own profile page still switches, imports and resets everything at once, this list included.",
     LOOK .. " An opacity stays because one at 0 hides something.",
-    "To share yours, use Daylight UI's profile export. It carries PinnoUI's settings, frame places and this list.",
+    "To share yours, use Daylight UI's profile export. It carries PenUltimate UI's settings, frame places and this list.",
     "A saved profile keeps the values it was saved with, so a new default in an update may not reach it.",
 }
 

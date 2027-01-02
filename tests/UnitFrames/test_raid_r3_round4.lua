@@ -1,6 +1,6 @@
 -- Raid R3, owner's report of 2026-12-16 (docs/tasks/raid-r3.yaml corrections.round4): with
--- PinnoUI's Enabled off, as the owner's saved profile has it, /dui test shows Daylight UI's own
--- raid, which PinnoUI's size pick never reaches. The Raid page says so; with Enabled on, the
+-- PenUltimate UI's Enabled off, as the owner's saved profile has it, /dui test shows Daylight UI's own
+-- raid, which PenUltimate UI's size pick never reaches. The Raid page says so; with Enabled on, the
 -- pick shows at once and survives a new test.
 local stub = require("stub")
 local W = require("raid_world")
@@ -55,14 +55,14 @@ T.test("raid R3 round 4: Enabled off, /dui test shows Daylight UI's raid and the
     T.eq(ns.Get("raid.enabled"), true, "the raid's own switch stays on, as saved")
     local c = sizePick(ns)
     test(DUI, true)
-    T.eq(count(R), 0, "no PinnoUI samples while PinnoUI is off")
+    T.eq(count(R), 0, "no PenUltimate UI samples while PenUltimate UI is off")
     T.truthy(daylights() > 0, "Daylight UI's own raid samples show instead")
-    contains(R.Why(), "PinnoUI is turned off", "the raid's reason names PinnoUI's Enabled")
+    contains(R.Why(), "PenUltimate UI is turned off", "the raid's reason names PenUltimate UI's Enabled")
     local subtitle = ns.Workspace.Window().subtitle:GetText()
-    contains(subtitle, "PinnoUI is turned off", "the Raid page says why its size pick does not show")
-    contains(c.o.desc(), "PinnoUI is turned off", "the size pick's tip says why")
+    contains(subtitle, "PenUltimate UI is turned off", "the Raid page says why its size pick does not show")
+    contains(c.o.desc(), "PenUltimate UI is turned off", "the size pick's tip says why")
     pick(c, 40)
-    T.eq(count(R), 0, "a pick cannot show PinnoUI samples while it is off")
+    T.eq(count(R), 0, "a pick cannot show PenUltimate UI samples while it is off")
 
     -- Enabled on while the test runs: the picked size at once, and Daylight UI's raid steps aside.
     T.truthy(ns.Daylight.SetOwn("enabled", true))
@@ -98,7 +98,7 @@ T.test("raid R3 round 4: Enabled switched off from Daylight UI's options refresh
     T.truthy(ns.Daylight.SetOwn("enabled", false))
     stub.RunTimers()
     stub.RunTickers()
-    contains(ns.Workspace.Window().subtitle:GetText(), "PinnoUI is turned off")
+    contains(ns.Workspace.Window().subtitle:GetText(), "PenUltimate UI is turned off")
     T.eq(count(ns.Raid), 0)
     T.truthy(c)
     test(DUI, false)

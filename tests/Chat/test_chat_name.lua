@@ -1,7 +1,7 @@
 local stub = require("stub")
 local C = require("chat_art_world")
 
--- The player's name in what others say in the chat stands on a gold tag (PinnoUI/Chat/ChatName.lua). Daylight UI's own chat finds the
+-- The player's name in what others say in the chat stands on a gold tag (PenUltimateUI/Chat/ChatName.lua). Daylight UI's own chat finds the
 -- name. The fake line answers where a span of its text is as the game does: from its bottom left, each letter 7 units wide, the color codes and links in no width.
 
 local LETTER, HIGH = 7, 14
@@ -123,7 +123,7 @@ T.test("chat name: a word on two rows, one the game gives no place for or a wron
     noErrors()
 end)
 
-T.test("chat name: a tag fades with its line, goes with the setting and with PinnoUI's chat, and comes back", function()
+T.test("chat name: a tag fades with its line, goes with the setting and with PenUltimate UI's chat, and comes back", function()
     local ns, fx = world()
     measured(ns)
     fx.say("hey " .. me())

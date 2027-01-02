@@ -15,7 +15,7 @@ T.test("raid movers: a drag saves the center of every group shown, and the group
     DUI.DB.General().magnet, DUI.DB.General().gridSnap = false, false
     enable(ns)
     roster(8)
-    SlashCmdList.PINNOUI("unlock")
+    SlashCmdList.PENULTIMATEUI("unlock")
     local h, spot = M.Handle(KEYS[10]), R.Spot(10)
     -- The fake game solves no centers. This one gives a frame its place in its own units.
     local function measured(f)
@@ -54,7 +54,7 @@ T.test("raid movers: a handle keeps its groups' share when the screen's and the 
     UIParent:SetScale(ui * 2)
     gen.scale = 0.5
     enable(ns)
-    SlashCmdList.PINNOUI("unlock")
+    SlashCmdList.PENULTIMATEUI("unlock")
     for n, key in pairs(KEYS) do
         local h, spot = M.Handle(key), ns.Raid.Spot(n)
         T.near(spot:GetScale(), 0.5, 1e-6, "raid " .. n .. " scale")
@@ -89,7 +89,7 @@ end)
 T.test("raid movers: the frames under a handle, and its editor, go by the part that is drawn", function()
     local DUI, ns = W.Load({ raid = 10 })
     local M = DUI.Movers
-    SlashCmdList.PINNOUI("unlock")
+    SlashCmdList.PENULTIMATEUI("unlock")
     for _, key in pairs(KEYS) do
         local h = M.Handle(key)
         local art = select(2, DUI.Style.GetShell(h):GetPoint(1))

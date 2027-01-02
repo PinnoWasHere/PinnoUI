@@ -1,9 +1,9 @@
 local stub = require("stub")
 require("former_look").Use()
 
--- The quest list under PinnoUI's minimap (docs/tasks/p1-minimap.yaml, "quest list match";
+-- The quest list under PenUltimate UI's minimap (docs/tasks/p1-minimap.yaml, "quest list match";
 -- DECISIONS D11, owner 2026-12-17). While the minimap is on, Daylight UI's Quests "Match the
--- minimap's width" is held off and the list's width is held so its box spans PinnoUI's drawn
+-- minimap's width" is held off and the list's width is held so its box spans PenUltimate UI's drawn
 -- map exactly. Off gives the player's own values back. The fake game lays nothing out: the
 -- panel's edges are given from the map Daylight UI lays out.
 
@@ -73,7 +73,7 @@ local function box(DUI)
     return right - Tr.view:GetWidth() * s - 2 * pad, right
 end
 
--- PinnoUI's drawn map: the game's Minimap, as Daylight UI places it in the panel.
+-- PenUltimate UI's drawn map: the game's Minimap, as Daylight UI places it in the panel.
 local function drawn()
     local _, _, l, r = _G.DaylightUI.MinimapSpan()
     return l, r, _G.Minimap:GetWidth() * ui(_G.Minimap)
@@ -158,7 +158,7 @@ T.test("minimap quests: the list follows the quest list's own scale", function()
     end
 end)
 
-T.test("minimap quests: off and PinnoUI off give the player's values back", function()
+T.test("minimap quests: off and PenUltimate UI off give the player's values back", function()
     for _, own in ipairs({ { matchMap = true, width = 250 }, { matchMap = false, width = 300 } }) do
         local tag = "matchMap " .. tostring(own.matchMap)
         local DUI, ns = load(nil, own)
@@ -178,13 +178,13 @@ T.test("minimap quests: off and PinnoUI off give the player's values back", func
         ns.mod.db.enabled = false
         ns.Minimap.Apply()
         stub.RunTimers()
-        T.eq(DUI:Get("Quests", "matchMap"), own.matchMap, tag .. ": PinnoUI off, matching as it was")
-        T.eq(DUI:Get("Quests", "width"), own.width, tag .. ": PinnoUI off, width as it was")
+        T.eq(DUI:Get("Quests", "matchMap"), own.matchMap, tag .. ": PenUltimate UI off, matching as it was")
+        T.eq(DUI:Get("Quests", "width"), own.width, tag .. ": PenUltimate UI off, width as it was")
         ns.mod.db.enabled = true
     end
 end)
 
--- The map's own holds, as PinnoUI keeps them while its minimap is on.
+-- The map's own holds, as PenUltimate UI keeps them while its minimap is on.
 local MAP = { "map.size", "map.shape", "data.enabled" }
 
 local function mapHeld(DUI, ns, what)
@@ -219,7 +219,7 @@ local function playerChange(c)
         questsFree(DUI, c.tag)
         mapHeld(DUI, ns, c.tag)
         T.eq(ns.mod.db.minimap.questList, false, c.tag .. ": the quest list switch reads off")
-        T.truthy(ns.Minimap.Styling(), c.tag .. ": PinnoUI's map still drawn")
+        T.truthy(ns.Minimap.Styling(), c.tag .. ": PenUltimate UI's map still drawn")
 
         -- Layouts after the change never take the list again.
 
@@ -399,7 +399,7 @@ local function ends(ns, l, r, size)
     return l + ns.Construct.Band(size).from * one, r + ns.Construct.Band(size, false, true).to * one
 end
 
-T.test("minimap quests: PinnoUI's border on the list is in line with the map's, whatever the size of each", function()
+T.test("minimap quests: PenUltimate UI's border on the list is in line with the map's, whatever the size of each", function()
     local DUI, ns = load()
     on(ns, 336)
     ns.Daylight.SetOwn("windows.enabled", true)

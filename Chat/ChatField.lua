@@ -1,10 +1,10 @@
--- The chat's typing field (chat contract 4.4; ledger 1.9aj): PinnoUI's field art in the
+-- The chat's typing field (chat contract 4.4; ledger 1.9aj): PenUltimate UI's field art in the
 -- strip the chat window keeps below Daylight UI's message area (ChatPanel.Geometry). Dormant it
 -- draws nothing, so the strip is the window's own backdrop. On the game's own focus callbacks
 -- ChatFrame.OnEditBoxFocusGained and ChatFrame.OnEditBoxFocusLost (the signal Daylight UI uses)
 -- the tinted ground and the ink edge fade in and the highlight's line runs round it from the left (Chromatic Horizon), and back. The
 -- channel's name stands on a leaning tag in the channel's color, painted on the typing box itself, so
--- nothing comes between the two. The game's typing box sits over the field's slot through Daylight UI's public me.ChatInput; the slot never moves or resizes, and PinnoUI
+-- nothing comes between the two. The game's typing box sits over the field's slot through Daylight UI's public me.ChatInput; the slot never moves or resizes, and PenUltimate UI
 -- never writes, moves or sends from the box: it colors the name and makes room after it (Daylight.Chat.Label).
 
 local _, ns = ...
@@ -84,7 +84,7 @@ function ChatField.PaintTag(o, g, left, right, color, alpha)
 end
 
 local tags = setmetatable({}, { __mode = "k" })     -- typing box -> its tag
-local f                     -- the field's frames, geometry and motion while PinnoUI's chat is on
+local f                     -- the field's frames, geometry and motion while PenUltimate UI's chat is on
 local focused = {}          -- the typing boxes that have focus now
 local registered = false
 

@@ -46,14 +46,14 @@ end
 -- == Fields: a typing box's housing ==
 --
 -- Widgets.Input (Options/Widgets.lua 2240-2395) keeps its text, hint, icon, clear button, focus and
--- typing. Its background, outline and lit outline are hidden under PinnoUI's own, which are the box's
+-- typing. Its background, outline and lit outline are hidden under PenUltimate UI's own, which are the box's
 -- own textures under its icon and words (K.Ground). Every hover, focus and hide of the box ends in its
--- own Paint, which is heard, so no script of PinnoUI's sits on a box. A box takes 059-J's housing, and on focus the chat field's
+-- own Paint, which is heard, so no script of PenUltimate UI's sits on a box. A box takes 059-J's housing, and on focus the chat field's
 -- Chromatic Horizon (ChatField.Turn, Construct.ChatField): the line and wash sweep in from the left in
 -- the class color, and back out as it is left. A number typed in has the same box; 059-J's rule is for the
 -- number beside a slider (WindowControls.lua).
 
-local fields = setmetatable({}, WEAK)               -- edit box -> PinnoUI's housing on it (ground)
+local fields = setmetatable({}, WEAK)               -- edit box -> PenUltimate UI's housing on it (ground)
 local moving = {}                                   -- edit box -> its housing while its sweep runs
 local stepper
 
@@ -178,7 +178,7 @@ local function giveIcon(e, o, icon)
     o.glyph:Hide()
 end
 
--- PinnoUI's housing on search box e, unpainted. o: the ground it hangs from, or a table with the region it covers (at)
+-- PenUltimate UI's housing on search box e, unpainted. o: the ground it hangs from, or a table with the region it covers (at)
 -- and its magnifier (icon), which takes the line's color while its box is typed in.
 local function makeSearch(e, o)
     o.m = ChatField.Machine()
@@ -321,7 +321,7 @@ local function paintLive(b, o)
     end
 end
 
--- PinnoUI's housing and seal on chip b, unpainted.
+-- PenUltimate UI's housing and seal on chip b, unpainted.
 local function makeChip(b)
     local o = { well = Render.Solid(b, "BACKGROUND", 0), wash = Render.Solid(b, "BACKGROUND", 1), edges = K.Strips(b, "BORDER", 0), line = {}, rim = {},
         seat = Render.Solid(b, "ARTWORK", 0), seal = K.Strips(b, "ARTWORK", 0), core = Render.Solid(b, "ARTWORK", 1) }
@@ -938,7 +938,7 @@ K.Painted = function(id)
     if head and hooks[head] and Daylight.Windows.Claimed("tabs") then dress(head, n, "tab") end
 end
 
--- PinnoUI's piece on a field, a chip or a spell's icon, and the frame that runs the fields' sweeps, or
+-- PenUltimate UI's piece on a field, a chip or a spell's icon, and the frame that runs the fields' sweeps, or
 -- nil. Read only.
 function ns.Windows.Field(e) return fields[e] end
 function ns.Windows.Chip(b) return chips[b] end

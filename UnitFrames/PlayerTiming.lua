@@ -14,7 +14,7 @@
 -- the status bar's own timer; pushback; the interrupt hold; the non-interruptible cue; channel
 -- ticks; instant casts over the global cooldown with their light; craft batches; spell colors.
 -- Daylight UI's casts.* rows stay its own and are read through public GetSetting; its
--- playerCastbar.* rows are refused while PinnoUI stands in, so their meanings are PinnoUI's
+-- playerCastbar.* rows are refused while PenUltimate UI stands in, so their meanings are PenUltimate UI's
 -- replacements, adopted once (ledger 1.9ap).
 --
 -- The shared timing bar (PT.NewBar, PT.PaintBar, PT.LayBar) also draws the swing lanes
@@ -484,7 +484,7 @@ function PT.NewBar(parent, id)
     return b
 end
 
--- Whether a texture key is one of PinnoUI's material fields (Media.MATERIALS with a file).
+-- Whether a texture key is one of PenUltimate UI's material fields (Media.MATERIALS with a file).
 function PT.IsField(key)
     for _, m in ipairs(Media.MATERIALS) do
         if m == key and Media.BarFile(key) ~= Media.WHITE then return true end
@@ -1015,7 +1015,7 @@ function PT.New(I, o)
     local PIECE, MOVER = D.castPiece or "playerCastbar", D.castMover or PT.MOVER
     if D.castPiece == false then PIECE = nil end
     local function leaves() return not D.castLeaves or D.castLeaves() == true end
-    local CAST_NAME, CAST_LABEL = D.castName or "PinnoUIPlayerCastBar", D.castLabel or "PinnoUI player cast bar"
+    local CAST_NAME, CAST_LABEL = D.castName or "PenUltimateUIPlayerCastBar", D.castLabel or "PenUltimate UI player cast bar"
 
     -- The crafting queue and the global cooldown are the local player's, so only the player's
     -- own unit reads them.
@@ -1116,7 +1116,7 @@ function PT.New(I, o)
 
     local function st() return I.Store() end
 
-    -- Whether the bar is on and PinnoUI's to draw.
+    -- Whether the bar is on and PenUltimate UI's to draw.
     local function ours() return state.on and state.taken end
 
     -- state.taken for an instance that takes nothing. A Settings Preview answers as its live frame
@@ -2330,7 +2330,7 @@ function PT.New(I, o)
             -- A unit with a range fade dims its cast bar with the frame (Daylight UI's fadeKids).
             local paint = D.range and function(frame, a) I.RangeKid(frame, a) end or nil
             -- Daylight UI keeps the player's cast bar out of its scenes, and another unit's goes with the unit's frame.
-            state.fadeOn = Daylight.RegisterFade({ key = "cast." .. I.key, scope = "PinnoUI", path = "instances." .. I.key .. ".castFade",
+            state.fadeOn = Daylight.RegisterFade({ key = "cast." .. I.key, scope = "PenUltimateUI", path = "instances." .. I.key .. ".castFade",
                 frames = function()
                     list[1] = (holder and state.taken and holder:IsShown()) and holder or nil
                     return list

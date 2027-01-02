@@ -337,7 +337,7 @@ local again = false                                 -- whether the next frame dr
 
 local function wanted() return ns.ModuleOn("afk") and DA.Available() end
 
--- Whether Daylight UI's screen is PinnoUI's page.
+-- Whether Daylight UI's screen is PenUltimate UI's page.
 function Look.On() return wanted() end
 
 -- What is drawn (tests), or nil.
@@ -477,6 +477,6 @@ end
 
 -- Daylight UI tells of a setting at once.
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("^afk%.")) then Look.Apply() end
+    if scope == "PenUltimateUI" and type(path) == "string" and (path == "enabled" or path:find("^afk%.")) then Look.Apply() end
 end)
 ns.me.On("Login", Look.Apply)

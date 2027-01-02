@@ -59,7 +59,7 @@ end
 
 local AGGRO = { 0.92, 0.2, 0.18 }
 
--- Whether PinnoUI's glow shows round skin s: on Daylight UI's own glow frame, so it shows only with that.
+-- Whether PenUltimate UI's glow shows round skin s: on Daylight UI's own glow frame, so it shows only with that.
 local function glowing(s, p)
     return s.glow ~= nil and s.glow.frame:IsShown() and s.glow.frame:GetParent() == p.threatGlow and p.threatGlow:IsShown()
 end
@@ -213,7 +213,7 @@ T.test("group: release gives Daylight UI's threat border, glow and pulse back ex
     local s = skin(ns, p)
     W.switch(ns, false)
     T.eq(W.snapshot(ns, p), after, "a look switched to All gives the same plate back")
-    T.falsy(glowing(s, p), "with no glow of PinnoUI's left")
+    T.falsy(glowing(s, p), "with no glow of PenUltimate UI's left")
     stub.units.nameplate1.threatList = nil
     grouped(false)
     noErrors()

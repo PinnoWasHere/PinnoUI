@@ -1,7 +1,7 @@
 local stub = require("stub")
 local R = require("reach")
 
--- Daylight UI's loot roll cards to their drawing (PinnoUI/Popups/RollCards.lua; docs/tasks/lane-look-rolls.yaml), on Daylight UI's
+-- Daylight UI's loot roll cards to their drawing (PenUltimateUI/Popups/RollCards.lua; docs/tasks/lane-look-rolls.yaml), on Daylight UI's
 -- real cards with real rolls in a fake game.
 
 local EPIC = { 0.639, 0.208, 0.933 }
@@ -26,7 +26,7 @@ local function drop(RW, id, name)
     return roll
 end
 
--- The strips round a card's icon that PinnoUI drew, by their color: sub -2 the outer line, -1 the ink.
+-- The strips round a card's icon that PenUltimate UI drew, by their color: sub -2 the outer line, -1 the ink.
 local function ring(card)
     local out = {}
     for _, t in ipairs({ card.icon:GetRegions() }) do
@@ -48,7 +48,7 @@ local function bands(ns, card)
 end
 
 local function dressed(ns, S, card, what)
-    T.truthy(ns.Shells.On(ns.DUI.Style.GetShell(card)), what .. ": PinnoUI's border")
+    T.truthy(ns.Shells.On(ns.DUI.Style.GetShell(card)), what .. ": PenUltimate UI's border")
     T.eq(card.line:IsShown(), false, what .. ": no quality line")
     T.eq(S.Kit.ShellOf(card.icon):GetParent():GetAlpha(), 0, what .. ": Daylight UI's edge of the icon is out of sight")
     T.eq(#ring(card), 4, what .. ": the outer line round the icon")
@@ -60,7 +60,7 @@ local function theirs(ns, S, card, what)
     T.falsy(ns.Shells.On(ns.DUI.Style.GetShell(card)), what .. ": Daylight UI's border")
     T.eq(card.line:IsShown(), true, what .. ": the quality line")
     T.eq(S.Kit.ShellOf(card.icon):GetParent():GetAlpha(), 1, what .. ": Daylight UI's edge of the icon")
-    T.eq(#ring(card), 0, what .. ": no line of PinnoUI's round it")
+    T.eq(#ring(card), 0, what .. ": no line of PenUltimate UI's round it")
     T.eq(bands(ns, card), 0, what .. ": no title band")
     T.eq(card.bar:GetAlpha(), 1, what .. ": the timer")
     T.eq(S.RollCard.HEAD, 36, what .. ": Daylight UI's own sizes")
@@ -186,12 +186,12 @@ T.test("roll cards: Quality color line is gray and says why, and Mark duplicate 
     end
     R.set(ns, "enabled", true)
     local gray, tip = row("rolls.qualityLine")
-    T.truthy(gray and tip:find("PinnoUI's cards", 1, true))
+    T.truthy(gray and tip:find("PenUltimate UI's cards", 1, true))
     gray, tip = row("rolls.twins")
-    T.truthy(not gray and tip:find("PinnoUI's cards", 1, true))
+    T.truthy(not gray and tip:find("PenUltimate UI's cards", 1, true))
     R.set(ns, "enabled", false)
     gray, tip = row("rolls.qualityLine")
-    T.falsy(gray or tip:find("PinnoUI's cards", 1, true))
+    T.falsy(gray or tip:find("PenUltimate UI's cards", 1, true))
 end)
 
 T.test("roll cards: Mine! lands on a card you won, on no other, and goes with it", function()

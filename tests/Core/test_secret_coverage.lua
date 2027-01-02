@@ -21,6 +21,8 @@ local PLAIN_APIS = {
 
 -- Functions that reach the game but read nothing secret.
 local NOTHING_SECRET = {
+    { "Renamed.lua", "local function running()", "asks whether an addon is there and on, which carries no secret flag (wow-api forever 12.1.5)" },
+    { "Renamed.lua", "        onYes = function()", "turns the old addons off, and reads nothing from the game" },
     { "Setup/Setup.lua", "local function hero()", "tests the name as a secret before it reads it" },
     { "Setup/Pictures.lua", "local function class()", "reads the player's own class, which the game never hides" },
     { "Look/Palette.lua", "local function class()", "reads the player's own class and tests it as a secret before it keeps it" },
@@ -72,8 +74,8 @@ local NOTHING_SECRET = {
         "a Settings Preview's: reads C_Spell.GetSpellName of a fixed spell id, whose return carries no secret flag"
             .. " (wow-api forever 12.1.5)" },
     { "Settings/Workspace.lua", "local function letKeysGo(root)",
-        "asks which frame has the keyboard, a frame and no value of the game's, and compares it only with PinnoUI's own" },
-    { "PinnoUI.lua", "local function older()",
+        "asks which frame has the keyboard, a frame and no value of the game's, and compares it only with PenUltimate UI's own" },
+    { "PenUltimateUI.lua", "local function older()",
         "reads Daylight UI's version from its .toc, whose return carries no secret flag" },
     { "UnitFrames/PlayerSwing.lua", "    function S.Halt()",
         "turns C_SwingTimer's range check off and reads no return" },

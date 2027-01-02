@@ -1,7 +1,7 @@
 -- The House level page of retail's housing dashboard, as Study 078 draws it: the house's name and address on the dark side of the neighborhood's
 -- picture with its level on a star, its favor on a bar, nine of its levels in a row, and what the picked one gives as cards.
 --
--- The game picks the levels and keeps every word, number and click. PinnoUI says "House level", "House favor", "At level" and "Teleport home".
+-- The game picks the levels and keeps every word, number and click. PenUltimate UI says "House level", "House favor", "At level" and "Teleport home".
 
 local _, ns = ...
 if not ns.ready or not ns.Daylight.Retail() then return end
@@ -29,8 +29,8 @@ local AT = { banner = { y = 115, high = 196, top = 430, foot = 386, alpha = 0.94
     cards = { x = 27, y = 507, wide = 986, high = 172, most = 80, across = 20, down = 12 },
     card = { icon = { 18, 54 }, words = 94, right = 14, name = { -14, 18 }, value = { 13, 21, 23 }, arrow = { gap = 14, apart = 11, wide = 6, tip = 5, high = 16, room = 44 } } }
 
-local made = {}                                     -- PinnoUI's pieces, by the game's reward they are on
-local pane                                          -- PinnoUI's own on the page
+local made = {}                                     -- PenUltimate UI's pieces, by the game's reward they are on
+local pane                                          -- PenUltimate UI's own on the page
 local followed = false
 local steps = Game.Steps(page, AT.steps)
 
@@ -41,7 +41,7 @@ local function strong() return Media.WindowFile("strong") end
 local function body() return Media.WindowFile("body") end
 local function soft() return Style.Mix(ns.Windows.Values().tab.color, C.white, 0.35) end
 
--- PinnoUI's pieces on reward or level r. Read only.
+-- PenUltimate UI's pieces on reward or level r. Read only.
 function Level.Of(r) return made[r] or steps.Of(r) end
 function Level.Pane() return pane end
 Level.AT = AT

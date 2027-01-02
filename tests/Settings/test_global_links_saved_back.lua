@@ -44,7 +44,7 @@ local function updated(edit)
     DUI, ns = W.use(DUI, ns, "Blue", "look")
     T.eq(ns.Profiles.Use(W.id(ns, "Default")), true)
     local db = W.logout(DUI)
-    local mine = select(2, next(db.profileData)).modules.PinnoUI
+    local mine = select(2, next(db.profileData)).modules.PenUltimateUI
     for _, e in pairs(mine.profiles.saved) do
         if e.settings then asBefore(ns, e.settings) end
         if e.name == "Blue" and edit then edit(e) end
@@ -108,7 +108,7 @@ local CHECKED = { before = function() stub.addonMeta.DaylightUI = { Version = "3
 local function through(settings)
     local DUI = W.fresh()
     local db = W.logout(DUI)
-    local mine = select(2, next(db.profileData)).modules.PinnoUI
+    local mine = select(2, next(db.profileData)).modules.PenUltimateUI
     for id, t in pairs(settings) do for k, v in pairs(t) do mine[id][k] = v end end
     mine.comic = nil    -- that build had no comic look (Former.lua)
     return W.load(db, CHECKED)
@@ -170,7 +170,7 @@ T.test("saved panels: a Daylight UI profile with a wrong value imports, and the 
     local DUI, ns = W.fresh()
     W.codec()
     local shared = DUI.Profiles.Snapshot()
-    local mine = shared.modules.PinnoUI
+    local mine = shared.modules.PenUltimateUI
     mine.minimap = { enabled = true, mapBorderAlpha = "invalid", wellColor = "red" }
     mine.windows = { enabled = true, borderSize = "wide", bodyColor = { "x" } }
     mine.tooltips = { enabled = true, borderAlpha = {}, borderSource = 5 }

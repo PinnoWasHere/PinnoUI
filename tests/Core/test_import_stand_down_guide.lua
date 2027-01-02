@@ -1,9 +1,9 @@
 local stub = require("stub")
 local W = require("import_world")
 
--- PinnoUI stands down (test_import_stand_down.lua) while Daylight UI's setup guide is open, and after a profile made there.
+-- PenUltimate UI stands down (test_import_stand_down.lua) while Daylight UI's setup guide is open, and after a profile made there.
 
-local GUIDE = "PinnoUI is off while the setup guide is open."
+local GUIDE = "PenUltimate UI is off while the setup guide is open."
 
 -- Make it mine, opened on this layout.
 local function guide(D, layout)
@@ -32,33 +32,33 @@ T.test("import: a second one made a new profile before the reload is that one, w
     W.same(run)
 end)
 
-T.test("setup guide: PinnoUI is off while it is open, and back with the player's values when it is closed", function()
+T.test("setup guide: PenUltimate UI is off while it is open, and back with the player's values when it is closed", function()
     local DUI, ns = W.load(W.file())
     W.said(GUIDE)
     guide(DUI, "Healer")
     W.settle()
     W.down(ns)
-    SlashCmdList.PINNOUI("")
-    T.eq(W.said(GUIDE), 1, "/pui says why")
+    SlashCmdList.PENULTIMATEUI("")
+    T.eq(W.said(GUIDE), 1, "/puui says why")
     DUI.InstallerUI.QuietHide()
     DUI.Installer.OnClosed()
     W.settle()
     T.truthy(ns.IsOn("enabled"))
     T.truthy(ns.Daylight.Holds("player") and ns.Daylight.Holds("meter:main") and ns.Player.Frame().frame:IsShown())
-    T.truthy(ns.ChatPanel.Wants(), "the chat is PinnoUI's again")
-    SlashCmdList.PINNOUI("")
+    T.truthy(ns.ChatPanel.Wants(), "the chat is PenUltimate UI's again")
+    SlashCmdList.PENULTIMATEUI("")
     T.truthy(ns.Workspace.IsOpen())
     ns.Workspace.Close()
     ns.Daylight.SetOwn("threat.enabled", false)
     local file = W.same(function(D)
         guide(D, "Healer")
         D.Installer.OnClosed()
-        D.DB.SetPath(D.DB.Active().modules.PinnoUI, "threat.enabled", false)
+        D.DB.SetPath(D.DB.Active().modules.PenUltimateUI, "threat.enabled", false)
     end)
     T.eq(W.saved(file, "general", "font"), "Arial Narrow")
 end)
 
-T.test("setup guide (3.3): the profile in use made again from another layout is as without PinnoUI", function()
+T.test("setup guide (3.3): the profile in use made again from another layout is as without PenUltimate UI", function()
     local function run(D)
         guide(D, "Healer")
         D.Installer.flow.saveAs = "Mine"
@@ -88,7 +88,7 @@ T.test("setup guide: finished into a new profile, the profile it leaves has the 
     T.eq(W.saved(file, "general", "font"), "Arial Narrow")
 end)
 
-T.test("setup guide (3.4): opened and closed after an import, it changes nothing and PinnoUI stays off", function()
+T.test("setup guide (3.4): opened and closed after an import, it changes nothing and PenUltimate UI stays off", function()
     local p = W.shared(function(_, all) all.general.font = "Friz Quadrata TT" end)
     local function run(D)
         W.import(D, p)

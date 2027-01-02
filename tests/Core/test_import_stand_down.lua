@@ -1,8 +1,8 @@
 local stub = require("stub")
 local W = require("import_world")
 
--- PinnoUI stands down before Daylight UI replaces the settings in use, so what is saved is what the same import
--- saves with PinnoUI not installed, whatever the player did before it and does until the reload.
+-- PenUltimate UI stands down before Daylight UI replaces the settings in use, so what is saved is what the same import
+-- saves with PenUltimate UI not installed, whatever the player did before it and does until the reload.
 
 -- The game's color picker under Daylight UI's own W.OpenColorPicker.
 local function gamePicker()
@@ -27,7 +27,7 @@ local twoMeters, imports = W.twoMeters, W.imports
 -- == Review 1 ==
 
 T.test("import (1.1): a color picker open through it closes, and no later color or Cancel is saved", function()
-    local p = W.shared(function(m) m.PinnoUI.windows = { trackerQuestsColor = { 0.3, 0.2, 0.1 }, schema = 9 } end)
+    local p = W.shared(function(m) m.PenUltimateUI.windows = { trackerQuestsColor = { 0.3, 0.2, 0.1 }, schema = 9 } end)
     imports(p, nil, function(_, ns, brought)
         local cp = gamePicker()
         local c = W.control(ns, "windows", 2, "Quests badge (%)")
@@ -58,7 +58,7 @@ end)
 
 T.test("import (1.3, 2.10): hovers, roster updates, Details and the threat window save nothing for windows it does not have", function()
     local file, id = twoMeters()
-    local p = W.shared(function(m) m.PinnoUI.instances = nil end)
+    local p = W.shared(function(m) m.PenUltimateUI.instances = nil end)
     imports(p, nil, function(DUI, ns, brought)
         local M = ns.Daylight.Meter
         M.HoverReadable, M.Who = function() return true end, function() return {} end
@@ -79,7 +79,7 @@ T.test("import (1.3, 2.10): hovers, roster updates, Details and the threat windo
 end)
 
 T.test("import (1.4): a raid width held through an import of another raid size saves neither size", function()
-    local p = W.shared(function(m) m.PinnoUI.raid = { enabled = true, size = 40 } end)
+    local p = W.shared(function(m) m.PenUltimateUI.raid = { enabled = true, size = 40 } end)
     local file = imports(p, nil, function(_, ns, brought)
         ns.Raid.SetEditing(10)
         ns.Raid.Set("width", 71, 40)
@@ -87,14 +87,14 @@ T.test("import (1.4): a raid width held through an import of another raid size s
         brought()
         release()
     end)
-    T.eq(W.saved(file, "PinnoUI", "raid.size"), 40)
+    T.eq(W.saved(file, "PenUltimateUI", "raid.size"), 40)
 end)
 
 -- == Review 2 ==
 
 T.test("import (2.6): an older version's settings are saved as they came, and brought up to date by the reload", function()
     local p = W.shared(function(m)
-        local all = m.PinnoUI.instances
+        local all = m.PenUltimateUI.instances
         all["meter.main"], all.meter_main = all.meter_main, nil
         all["meter.main"].rowHeight = 27
     end)
@@ -104,17 +104,17 @@ T.test("import (2.6): an older version's settings are saved as they came, and br
         ns.Meter.Store("main")
         ns.Meter.Set("main", "rowHeight", 40)
     end)
-    T.eq(file.profileData.Mine.modules.PinnoUI.instances["meter.main"].rowHeight, 27)
+    T.eq(file.profileData.Mine.modules.PenUltimateUI.instances["meter.main"].rowHeight, 27)
     local _, after = W.load(file)
     T.eq(after.Meter.Instance("main").store.rowHeight, 27, "the meter reads it after the reload")
     T.isnil(after.mod.db.instances["meter.main"], "under its key of now")
 end)
 
-T.test("import (2.7): a grip held through it, then Daylight UI's fade choice for all, save nothing of PinnoUI's", function()
-    local p = W.shared(function(m) m.PinnoUI.instances = nil end)
+T.test("import (2.7): a grip held through it, then Daylight UI's fade choice for all, save nothing of PenUltimate UI's", function()
+    local p = W.shared(function(m) m.PenUltimateUI.instances = nil end)
     local DUI, ns = W.load(W.file())
     local at = ns.Layout.MoverKey("meter.main")
-    local g, h = W.grip("PinnoUIMeter_main"), W.grip("PinnoUIThreat")
+    local g, h = W.grip("PenUltimateUIMeter_main"), W.grip("PenUltimateUIThreat")
     W.grab(g, 410, 333)
     W.grab(h, 300, 360)
     W.import(DUI, p)
@@ -130,7 +130,7 @@ end)
 
 T.test("import (2.8): a label color picked for one meter is not saved for another", function()
     local file, id = twoMeters()
-    local p = W.shared(function(m) m.PinnoUI.instances.meter_main = nil end)
+    local p = W.shared(function(m) m.PenUltimateUI.instances.meter_main = nil end)
     imports(p, nil, function(_, ns, brought)
         local cp, c = gamePicker(), nil
         for i = 1, 6 do
@@ -155,7 +155,7 @@ T.test("import (2.9): a held meter window imported away and back switched off st
     end, file)
     local DUI, ns = W.load(file)
     W.import(DUI, none)
-    DUI:Set("PinnoUI", "meter.enabled", false)
+    DUI:Set("PenUltimateUI", "meter.enabled", false)
     W.settle()
     W.import(DUI, off)
     ns.Meter.Apply()

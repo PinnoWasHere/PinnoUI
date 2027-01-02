@@ -1,5 +1,5 @@
 -- The outline of the member you target, on the Party and Raid tiles (docs/tasks/group-auras-default.yaml): Daylight UI's rule
--- (UnitFrames GroupParts.lua UpdateTargetMark) in a stroke of PinnoUI's, parallel to the member's outline and past the aggro
+-- (UnitFrames GroupParts.lua UpdateTargetMark) in a stroke of PenUltimate UI's, parallel to the member's outline and past the aggro
 -- stroke. Daylight UI's own switch and color for the frame decide whether and in what color it shows, and its Accent is the class
 -- color. The opacity, thickness and distance are the page's (mark.*).
 

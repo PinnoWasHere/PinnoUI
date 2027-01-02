@@ -1,12 +1,12 @@
 local stub = require("stub")
 
 -- Modules that are off (docs/tasks/p3-preview-c9.yaml; D15 Q4): every built module is listed
--- whether PinnoUI or its own switch is on or off, its switch sits in the header, and while off
+-- whether PenUltimate UI or its own switch is on or off, its switch sits in the header, and while off
 -- its preview is dimmed with the off note under it. Edits made while off reach the store and
 -- the preview and never start the live frames.
 
 -- Retail has no druid form bars and no flight timer, so no page for either. It alone has boss frames.
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
 local GONE = RETAIL and 1 or 0
 
 local function pages(list)
@@ -21,7 +21,7 @@ local function unit()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440, UI scale 0.64. o.master and o.player set the switches
+-- PenUltimate UI after login at 5120 x 1440, UI scale 0.64. o.master and o.player set the switches
 -- before anything opens (both default on).
 local function load(o)
     o = o or {}
@@ -64,7 +64,7 @@ local function click(c) c.hit:GetScript("OnClick")(c.hit, "LeftButton") end
 
 local function setting(DUI, scope, path) return DUI.API.GetSetting(scope, path) end
 
-T.test("C9: every built module is listed with PinnoUI off, the Player off, and both on", function()
+T.test("C9: every built module is listed with PenUltimate UI off, the Player off, and both on", function()
     for _, case in ipairs({ { master = false }, { player = false }, { master = false, player = false }, {} }) do
         local what = ("master %s, player %s"):format(tostring(case.master ~= false), tostring(case.player ~= false))
         local _, ns = load(case)
@@ -82,11 +82,11 @@ T.test("C9: turning a switch off keeps its page listed and shown", function()
     local DUI, ns = load()
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
-    DUI:Set("PinnoUI", "target.enabled", false)
+    DUI:Set("PenUltimateUI", "target.enabled", false)
     T.eq(#win.spine.items, 43 - GONE, "still listed")
     T.eq(win.shown, "target", "the page stays")
-    DUI:Set("PinnoUI", "enabled", false)
-    T.eq(#win.spine.items, 43 - GONE, "PinnoUI off lists them all too")
+    DUI:Set("PenUltimateUI", "enabled", false)
+    T.eq(#win.spine.items, 43 - GONE, "PenUltimate UI off lists them all too")
     T.eq(win.shown, "target")
     T.truthy(ns.Workspace.Pick("player"), "a module that is off can be picked")
     T.eq(ns.mod.db.instances.workspace.module, "player", "and is saved")
@@ -99,7 +99,7 @@ T.test("C9: the header switch shows the module's own and turns it on and off", f
     local win = ns.Workspace.Window()
     local sw = win.switch
     T.truthy(sw, "the Player has a header switch")
-    T.eq(labelOf(sw), "PinnoUI player frame")
+    T.eq(labelOf(sw), "PenUltimate UI player frame")
     T.truthy(sw.frame:IsShown())
     T.falsy(sw.value, "it reads off")
     T.isnil(ns.Player.Frame(), "no live frame while off")
@@ -120,7 +120,7 @@ T.test("C9: the header switch shows the module's own and turns it on and off", f
 
     -- Another module shows its own switch; one with none shows no switch.
     ns.Workspace.Pick("target")
-    T.eq(labelOf(win.switch), "PinnoUI target frame")
+    T.eq(labelOf(win.switch), "PenUltimate UI target frame")
     T.falsy(sw.frame:IsShown(), "the Player's switch steps aside")
     ns.Workspace.Pick("general")
     T.isnil(win.switch, "Global appearance has no switch of its own")
@@ -176,7 +176,7 @@ T.test("C9: the Player's \"Show cast bar\" and \"Show swing timer\" carry their 
     -- the native switch's own on/off transition from a known starting point.
     local castOn = find(ns, 6, "Show cast bar")
     -- The player frame is already live (load() turns it on), so Daylight UI's own
-    -- player.enabled already reads false (PinnoUI stands in for it); the cast bar switch
+    -- player.enabled already reads false (PenUltimate UI stands in for it); the cast bar switch
     -- must leave that exactly as it found it.
     local playerBefore = setting(DUI, "UnitFrames", "player.enabled")
     click(castOn)
@@ -243,7 +243,7 @@ T.test("C9: every module with a switch shows it in the header, reading its store
     ns.Workspace.Close()
 end)
 
-T.test("C9: PinnoUI off dims every preview with its own note, and the header switch still works", function()
+T.test("C9: PenUltimate UI off dims every preview with its own note, and the header switch still works", function()
     local _, ns = load({ master = false })
     ns.Workspace.Open("general")
     local win = ns.Workspace.Window()
@@ -254,7 +254,7 @@ T.test("C9: PinnoUI off dims every preview with its own note, and the header swi
     T.truthy(win.switch.value, "the bar's own switch still reads on")
     click(win.switch)
     T.eq(ns.mod.db.xp.enabled, false, "and saves")
-    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.master, "PinnoUI off is the reason shown")
+    T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.master, "PenUltimate UI off is the reason shown")
     ns.mod.db.enabled = true
     ns.Workspace.Refresh()
     T.eq(win.inputs.note:GetText(), ns.WorkspacePreview.NOTE.off, "the bar's own switch is the reason now")

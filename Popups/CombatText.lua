@@ -836,7 +836,7 @@ end
 -- so these go on until then.
 --
 -- Glowey's Essentials sets the same switches while its Nameplate Damage is on, and puts back what it found as that goes off. So they are left
--- to it meanwhile, and PinnoUI's turn comes a frame after its own.
+-- to it meanwhile, and PenUltimate UI's turn comes a frame after its own.
 local hand
 local function settle()
     if InCombatLockdown() then return hand() end
@@ -873,7 +873,7 @@ local function build()
     host:SetAllPoints(UIParent)
     host:EnableMouse(false)
     view = Text.New(host)
-    for id, label in pairs({ hit = "PinnoUI your hits", hurt = "PinnoUI damage you take", heal = "PinnoUI healing on you" }) do
+    for id, label in pairs({ hit = "PenUltimate UI your hits", hurt = "PenUltimate UI damage you take", heal = "PenUltimate UI healing on you" }) do
         local key, f = "combattext." .. id, CreateFrame("Frame", nil, host)
         local px, k = Geometry.Px(f, 1), Geometry.ScreenPx(1000) / 1000
         f:SetSize(S.box[1] * k * px, S.box[2] * k * px)
@@ -948,7 +948,7 @@ function Text.Try()
 end
 
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("^combattext%.")) then
+    if scope == "PenUltimateUI" and type(path) == "string" and (path == "enabled" or path:find("^combattext%.")) then
         if path == "combattext.beside" or path == "combattext.over" then Text.Clear() end
         Text.Apply()
     end

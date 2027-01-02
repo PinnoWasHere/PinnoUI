@@ -64,7 +64,7 @@ local function anchors(r)
     return table.concat(out, ";")
 end
 
--- Hooks PinnoUI made on the Tooltip module's tables and on Style.CutShell through public me.Hook,
+-- Hooks PenUltimate UI made on the Tooltip module's tables and on Style.CutShell through public me.Hook,
 -- and those still live (not unhooked).
 local function hookSpy(ns)
     local spy = { made = {} }
@@ -364,7 +364,7 @@ end)
 -- Measured 2026-12-31: the start 40913 on retail, in version 13 with the plain tooltip's words and the corner X.
 local FIRST_BUDGET, START_BUDGET = 26100, 41700
 
-T.test("tooltips review 1: the first dressing of a Rich card and the pill costs PinnoUI at most " .. FIRST_BUDGET
+T.test("tooltips review 1: the first dressing of a Rich card and the pill costs PenUltimate UI at most " .. FIRST_BUDGET
     .. ", the start " .. START_BUDGET, function()
     local DUI, ns, TT = W.load()
     DUI:Set("Tooltip", "pill", "combat")
@@ -392,7 +392,7 @@ end)
 
 -- A commit of the page's opacity with every shell kind dressed (the box, its tab, the compare
 -- boxes, the card, the pill), against the same commit with the border off: what the dressed
--- shells add (Daylight UI paints each shell's colors again, PinnoUI clears its border pieces and
+-- shells add (Daylight UI paints each shell's colors again, PenUltimate UI clears its border pieces and
 -- recolors the thin border's). The page's own redraw is the drag sweep's (tests/helpers/lag_drag.lua).
 -- Measured 2026-12-19 (thin border): 7 shells add about 8900.
 -- Measured 2026-12-26: 12900, each color read through Style.Channels, which takes a hidden one.

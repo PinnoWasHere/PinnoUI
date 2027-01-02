@@ -1,12 +1,12 @@
 local A = require("all_settings")
 
--- Every row of Daylight UI's on PinnoUI's pages, changed through its control and put back (test_all_settings_save_a.lua and _b.lua, a
+-- Every row of Daylight UI's on PenUltimate UI's pages, changed through its control and put back (test_all_settings_save_a.lua and _b.lua, a
 -- half of the pages each).
 
 -- Rows that do not read back what they are set to here, by their English label.
 local ELSEWHERE = {
     ["Copy look from"] = "a pick for the button beside it, saved nowhere",
-    ["Enable damage meter"] = "PinnoUI's meter stands in once Daylight UI's is on",
+    ["Enable damage meter"] = "PenUltimate UI's meter stands in once Daylight UI's is on",
     ["Micro menu size"] = "the game's own, in its Edit Mode layout",
     ["Minimap icon size"] = "the game's own, in its Edit Mode layout",
     ["Rotate as you turn"] = "a setting of the game's own",

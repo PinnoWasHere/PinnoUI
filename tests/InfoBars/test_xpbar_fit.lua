@@ -14,7 +14,7 @@ local function game(o)
     _G.C_QuestLog, _G.GetQuestLogRewardXP = nil, nil
 end
 
--- PinnoUI on Daylight UI's info panel. o.unit is the player's unit table; o.classic puts the
+-- PenUltimate UI on Daylight UI's info panel. o.unit is the player's unit table; o.classic puts the
 -- bar on the classic look.
 local function load(o)
     o = o or {}

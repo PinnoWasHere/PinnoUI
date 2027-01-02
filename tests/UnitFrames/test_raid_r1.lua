@@ -51,7 +51,7 @@ T.test("raid R1: off at login, only the raid is taken and restored, one header p
     T.isnil(R.Tile(1).unit)
     ns.Daylight.SetOwn("raid.enabled", true)
     ns.Daylight.SetOwn("enabled", false)
-    T.falsy(R.Header(1):IsShown(), "PinnoUI off stops the raid")
+    T.falsy(R.Header(1):IsShown(), "PenUltimate UI off stops the raid")
     T.eq(ns.Daylight.Setting("UnitFrames", "raid.enabled"), true)
     W.Clean()
 end)

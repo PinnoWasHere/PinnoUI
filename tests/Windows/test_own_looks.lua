@@ -1,9 +1,9 @@
 local stub = require("stub")
 local W = require("banner_world")
 
--- A part's own border, shadow and background (Daylight UI's "global style" off), on PinnoUI's box, placard and reputation bar.
+-- A part's own border, shadow and background (Daylight UI's "global style" off), on PenUltimate UI's box, placard and reputation bar.
 
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
 
 local function load()
     local w = W.load()
@@ -39,11 +39,11 @@ local function starts(now, was)
 end
 
 local function boxTest(name, path, find)
-    T.test("own looks: " .. name .. ": each setting shows at once on PinnoUI's box, and none before the global style is off", function()
+    T.test("own looks: " .. name .. ": each setting shows at once on PenUltimate UI's box, and none before the global style is off", function()
         local w, DUI, ns = load()
         local s = find(w)
         local b = s and ns.Shells.Box(s)
-        T.truthy(b, "PinnoUI's box")
+        T.truthy(b, "PenUltimate UI's box")
         local function set(key, v) DUI:Set("QoL", path .. "." .. key, v) end
         local was = shows(b)
         set("borderPx", 5)

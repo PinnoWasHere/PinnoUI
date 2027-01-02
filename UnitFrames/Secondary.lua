@@ -113,11 +113,11 @@ end
 
 -- == Daylight UI's own choices for the unit (docs/tasks/p2-secondary.yaml, settings-precedence) ==
 --
--- Each followed key reads Daylight UI's UnitFrames "<unit>.<path>" while the PinnoUI store holds
+-- Each followed key reads Daylight UI's UnitFrames "<unit>.<path>" while the PenUltimate UI store holds
 -- none (the description's computed defaults); a value the player set here wins, false and 0
--- included. An unreadable setting gives the recipe's default. PinnoUI never writes them.
+-- included. An unreadable setting gives the recipe's default. PenUltimate UI never writes them.
 
--- PinnoUI key -> Daylight UI's path under the unit.
+-- PenUltimate UI key -> Daylight UI's path under the unit.
 Secondary.FOLLOW = { showPower = "showPower", showName = "showName", showPowerText = "showPowerText",
     healthText = "healthText", predictHeals = "predictHeals", predictAbsorbs = "predictAbsorbs",
     hideFullHealth = "hideFullHealth", hideFullPower = "hideFullPower", powerFormat = "powerFormat",

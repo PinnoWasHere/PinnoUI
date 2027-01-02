@@ -73,7 +73,7 @@ local function journalFits(ns, j, what)
     T.near(b.housing.lastH, h, 1e-6, what .. ": the journal body's height")
 end
 
--- PinnoUI's housing on a footer button.
+-- PenUltimate UI's housing on a footer button.
 local function housing(b)
     for _, c in ipairs({ b:GetChildren() }) do
         if rawget(c, "tint") then return c end
@@ -184,7 +184,7 @@ T.test("map review2 4: a late claim repaints in the painters' order, so a later 
     Q.settle()
     local line = topLine()
     local v = Q.values(ns, nil)
-    T.near(v.topLine.alpha, 1, 1e-6, "fixture: PinnoUI's opacity apart from Daylight UI's 0.7")
+    T.near(v.topLine.alpha, 1, 1e-6, "fixture: PenUltimate UI's opacity apart from Daylight UI's 0.7")
     dressedAs(DUI, ns, "fixture", true)
     local peer = DUI.API.For("Peer")
 
@@ -195,10 +195,10 @@ T.test("map review2 4: a late claim repaints in the painters' order, so a later 
     T.near(R.vc(line)[4], 0.69, 1e-6, "fixture: the peer's color at once")
     Q.settle()
     T.near(R.vc(line)[4], 0.69, 1e-6, "title claim and color: the peer's color stays")
-    T.near(line:GetHeight(), ns.Geometry.Px(WorldMapFrame, 4), 1e-6, "title claim and color: PinnoUI's size")
+    T.near(line:GetHeight(), ns.Geometry.Px(WorldMapFrame, 4), 1e-6, "title claim and color: PenUltimate UI's size")
     DUI.API.Off(h)
     Q.settle()
-    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "given up: PinnoUI's opacity")
+    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "given up: PenUltimate UI's opacity")
 
     -- A title claimant and a separate color painter in the same frame.
     local other = DUI.API.For("Other")
@@ -211,7 +211,7 @@ T.test("map review2 4: a late claim repaints in the painters' order, so a later 
     DUI.API.Off(h2)
     DUI.API.Off(h1)
     Q.settle()
-    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "both given up: PinnoUI's opacity")
+    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "both given up: PenUltimate UI's opacity")
 
     -- The repaint is bounded: one claim change asks one repaint.
     local asks = 0
@@ -224,7 +224,7 @@ T.test("map review2 4: a late claim repaints in the painters' order, so a later 
     Q.settle()
     ns.me.Paint = paint0
     T.eq(asks, 1, "one repaint asked for one claim change")
-    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "title claimed alone: PinnoUI's opacity")
+    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "title claimed alone: PenUltimate UI's opacity")
     DUI.API.Off(h)
     Q.settle()
     T.eq(ns.Windows.Pending(), 0)
@@ -252,7 +252,7 @@ T.test("map review2 5: MapMove's right-click reset brings the map, journal and f
         local line = topLine()
         T.near(line:GetHeight(), ns.Geometry.Px(f, 4), 1e-6, what .. ": 4 px at 60%")
 
-        -- A grip step asks for no work of PinnoUI's.
+        -- A grip step asks for no work of PenUltimate UI's.
         local grip = MM.grip
         stub.cursorPos = { 1100, 250 }
         grip:GetScript("OnMouseDown")(grip, "LeftButton")
@@ -423,7 +423,7 @@ T.test("map review2 7: a refused journal, footer, SettingChanged or PluginsChang
     fits(ns, "SettingChanged heard")
     journalFits(ns, j, "SettingChanged heard")
 
-    -- PluginsChanged: a late title claim gets PinnoUI's top line back.
+    -- PluginsChanged: a late title claim gets PenUltimate UI's top line back.
     local h = DUI.API.For("Peer").Paint("gamewindow", function() end, { owns = { "title" } })
     stub.RunTimers()
     T.near(R.vc(topLine())[4], Q.values(ns, nil).topLine.alpha, 1e-6, "PluginsChanged heard")

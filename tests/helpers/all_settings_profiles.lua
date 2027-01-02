@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("import_world")
 local HOME = require("all_settings").HOME
 
--- What a player already has in Daylight UI, on the pages PinnoUI shows its settings on (WorkspaceTheirs.lua): each row shows
+-- What a player already has in Daylight UI, on the pages PenUltimate UI shows its settings on (WorkspaceTheirs.lua): each row shows
 -- the saved value, and opening the pages saves nothing. For a player's own profile and for the ready-made one (Preset.lua).
 
 -- The game's own settings, which no profile holds, by their English label.
@@ -31,7 +31,7 @@ local function words(v)
     return "{" .. table.concat(out, ",") .. "}"
 end
 
--- Every row's value with PinnoUI not installed, and the file as it is saved then.
+-- Every row's value with PenUltimate UI not installed, and the file as it is saved then.
 local function without(file)
     local values, own = {}, 0
     local saved = W.without(function(DUI)
@@ -52,12 +52,12 @@ local function theirs(file)
     end
     for name, p in pairs(file.profileData) do
         add(name .. " general", p.general or {})
-        for module, t in pairs(p.modules) do if module ~= "PinnoUI" then add(name .. " " .. module, t) end end
+        for module, t in pairs(p.modules) do if module ~= "PenUltimateUI" then add(name .. " " .. module, t) end end
     end
     return out
 end
 
--- Logs in with PinnoUI on file, opens every page and logs out. least: how many rows hold a value of the player's own.
+-- Logs in with PenUltimate UI on file, opens every page and logs out. least: how many rows hold a value of the player's own.
 local function holds(file, least)
     local want, own, saved = without(file)
     T.truthy(own >= least, "fixture: rows with a value of the player's own: " .. own)
@@ -106,7 +106,7 @@ end
 -- which: "own" or "readymade", a file each.
 return function(which)
     if which == "own" then
-        T.test("a player's own Daylight UI settings are on PinnoUI's pages as saved, and stay so", function()
+        T.test("a player's own Daylight UI settings are on PenUltimate UI's pages as saved, and stay so", function()
             world(function()
                 local file = W.without(function(DUI)
                     local O = DUI.Options
@@ -126,7 +126,7 @@ return function(which)
         return
     end
 
-    T.test("the ready-made profile's Daylight UI settings are on PinnoUI's pages as it sets them, and stay so", function()
+    T.test("the ready-made profile's Daylight UI settings are on PenUltimate UI's pages as it sets them, and stay so", function()
         world(function()
             W.asShipped = true
             local DUI = W.load()
@@ -139,7 +139,7 @@ return function(which)
                 I.Next()
             end
             local file = W.logout()
-            T.truthy(file.profileData.PinnoUI, "fixture: the ready-made profile is saved")
+            T.truthy(file.profileData.PenUltimateUI, "fixture: the ready-made profile is saved")
             holds(file, 10)
         end)
     end)

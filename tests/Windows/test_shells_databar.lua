@@ -3,7 +3,7 @@ local R = require("reach")
 local A = require("angled")
 require("former_look").Use()
 
--- The data bar's full border (windows.dataBarBorder, PinnoUI/Windows/Shells.lua; docs/tasks/databar-border.yaml), on Daylight UI's
+-- The data bar's full border (windows.dataBarBorder, PenUltimateUI/Windows/Shells.lua; docs/tasks/databar-border.yaml), on Daylight UI's
 -- real data bar in a fake game.
 
 local function load()

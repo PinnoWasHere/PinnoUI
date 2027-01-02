@@ -6,7 +6,7 @@ local QW = require("questworld")
 -- The world map's fixes after Codex review 1 (docs/tasks/p3-gamewindow-review1.md): every signal
 -- heard inside the game's or Daylight UI's code only asks for work on the next frame; the map
 -- follows Skins' layout, its scale, late claims and a lost paint or hook; and nothing of
--- PinnoUI's runs inside the map, the quest journal in controller mode included.
+-- PenUltimate UI's runs inside the map, the quest journal in controller mode included.
 
 local M = require("map_world")
 
@@ -142,12 +142,12 @@ T.test("map review1 4: a peer's late claim on the title or the top line leaves t
     local v = Q.values(ns, nil)
     dressedAs(DUI, ns, "fixture", true)
 
-    -- The title claimed: Daylight UI repaints the kind and the top line is PinnoUI's again.
+    -- The title claimed: Daylight UI repaints the kind and the top line is PenUltimate UI's again.
     local peer = DUI.API.For("Peer")
     local h = peer.Paint("gamewindow", function() end, { owns = { "title" } })
     stub.RunTimers()
-    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "title claimed: the top line at PinnoUI's opacity")
-    T.near(line:GetHeight(), ns.Geometry.Px(WorldMapFrame, 4), 1e-6, "title claimed: PinnoUI's size")
+    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "title claimed: the top line at PenUltimate UI's opacity")
+    T.near(line:GetHeight(), ns.Geometry.Px(WorldMapFrame, 4), 1e-6, "title claimed: PenUltimate UI's size")
     DUI.API.Off(h)
     stub.RunTimers()
 
@@ -160,13 +160,13 @@ T.test("map review1 4: a peer's late claim on the title or the top line leaves t
     T.near(R.vc(line)[4], 0.71, 1e-6, "top line claimed: the peer's look")
     T.near(line:GetHeight(), native, 1e-6, "top line claimed: Daylight UI's height again")
 
-    -- Closed while claimed, the claim given up: PinnoUI's line again as it opens.
+    -- Closed while claimed, the claim given up: PenUltimate UI's line again as it opens.
     QW.ShowLog(false)
     DUI.API.Off(h)
     stub.RunTimers()
     open(qns)
-    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "claim given up: PinnoUI's opacity")
-    T.near(line:GetHeight(), ns.Geometry.Px(WorldMapFrame, 4), 1e-6, "claim given up: PinnoUI's size")
+    T.near(R.vc(line)[4], v.topLine.alpha, 1e-6, "claim given up: PenUltimate UI's opacity")
+    T.near(line:GetHeight(), ns.Geometry.Px(WorldMapFrame, 4), 1e-6, "claim given up: PenUltimate UI's size")
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
 end)
@@ -208,9 +208,9 @@ T.test("map review1 5: a closed map, its switch on or off, asks for nothing on t
     R.noErrors()
 end)
 
--- == 6. Nothing of PinnoUI's inside the map, in controller mode too ==
+-- == 6. Nothing of PenUltimate UI's inside the map, in controller mode too ==
 
-T.test("map review1 6: in controller mode no PinnoUI script sits inside the world map, the journal dressed as before", function()
+T.test("map review1 6: in controller mode no PenUltimate UI script sits inside the world map, the journal dressed as before", function()
     local DUI, ns, qns = load()
     R.set(ns, "enabled", true)
     local f = open(qns)
@@ -229,7 +229,7 @@ T.test("map review1 6: in controller mode no PinnoUI script sits inside the worl
     M.padSpot(qns, f)
     T.truthy(f.quest:IsVisible(), "fixture: the quest page open")
     local inside = oursInside()
-    T.eq(#inside, 0, "PinnoUI code inside the world map: " .. table.concat(inside, ", "))
+    T.eq(#inside, 0, "PenUltimate UI code inside the world map: " .. table.concat(inside, ", "))
     Q.bodyAs(ns, f, Q.values(ns, "details"), "controller: the quest page dressed")
     dressedAs(DUI, ns, "controller: the map dressed", true)
 

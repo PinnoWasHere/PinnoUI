@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- PinnoUI with all of Daylight UI, logged in on each game, for the tests that play the same steps on both (test_load_retail,
+-- PenUltimate UI with all of Daylight UI, logged in on each game, for the tests that play the same steps on both (test_load_retail,
 -- test_fight_retail, test_settings_retail).
 
 local Both = {}
@@ -19,7 +19,7 @@ local function login(retail)
     for k, v in pairs(ALL) do opts[k] = v end
     local _, ns = stub.LoadPlugin(opts)
     T.eq(ns.Daylight.Retail() and true or false, retail ~= nil, "the game")
-    T.truthy(ns.ready, "PinnoUI runs")
+    T.truthy(ns.ready, "PenUltimate UI runs")
     stub.FireEvent("PLAYER_ENTERING_WORLD", true, false)
     stub.RunTimers()
     Both.clean("login")

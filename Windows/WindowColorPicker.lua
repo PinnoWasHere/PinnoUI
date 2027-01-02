@@ -30,7 +30,7 @@ local AT = { wide = 400, high = 300, more = 64, tag = 28, words = 16, ink = 3,
 local page = Game.New()
 local undo = page.undo
 local on, stale = false, false
-local made                                          -- PinnoUI's pieces, once dressed
+local made                                          -- PenUltimate UI's pieces, once dressed
 
 -- Read only (tests).
 function Picker.On() return on end
@@ -281,7 +281,7 @@ end
 
 Daylight.Windows.OnSetting(function(scope, path)
     if type(path) ~= "string" then return end
-    if scope == "general" or scope == "PinnoUI" and (path == "enabled" or path:find("^windows%.")) then settle() end
+    if scope == "general" or scope == "PenUltimateUI" and (path == "enabled" or path:find("^windows%.")) then settle() end
 end)
 ns.me.On("Login", settle)
 ns.me.On("StyleChanged", settle)

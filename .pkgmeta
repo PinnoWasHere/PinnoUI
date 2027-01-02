@@ -1,4 +1,4 @@
-package-as: PinnoUI
+package-as: PenUltimateUI
 
 # ship.method nested: the repo root is the addon folder, so the zip's top folder is the
 # repo itself. Files and folders starting with a dot never package.
@@ -8,6 +8,10 @@ ignore:
   - AGENTS.md
   - tests
   - tools
+
+# CurseForge project slugs.
+required-dependencies:
+  - daylightui
 
 # The CurseForge changelog is this file, not the commit log.
 manual-changelog:

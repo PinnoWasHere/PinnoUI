@@ -1,4 +1,4 @@
--- PinnoUI's target of target (Study 068's small frame; docs/tasks/p2-secondary.yaml): the unit
+-- PenUltimate UI's target of target (Study 068's small frame; docs/tasks/p2-secondary.yaml): the unit
 -- factory on unit "targettarget", standing in for Daylight UI's target of target while its switch is
 -- on. It draws a small slanted body unmirrored (the fill grows from Daylight UI's own end, the right
 -- unless reversed), the name inside its left end and the percent inside its right end. Power only
@@ -88,7 +88,7 @@ end
 --   key            its unit, its store and Daylight UI's name for the frame it stands in for
 --   host()         the instance it stands beside
 --   at             its dock: its top left from the host's in reference px, or at(w), w the host's width as drawn
---   elsewhere()    where the host is while it is not PinnoUI's (center x, y and size in UIParent units), or nil
+--   elsewhere()    where the host is while it is not PenUltimate UI's (center x, y and size in UIParent units), or nil
 --   first(s)       a first spot of its own for store s, or nil
 --   carry          Secondary.RailName's options
 --   describe       the rest of its description (Player.Describe)
@@ -211,7 +211,7 @@ function TT.Frame(o)
     defaults["name.size"], defaults["percent.size"] = TT.TEXT.name.size / REF, TT.TEXT.percent.size / REF
     defaults["ghost.on"] = false
 
-    -- Daylight UI's own choices for the frame win while PinnoUI's store holds none.
+    -- Daylight UI's own choices for the frame win while PenUltimate UI's store holds none.
     local computed, follows = ns.Secondary.Follow(o.key, defaults)
     ns.Secondary.RailName(computed, defaults, o.carry)
 
@@ -240,8 +240,8 @@ end
 for k, v in pairs(TT.Frame({
     key = "targettarget", host = function() return Player.Target end, at = { x = 380, y = 3 }, carry = { carry = true },
     describe = {
-        label = "PinnoUI target of target", frameName = "PinnoUITargetTargetFrame",
-        powerName = "PinnoUITargetTargetPowerBar", powerLabel = "PinnoUI target of target power bar",
+        label = "PenUltimate UI target of target", frameName = "PenUltimateUITargetTargetFrame",
+        powerName = "PenUltimateUITargetTargetPowerBar", powerLabel = "PenUltimate UI target of target power bar",
         noun = "target of target", swap = "PLAYER_TARGET_CHANGED", swapOn = { UNIT_TARGET = "target" },
         caption = "TARGET OF TARGET", railCarry = "name", fill = ns.Secondary.FillFrom("targettarget", "left"),
         events = { "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED", "LOADING_SCREEN_DISABLED" },

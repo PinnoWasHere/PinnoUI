@@ -1,10 +1,10 @@
--- The first-time setup's answers (Study 093): the color preset, which modules PinnoUI draws, the style of each, and where the
+-- The first-time setup's answers (Study 093): the color preset, which modules PenUltimate UI draws, the style of each, and where the
 -- frames sit. What each pick changes is written here once; Setup.lua draws the questions.
 --
 -- A pick is only a pick until Answers.Finish. Answers.Show puts the picks on the screen and takes them off again through the same
 -- setters the settings pages use, and a logout takes them off, so a preview is never saved.
 --
--- settings.setup in PinnoUI's settings says how far this profile is: "ask" (new to PinnoUI: it draws nothing until the player answers),
+-- settings.setup in PenUltimate UI's settings says how far this profile is: "ask" (new to PenUltimate UI: it draws nothing until the player answers),
 -- "pack" (it began as the ready-made profile, so it is on already), "arrived" (the setup made it, before its first login), "done"; nil on
 -- a profile from before the setup, which is never asked.
 
@@ -107,7 +107,7 @@ function Answers.Option(topic, id) return byId(Answers.Topic(topic).options, id)
 
 -- == One setting ==
 --
--- "family.key" is one of PinnoUI's module settings, "store/key" one of a module's own store.
+-- "family.key" is one of PenUltimate UI's module settings, "store/key" one of a module's own store.
 
 local STORES = {
     player = { get = function() return Player.Store() end, set = function(k, v) return Player.Set(k, v) end },
@@ -183,7 +183,7 @@ local function same(topic, option)
     return true
 end
 
--- The answers as the settings have them. A part another addon draws starts unpicked for a player PinnoUI never drew it for. A topic no
+-- The answers as the settings have them. A part another addon draws starts unpicked for a player PenUltimate UI never drew it for. A topic no
 -- option matches has none picked, and is left alone.
 local function read()
     local new, out = Answers.State() == "ask" or Answers.State() == "pack", { color = Palette.Chosen(), modules = {}, style = {}, places = "mine" }
@@ -253,10 +253,10 @@ function Answers.Preset()
     for _, t in ipairs(Answers.STYLE) do picks.style[t.id] = t.options[1].id end
 end
 
--- Whether the setup can move this player onto PinnoUI's own places: the ready-made profile is there, and is not what they are on.
+-- Whether the setup can move this player onto PenUltimate UI's own places: the ready-made profile is there, and is not what they are on.
 function Answers.CanMove() return Daylight.PackWaits() end
 
--- What the picks set, as { path, value }, in the order it is set: PinnoUI itself last, so it comes up once with everything in place. whole:
+-- What the picks set, as { path, value }, in the order it is set: PenUltimate UI itself last, so it comes up once with everything in place. whole:
 -- for settings that hold nothing yet, else only what differs from what is drawn now.
 local function writes(whole)
     local out = {}
@@ -327,7 +327,7 @@ function Answers.Show(yes)
     end
 end
 
--- Saves the picks. True when a reload has to follow: PinnoUI's places come as a new profile, and the one in use stays as it was.
+-- Saves the picks. True when a reload has to follow: PenUltimate UI's places come as a new profile, and the one in use stays as it was.
 function Answers.Finish()
     Answers.Show(false)
     if picks.places == "ours" and Answers.CanMove() then
@@ -399,13 +399,13 @@ function Answers.Summary()
     local color
     for _, c in ipairs(Palette.Choices()) do if c[1] == picks.color then color = c[2] end end
     return { { "Colors", color }, { "Modules", text },
-        { "Style", changes == 0 and "PinnoUI's own" or changes == 1 and "Yours, 1 change" or ("Yours, %d changes"):format(changes) },
-        { "Places", picks.places == "ours" and "PinnoUI's layout" or "Where you had them" } }
+        { "Style", changes == 0 and "PenUltimate UI's own" or changes == 1 and "Yours, 1 change" or ("Yours, %d changes"):format(changes) },
+        { "Places", picks.places == "ours" and "PenUltimate UI's layout" or "Where you had them" } }
 end
 
 -- == A profile's first login ==
 
--- Called as PinnoUI's module comes up, before the settings are marked as seen (Former.Bring): a player new to PinnoUI is asked before
+-- Called as PenUltimate UI's module comes up, before the settings are marked as seen (Former.Bring): a player new to PenUltimate UI is asked before
 -- anything is drawn. Only a build with the ready-made profile asks.
 function Answers.Greet(settings)
     if Daylight.PackName() and rawget(settings, "setup") == nil and rawget(settings, "start") == nil and not ns.Former.earlier then

@@ -1,8 +1,8 @@
 local stub = require("stub")
 local S = require("surface_parity")
 
--- The Druid bars page's preview against Daylight UI's live druid bars as PinnoUI dresses them (D17), in caster, cat and bear
--- form, the live druid given the sample's values. The stack hangs on PinnoUI's Player, or on Daylight UI's (o.player false).
+-- The Druid bars page's preview against Daylight UI's live druid bars as PenUltimate UI dresses them (D17), in caster, cat and bear
+-- form, the live druid given the sample's values. The stack hangs on PenUltimate UI's Player, or on Daylight UI's (o.player false).
 
 local L = S.class()
 
@@ -35,7 +35,7 @@ local function powers()
     table.insert(stub.onReset, function() for k, v in pairs(was) do _G[k] = v or nil end end)
 end
 
--- o: player (PinnoUI's Player, on unless false), class, furor (2), over (Daylight UI's druid settings).
+-- o: player (PenUltimate UI's Player, on unless false), class, furor (2), over (Daylight UI's druid settings).
 function L.load(o)
     o = o or {}
     local DUI, ns, UF = stub.LoadPlugin({ module = true, before = function()

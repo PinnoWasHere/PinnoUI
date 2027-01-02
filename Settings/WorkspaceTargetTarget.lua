@@ -50,8 +50,8 @@ function WT.Page(TT, o)
         end
     end
 
-    local SWITCH = { o.id .. ".enabled", "PinnoUI " .. o.noun,
-        "PinnoUI's " .. o.noun .. " in place of Daylight UI's. Off gives Daylight UI's back as it was." }
+    local SWITCH = { o.id .. ".enabled", "PenUltimate UI " .. o.noun,
+        "PenUltimate UI's " .. o.noun .. " in place of Daylight UI's. Off gives Daylight UI's back as it was." }
 
     local general = B.rows(WS.General(P, SWITCH[1], SWITCH[2], SWITCH[3], {
             { offset("X from " .. o.host .. " (px)", 1), offset("Y below " .. o.host .. "'s top (px)", 2),
@@ -105,6 +105,6 @@ local page = WT.Page(ns.TargetTarget, { id = "targettarget", noun = "target of t
 Workspace.AddModule({
     id = "targettarget", label = "Target of target",
     enabled = "targettarget.enabled", switch = page.switch,
-    subtitle = "PinnoUI's target of target in place of Daylight UI's",
+    subtitle = "PenUltimate UI's target of target in place of Daylight UI's",
     preview = page.preview, tabs = page.tabs,
 })

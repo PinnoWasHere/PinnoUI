@@ -1,4 +1,4 @@
--- PinnoUI's test runner. From the repo root:
+-- PenUltimate UI's test runner. From the repo root:
 --
 --   luajit tests/run.lua                      every test file
 --   luajit tests/run.lua grammar              files whose name holds "grammar"
@@ -33,9 +33,9 @@ local SELF = arg and arg[0] or "tests/run.lua"
 local Memory = assert(loadfile(ROOT .. "tests/memory.lua"))()
 
 -- A file over this many CPU seconds fails a --par run, so a slow file is split
--- before it sets the pace of the whole run. PINNOUI_FILE_BUDGET changes it (CI runners
+-- before it sets the pace of the whole run. PENULTIMATEUI_FILE_BUDGET changes it (CI runners
 -- are slower than a desktop).
-local FILE_BUDGET = tonumber(os.getenv("PINNOUI_FILE_BUDGET") or "") or 60
+local FILE_BUDGET = tonumber(os.getenv("PENULTIMATEUI_FILE_BUDGET") or "") or 60
 
 -- == Windows: CPU time, and a machine-wide cap on test processes ==
 
@@ -92,9 +92,9 @@ end
 
 -- About three test processes for every eight logical cores, and never fewer than
 -- two. More than that swamped a PC with the game open.
--- PINNOUI_PROCESSES sets the count (CI, where nothing else runs).
+-- PENULTIMATEUI_PROCESSES sets the count (CI, where nothing else runs).
 local function processCount()
-    local set = tonumber(os.getenv("PINNOUI_PROCESSES") or "")
+    local set = tonumber(os.getenv("PENULTIMATEUI_PROCESSES") or "")
     if set and set >= 1 then return math.floor(set) end
     local cores = tonumber(os.getenv("NUMBER_OF_PROCESSORS") or "4") or 4
     local n = math.floor(cores * 0.375)
@@ -102,8 +102,8 @@ local function processCount()
     return n
 end
 
--- Each test process holds one of these named mutexes while it runs, so PinnoUI's runs
--- share one cap per machine. The names are PinnoUI's own, so another project's suite
+-- Each test process holds one of these named mutexes while it runs, so PenUltimate UI's runs
+-- share one cap per machine. The names are PenUltimate UI's own, so another project's suite
 -- does not wait on this one. The system frees the mutex of a process that dies.
 -- A wait for a slot or for another large run ends after an hour: what holds it hangs.
 local HOUR, TIMEOUT = 60 * 60 * 1000, 0x102
@@ -322,7 +322,7 @@ if mode.par or #jobs > FEW then
     if #jobs >= LARGE_RUN then oneLargeRunAtATime() end
 
     local tmp = os.getenv("TEMP") or os.getenv("TMPDIR") or "/tmp"
-    local queue = ("%s/pinnoui_par_%d_%s"):format(tmp, os.time(), tostring(jobs):match("%x+$"))
+    local queue = ("%s/puui_par_%d_%s"):format(tmp, os.time(), tostring(jobs):match("%x+$"))
     for _, job in ipairs(jobs) do save(queue .. "." .. job:gsub("/", "~"), "") end
     save(queue .. ".list", table.concat(jobs, "\n") .. "\n")
 
@@ -381,8 +381,8 @@ if mode.par or #jobs > FEW then
     end
     table.sort(costs, function(a, b) return a.cpu > b.cpu end)
 
-    -- PINNOUI_CPU_LOG names a file that takes every file's CPU time, slowest first.
-    local costLog = os.getenv("PINNOUI_CPU_LOG")
+    -- PENULTIMATEUI_CPU_LOG names a file that takes every file's CPU time, slowest first.
+    local costLog = os.getenv("PENULTIMATEUI_CPU_LOG")
     if costLog and costLog ~= "" then
         local lines = {}
         for _, c in ipairs(costs) do lines[#lines + 1] = ("%s\t%.1f"):format(c.job, c.cpu) end
@@ -502,8 +502,8 @@ require("window_reads")(T)
 local registered = {}
 function T.test(name, fn) registered[#registered + 1] = { name = name, fn = fn } end
 
--- The tests of what only Forever has, by file, with why (helpers/retail_skips.lua). Run as retail (PINNOUI_GAME), they are
--- skipped and why is printed. PINNOUI_SKIPS=off runs them all.
+-- The tests of what only Forever has, by file, with why (helpers/retail_skips.lua). Run as retail (PENULTIMATEUI_GAME), they are
+-- skipped and why is printed. PENULTIMATEUI_SKIPS=off runs them all.
 local skips = {}
 for _, group in ipairs(require("retail_skips")) do
     for file, names in pairs(group.tests) do
@@ -512,7 +512,7 @@ for _, group in ipairs(require("retail_skips")) do
         for _, name in ipairs(names) do list[#list + 1] = { name = name, why = group.why } end
     end
 end
-local SKIPPING = os.getenv("PINNOUI_GAME") == "retail" and os.getenv("PINNOUI_SKIPS") ~= "off"
+local SKIPPING = os.getenv("PENULTIMATEUI_GAME") == "retail" and os.getenv("PENULTIMATEUI_SKIPS") ~= "off"
 
 -- Why the named test is left out on retail, or nil. A name ending in * covers every test it starts.
 local function skipped(file, name)

@@ -5,16 +5,16 @@
 --   luajit tests/memory.lua hold <process> <MB> <name>   waits its turn, for a program that is not Lua; prints "held <id>"
 --   luajit tests/memory.lua drop <id>                    gives it back
 --
--- A process that ends gives its memory back by itself. PINNOUI_MEMORY_LIMIT changes the limit, in percent,
--- and PINNOUI_MEMORY_PATIENCE the seconds in line.
+-- A process that ends gives its memory back by itself. PENULTIMATEUI_MEMORY_LIMIT changes the limit, in percent,
+-- and PENULTIMATEUI_MEMORY_PATIENCE the seconds in line.
 
 local ON_WINDOWS = package.config:find("\\", 1, true) == 1
 
 local Memory = {
     ON = ON_WINDOWS,
-    LIMIT = tonumber(os.getenv("PINNOUI_MEMORY_LIMIT") or "") or 80,
+    LIMIT = tonumber(os.getenv("PENULTIMATEUI_MEMORY_LIMIT") or "") or 80,
     -- Seconds in line before a run stops with an error.
-    PATIENCE = tonumber(os.getenv("PINNOUI_MEMORY_PATIENCE") or "") or 20 * 60,
+    PATIENCE = tonumber(os.getenv("PENULTIMATEUI_MEMORY_PATIENCE") or "") or 20 * 60,
     -- MB a test file is taken to need until its first run has measured it, and the most a measure counts for.
     NEW = 2048,
     -- Seconds without a look at the line after which a waiter has lost its place: it hangs. Once it looks again it is last.

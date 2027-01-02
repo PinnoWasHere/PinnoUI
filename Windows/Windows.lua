@@ -1,4 +1,4 @@
--- PinnoUI's Chromatic window (Study 044-045 B Chromatic Workspace; docs/tasks/p3-window-shell.yaml,
+-- PenUltimate UI's Chromatic window (Study 044-045 B Chromatic Workspace; docs/tasks/p3-window-shell.yaml,
 -- docs/tasks/p3-window-reach.yaml): one builder per role, dressing the Daylight UI windows
 -- Style.WINDOW.hosts names, each behind its own switch (windows.<id>On). Every window takes the one
 -- shared look (D18, docs/tasks/windows-one-look.yaml); the quest tracker and its card have opacities of
@@ -6,7 +6,7 @@
 --
 -- Routes, in D12's order, all behind the fit check (Daylight.Windows.Checked). A Daylight UI
 -- the windows do not fit dresses nothing, and a fit lost while on gives everything back.
--- - Public me.Paint("window"), claiming nothing. Daylight UI's shell is hidden, and PinnoUI's
+-- - Public me.Paint("window"), claiming nothing. Daylight UI's shell is hidden, and PenUltimate UI's
 --   body frame draws the background, border, inner shadow and header tint under the window's
 --   content. The top line and header rule are recolored after each of Daylight UI's own paints,
 --   unless another painter claims them.
@@ -15,11 +15,11 @@
 --     tab    the picked tab's line, on Daylight UI's own tabs only, unless another painter claims tabs
 --     line   section rules on Daylight UI's own pages
 --     draw   list rows: the picked one's plate, their words and their headings
---     bar    list progress bars (progress): tracks under PinnoUI's stand-ins, own-progress fills,
+--     bar    list progress bars (progress): tracks under PenUltimate UI's stand-ins, own-progress fills,
 --            standings' fills at the fill opacity, a fill's MOD-blend shading hidden at 0
 --     pet    the Pet page's XP bar (progress), painted by the page itself
---     slot   the gear slots' rarity edge: Daylight UI's edge hidden under PinnoUI's
---     page   the side panes, PvP cards and footer rule: Daylight UI's piece hidden under PinnoUI's
+--     slot   the gear slots' rarity edge: Daylight UI's edge hidden under PenUltimate UI's
+--     page   the side panes, PvP cards and footer rule: Daylight UI's piece hidden under PenUltimate UI's
 --   A refused hook leaves its pieces Daylight UI's. Every hook callback, and each equipment
 --   change, checks that the hooks still hear, once a sweep; one that ended gives back its own
 --   pieces. An equipment change dresses nothing again unless the look changed since.
@@ -50,19 +50,19 @@
 --   and Social (docs/tasks/p3-parts-social.yaml) join them from WindowSocial.lua, and the Bags, Bank
 --   and bank-and-alts windows (docs/tasks/p3-parts-bags.yaml) from WindowBags.lua.
 --
--- What PinnoUI changed on a piece of Daylight UI's is noted per piece with how to give it back.
+-- What PenUltimate UI changed on a piece of Daylight UI's is noted per piece with how to give it back.
 -- A hidden piece goes back to the shown state Daylight UI last asked for it: its Show, Hide and
--- SetShown are watched while PinnoUI holds it, and one Daylight UI shows again is hidden again.
+-- SetShown are watched while PenUltimate UI holds it, and one Daylight UI shows again is hidden again.
 -- A recolored piece goes back through the painter of Daylight UI's that drew it (its colors of
 -- now), or, without the fit check, as Daylight UI last drew it (its own color writes are
--- recorded while PinnoUI dresses it). A palette-tracked piece (a bar track) is never recolored:
--- PinnoUI draws a stand-in over it. The header lines go back by Daylight UI's own repaint
--- (public API.Off). Whatever cannot go back now stays on the list: refused pieces, PinnoUI's own
+-- recorded while PenUltimate UI dresses it). A palette-tracked piece (a bar track) is never recolored:
+-- PenUltimate UI draws a stand-in over it. The header lines go back by Daylight UI's own repaint
+-- (public API.Off). Whatever cannot go back now stays on the list: refused pieces, PenUltimate UI's own
 -- pieces, the paint and hook handles, and the layout the paint's repaint moves. It is tried again
 -- every Windows.RETRY seconds, Windows.TRIES times, then at each fight's end, equipment change,
 -- window paint and Apply. In a fight a protected frame is left until the fight is over. Nothing of
 -- Daylight UI's settings is written or held. Without the fit check no Daylight UI helper is
--- called: every call runs under PinnoUI's own guard (Daylight.Windows.Guard).
+-- called: every call runs under PenUltimate UI's own guard (Daylight.Windows.Guard).
 
 local _, ns = ...
 if not ns.ready then return end
@@ -83,7 +83,7 @@ local function get(key) return ns.Get("windows." .. key) end
 
 local function checked() return DW.Checked() end
 
--- Runs f to its end under PinnoUI's own guard: true when it ran without an error.
+-- Runs f to its end under PenUltimate UI's own guard: true when it ran without an error.
 local function try(f, ...) return (guard(f, ...)) == true end
 
 -- Raises a refusal the guard does not report: the piece stays on the list and is tried again.
@@ -96,7 +96,7 @@ local WEAK = { __mode = "k" }
 local on = false                                    -- dressing now
 local handle                                        -- the "window" paint while on
 local stopping = {}                                 -- paint handle -> true while it waits to stop
-local ended = setmetatable({}, WEAK)                -- handles PinnoUI saw stopped
+local ended = setmetatable({}, WEAK)                -- handles PenUltimate UI saw stopped
 local hooks = {}                                    -- hook name -> its handle, while it dresses
 local noted = 0                                     -- counts notes made or rerouted, hooks ended and stops
 local leaving = {}                                  -- hook name -> a handle that would not unhook yet
@@ -105,18 +105,18 @@ local filling = false                               -- the open page waits to be
 local dirty = false                                 -- a piece waits to be dressed again
 local waiting = {}                                  -- window -> true while its shell waits to be dressed
 local values = {}                                   -- Style.WindowValues at the last Apply, filled in place
-local bodies = {}                                   -- window -> PinnoUI's body frame
+local bodies = {}                                   -- window -> PenUltimate UI's body frame
 local partsOf = {}                                  -- host window -> its last paint's parts
 local idOf = setmetatable({}, WEAK)                 -- host window -> its id in Style.WINDOW.windows
-local dressed = setmetatable({}, WEAK)              -- host window -> true while its public pieces are PinnoUI's
+local dressed = setmetatable({}, WEAK)              -- host window -> true while its public pieces are PenUltimate UI's
 local asking = false                                -- a repaint asked of Daylight UI is running
 local loose = false                                 -- a window was given back while on: its header lines may be owed
-local overlays = {}                                 -- Daylight UI piece -> PinnoUI's piece over it
+local overlays = {}                                 -- Daylight UI piece -> PenUltimate UI's piece over it
 local outlines = {}                                 -- gear slot -> its rarity edge
-local standins = setmetatable({}, WEAK)             -- Daylight UI bar track -> PinnoUI's stand-in
+local standins = setmetatable({}, WEAK)             -- Daylight UI bar track -> PenUltimate UI's stand-in
 
 -- The quest surfaces (below): their ids, the quest hooks (hook name -> its handle) and paints
--- ("questrow", "questitem" -> its handle) while they dress, PinnoUI's quest pieces by the route
+-- ("questrow", "questitem" -> its handle) while they dress, PenUltimate UI's quest pieces by the route
 -- each depends on (own), and the entry points Internals, Redress, Stop, Dirty and Follows. working:
 -- a pass of settle runs now, so a failure inside it waits for that pass's timed tries.
 local QX = { ids = { journal = true, tracker = true, details = true, card = true }, hooks = {}, paints = {},
@@ -130,7 +130,7 @@ QX.part, QX.quests, QX.npc = Daylight.Fit.Guard, Daylight.Fit.Guard("quests"), D
 -- kind (kind), each kind's paint function (painter), the "gamewindow" paint's handle (paint) and
 -- the hook on the map shell's hole (hook) while they dress, the kinds owed a repaint (owed), each
 -- kind's claims at its windows' last dress (claims) and the claims a repaint was last asked for
--- (asked), the top lines PinnoUI paints on them (lines), each window's scale at its last
+-- (asked), the top lines PenUltimate UI paints on them (lines), each window's scale at its last
 -- reconcile (scale), and the entry points below.
 local MX = { kind = setmetatable({}, WEAK), painter = {}, owed = {}, claims = {}, lines = setmetatable({}, WEAK),
     asked = {}, scale = setmetatable({}, WEAK) }
@@ -153,10 +153,10 @@ function Windows.State() return on and "on" or "off" end
 -- The resolved look (Style.WindowValues), or nil while off. Read only.
 function Windows.Values() return on and values or nil end
 
--- PinnoUI's body frame on window f, or nil. Read only.
+-- PenUltimate UI's body frame on window f, or nil. Read only.
 function Windows.Body(f) return bodies[f] end
 
--- PinnoUI's piece over Daylight UI's piece, or nil. Read only.
+-- PenUltimate UI's piece over Daylight UI's piece, or nil. Read only.
 function Windows.Overlay(piece)
     local o = overlays[piece]
     return o and o.tex or nil
@@ -165,7 +165,7 @@ end
 -- A gear slot's rarity edge (Render.Outline), or nil. Read only.
 function Windows.Outline(h) return outlines[h] end
 
--- PinnoUI's stand-in over a Daylight UI bar track, or nil. Read only.
+-- PenUltimate UI's stand-in over a Daylight UI bar track, or nil. Read only.
 function Windows.StandIn(tex) return standins[tex] end
 
 -- The hooks running now, by name. Read only.
@@ -252,7 +252,7 @@ local function windowWanted(id) return id ~= nil and switches[id] == true end
 -- Whether host window f is dressed now: the windows on and its own switch on.
 local function hostOn(f) return on and windowWanted(idOf[f]) end
 
--- The border PinnoUI draws round the quest tracker's list, or nil while it draws none.
+-- The border PenUltimate UI draws round the quest tracker's list, or nil while it draws none.
 function Windows.TrackerBorder()
     return on and windowWanted("tracker") and not ns.Column.Joined() and DW.Quests.BoxReach() and values.tracker.border or nil
 end
@@ -291,7 +291,7 @@ end
 
 -- == Paint and hook handles ==
 --
--- A handle's registration runs until PinnoUI saw API.Off or me.Unhook run on it, or, under the
+-- A handle's registration runs until PenUltimate UI saw API.Off or me.Unhook run on it, or, under the
 -- fit check, Daylight UI ended it (Daylight.Windows.Ended). A hook hears only while its
 -- dispatcher also sits where me.Hook put it (Daylight.Windows.Detached). A detached hook that is
 -- still registered is retired through me.Unhook before its hook is made again.
@@ -315,10 +315,10 @@ local function unhook(h)
     return true
 end
 
--- == PinnoUI's own writes ==
+-- == PenUltimate UI's own writes ==
 --
--- mine: PinnoUI is writing to a Daylight UI piece, so the recorders below keep nothing of it.
--- quiet: no hook callback dresses (PinnoUI is calling a painter of Daylight UI's).
+-- mine: PenUltimate UI is writing to a Daylight UI piece, so the recorders below keep nothing of it.
+-- quiet: no hook callback dresses (PenUltimate UI is calling a painter of Daylight UI's).
 
 local mine, quiet = 0, 0
 
@@ -339,7 +339,7 @@ end
 
 -- == Daylight UI's paints of a recolored piece, recorded ==
 --
--- While PinnoUI dresses a piece or owes it back, each of Daylight UI's writes to its color is
+-- While PenUltimate UI dresses a piece or owes it back, each of Daylight UI's writes to its color is
 -- kept: its last SetVertexColor, and the SetGradient after it, as plain numbers (Daylight UI
 -- reuses its color objects). n counts the writes, and gn is n at the last SetGradient, so a flat
 -- write after it (another painter's) does not hide that the gradient was written. A piece given
@@ -416,10 +416,10 @@ local function replay(t)
     end
 end
 
--- == What PinnoUI changed, and how each goes back ==
+-- == What PenUltimate UI changed, and how each goes back ==
 --
 -- undo[obj][tag] = { route, obj, plain, p1, native, n1, n2 }. route is "public" (the paint's
--- pieces), a hook's name, or "away" (outstanding at once: PinnoUI's own pieces to hide, a layout
+-- pieces), a hook's name, or "away" (outstanding at once: PenUltimate UI's own pieces to hide, a layout
 -- to put back). A piece whose route no longer runs is outstanding until it went back. native(n1,
 -- n2), a Daylight UI painter, is used under the fit check and returns false when its
 -- internals are not there; plain(obj, p1) uses only the piece's own methods. Each raises when the
@@ -471,7 +471,7 @@ local function mark(obj, tag, r, plain, p1, native, n1, n2)
     noted = noted + 1
 end
 
--- A piece that went back is no longer watched for PinnoUI.
+-- A piece that went back is no longer watched for PenUltimate UI.
 local function settled(obj, tag)
     if tag == "color" and not painted[obj] then recs[obj] = nil end
     if tag == "shown" then held[obj] = nil end
@@ -551,7 +551,7 @@ end
 
 -- == Hidden pieces ==
 --
--- A Daylight UI piece PinnoUI hides is watched (its Show, Hide and SetShown) while it is held:
+-- A Daylight UI piece PenUltimate UI hides is watched (its Show, Hide and SetShown) while it is held:
 -- each call notes the state Daylight UI asks, a piece Daylight UI shows is hidden again, and a
 -- stand-in follows it. It goes back to that state, never to one remembered from before.
 
@@ -600,7 +600,7 @@ local function putShown(obj)
 end
 
 -- Hides a piece of Daylight UI's for route. cond(obj), when given, says whether it stays hidden;
--- stand, PinnoUI's stand-in over it. False when it cannot be hidden now (it cannot be watched,
+-- stand, PenUltimate UI's stand-in over it. False when it cannot be hidden now (it cannot be watched,
 -- or a protected one in a fight): it is tried again.
 local function hide(obj, route, cond, stand)
     if not eye(obj) then
@@ -693,7 +693,7 @@ local function recolor(tex, route, native, n1, n2)
     mark(tex, "color", route, replay, nil, native, n1, n2)
 end
 
--- PinnoUI's own piece shown, or noted to be hidden (tried until it is).
+-- PenUltimate UI's own piece shown, or noted to be hidden (tried until it is).
 local function showOwn(t)
     forget(t, "away")
     t:Show()
@@ -708,7 +708,7 @@ local function away(t)
     if type(t) == "table" then mark(t, "away", "away", hideOwn) end
 end
 
--- A ground: PinnoUI's frame in host, which holds a housing's place, size and shown state and
+-- A ground: PenUltimate UI's frame in host, which holds a housing's place, size and shown state and
 -- draws nothing. Its art is host's own textures. The client can give a child frame another level
 -- than it was set, so art on a child frame can come to lie over the controls it was put under; a
 -- frame's own textures are under all its child frames. clear(ground) hides the art with it.
@@ -828,7 +828,7 @@ local function paintBody(f, b)
     ns.ButtonMotion.Boxed(f)
 end
 
--- The body PinnoUI draws on window f and its border's px, or nil. Read only.
+-- The body PenUltimate UI draws on window f and its border's px, or nil. Read only.
 LX.Corner = function(f)
     local b = on and bodies[f]
     if b and b:IsShown() then return b, Render.EdgePx(valuesFor(f).border) end
@@ -1116,7 +1116,7 @@ end
 
 end
 
--- PinnoUI's body on frame f, unpainted: over anchor (nil: f). apart: its shadow on an area of its own.
+-- PenUltimate UI's body on frame f, unpainted: over anchor (nil: f). apart: its shadow on an area of its own.
 LX.MakeShell = function(f, anchor, apart)
     local b = ground(f, clearBody)
     b:SetAllPoints(anchor or f)
@@ -1133,7 +1133,7 @@ LX.MakeShell = function(f, anchor, apart)
 end
 
 -- anchor: the region the body covers (nil: f). The third argument has no effect. quiet: no script of
--- PinnoUI's on the body (a game window's, and the quest journal's, which Daylight UI puts inside the
+-- PenUltimate UI's on the body (a game window's, and the quest journal's, which Daylight UI puts inside the
 -- world map in controller mode: a script inside the map runs inside the game's opening of it, Daylight
 -- UI's test_mapopen); its inner shadow is laid on an area frame of its own, which a hole can end short
 -- of the body's right (MX.Back).
@@ -1181,7 +1181,7 @@ end
 
 -- The top line or header rule, recolored after Daylight UI's paint, with Daylight UI's writes
 -- counted then: off, each must be written again by Daylight UI's repaint (or another painter's)
--- before it counts as given back. Claimed by another painter: its look, and only PinnoUI's size
+-- before it counts as given back. Claimed by another painter: its look, and only PenUltimate UI's size
 -- goes back. A claim list that cannot be read leaves the line as it is.
 local function headerLine(f, r, part, v)
     if type(r) ~= "table" or not r.SetVertexColor then return end
@@ -1212,7 +1212,7 @@ local function headerLine(f, r, part, v)
     if part == "topLine" then LX.Hang(f, r, valuesFor(f)) end
 end
 
--- A window whose own switch went off while the windows stay on: its shell, PinnoUI's body and
+-- A window whose own switch went off while the windows stay on: its shell, PenUltimate UI's body and
 -- the header lines' sizes go back now (what refuses is tried again), and its header lines'
 -- colors by Daylight UI's repaint (unwritten, below). A shell noted while it waited to be hidden
 -- goes back too.
@@ -1294,7 +1294,7 @@ dress = function(f, parts)
 end
 
 -- Whether header line r (noted at) waits for Daylight UI's repaint: it is not written since
--- PinnoUI painted it. A line another painter has claimed since is its own. Under the version
+-- PenUltimate UI painted it. A line another painter has claimed since is its own. Under the version
 -- check a top line counts once its paint is whole: with a paired accent, once a gradient was
 -- written since (Frame.lua 496), whatever another painter wrote after it.
 local function owed(r, at, pairedOf)
@@ -1573,7 +1573,7 @@ MX.HookOnce = function(t, name, fn)
     return m[name]
 end
 
--- PinnoUI's own pieces that depend on a hook, hidden when it ends.
+-- PenUltimate UI's own pieces that depend on a hook, hidden when it ends.
 local function awayOwn(name)
     if name == "page" then
         for _, o in pairs(overlays) do
@@ -1719,7 +1719,7 @@ local function shading(grain, route, a)
     if a <= 0 then hide(grain, route, modBlend) else giveBack(grain, "shown") end
 end
 
--- PinnoUI's stand-in over a Daylight UI bar track: the same file, slices and masks, on the same
+-- PenUltimate UI's stand-in over a Daylight UI bar track: the same file, slices and masks, on the same
 -- parent and layer, in the track layer's color. Daylight UI's track is hidden under it untouched,
 -- so the palette keeps following it (Palette.lua 110-160), and it shows where Daylight UI shows
 -- its track.
@@ -1951,7 +1951,7 @@ local function pet(page)
     progress(b, "pet", "pet", Char.PaintPetXP)
 end
 
--- A gear slot's edge: Daylight UI's outline hidden, PinnoUI's flat edge round the icon in the
+-- A gear slot's edge: Daylight UI's outline hidden, PenUltimate UI's flat edge round the icon in the
 -- item's quality color, and the button border round that. An empty slot is a dark well in the border alone.
 -- route: the hook it depends on.
 LX.Slot = function(h, e, route)
@@ -2004,7 +2004,7 @@ local function slot(h, e)
     LX.Sheet.Words(h, e)
 end
 
--- PinnoUI's piece over a Daylight UI one, which is hidden: a fill over it, or a rule along its
+-- PenUltimate UI's piece over a Daylight UI one, which is hidden: a fill over it, or a rule along its
 -- top. Drawn on the piece's own parent and layer, so it shows and hides with the page. Placed again
 -- on each paint, so a new scale measures again.
 local function fill(t, piece)
@@ -2252,9 +2252,9 @@ end
 -- the "questitem" paint, the tracker qrow, qbox and the "questrow" paint, the card qcard. The rows'
 -- hover washes also need qlight (after the core's row hover ease), heard while the journal or the
 -- tracker is on. A route whose switch goes off, or whose hook ends, gives its pieces back through
--- the notes above, and PinnoUI's own pieces on it are hidden (QX.own). A hook made now dresses
+-- the notes above, and PenUltimate UI's own pieces on it are hidden (QX.own). A hook made now dresses
 -- the pieces that are there (QX.Redress): nothing of Daylight UI's is refilled for it. Every quest
--- callback and paint runs under PinnoUI's guard (qhear): one that fails leaves its pieces to be
+-- callback and paint runs under PenUltimate UI's guard (qhear): one that fails leaves its pieces to be
 -- dressed again on the next frame and the timed tries. While the Quests internals are not all
 -- there, every quest hook and paint ends and no quest piece is read. The section runs as its own
 -- function, so its locals stay out of the file's.
@@ -2315,7 +2315,7 @@ local function visible(r)
     return ok and v == true
 end
 
--- A quest callback or paint under PinnoUI's guard. One that fails, or leaves a piece refused
+-- A quest callback or paint under PenUltimate UI's guard. One that fails, or leaves a piece refused
 -- inside a guarded call (dirty), is dressed again from what is there on the next frame (the full
 -- pass, then the timed tries).
 local function qhear(cb, part)
@@ -2346,14 +2346,14 @@ local function qlayer(key)
     return l
 end
 
--- PinnoUI's own piece hidden now; one that refuses is noted and tried from the next frame.
+-- PenUltimate UI's own piece hidden now; one that refuses is noted and tried from the next frame.
 local function ownAway(t)
     if try(hideOwn, t) then return forget(t, "away") end
     away(t)
     if not QX.working then queue() end
 end
 
--- PinnoUI's own piece shown at layer v's alpha, or hidden at 0.
+-- PenUltimate UI's own piece shown at layer v's alpha, or hidden at 0.
 local function ownPaint(t, v)
     local a = shown(v)
     if a > 0 then
@@ -2382,12 +2382,12 @@ end
 
 -- == Hover washes ==
 --
--- A row's hover wash is held under PinnoUI's while the light hook hears and Daylight UI's ease
+-- A row's hover wash is held under PenUltimate UI's while the light hook hears and Daylight UI's ease
 -- is there to follow (Quests.CanEase), else it is Daylight UI's. Daylight UI eases its wash from the alpha it shows to its top or to 0 (Parts.Light), and
--- reads where it starts from the wash itself, which PinnoUI holds hidden. So PinnoUI's wash
+-- reads where it starts from the wash itself, which PenUltimate UI holds hidden. So PenUltimate UI's wash
 -- keeps that share itself (s.frac) and eases it the same way, on Daylight UI's own tween.
 
--- A held wash given back to Daylight UI, PinnoUI's ease on it ended.
+-- A held wash given back to Daylight UI, PenUltimate UI's ease on it ended.
 local function unlight(hi)
     local s = standins[hi]
     if s and s.top then
@@ -2523,7 +2523,7 @@ local function dressList(f, only)
 end
 
 -- A footer button (Widgets.Button): Daylight UI's outline, band, fill and lit line hidden under
--- PinnoUI's housing (background and border), in 043-C's states: the primary action's top edge in
+-- PenUltimate UI's housing (background and border), in 043-C's states: the primary action's top edge in
 -- its own color, the whole border in the hover border's color and the hover tint while the mouse
 -- is over an enabled one, and the housing at 42% while it is disabled. The disabled words stay
 -- Daylight UI's own off ink (gray at 70%, Options/Widgets.lua 503-517), as bright as the study's
@@ -2538,7 +2538,7 @@ end
 -- The button is a plain rectangle with no cut, so its border is four strips anchored to it, laid
 -- again only when the border's size or the pixel changes. The primary and hover borders take the
 -- button border's size.
-local buttons = setmetatable({}, WEAK)              -- Daylight UI button -> PinnoUI's housing on it (ground)
+local buttons = setmetatable({}, WEAK)              -- Daylight UI button -> PenUltimate UI's housing on it (ground)
 local BUTTON_PARTS = { "outline", "band", "fill", "lit" }
 local EDGES = { "top", "bottom", "left", "right" }
 local OFF_DIM = 0.42                                -- 043-C's disabled action (.action.test-disabled)
@@ -2696,7 +2696,7 @@ end
 
 -- The footer's buttons follow on the next frame: a button shown, turned off or on (Footer:Set,
 -- b.SetOff: Windows/Parts.lua 1926-1932) or laid out at a new size or scale. No script of
--- PinnoUI's sits on a button: in controller mode Daylight UI puts the journal inside the world
+-- PenUltimate UI's sits on a button: in controller mode Daylight UI puts the journal inside the world
 -- map (Journal.lua 1426-1427, 1532-1538), and a script there runs inside the game's opening of it.
 local laid = setmetatable({}, WEAK)                 -- button -> true while it waits to follow
 
@@ -2744,7 +2744,7 @@ local function buttonPieces(b, o)
     return o
 end
 
--- PinnoUI's housing on button b, unpainted.
+-- PenUltimate UI's housing on button b, unpainted.
 local function makeButton(b)
     local o = ground(b, function(g)
         clearButton(g)
@@ -2782,7 +2782,7 @@ end
 -- == Reward tiles' rarity ==
 --
 -- A reward tile's rarity edge (the public "questitem" paint, its icon part): Daylight UI's ring
--- hidden under PinnoUI's, in the color Daylight UI drew its ring in, else the game's for the item.
+-- hidden under PenUltimate UI's, in the color Daylight UI drew its ring in, else the game's for the item.
 -- A quality neither knows yet takes the layer's own and is painted again as the game sends the
 -- item (GET_ITEM_INFO_RECEIVED). The quest page's tiles and the NPC window's (Windows.Scope) take it
 -- each while its own switch is on.
@@ -2876,17 +2876,17 @@ end
 
 -- == Reward tiles' housing (Parts.Stack:Items tiles; 043-D, 043-E reuse) ==
 --
--- A tile's own background (bg, Parts.lua 1148) is hidden under PinnoUI's housing: the tile
+-- A tile's own background (bg, Parts.lua 1148) is hidden under PenUltimate UI's housing: the tile
 -- fill, a border inside the tile's edge and the hover tint over the fill. The hover is read from
 -- Daylight UI's own writes to the hidden background (SetVertexColor at 0.07 on enter and 0.03 on
--- leave, Parts.lua 1176-1180), so no script of PinnoUI's sits on a tile. A tile hidden under the
+-- leave, Parts.lua 1176-1180), so no script of PenUltimate UI's sits on a tile. A tile hidden under the
 -- pointer keeps the lit write, so a tile dressed lit is hot only while the pointer is on it, read as
 -- it is dressed and again on the next frame, once it is laid out. A tile that can be
 -- picked (the NPC window's choices) keeps Daylight UI's wash (pick, Parts.PaintPick, which
 -- travels from the last pick through Motion.Stretch) recolored to the wash layer, and an inset
 -- edge anchored to that wash, so it travels with it and shows while the wash shows. An unpicked
 -- tile's hidden wash keeps Daylight UI's paint. A picked tile shows its wash and edge alone, as the study draws it.
-local tileParts = setmetatable({}, WEAK)            -- tile -> PinnoUI's housing on it
+local tileParts = setmetatable({}, WEAK)            -- tile -> PenUltimate UI's housing on it
 local tileOfBg = setmetatable({}, WEAK)             -- a tile's hidden background -> its tile
 local tileOfPick = setmetatable({}, WEAK)           -- a tile's wash -> its tile
 
@@ -3027,7 +3027,7 @@ local function watchTile(b, pickable)
     return all
 end
 
--- PinnoUI's housing on tile b, unpainted.
+-- PenUltimate UI's housing on tile b, unpainted.
 local function makeTile(b)
     local o = { well = Render.Solid(b, "BACKGROUND", 0), edges = strips(b, "BACKGROUND", 1),
         tint = Render.Solid(b, "BACKGROUND", 2) }
@@ -3100,7 +3100,7 @@ end
 
 -- The journal's body and footer buttons follow its size and scale on the next frame: after the
 -- map's size signals (QX.Moved) and the journal's own moves (Journal.Follow places it: Journal.lua
--- 1529-1555). The body is quiet, so nothing of PinnoUI's runs inside the map in controller mode.
+-- 1529-1555). The body is quiet, so nothing of PenUltimate UI's runs inside the map in controller mode.
 -- The footer's buttons are laid again only when the journal's size or scale changed since the last
 -- follow; their own changes reach them through their hooks. They are laid after the follow, on the
 -- same frame (MX.Rank), so a frame lays each button once.
@@ -3249,7 +3249,7 @@ end
 -- The open talk page (the window's or the scene's: gossip, greeting, accept, progress and reward) is
 -- dressed after each of its footer paints, which end every fill, pick and confirm
 -- (Daylight.Windows.Npc). The other one is dressed at the fill that opens it. Section rules sit over Daylight UI's hidden lines, the reward tiles take
--- the housing above with the pick, the rows' hover washes are held under PinnoUI's (the light
+-- the housing above with the pick, the rows' hover washes are held under PenUltimate UI's (the light
 -- hook), and the footer takes its rule and 043-C's buttons. Daylight UI keeps the
 -- page: its words, rows, tiles, picks, keys, controller aim and every click. only: one group of a look change
 -- ("section", "tile", "hover", "footer", "button", "tag"), on the pieces that show.
@@ -3297,8 +3297,8 @@ LX.Footer = function(foot, route, only)
 end
 
 -- A quest's tag beside its row or under its title, in the tracker's tag color: Daylight UI's slanted box (Widgets.Tag) is hidden under
--- PinnoUI's fill, which leans as it does. The word keeps its color.
-LX.tags = setmetatable({}, WEAK)                    -- tag -> PinnoUI's fill
+-- PenUltimate UI's fill, which leans as it does. The word keeps its color.
+LX.tags = setmetatable({}, WEAK)                    -- tag -> PenUltimate UI's fill
 LX.Tag = function(tag, route)
     local s = Q.Shell(tag)
     local o = LX.tags[tag]
@@ -3575,7 +3575,7 @@ local function dressTrackerBar(bar)
     if back then stand(back, "questrow", qlayer("track")) end
 end
 
--- The bars PinnoUI dressed in each row, with their lines. A line that leaves its row goes to the row's spares
+-- The bars PenUltimate UI dressed in each row, with their lines. A line that leaves its row goes to the row's spares
 -- with its bar still shown (Rows.lua 143-158: parts' list starts with nil), and may come back later.
 local rowBars = setmetatable({}, WEAK)              -- tracker row -> { bar -> its line }
 
@@ -3604,7 +3604,7 @@ end
 
 -- A tracker row (the public "questrow" paint): its hover wash, its title's tag and its progress bars.
 -- only: "hover", "tag" or "bar" for a look change.
-local rowTags = setmetatable({}, WEAK)              -- tracker row -> the tag fill PinnoUI recolored
+local rowTags = setmetatable({}, WEAK)              -- tracker row -> the tag fill PenUltimate UI recolored
 
 local function dressRow(f, only)
     if not only or only == "hover" then hover(f.hi, "questrow", "tracker") end
@@ -3634,12 +3634,12 @@ local function retireRow(f)
     giveBars(f, true)
 end
 
--- The tracker's card (043-E): its shell hidden under PinnoUI's body, and a section rule under
+-- The tracker's card (043-E): its shell hidden under PenUltimate UI's body, and a section rule under
 -- each heading (Objectives, Rewards). Without the shell's accessor, or with a shell that will not
--- hide, the card keeps Daylight UI's shell and PinnoUI draws nothing on it. The shell PinnoUI
+-- hide, the card keeps Daylight UI's shell and PenUltimate UI draws nothing on it. The shell PenUltimate UI
 -- hid is held by reference, so it goes back when the accessor is lost or names another shell.
 local cardRules = {}
-local cardShells = setmetatable({}, WEAK)           -- card -> the shell PinnoUI holds hidden
+local cardShells = setmetatable({}, WEAK)           -- card -> the shell PenUltimate UI holds hidden
 
 local function dressCard()
     local card = Q.Card()
@@ -3687,7 +3687,7 @@ end
 
 -- == Hooks and paints ==
 
--- Ends a quest hook: its pieces go back, PinnoUI's own on its route are hidden (qlight: every
+-- Ends a quest hook: its pieces go back, PenUltimate UI's own on its route are hidden (qlight: every
 -- hover wash goes back to Daylight UI). The handle is noted as leaving until it is seen unhooked.
 local function dropQHook(name)
     local h = qhooks[name]
@@ -3711,7 +3711,7 @@ local function dropQHook(name)
 end
 
 -- Stops a quest paint: Daylight UI paints its rows or tiles again (public API.Off); its pieces go
--- back and PinnoUI's own on its route are hidden.
+-- back and PenUltimate UI's own on its route are hidden.
 local function dropQPaint(kind)
     local h = qpaints[kind]
     qpaints[kind] = nil
@@ -3814,7 +3814,7 @@ local QCALLBACKS = {
         if qmay("qcard") then dressCard() end
     end,
 
-    -- Every Parts.Light call comes here; only a wash PinnoUI holds is read.
+    -- Every Parts.Light call comes here; only a wash PenUltimate UI holds is read.
 
     qlight = function(t, lit, instant)
         local s = standins[t]
@@ -4172,7 +4172,7 @@ LX.Paint = function(name, cb)
     return DW.Paint(cb, LX.paints[name])
 end
 
--- A list hook or paint ended: its pieces go back, PinnoUI's own on it are hidden, and its handle is
+-- A list hook or paint ended: its pieces go back, PenUltimate UI's own on it are hidden, and its handle is
 -- noted as leaving (a paint's as stopping) until it is seen ended.
 LX.Drop = function(name)
     local h = LX.hooks[name]
@@ -4210,7 +4210,7 @@ LX.Ground = ground
 LX.Quietly, LX.Forget = quietly, forget
 LX.OwnPage = function(id) return OWN_PAGES[id or false] == true end
 
--- Hides a row's stripe under PinnoUI's. Whether Daylight UI has it shown.
+-- Hides a row's stripe under PenUltimate UI's. Whether Daylight UI has it shown.
 LX.Stripe = function(t, route)
     if type(t) ~= "table" or not hide(t, route) then return false end
     return held[t].want == true
@@ -4254,11 +4254,11 @@ function Windows.MapHook() return MX.hook end
 -- == The game's windows (docs/tasks/p3-gamewindow.yaml) ==
 --
 -- The world map, as Daylight UI's Skins dress it, reached by the public "gamewindow" paint: its
--- shell hidden under PinnoUI's body, its top line recolored, through the shell's dress, give-back
+-- shell hidden under PenUltimate UI's body, its top line recolored, through the shell's dress, give-back
 -- and retries. The paint runs only while a game window is wanted (the windows and its switch on).
 -- The map is dressed only while its paint is live and the hook on its shell's hole hears: while
 -- Daylight UI's journal covers the quest log the body leaves that area free, as Daylight UI's own
--- background does. No script of PinnoUI's sits inside the map: its body is quiet. Every signal
+-- background does. No script of PenUltimate UI's sits inside the map: its body is quiet. Every signal
 -- heard inside the game's or Daylight UI's code (the hole, the size signals, the map opening, a
 -- Skins setting, a plugin's paint, a write on the top line) only asks for reconcile on the next
 -- frame, which paints. The section runs as its own function, so its locals stay out of the file's.
@@ -4290,7 +4290,7 @@ MX.Hears = function() return hears(MX.hook) end
 MX.Live = function() return hears(MX.hook) and (MX.making == true or live(MX.paint)) end
 
 -- Each claim another painter holds on kind's windows now, as one string; nil when one cannot be
--- read. A claim made or given up repaints the kind without PinnoUI's paint (API.lua 815-824,
+-- read. A claim made or given up repaints the kind without PenUltimate UI's paint (API.lua 815-824,
 -- Kit.lua 638-643), so the windows are dressed again when it changes.
 local CLAIMS = { "shell", "topLine", "title", "close" }
 
@@ -4410,8 +4410,8 @@ local function onGlow(path)
     end
 end
 
--- A plugin started or stopped a paint, or another write landed on a top line PinnoUI paints (a
--- repaint of Daylight UI's with no paint of PinnoUI's after it: the paint stopped).
+-- A plugin started or stopped a paint, or another write landed on a top line PenUltimate UI paints (a
+-- repaint of Daylight UI's with no paint of PenUltimate UI's after it: the paint stopped).
 local function onClaims()
     if on and anyDressed(false) then MX.Soon(reconcile) end
 end
@@ -4732,7 +4732,7 @@ function Windows.Pending()
     return n
 end
 
--- How many Daylight UI pieces PinnoUI records or watches the shown state of now. Read only.
+-- How many Daylight UI pieces PenUltimate UI records or watches the shown state of now. Read only.
 function Windows.Watched()
     local r, h = 0, 0
     for _ in pairs(recs) do r = r + 1 end
@@ -4952,7 +4952,7 @@ local function switched(ids)
     settle()
 end
 
--- The pieces a windows setting reaches painted again, by PinnoUI alone: nothing of Daylight
+-- The pieces a windows setting reaches painted again, by PenUltimate UI alone: nothing of Daylight
 -- UI's is refilled or repainted for it, and a window or layer the setting does not reach is left
 -- as it is, with what a later painter wrote on it. path: the setting's path; nil repaints every
 -- dressed piece.
@@ -4982,7 +4982,7 @@ ns.Links.Section("windows", "ground", { "bodyAlpha" })
 
 -- The windows settings' schema, stored as windows.schema. 2: each window has its own switch. 3:
 -- the quest surfaces' switches. 4: the world map's switch. 5: one shared look (D18). 6: the settings Global
--- appearance has are PinnoUI's to default (Links.Settle). 7: the control text's color too. 8: a new player's
+-- appearance has are PenUltimate UI's to default (Links.Settle). 7: the control text's color too. 8: a new player's
 -- windows a test version turned off are on again (rouse). 9: few settings (D42): one switch for the ordinary windows and one for each big
 -- one, which keeps the value its main window's had, and one opacity. Daylight UI saves only
 -- what differs from the defaults (DB.lua 1191-1204), and the mark has no default, so it stays saved.
@@ -5045,12 +5045,12 @@ local function tableOf(t, key)
 end
 
 -- A profile Daylight UI builds (an import, a copy, a ready-made one), as it came and before the
--- module is pointed at it (Daylight.OnProfileBuilt). A profile with no PinnoUI settings, or with
+-- module is pointed at it (Daylight.OnProfileBuilt). A profile with no PenUltimate UI settings, or with
 -- a windows value that is not a table, is a fresh one.
 function Windows.Upgrade(p)
     if type(p) ~= "table" or secret(p) then return end
     local mods = tableOf(p, "modules")
-    local mod = mods and tableOf(mods, "PinnoUI")
+    local mod = mods and tableOf(mods, "PenUltimateUI")
     local w = mod and tableOf(mod, "windows")
     if w then markSchema(w, ns.Former.New(mod)) end
 end

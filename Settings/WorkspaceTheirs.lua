@@ -1,4 +1,4 @@
--- Daylight UI's own settings on PinnoUI's pages (docs/tasks/all-settings.yaml): its cards, drawn with PinnoUI's
+-- Daylight UI's own settings on PenUltimate UI's pages (docs/tasks/all-settings.yaml): its cards, drawn with PenUltimate UI's
 -- controls, each on the page of the thing it changes. A row reads and saves Daylight UI's setting, so both windows agree.
 
 local _, ns = ...
@@ -18,9 +18,9 @@ Theirs.REST = "*"
 Theirs.ICONS = { "greyPoor", "redUnusable", "showBind", "showSet", "showLevel", "showJunk" }
 Theirs.BANKS = { "bank", "viewer" }
 
--- What PinnoUI's pages leave to Daylight UI's own options (DECISIONS D42), by scope: patterns of the setting's path. A window takes its look
+-- What PenUltimate UI's pages leave to Daylight UI's own options (DECISIONS D42), by scope: patterns of the setting's path. A window takes its look
 -- from Global appearance and its switch from the Windows page, and the bank and the alts' items take the bags' icon switches.
--- A plate's name has PinnoUI's size for each set, and the other plates' width and height are every plate's.
+-- A plate's name has PenUltimate UI's size for each set, and the other plates' width and height are every plate's.
 local LEFT = { Character = { "^colors%.", "^glow$", "^gradient$", "^zebra$", "^footColors$" }, Skins = { "^windows%." }, Bags = {},
     Nameplates = { "^target%.nameSize$", "^others%.width$", "^others%.height$" } }
 for _, scope in ipairs({ "Achievements", "AuctionHouse", "Bags", "Book", "Character", "GroupFinder", "Guild", "Inspect", "Legacy", "Mailbox", "NPC",
@@ -32,7 +32,7 @@ for _, key in ipairs(Theirs.ICONS) do
     for _, window in ipairs(Theirs.BANKS) do table.insert(LEFT.Bags, "^" .. window .. "%." .. key .. "$") end
 end
 
--- Whether no page of PinnoUI's has the setting at path of scope.
+-- Whether no page of PenUltimate UI's has the setting at path of scope.
 function Theirs.Left(scope, path)
     for _, pattern in ipairs(LEFT[scope] or {}) do if path:find(pattern) then return true end end
     return false
@@ -153,12 +153,12 @@ local function add(rows, parent, card, entry, apart)
     end
 end
 
--- A section's rows (Workspace.AddModule): own(page), PinnoUI's own rows or nil for none, then cards, a list of { page id,
+-- A section's rows (Workspace.AddModule): own(page), PenUltimate UI's own rows or nil for none, then cards, a list of { page id,
 -- the names of its cards in English }. An entry's shown(row) false hides that row, without has the labels of the rows it leaves out,
 -- only the keys of the ones it takes, the rest of their cards staying free for another section, notes, by a card's name, the note it has here
--- in place of Daylight UI's, titles, by a card's name too, its title here (a text or a function), quiet that a page Daylight UI hides now is not named, and labels, by key, a row's name here where PinnoUI has a row of the same name.
+-- in place of Daylight UI's, titles, by a card's name too, its title here (a text or a function), quiet that a page Daylight UI hides now is not named, and labels, by key, a row's name here where PenUltimate UI has a row of the same name.
 -- apart has, by a row's label, the name of the card after which that row stands in a card of its own. With tab an entry takes only the
--- cards Daylight UI has on that tab of its page. after(row) gives the makers of PinnoUI's own controls that come after that row, or nil. as(row) gives settings that decide whether a row shows and rests (Daylight.Rows). done() runs
+-- cards Daylight UI has on that tab of its page. after(row) gives the makers of PenUltimate UI's own controls that come after that row, or nil. as(row) gives settings that decide whether a row shows and rests (Daylight.Rows). done() runs
 -- once a row of it saved a change.
 function Theirs.Rows(own, cards)
     for _, entry in ipairs(cards) do
@@ -229,7 +229,7 @@ function Theirs.Sample(id, tall, width)
         local w, h
         return function()
 
-            -- A held slider of PinnoUI's own moves nothing of Daylight UI's: its look repaints the sample itself, out of combat.
+            -- A held slider of PenUltimate UI's own moves nothing of Daylight UI's: its look repaints the sample itself, out of combat.
 
             if not (w and ns.Workspace.HeldKey()) or InCombatLockdown() then w, h = lay() end
             return w, h

@@ -68,7 +68,7 @@ local function placeTime(w)
     fs:ClearAllPoints()
     if T then
         fs:SetPoint("CENTER", w.host, "BOTTOMLEFT", T.x, T.y)
-        Render.FontFace(fs, Media.FontFile(Style.KEYS.font), T.size, nil)
+        Render.FontFace(fs, Media.FontFile(Style.KEYS.tab.font), T.size, nil)
         fs:SetShadowOffset(0, 0)
         Render.TextColor(fs, w.K.tabText)
     else
@@ -492,7 +492,7 @@ function CooldownKeys.Dress(st, o, K)
     if w.keyTag and w.keyTag.fs then CooldownKeys.Key(w.keyTag.fs, o.host) end
 end
 
--- Daylight UI drew the icon of pieces st in its own look: PinnoUI's pieces and places go.
+-- Daylight UI drew the icon of pieces st in its own look: PenUltimate UI's pieces and places go.
 function CooldownKeys.Undress(st)
     local w = worn[st]
     if not w then return end

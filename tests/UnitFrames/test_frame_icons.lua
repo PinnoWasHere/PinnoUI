@@ -1,4 +1,4 @@
--- The icons of Daylight UI's unit frames on PinnoUI's (FrameIcons.lua; docs/tasks/frame-icons.yaml): what shows, when it goes,
+-- The icons of Daylight UI's unit frames on PenUltimate UI's (FrameIcons.lua; docs/tasks/frame-icons.yaml): what shows, when it goes,
 -- where it stands, at the player's Daylight UI settings, and with the values the client hides.
 local stub = require("stub")
 local S = require("secondary_world")

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("raid_world")
 
--- Daylight UI's party pets, party targets and raid pets beside PinnoUI's Party and Raid, and the first spots of its Focus
+-- Daylight UI's party pets, party targets and raid pets beside PenUltimate UI's Party and Raid, and the first spots of its Focus
 -- target and Pet target (docs/tasks/group-pets.yaml). Daylight UI's own secure buttons and pet header run here.
 
 -- The unit of a secure button, as the game reads it for the unit watch and a click (SecureTemplates.lua, SecureButton_GetUnit).
@@ -45,7 +45,7 @@ local function set(DUI, values)
     settle()
 end
 
--- party1 has a pet out and a target. o.on false: PinnoUI's Party is off.
+-- party1 has a pet out and a target. o.on false: PenUltimate UI's Party is off.
 local function party(values, on)
     local DUI, ns, UF = W.Load({ on = false, party = on ~= false })
     stub.SetGroup(true, false, 3)
@@ -55,7 +55,7 @@ local function party(values, on)
     return DUI, ns, UF
 end
 
-local function button(i) return _G["PinnoUIPartyHeaderUnit" .. i] end
+local function button(i) return _G["PenUltimateUIPartyHeaderUnit" .. i] end
 
 local rect = require("anchor_box")
 local function box(f) return rect(f, button(1)) end
@@ -67,7 +67,7 @@ local function whole(at)
     return true
 end
 
-T.test("party pets: a member's pet shows beside PinnoUI's tile and takes clicks for that pet", function()
+T.test("party pets: a member's pet shows beside PenUltimate UI's tile and takes clicks for that pet", function()
     local _, _, UF = party(PETS)
     local b = button(1)
     local p = b.pet
@@ -235,14 +235,14 @@ T.test("party pets: your own tile has your target and never a pet", function()
     npc("playertarget", "Boss")
     ns.Party.Set("showPlayer", true)
     settle()
-    local own = _G.PinnoUIPartySelf
+    local own = _G.PenUltimateUIPartySelf
     T.isnil(own.pet)
     T.truthy(own.ptarget:IsVisible())
     T.eq(own.ptarget.nameText:GetText(), "Boss")
     clean()
 end)
 
-T.test("party pets: with PinnoUI's Party off, Daylight UI's are its own, and PinnoUI's rest", function()
+T.test("party pets: with PenUltimate UI's Party off, Daylight UI's are its own, and PenUltimate UI's rest", function()
     local DUI, ns = party(BOTH)
     local p, q = button(1).pet, button(1).ptarget
     for _, path in ipairs({ "party.enabled", "enabled" }) do
@@ -258,7 +258,7 @@ T.test("party pets: with PinnoUI's Party off, Daylight UI's are its own, and Pin
     clean()
 end)
 
-T.test("pets: PinnoUI's stand-ins do not gray Daylight UI's rows for them, and the rest of those pages stays as it was", function()
+T.test("pets: PenUltimate UI's stand-ins do not gray Daylight UI's rows for them, and the rest of those pages stays as it was", function()
     local DUI, ns = W.Load({ party = true })
     local function grayed(id, key)
         local page = DUI.Options.GetPage(id)
@@ -286,7 +286,7 @@ T.test("pets: PinnoUI's stand-ins do not gray Daylight UI's rows for them, and t
     T.eq(grayed("UnitFrames.raid", "raid.pets.show"), true)
 end)
 
-T.test("party pets: without Daylight UI's functions PinnoUI's Party still stands", function()
+T.test("party pets: without Daylight UI's functions PenUltimate UI's Party still stands", function()
     local _, ns, UF = W.Load({ on = false })
     UF.PartyPets.Layout, UF.PartyTargets.Room, UF.RaidPets.Config = nil, nil, nil
     ns.Daylight.SetOwn("party.enabled", true)

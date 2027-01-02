@@ -1,13 +1,13 @@
 local stub = require("stub")
 
--- Render.Material, the Study 027 V2 material, on a bare status bar with no frame of PinnoUI's
+-- Render.Material, the Study 027 V2 material, on a bare status bar with no frame of PenUltimate UI's
 -- around it: the angle's masks, the well, the fill in its modes, the Both split by a helper
 -- bar, the clip past the fill with the ghost and the glow, the grain and the strokes. Health
 -- values reach only the client's setters.
 
 local ns
 
--- PinnoUI at 5120 x 1440 and UI scale 0.64 (1.2 px a unit), and a 368 x 30 px status bar.
+-- PenUltimate UI at 5120 x 1440 and UI scale 0.64 (1.2 px a unit), and a 368 x 30 px status bar.
 local function load()
     local _
     _, ns = stub.LoadPlugin({ module = true, before = function() stub.SetScreen(5120, 1440, 0.64) end })

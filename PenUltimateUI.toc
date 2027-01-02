@@ -1,15 +1,17 @@
 ## Interface: 16001, 120107
-## Title: PinnoUI (DaylightUI Plugin)
-## Notes: Construction-first visual art for Daylight UI: a look of its own.
+## Title: PenUltimate UI (DaylightUI Plugin)
+## Notes: Daylight UI, but it's a comic book.
+## IconTexture: Interface\AddOns\PenUltimateUI\Media\Logo\Icon-64.tga
 ## Author: PinnoWasHere
 ## Version: 0.1.0
 ## X-License: All Rights Reserved
+## X-Curse-Project-ID: 1929578
 ## Dependencies: DaylightUI
 ## Category: DaylightUI Plugins
-## Group: PinnoUI
+## Group: PenUltimateUI
 
 Renamed.lua
-PinnoUI.lua
+PenUltimateUI.lua
 Look\Media.lua
 Look\Motion.xml
 Look\Style.lua

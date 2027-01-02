@@ -192,7 +192,7 @@ local function familyClient()
         end
     end
 
-    -- Daylight UI's game text pass puts its face on each member, then PinnoUI's Login puts
+    -- Daylight UI's game text pass puts its face on each member, then PenUltimate UI's Login puts
     -- its own back.
 
     function c.login(ns)

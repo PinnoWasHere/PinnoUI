@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("raid_world")
 local P = require("profiles_world")
 
--- Daylight UI's leader tools with PinnoUI's Party and Raid on (docs/tasks/leader-tools.yaml). Daylight UI's own
+-- Daylight UI's leader tools with PenUltimate UI's Party and Raid on (docs/tasks/leader-tools.yaml). Daylight UI's own
 -- drawer, card and secure buttons run here.
 
 local function settle()
@@ -51,7 +51,7 @@ local function answers(party, raid)
     return out
 end
 
-T.test("leader tools: with PinnoUI's Party, Raid or both on, the tab shows whenever Daylight UI's frames would show it", function()
+T.test("leader tools: with PenUltimate UI's Party, Raid or both on, the tab shows whenever Daylight UI's frames would show it", function()
     local own = answers(false, false)
     local seen = table.concat(own, "\n")
     T.truthy(seen:find("false lead party leader true", 1, true) and seen:find("false lead raid assist true", 1, true))
@@ -80,7 +80,7 @@ T.test("leader tools: the buttons ask the game, and the markers are Daylight UI'
     W.Clean()
 end)
 
-T.test("leader tools: Party and PinnoUI switched on and off leave the tab and the open card alone", function()
+T.test("leader tools: Party and PenUltimate UI switched on and off leave the tab and the open card alone", function()
     local DUI, ns, UF = load({ kind = "party" })
     DUI:Set("general", "motion", false)
     local L = UF.Leader
@@ -115,7 +115,7 @@ T.test("leader tools: the player taking Daylight UI's party back, then off, deci
     local DUI, ns, UF = load({ party = true, kind = "party" })
     DUI:Set("UnitFrames", "party.enabled", true)
     settle()
-    T.falsy(ns.Party.StoodIn(), "PinnoUI's yields")
+    T.falsy(ns.Party.StoodIn(), "PenUltimate UI's yields")
     T.truthy(drawn(UF))
     DUI:Set("UnitFrames", "party.enabled", false)
     settle()
@@ -184,7 +184,7 @@ T.test("leader tools: the unlock handle, /dui leader and Daylight UI's switch fo
     W.Clean()
 end)
 
-T.test("leader tools: Daylight UI's settings are not written, and a switch of PinnoUI's profile keeps the tools", function()
+T.test("leader tools: Daylight UI's settings are not written, and a switch of PenUltimate UI's profile keeps the tools", function()
     local DUI, ns, UF = load({ party = true, raid = true, kind = "party" })
     for _, piece in ipairs({ "party", "raid" }) do
         T.eq(DUI:Get("UnitFrames", piece .. ".enabled"), false, "Daylight UI's own " .. piece .. " stays off")
@@ -193,7 +193,7 @@ T.test("leader tools: Daylight UI's settings are not written, and a switch of Pi
     ns.Profiles.Create("Look", "full")
     T.eq(ns.Profiles.Use(P.id(ns, "Look")), true)
     settle()
-    T.falsy(ns.Party.StoodIn(), "PinnoUI is down until the reload")
+    T.falsy(ns.Party.StoodIn(), "PenUltimate UI is down until the reload")
     T.truthy(drawn(UF), "Daylight UI's frames are back, and the tools with them")
     DUI, ns, UF = W.Load({ on = false, saved = P.logout(DUI) })
     ns.Daylight.SetOwn("party.enabled", true)
@@ -203,7 +203,7 @@ T.test("leader tools: Daylight UI's settings are not written, and a switch of Pi
     W.Clean()
 end)
 
-T.test("leader tools: PinnoUI's stand-ins do not gray Daylight UI's page for them", function()
+T.test("leader tools: PenUltimate UI's stand-ins do not gray Daylight UI's page for them", function()
     local DUI, ns = load({ party = true, raid = true, kind = "party" })
     local page = DUI.Options.GetPage("UnitFrames.leader")
     local function grayed(key)
@@ -222,7 +222,7 @@ T.test("leader tools: PinnoUI's stand-ins do not gray Daylight UI's page for the
     T.eq(grayed("leader.enabled"), true, "no frames at all")
 end)
 
-T.test("leader tools: without Daylight UI's functions PinnoUI's Party still stands in", function()
+T.test("leader tools: without Daylight UI's functions PenUltimate UI's Party still stands in", function()
     local _, ns = W.Load({ on = false })
     local get = ns.DUI.GetModule
     local u = get(ns.DUI, "UnitFrames").ns

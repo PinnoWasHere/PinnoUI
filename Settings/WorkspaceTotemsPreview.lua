@@ -1,5 +1,5 @@
 -- The Totems page's Settings Preview (docs/tasks/totems-preview.yaml): a totem of each element on timers of the preview's own,
--- dressed as Daylight UI dresses the game's (Daylight.Totems.DrawSample), in PinnoUI's look by its live code
+-- dressed as Daylight UI dresses the game's (Daylight.Totems.DrawSample), in PenUltimate UI's look by its live code
 -- (Totems.PaintSample). No totem is read. Exact by D17: tests/Parity/test_parity_totems.lua.
 
 local _, ns = ...
@@ -18,7 +18,7 @@ local BUTTON, ICON, SPACING = 37, 22, -6
 
 -- The timers' scale is their size alone: Daylight UI places them on no scale of General's.
 local stage = ns.WorkspacePreview.NewStage({}, true)
-local row               -- { holder, timers, pieces (Daylight UI's), houses (PinnoUI's) }
+local row               -- { holder, timers, pieces (Daylight UI's), houses (PenUltimate UI's) }
 
 function TP.Row() return row end
 

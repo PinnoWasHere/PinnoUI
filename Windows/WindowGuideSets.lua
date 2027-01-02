@@ -24,7 +24,7 @@ local AT = { class = { 792, 72, 220, 26 }, view = { 489, 72, 210, 26 }, list = {
 
 local EPIC = 4
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
 local followed = false
 
 local function panel() return rawget(_G, "EncounterJournal").LootJournalItems end

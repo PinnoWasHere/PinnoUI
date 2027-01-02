@@ -3,7 +3,7 @@
 -- well, the art, the edge), then each unit's own switch (the
 -- Player's and the Target's is their one Portrait choice), side, alignment, size, gap, artwork
 -- opacity and tint, and offsets. The portraits draw no motion, so no layer has a timing
--- control. Every control is one of PinnoUI's own portraits settings through Daylight.SetOwn,
+-- control. Every control is one of PenUltimate UI's own portraits settings through Daylight.SetOwn,
 -- with its reset mark. Opening the page writes nothing.
 
 local _, ns = ...
@@ -88,8 +88,8 @@ local function notCustom() return Portrait.Get("edgeSource") ~= "custom" end
 
 local function switch(parent)
     local get, set, reset = own("enabled")
-    return Controls.Check(parent, { label = "PinnoUI portraits",
-        desc = "Class portraits beside PinnoUI's player, target, party and PvP frames. They show while those frames "
+    return Controls.Check(parent, { label = "PenUltimate UI portraits",
+        desc = "Class portraits beside PenUltimate UI's player, target, party and PvP frames. They show while those frames "
             .. "are on. Off takes them away.",
         get = function() return get() == true end, set = function(v) set(v == true) end, reset = reset })
 end

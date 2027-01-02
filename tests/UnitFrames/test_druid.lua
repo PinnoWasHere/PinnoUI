@@ -1,7 +1,7 @@
 local stub = require("stub")
 require("former_look").Use()
 
--- PinnoUI's druid form bars (PinnoUI/UnitFrames/Druid.lua, Study 042-B A; docs/tasks/p2-druid.yaml) on
+-- PenUltimate UI's druid form bars (PenUltimateUI/UnitFrames/Druid.lua, Study 042-B A; docs/tasks/p2-druid.yaml) on
 -- Daylight UI's real druid form bars: the switch, the dressing of every shown row after each of
 -- Daylight UI's layouts, the model left whole (rows, values, Furor's part, texts, secret Energy),
 -- every layout, and the restore.
@@ -273,7 +273,7 @@ T.test("druid bars: off gives every row back exactly as Daylight UI drew it", fu
         T.falsy(c.frame:IsShown(), r.power.key .. ": the housing hidden")
         T.falsy(c.bar.face:IsShown(), "the face hidden")
     end
-    -- PinnoUI off as a whole does the same.
+    -- PenUltimate UI off as a whole does the same.
     set(ns, "enabled", true)
     ns.mod.db.enabled = false
     ns.Druid.Apply()
@@ -296,7 +296,7 @@ local function another(c)
     return nil
 end
 
-T.test("druid bars: with PinnoUI's Player off, the page's Look section writes each druidBars key, repaints and resets", function()
+T.test("druid bars: with PenUltimate UI's Player off, the page's Look section writes each druidBars key, repaints and resets", function()
     local DUI, ns, UF = load()
     set(ns, "enabled", true)                        -- off, the section shows Daylight UI's own rows
     ns.Workspace.Open("druidbars")
@@ -366,7 +366,7 @@ end)
 
 -- The Player's nested mana (Player.Nested) and Daylight UI's mana row: the strip stands down while
 -- the row shows (Bars.ShowsMana, the signal Daylight UI's own thin strip follows) and comes back,
--- at the same split, when the row goes. PinnoUI's dressing on or off makes no difference.
+-- at the same split, when the row goes. PenUltimate UI's dressing on or off makes no difference.
 
 local function withPlayer(opts)
     local DUI, ns, UF = load(opts)
@@ -434,11 +434,11 @@ T.test("druid bars: the Player's nested mana stands down while Daylight UI's man
     nestedCase(false)
 end)
 
-T.test("druid bars: the nested mana follows the mana row with PinnoUI's dressing on too", function()
+T.test("druid bars: the nested mana follows the mana row with PenUltimate UI's dressing on too", function()
     nestedCase(true)
 end)
 
-T.test("druid bars: the nested mana follows Daylight UI's own layout, with no event of PinnoUI's", function()
+T.test("druid bars: the nested mana follows Daylight UI's own layout, with no event of PenUltimate UI's", function()
     local DUI, _, UF, f = withPlayer()
     shift("RAGE")
     T.falsy(f.mana:IsShown(), "fixture: stood down for the mana row")
@@ -481,7 +481,7 @@ end)
 -- Round 1 review (temp/reviews/p2-druid-round1.md): B1, B2, C1, C2, C3.
 
 -- The shown textures (not masks) on a bar that are neither its fill, its empty part nor
--- PinnoUI's pieces.
+-- PenUltimate UI's pieces.
 local function nativeLayers(DUI, ns, r, bar)
     local mine = {}
     local c = ns.Druid.Cells()[r]
@@ -695,7 +695,7 @@ T.test("druid bars: a row that loses its secret pieces' fields is still given ba
     T.truthy(DUI.Style.BarBack(r.bar):IsShown(), "its empty part back")
     T.eq(r.bar:GetStatusBarTexture():GetAlpha(), 1, "its fill back")
     T.eq(sbase:GetStatusBarTexture():GetAlpha(), 1, "the secret base's fill back")
-    T.falsy(c.frame:IsShown() or c.bar.face:IsShown() or c.sbase.face:IsShown(), "PinnoUI's pieces away")
+    T.falsy(c.frame:IsShown() or c.bar.face:IsShown() or c.sbase.face:IsShown(), "PenUltimate UI's pieces away")
     local cr, cg, cb = DUI.Style.PowerColor("ENERGY")
     T.deq(rawget(sgain, "__color"), { cr, cg, cb, 1 }, "the gain in Daylight UI's color")
     r.sbase, r.sgain = sbase, sgain

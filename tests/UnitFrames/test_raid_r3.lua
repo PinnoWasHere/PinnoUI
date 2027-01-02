@@ -26,7 +26,7 @@ T.test("raid R3: /dui test shows Raid 20 by default, whatever Daylight UI's own 
     local uf = DaylightUI:GetModule("UnitFrames").ns
     uf.Raid.editing, uf.Raid.revealedSize = 40, 40
     test(DUI, true)
-    T.eq(count(R), 20, "Daylight UI's Raid 40 page does not pick PinnoUI's size")
+    T.eq(count(R), 20, "Daylight UI's Raid 40 page does not pick PenUltimate UI's size")
     test(DUI, false)
     uf.Raid.editing, uf.Raid.revealedSize = nil, nil
     T.isnil(ns.Daylight.RaidTestSize, "no internal read of Daylight UI's raid size")
@@ -67,10 +67,10 @@ T.test("raid R3: the page's size applies to the samples at once while /dui test 
     T.truthy(R.Sample(10).Frame().frame:IsShown())
     T.isnil(R.Sample(11))
     -- Unticking the part hands the raid back to its own size's settings.
-    DUI.SetTestPartShown("plugin.PinnoUI.raid", false)
+    DUI.SetTestPartShown("plugin.PenUltimateUI.raid", false)
     stub.RunTickers()
     T.isnil(R.Sample(1))
-    DUI.SetTestPartShown("plugin.PinnoUI.raid", true)
+    DUI.SetTestPartShown("plugin.PenUltimateUI.raid", true)
     stub.RunTickers()
     T.eq(count(R), 10)
     test(DUI, false)
@@ -218,4 +218,31 @@ T.test("raid R3: the page edits the picked size; copy and a confirmed reset work
     ns.Workspace.Close()
     T.eq(DUI.APIReport.StoodIn("raid") and true, true)
     W.Clean()
+end)
+
+T.test("raid power height: each size sets its bar on the Power tab, and the live tiles follow at once", function()
+    for _, size in ipairs({ 10, 20, 40 }) do
+        local _, ns = W.Load({ raid = size })
+        roster(size)
+        local R = ns.Raid
+        local default = R.DEFAULTS.stripHeight
+        local tabs = page(ns)
+        T.isnil(tabs.General.stripHeight, "one control, on the Power tab")
+        local power = tabs.Power
+        power["Raid size"].o.set(size)
+        T.eq(power.stripHeight.o.get(), default, "starts at the default")
+        local f = R.Tile(1).Frame()
+        local was, whole = f.pg.P, f.px.frameH
+        power.stripHeight.o.set(10)
+        f = R.Tile(1).Frame()
+        T.truthy(f.pg.P > was, ("Raid %d: the bar was %s, is %s"):format(size, was, f.pg.P))
+        T.eq(f.px.frameH, whole, "the tile keeps its height")
+        for _, other in ipairs({ 10, 20, 40 }) do
+            T.eq(R.Settings(other).stripHeight, other == size and 10 or default, "Raid " .. other)
+        end
+        power.stripHeight.o.reset.run()
+        T.eq(R.Tile(1).Frame().pg.P, was, "reset")
+        ns.Workspace.Close()
+        W.Clean()
+    end
 end)

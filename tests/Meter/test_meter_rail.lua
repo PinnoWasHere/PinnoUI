@@ -96,7 +96,7 @@ T.test("meter body: no rail, no gap, no tabs, no underline; the title's menu pic
     T.eq(ns.Meter.BodyFrame(ns.Meter.Instance("main").store, s).rule, p.band.h, "the header starts at the top")
     T.eq(p.band.top, 0)
     p.modeButton:GetScript("OnClick")(p.modeButton)
-    local list, seen = _G.PinnoUIDropdownList, {}
+    local list, seen = _G.PenUltimateUIDropdownList, {}
     for _, btn in ipairs(list.buttons) do
         if btn:IsShown() and btn.choice then seen[#seen + 1] = btn.choice[1] end
     end

@@ -1,4 +1,4 @@
--- The compatibility adapter: every Daylight UI call PinnoUI's production modules make.
+-- The compatibility adapter: every Daylight UI call PenUltimate UI's production modules make.
 -- Public API calls are wrapped so a missing one reads as unavailable. Internals (anything not
 -- in API.md) are reached only here, each detected before use; docs/reference/internals.md
 -- lists them. A module asks Available(name) and shows "unavailable" instead of erroring.
@@ -21,7 +21,7 @@ local function call(f, ...)
     return nil
 end
 
--- call for PinnoUI's own hooks and painters that claim nothing. Daylight UI fires PluginsChanged as each starts or
+-- call for PenUltimate UI's own hooks and painters that claim nothing. Daylight UI fires PluginsChanged as each starts or
 -- ends (Report.Count, API.lua 4147-4159); Daylight.OwnPaintStarting says so meanwhile.
 local ownStart = false
 local function quietly(f, ...)
@@ -45,7 +45,7 @@ function Daylight.Guarded(f, ...)
     return DUI.SafeReturn(f, ...)
 end
 
--- Runs one of PinnoUI's own functions to its end: true and its results, or false after an
+-- Runs one of PenUltimate UI's own functions to its end: true and its results, or false after an
 -- error. The error goes to Daylight UI's guard (reported once) when it has one, else to the
 -- game's error handler. Either way the caller goes on, so its own guards reset.
 local function keep(err) return err end
@@ -66,7 +66,7 @@ function Daylight.Run(f, ...)
 end
 
 -- Runs f, then Daylight UI draws each of its modules again once for every setting f changed or held there (internal
--- DUI.Batch). One by one, each unit frame PinnoUI takes over has Daylight UI lay out all of its frames again. In a fight
+-- DUI.Batch). One by one, each unit frame PenUltimate UI takes over has Daylight UI lay out all of its frames again. In a fight
 -- Daylight UI puts the drawing off, and keeps the changes of the last batch alone, so they go one by one there.
 function Daylight.Together(f)
     if fn(DUI, "Batch") and not InCombatLockdown() then DUI.Batch(f) else f() end
@@ -121,7 +121,7 @@ end
 
 -- == Stand-ins (public me.StandIn, API 1.25) ==
 
--- PinnoUI draws a piece in Daylight UI's place by standing in for it: "meter:<id>" per
+-- PenUltimate UI draws a piece in Daylight UI's place by standing in for it: "meter:<id>" per
 -- meter window, "threat", "xpbar", and the player frame ("player", UnitFrames scope). Daylight
 -- UI switches its own off while held and puts the
 -- player's value back on release, at logout, and after a crash. The meter's views, rows and
@@ -129,7 +129,7 @@ end
 --
 -- A stand-in is taken only while Daylight UI's switch reads on, so a window the player had off
 -- stays theirs, and kept only once the switch reads off. The player switching it back on ends
--- PinnoUI's until the module's next Give. A handle alone does not prove PinnoUI holds the
+-- PenUltimate UI's until the module's next Give. A handle alone does not prove PenUltimate UI holds the
 -- switch (docs/reference/internals.md).
 
 local taken, yielded = {}, {}   -- what -> { h, scope, path, lost }; what -> true
@@ -204,7 +204,7 @@ local function drop(what)
 end
 
 -- The player, or another addon (source "plugin:<name>"), switched a held piece back on, also
--- while it was being taken: PinnoUI's yields. One switched off for good leaves the screen with it.
+-- while it was being taken: PenUltimate UI's yields. One switched off for good leaves the screen with it.
 local function onSetting(scope, path, value, source)
     if scope ~= "InfoPanel" and scope ~= "UnitFrames" then return end
     local off = value == false
@@ -230,7 +230,7 @@ local function onSetting(scope, path, value, source)
     end
 end
 
--- Takes Daylight UI's piece what for PinnoUI. True while PinnoUI holds it; false when the
+-- Takes Daylight UI's piece what for PenUltimate UI. True while PenUltimate UI holds it; false when the
 -- player has it off, its module is off, the stand-in did not switch it off, or the player
 -- took it back (lost() ran then). Each call checks the switch again.
 function Daylight.Take(what, lost)
@@ -297,7 +297,7 @@ do
 local wrapped
 
 -- The meter's stop slides a folded meter out and folds it again as it leaves, and a held switch reads as folded. Held,
--- the stop writes no setting and lights PinnoUI's window. Set once a session, before the first stand-in.
+-- the stop writes no setting and lights PenUltimate UI's window. Set once a session, before the first stand-in.
 function Daylight.TourMeter()
     local stops = type(DUI.Tour) == "table" and DUI.Tour.stops
     if wrapped or type(stops) ~= "table" or not fn(ns.me, "Wrap") then return end
@@ -343,7 +343,7 @@ function Daylight.PageNote(id, words)
     page.desc = words and DUI.L[described[page]] .. " " .. words or described[page]
 end
 
--- Whether read's key is a switch PinnoUI holds, whose player had it on.
+-- Whether read's key is a switch PenUltimate UI holds, whose player had it on.
 local function heldOn(page, key)
     local path = call(DUI.Options.Key, page, key)
     for _, t in pairs(taken) do if t.scope == page.scope and t.path == path then return true end end
@@ -353,7 +353,7 @@ end
 -- answers: page id -> answer(key, path), which gives nil, or a state and words for the row's tooltip (HeldRows.lua).
 -- "gone" grays the row, "hidden" hides it, and "live" has it read a held switch as on, so it is not gray for the hold.
 -- A third thing it can give with "live": settings, by key, that the row reads as these values. A fourth: which frames the row is for,
--- added to its name on PinnoUI's pages, where PinnoUI has a row of the same name.
+-- added to its name on PenUltimate UI's pages, where PenUltimate UI has a row of the same name.
 local worded, asks, askAt = false, {}, {}               -- askAt: scope.path -> the same, for a page whose keys are its paths
 function Daylight.WatchRows(answers)
     local O = DUI.Options
@@ -393,10 +393,10 @@ function Daylight.WatchRows(answers)
     end)
 end
 
--- Which frames item is for, where PinnoUI has a row of the same name.
+-- Which frames item is for, where PenUltimate UI has a row of the same name.
 function Daylight.RowFor(item) return asks[item] and select(4, asks[item]()) end
 
--- Whether an answer says item does nothing while PinnoUI draws its part.
+-- Whether an answer says item does nothing while PenUltimate UI draws its part.
 function Daylight.RowGone(item) return asks[item] ~= nil and asks[item]() == "gone" end
 
 -- The same of a setting by its path.
@@ -405,7 +405,7 @@ function Daylight.SettingGone(scope, path)
     return ask ~= nil and ask() == "gone"
 end
 
--- Whether item, at rest now, goes by a switch PinnoUI holds.
+-- Whether item, at rest now, goes by a switch PenUltimate UI holds.
 function Daylight.RowHeld(page, item)
     if not fn(item, "disabled") then return false end
     local read, held = DUI.Options.Getter(page), false
@@ -427,7 +427,7 @@ end
 
 do
 
--- cfg, a party or raid table of Daylight UI's settings, with its switch on while PinnoUI holds the piece.
+-- cfg, a party or raid table of Daylight UI's settings, with its switch on while PenUltimate UI holds the piece.
 local function shown(piece, cfg)
     if not taken[piece] or type(cfg) ~= "table" then return cfg end
     return setmetatable({ enabled = true }, { __index = cfg })
@@ -443,7 +443,7 @@ local function held(read)
     end
 end
 
--- The rows of Daylight UI's pages that rule what stays beside PinnoUI's Party and Raid, by page: a pattern of their
+-- The rows of Daylight UI's pages that rule what stays beside PenUltimate UI's Party and Raid, by page: a pattern of their
 -- keys. Daylight UI grays them with its party or raid off.
 local ROWS = { ["UnitFrames.leader"] = "", ["UnitFrames.party"] = "^partyPet", ["UnitFrames.raid"] = "^raid%.pets%.",
     ["UnitFrames.raid20"] = "^raid%.pets%.", ["UnitFrames.raid40"] = "^raid%.pets%." }
@@ -510,7 +510,7 @@ end
 
 function Pets.Of(b, kind) return b[BESIDE[kind][2]] end
 
--- Daylight UI's own secure button of kind on b, a member's button of PinnoUI's: made the first time, then sized,
+-- Daylight UI's own secure button of kind on b, a member's button of PenUltimate UI's: made the first time, then sized,
 -- styled and watched as the settings say. b.unitToken names the member. Out of combat only.
 function Pets.Dress(b, kind)
     local P = beside(kind)
@@ -548,7 +548,7 @@ function Pets.Watch(laid, drawn)
     quietly(ns.me.Hook, u.PartyPets, "Refresh", drawn)
 end
 
--- The raid's pets are Daylight UI's block of tiles on the game's pet header. While raid() answers PinnoUI's running
+-- The raid's pets are Daylight UI's block of tiles on the game's pet header. While raid() answers PenUltimate UI's running
 -- raid, { holder, edge, grid (Raid.Layout), visibility }, the block shows with it, hangs on edge and grows as it does, each
 -- tile the raid tile's size plus Daylight UI's extras. Without an answer all of it is Daylight UI's own.
 local raid
@@ -635,7 +635,7 @@ end
 
 do
 
--- The game's tooltip by a bar of PinnoUI's, filled and placed by Daylight UI's own calls (internal DUI.Tips; the
+-- The game's tooltip by a bar of PenUltimate UI's, filled and placed by Daylight UI's own calls (internal DUI.Tips; the
 -- InfoPanel module's XP.PlaceTip and XP.AnchorTip). Without them, the game's own lines over the bar.
 Daylight.XPTip = {}
 
@@ -681,7 +681,7 @@ end
 
 -- True after a held piece was switched back on, until the module's next Give; and who did it:
 -- "player", another addon's name, or nil when Daylight UI does not say. Daylight UI keeps the
--- outermost source, so a change made inside a stand-in ("hold") or inside PinnoUI's own call
+-- outermost source, so a change made inside a stand-in ("hold") or inside PenUltimate UI's own call
 -- names nobody.
 function Daylight.Yielded(what)
     local y = yielded[what]
@@ -692,7 +692,7 @@ function Daylight.Yielded(what)
     return true, name
 end
 
--- == Unit buttons of PinnoUI's own (public, API 1.25) ==
+-- == Unit buttons of PenUltimate UI's own (public, API 1.25) ==
 
 -- The player's click-cast bindings on a secure unit button (me.ClickCast): written out of
 -- combat and kept when they change; with Clique loaded, the button goes in Clique's list.
@@ -718,7 +718,7 @@ function Daylight.AuraRow(parent, unit, opts)
 end
 
 -- The Party and Raid rows' icon look (docs/tasks/p2-group-auras.yaml). Daylight UI builds the
--- icons; PinnoUI paints its own rows' buttons after Daylight UI's paint, claiming nothing.
+-- icons; PenUltimate UI paints its own rows' buttons after Daylight UI's paint, claiming nothing.
 Daylight.GroupAuras = {}
 
 -- The paint on every aura button, claiming nothing (public me.Paint "aura"); a handle or nil.
@@ -728,7 +728,7 @@ function Daylight.GroupAuras.Paint(paint)
     return quietly(me.Paint, "aura", paint, { owns = {} })
 end
 
--- Whether a PluginsChanged comes from PinnoUI starting a painter that claims nothing, or starting or ending a hook.
+-- Whether a PluginsChanged comes from PenUltimate UI starting a painter that claims nothing, or starting or ending a hook.
 function Daylight.OwnPaintStarting() return ownStart end
 
 -- Gives a live icon's text the size, font, outline and shadow Daylight UI gives one of its texts size units tall
@@ -907,8 +907,8 @@ function Daylight.GroupAuras.Trail(container, r, gap, room)
     local A = unitAuras()
     local K = A and type(A.KINDS) == "table" and A.KINDS[container.dluiKind]
     local id = table.concat({ r.w, r.h, gap, room }, ":")
-    if not (K and type(container.dluiGroups) == "table") or container.pinnoTrail == id then return end
-    if not container.pinnoTrail and room == 0 and gap == r.gap then return end
+    if not (K and type(container.dluiGroups) == "table") or container.puuiTrail == id then return end
+    if not container.puuiTrail and room == 0 and gap == r.gap then return end
     local done = true
     for _, g in ipairs(K.groups) do
         if container.dluiGroups[g.key] then
@@ -916,7 +916,7 @@ function Daylight.GroupAuras.Trail(container, r, gap, room)
                 elementHeight = r.h, elementSpacing = gap - room, lineSpacing = r.gap + 4 }) and done
         end
     end
-    container.pinnoTrail = done and id or false
+    container.puuiTrail = done and id or false
 end
 
 -- Daylight UI's own time and stack sizes on a row of kind (opts.kind), or nil.
@@ -1093,7 +1093,7 @@ end
 
 function Daylight.Meter.Held(id) return taken["meter:" .. (id or "main")] ~= nil end
 
--- A hold an earlier PinnoUI build wrote into Daylight UI's switch itself, its player value
+-- A hold an earlier PenUltimate UI build wrote into Daylight UI's switch itself, its player value
 -- saved in store.meterPrior: written back (internal DUI:Set) and cleared once it reads back,
 -- so the stand-in then records the player's value. Kept, with store.priorReport saying why,
 -- while the info panel is off, when the write does not take, or when the record is ambiguous.
@@ -1118,7 +1118,7 @@ end
 
 -- == Meter behavior (internal: InfoPanel's meter views, report, breakdown, windows) ==
 
--- PinnoUI draws the meters; Daylight UI keeps doing what they do. These reach the views,
+-- PenUltimate UI draws the meters; Daylight UI keeps doing what they do. These reach the views,
 -- windows and popups Daylight UI's own meter uses, each detected first; a missing one reads
 -- as unavailable (false, nil or an empty list).
 
@@ -1220,7 +1220,7 @@ local function breakdownData()
 end
 
 -- Whether Daylight UI's hover breakdown data can be read (its Breakdown.Spells and the
--- window's view). False: PinnoUI shows Daylight UI's own popup instead.
+-- window's view). False: PenUltimate UI shows Daylight UI's own popup instead.
 function Daylight.Meter.HoverReadable(id)
     local m = breakdownData() and view(id)
     return m ~= nil and fn(m, "Mode") ~= nil and fn(m, "FightTitle") ~= nil
@@ -1408,7 +1408,7 @@ function Daylight.Meter.HoverData(id, rank)
 end
 
 -- The windows Daylight UI draws itself, and the one its Meters page has the settings of (internal ns.MeterOptions picked and
--- Pick), the first of them when that is another. Nil when PinnoUI draws every one.
+-- Pick), the first of them when that is another. Nil when PenUltimate UI draws every one.
 function Daylight.Meter.Left()
     local out = {}
     for _, w in ipairs(Daylight.Meter.Windows()) do
@@ -1430,7 +1430,7 @@ function Daylight.Meter.Pick(id) call(fn((meterNs() or {}).MeterOptions, "Pick")
 
 -- The kinds of meter window Daylight UI can make, in its order: { key, label } each (public
 -- API.MeterPresets, 1.25). other: those that are not meter windows (the fight summary), which
--- PinnoUI does not draw.
+-- PenUltimate UI does not draw.
 function Daylight.Meter.Presets(other)
     local out = {}
     local list = call(fn(API, "MeterPresets"))
@@ -1458,11 +1458,11 @@ function Daylight.Meter.MoveWindow(id, delta) return call(fn(API, "MoveMeterWind
 
 do
 
--- The fade group the area whose fade is at path in the settings of scope (PinnoUI's when nil) is in on Daylight UI's
+-- The fade group the area whose fade is at path in the settings of scope (PenUltimate UI's when nil) is in on Daylight UI's
 -- Fade page, or nil (internal DUI.Fade.GroupOf).
 local function fadeGroup(path, scope)
     local F = type(DUI.Fade) == "table" and DUI.Fade or nil
-    local group = fn(F, "GroupOf") and call(F.GroupOf, scope or "PinnoUI", path)
+    local group = fn(F, "GroupOf") and call(F.GroupOf, scope or "PenUltimateUI", path)
     return type(group) == "table" and group or nil
 end
 
@@ -1494,14 +1494,14 @@ end
 -- == Daylight UI's scenes ==
 --
 -- The campfire, the fishing and crafting scenes, the death screen and a flight hush Daylight UI's areas by the start of
--- their keys (internal DUI.Fade.Hush, Unhush). A plugin's areas have keys of their own, so each of PinnoUI's names the
+-- their keys (internal DUI.Fade.Hush, Unhush). A plugin's areas have keys of their own, so each of PenUltimate UI's names the
 -- area it stands for and is hushed with it.
 
 do
 
 local AREA = "plugin." .. addon .. "."
 local OURS = addon .. ":"
-local standsFor = {}    -- PinnoUI's area -> Daylight UI's
+local standsFor = {}    -- PenUltimate UI's area -> Daylight UI's
 local hushes = {}       -- Daylight UI's hush -> the key starts it names
 
 local function reaches(starts, key)
@@ -1534,7 +1534,7 @@ if fn(DUI.Fade, "Hush") and fn(DUI.Fade, "Unhush") and fn(ns.me, "Hook") then
     end)
 end
 
--- Registers a fade area of PinnoUI's (public me.RegisterFade) that stands for Daylight UI's area key. No other area's
+-- Registers a fade area of PenUltimate UI's (public me.RegisterFade) that stands for Daylight UI's area key. No other area's
 -- key may start with def.key unless it is hushed with it. True when Daylight UI took it.
 function Daylight.RegisterFade(def, key)
     if not fn(ns.me, "RegisterFade") or ns.me.RegisterFade(def) == false then return false end
@@ -1570,7 +1570,7 @@ end
 -- "UnitFrames.personal") ==
 --
 -- Daylight UI's display carries the cast bar and the swing timers that stand on their own as it follows the camera, when
--- the player asks. It asks OnOwn whether there is one and moves them in Dock. PinnoUI's stand in both.
+-- the player asks. It asks OnOwn whether there is one and moves them in Dock. PenUltimate UI's stand in both.
 
 do
 
@@ -1579,9 +1579,9 @@ Daylight.Personal = Personal
 
 -- The display's word for a bar -> { its word for how far that bar moves, Daylight UI's piece }.
 local KINDS = { castbar = { "cast", "playerCastbar" }, swing = { "swing", "swing" } }
-local bars = {}         -- the display's word -> a function giving PinnoUI's frames that stand on their own
+local bars = {}         -- the display's word -> a function giving PenUltimate UI's frames that stand on their own
 local joined = false
-local placed            -- the handle that hears PinnoUI's bars placed
+local placed            -- the handle that hears PenUltimate UI's bars placed
 
 local function display()
     local u = moduleNs("UnitFrames")
@@ -1601,7 +1601,7 @@ local function carry()
     end
 end
 
--- Daylight UI grays each switch by its own bar's place. While PinnoUI stands in, its bar's counts.
+-- Daylight UI grays each switch by its own bar's place. While PenUltimate UI stands in, its bar's counts.
 local function rows()
     local page = call(fn(DUI.Options, "GetPage"), "UnitFrames.personal")
     for _, group in ipairs(type(page) == "table" and type(page.groups) == "table" and page.groups or {}) do
@@ -1618,7 +1618,7 @@ local function rows()
     end
 end
 
--- frames(): PinnoUI's bars of kind ("castbar" or "swing") that stand on a mover of their own now.
+-- frames(): PenUltimate UI's bars of kind ("castbar" or "swing") that stand on a mover of their own now.
 function Personal.Follow(kind, frames)
     local P = display()
     if not (P and fn(ns.me, "Wrap") and fn(ns.me, "Hook") and fn(ns.me, "On")) then return end
@@ -1633,7 +1633,7 @@ function Personal.Follow(kind, frames)
     rows()
 end
 
--- PinnoUI's bars of kind are off.
+-- PenUltimate UI's bars of kind are off.
 function Personal.Leave(kind)
     bars[kind] = nil
     if next(bars) ~= nil or not placed then return end
@@ -1646,7 +1646,7 @@ end
 -- == The personal display's look (internal: UnitFrames ns.Personal Angle, Shape, LayoutCombo, Layout, PaintHealth, UpdatePower, UpdateHealth,
 -- FillSample, and its frame's body; ns.UF.HealthMode; core Style.GetShell, HideShell, BarBack, BorderPx, ClearBarStops) ==
 --
--- Daylight UI lays the display out, fills its bars and writes its texts, on the live one and on the sample in the settings. PinnoUI hears each
+-- Daylight UI lays the display out, fills its bars and writes its texts, on the live one and on the sample in the settings. PenUltimate UI hears each
 -- layout and each paint, and answers how far its ends lean.
 
 do
@@ -1669,7 +1669,7 @@ local function parts()
     return PR, S, u, mod
 end
 
--- Whether PinnoUI can draw the display.
+-- Whether PenUltimate UI can draw the display.
 function P.Available() return parts() ~= nil and fn(ns.me, "Wrap") ~= nil and fn(ns.me, "Hook") ~= nil end
 
 -- Daylight UI's settings of the display, or nil.
@@ -1718,7 +1718,7 @@ end
 function P.Ends(cfg) return cfg.slant ~= false, cfg.slantLeft == true, cfg.slantUnder == true, cfg.slantUnderLeft == true end
 
 -- What Daylight UI painted a bar of display h in when the player gave it a color of its own: the color at its left and at its right, or, third, one color
--- that may be secret. Nil for the class's or the resource's color, which PinnoUI has its own of. kind: "health" or "power".
+-- that may be secret. Nil for the class's or the resource's color, which PenUltimate UI has its own of. kind: "health" or "power".
 function P.OwnColor(h, kind, cfg)
     local _, _, u = parts()
     local pick = cfg[kind == "health" and "colorHealth" or "colorPower"]
@@ -1830,7 +1830,7 @@ end
 -- Daylight UI builds an options row from its whole options registry on each read, and one
 -- Settings redraw reads each of its rows several times. Inside Daylight.KeepRows a row is read
 -- once and kept until the outermost KeepRows returns, a setting changes (SettingChanged) or
--- PinnoUI writes one. Outside it every read asks Daylight UI. Readers treat a row as read-only.
+-- PenUltimate UI writes one. Outside it every read asks Daylight UI. Readers treat a row as read-only.
 
 local rows = { depth = 0, at = nil, info = {}, default = {}, changes = 0 }
 
@@ -1877,7 +1877,7 @@ local function rowKey(scope, path) return tostring(scope) .. "\1" .. tostring(pa
 -- The scopes with rows in a pick list (asRow).
 rows.long = { ActionBars = true }
 
--- The unit frames whose rows rest in Daylight UI while its own frame is off. PinnoUI's frame in its place draws from them.
+-- The unit frames whose rows rest in Daylight UI while its own frame is off. PenUltimate UI's frame in its place draws from them.
 rows.frames = { target = true, focus = true, party = true, raid = true }
 
 -- The unit of path when it is one of rows.frames' settings, else nil.
@@ -1946,7 +1946,7 @@ function Daylight.SettingInfo(scope, path)
 end
 
 -- Saves a setting as the player's own, from a control the player used (public me.SetSetting).
--- PinnoUI never calls it on its own, but for what a switch the player turned starts from (Daylight.OnOwnLook).
+-- PenUltimate UI never calls it on its own, but for what a switch the player turned starts from (Daylight.OnOwnLook).
 function Daylight.SetSetting(scope, path, value)
     local me = ns.me
     forgetRows()
@@ -1958,13 +1958,13 @@ end
 do
 local storing, later = 0, nil
 
--- Saves one of PinnoUI's own module settings (public me.Set, API 1.23), from a control the
--- player used. Daylight UI refuses it while the PinnoUI module is off. True when it took.
+-- Saves one of PenUltimate UI's own module settings (public me.Set, API 1.23), from a control the
+-- player used. Daylight UI refuses it while the PenUltimate UI module is off. True when it took.
 function Daylight.SetOwn(path, value)
     local me = ns.me
     forgetRows()
     storing = storing + 1
-    local ok = fn(me, "Set") ~= nil and call(me.Set, "PinnoUI", path, value) == true
+    local ok = fn(me, "Set") ~= nil and call(me.Set, "PenUltimateUI", path, value) == true
     storing = storing - 1
     forgetRows()
     if storing == 0 and later then
@@ -1975,7 +1975,7 @@ function Daylight.SetOwn(path, value)
     return ok
 end
 
--- Runs f now, or once after the setting PinnoUI is saving: a switch that holds several of Daylight UI's settings
+-- Runs f now, or once after the setting PenUltimate UI is saving: a switch that holds several of Daylight UI's settings
 -- tells of each one.
 function Daylight.AfterOwn(f)
     if storing == 0 then return f() end
@@ -1983,16 +1983,16 @@ function Daylight.AfterOwn(f)
 end
 end
 
--- Keeps Daylight UI's own switch in step with a PinnoUI piece's own switch, called from the
+-- Keeps Daylight UI's own switch in step with a PenUltimate UI piece's own switch, called from the
 -- control the player used (never from login replaying a saved setting): no page shows a row for
 -- Daylight UI's own switch, and a piece it ships off (Focus target, Healer Mana) could otherwise
 -- never be taken, since the stand-in only engages while Daylight UI's switch already reads on.
--- Remembers only that PinnoUI turned it on (its own "<what>.nativeHeld" setting), never the
--- player's own choice, so turning PinnoUI's switch back off restores exactly what the player had:
+-- Remembers only that PenUltimate UI turned it on (its own "<what>.nativeHeld" setting), never the
+-- player's own choice, so turning PenUltimate UI's switch back off restores exactly what the player had:
 -- a switch the player turned on themselves, in between, is left alone. A player who turns
--- Daylight UI's own switch back on while PinnoUI holds the piece is unaffected: that is the
--- existing yielded path (Daylight.Take), which this never touches. A piece PinnoUI holds reads
--- off because PinnoUI stands in for it, so turning it on again changes nothing.
+-- Daylight UI's own switch back on while PenUltimate UI holds the piece is unaffected: that is the
+-- existing yielded path (Daylight.Take), which this never touches. A piece PenUltimate UI holds reads
+-- off because PenUltimate UI stands in for it, so turning it on again changes nothing.
 function Daylight.SyncNativeSwitch(what, on)
     local scope, path = switchOf(what)
     if not path or on and Daylight.Holds(what) then return end
@@ -2106,7 +2106,7 @@ end
 -- Daylight UI's default of a setting, or nil (public API.GetDefault).
 function Daylight.DefaultOf(scope, path) return call(fn(API, "GetDefault"), scope, path) end
 
--- == The rows of its pages, for a settings page of PinnoUI's own (WorkspaceTheirs.lua) ==
+-- == The rows of its pages, for a settings page of PenUltimate UI's own (WorkspaceTheirs.lua) ==
 --
 -- A row is { page, item, rows }, Daylight UI's own tables, read and written as its options window does, and its card's rows.
 -- shown(row) on it is the caller's own reason to leave it out, label the caller's name for it, done() what follows a change it
@@ -2162,8 +2162,8 @@ end
 
 local function mine(scope, path)
     local who = call(fn(DUI.APIReport, "HeldBy"), scope, path)
-    local me = DUI.Plugins and DUI.Plugins.list and DUI.Plugins.list.PinnoUI
-    return who ~= nil and (who == "PinnoUI" or me ~= nil and who == me.title)
+    local me = DUI.Plugins and DUI.Plugins.list and DUI.Plugins.list.PenUltimateUI
+    return who ~= nil and (who == "PenUltimateUI" or me ~= nil and who == me.title)
 end
 
 -- item's answer named key ("hidden" or "disabled"), read with the settings in as (key -> value) in place of the saved ones.
@@ -2183,8 +2183,8 @@ local function readRow(row)
     local as = row.as and row.as(row)
     if as then info.hidden, info.disabled = answerAs(page, item, "hidden", as), answerAs(page, item, "disabled", as) end
 
-    -- One that does nothing while PinnoUI draws its part, or rests for that alone, has no place among PinnoUI's settings, nor
-    -- has one PinnoUI holds (public me.Override): a change would take it back and leave PinnoUI's part without it.
+    -- One that does nothing while PenUltimate UI draws its part, or rests for that alone, has no place among PenUltimate UI's settings, nor
+    -- has one PenUltimate UI holds (public me.Override): a change would take it back and leave PenUltimate UI's part without it.
 
     local scope, path = Rows.Setting(row)
     if row.shown and not row.shown(row) or Daylight.RowGone(item) or path and mine(scope, path) or info.disabled and Daylight.RowHeld(page, item) then
@@ -2241,7 +2241,7 @@ local FIRST = {
 
 local function through(f, ...)
     forgetRows()
-    local ok = call(DUI.WithSource, "plugin:PinnoUI", f, ...)
+    local ok = call(DUI.WithSource, "plugin:PenUltimateUI", f, ...)
     forgetRows()
     return ok
 end
@@ -2335,7 +2335,7 @@ function Daylight.OfferProfile(name, data, shapes)
         if d < off then best, off = s, d end
     end
     data.screen, data.positions = best.screen, best.positions
-    data.modules.PinnoUI.setup = "pack"                 -- its first login goes on into PinnoUI's own setup (Setup/Answers.lua)
+    data.modules.PenUltimateUI.setup = "pack"                 -- its first login goes on into PenUltimate UI's own setup (Setup/Answers.lua)
     Daylight.pack, Daylight.packPlaces = name, best
     for k, v in pairs(best.chat or {}) do data.modules.Chat[k] = v end
     return call(fn(API, "RegisterPack"), addon, { label = name, author = "PinnoWasHere",
@@ -2351,7 +2351,7 @@ function Daylight.HoldsKeepNothing()
     end)
 end
 
--- On an account with no profile yet, the setup guide opens with PinnoUI's card picked, so its one button starts the look
+-- On an account with no profile yet, the setup guide opens with PenUltimate UI's card picked, so its one button starts the look
 -- (internal InstallerSteps.builders.welcome, and the page's defs, picked, Pick and Reset). The other cards are a click away.
 function Daylight.LeadGuide()
     local key, steps = "pack:" .. addon, DUI.InstallerSteps
@@ -2394,7 +2394,7 @@ function Daylight.UseProfile(name)
     return Daylight.Run(function() P.Choose(P.CurrentSlot(), name) end) == true
 end
 
--- Adds PinnoUI's ready-made profile as a new one, never over one the player has, runs fill(PinnoUI's settings in it, the name of the
+-- Adds PenUltimate UI's ready-made profile as a new one, never over one the player has, runs fill(PenUltimate UI's settings in it, the name of the
 -- profile in use) and moves this character onto it (internal Profiles.AddPreset). True when it took; the one in use stays as it is.
 function Daylight.UsePack(fill)
     local P, DB = DUI.Profiles, DUI.DB
@@ -2405,12 +2405,12 @@ function Daylight.UsePack(fill)
     local made = call(P.AddPreset, Daylight.pack, name)
     local p = made and root.profileData[made]
     if type(p) ~= "table" then return false end
-    if type(p.modules.PinnoUI) ~= "table" then p.modules.PinnoUI = {} end
-    fill(p.modules.PinnoUI, from)
+    if type(p.modules.PenUltimateUI) ~= "table" then p.modules.PenUltimateUI = {} end
+    fill(p.modules.PenUltimateUI, from)
     return Daylight.UseProfile(made)
 end
 
--- The addons that draw what PinnoUI's setup modules would, by the module: { frames = "ElvUI", ... } (internal InstallerPages.Clashes, whose
+-- The addons that draw what PenUltimate UI's setup modules would, by the module: { frames = "ElvUI", ... } (internal InstallerPages.Clashes, whose
 -- entries name one of Daylight UI's modules and, for a part of one, the settings that turn that part on).
 function Daylight.Clashes()
     local WHOLE = { ActionBars = "bars", Nameplates = "plates", Buffs = "buffs", Chat = "chat", Skins = "windows", UnitFrames = "frames" }
@@ -2458,7 +2458,7 @@ function Daylight.SetTesting(on, raid)
     return call(fn(DUI, "SetTestMode"), on) == true
 end
 
--- Whether PinnoUI's part key shows a sample: its handles show in unlock mode, or test mode has it ticked.
+-- Whether PenUltimate UI's part key shows a sample: its handles show in unlock mode, or test mode has it ticked.
 function Daylight.Previewing(key)
     return ns.Layout.Unlocked() or Daylight.Testing() and Daylight.TestPartShown("plugin." .. addon .. "." .. key)
 end
@@ -2480,10 +2480,10 @@ end
 
 -- == General font hold (public me.Override, API 1.23) ==
 
--- PinnoUI's General font held on Daylight UI's General font (general.font) while PinnoUI is
+-- PenUltimate UI's General font held on Daylight UI's General font (general.font) while PenUltimate UI is
 -- on. Daylight UI keeps the player's value in its own record and puts it back on release, at
 -- logout and after a crash; the player changing it in Daylight UI ends the hold, and theirs
--- stands until PinnoUI's General font changes or PinnoUI is next switched on.
+-- stands until PenUltimate UI's General font changes or PenUltimate UI is next switched on.
 Daylight.Font = {}
 local font = { h = nil, value = nil, was = nil, yielded = nil, busy = false, handle = nil }
 
@@ -2527,7 +2527,7 @@ function Daylight.Font.Hold(want)
     return true
 end
 
--- The player's own General font while PinnoUI holds it, else nil (Daylight UI's is theirs).
+-- The player's own General font while PenUltimate UI holds it, else nil (Daylight UI's is theirs).
 function Daylight.Font.PlayerFont() return font.h and font.was or nil end
 
 -- What is held now, or nil; and the value the player's change ended, or nil.
@@ -2535,7 +2535,7 @@ function Daylight.Font.Held() return font.h and font.value or nil, font.yielded 
 
 -- == Action bar look hold (public me.Override, batch form) ==
 
--- PinnoUI's action button look held on Daylight UI's all-bars look (ActionBars `look.*`, the
+-- PenUltimate UI's action button look held on Daylight UI's all-bars look (ActionBars `look.*`, the
 -- shared look every bar and the Cooldown Manager read) while the module's switch is on. One
 -- handle holds every row. Daylight UI keeps the player's values in its own record and puts them
 -- back on release, at logout and after a crash. A player's change to any held row ends the whole
@@ -2600,7 +2600,7 @@ end
 
 function Daylight.ActionBars.Held() return bars.h ~= nil end
 
--- Whether PinnoUI draws look field its own way on the bars Daylight UI's look rows are for now, "all" or one bar (internal: the page's
+-- Whether PenUltimate UI draws look field its own way on the bars Daylight UI's look rows are for now, "all" or one bar (internal: the page's
 -- "Settings for" row). SetKeys' values are over every bar's own look, and Hold's under it.
 function Daylight.ActionBars.Rules(field)
     if Daylight.ActionBars.Keyed(field) then return true end
@@ -2632,7 +2632,7 @@ end
 
 -- Daylight UI draws one background panel per bar, or one around bars that touch, as a plain
 -- frame in Bars.backs[key]. It parents each to its bar's holder and repaints it through
--- Bars.PaintBack on every show, hide, layout, move and setting change. PinnoUI reads the
+-- Bars.PaintBack on every show, hide, layout, move and setting change. PenUltimate UI reads the
 -- frames and hooks PaintBack after Daylight UI with public me.Hook.
 local panels = { hook = nil }
 
@@ -2724,7 +2724,7 @@ end
 local function laid(L, over, K)
     local c = {}
     for k, v in pairs(over) do c[k] = v end
-    c.pinnoKeys = K
+    c.puuiKeys = K
     return setmetatable(c, { __index = L })
 end
 
@@ -2774,7 +2774,7 @@ end
 -- What ActionKeys.Dress is told of button btn, whose pieces are st.
 local function toldKey(S, st, btn, icon, overlays, cds, L)
     return { st = st, icon = icon, overlays = overlays, cds = cds, count = btn.Count, countAt = Daylight.ActionBars.CountAt(S, L),
-        shade = L.pinnoTotem and st.shade or nil, shadow = L.shadow ~= false,
+        shade = L.puuiTotem and st.shade or nil, shadow = L.shadow ~= false,
         crop = function(aspect) return S.CropOf(L, aspect) end }
 end
 
@@ -2790,14 +2790,14 @@ local function hookKeys()
         local looks = key == TOTEM and keys.totem or keys.looks
         if not looks[L] then
             looks[L] = laid(L, keys.over, keys.K)
-            looks[L].pinnoTotem = key == TOTEM
+            looks[L].puuiTotem = key == TOTEM
         end
         return looks[L]
     end)
     local stood
     quietly(me.Wrap, S, "Shape", function(original, st, btn, s, icon, overlays, cds, L)
         stood = nil
-        local K = L.pinnoKeys
+        local K = L.puuiKeys
         if K and st.shape and L.glowPart == "off" and S.GetParts(btn) == st then
             local o = toldKey(S, st, btn, icon, overlays, cds, L)
             if Keys.Stands(btn, o, K) then
@@ -2813,11 +2813,11 @@ local function hookKeys()
         local o = stood
         stood = nil
         if o then
-            dressTab(btn.listHint, L.pinnoKeys)
-            return Keys.Dress(btn, o, L.pinnoKeys, true)
+            dressTab(btn.listHint, L.puuiKeys)
+            return Keys.Dress(btn, o, L.puuiKeys, true)
         end
         Keys.Undress(st)
-        local K, rim = L.pinnoKeys, rimOf(btn)
+        local K, rim = L.puuiKeys, rimOf(btn)
         if rim then rim:SetAlpha(K and 0 or 1) end
         dressTab(btn.listHint, K)
         if not K then return end
@@ -2839,7 +2839,7 @@ local function hookKeys()
     end
     quietly(me.Wrap, S, "UpdateEmpty", function(original, btn, snap)
         local st, was = S.GetParts(btn), S.EMPTY_ALPHA
-        if st and st.shape and st.L.pinnoTotem then S.EMPTY_ALPHA = 1 end
+        if st and st.shape and st.L.puuiTotem then S.EMPTY_ALPHA = 1 end
         call(original, btn, snap)
         S.EMPTY_ALPHA = was
         if st and type(st.egK) == "number" then Keys.Fade(st, st.egK, st.egB < 1, snap) end
@@ -2909,12 +2909,12 @@ local function cdmNs()
     return m
 end
 
--- Whether PinnoUI draws look field its own way on the Cooldown Manager's icons for now.
+-- Whether PenUltimate UI draws look field its own way on the Cooldown Manager's icons for now.
 function Daylight.Cooldowns.Keyed(field) return cdm.over ~= nil and cdm.over[field] ~= nil end
 
 function Daylight.Cooldowns.Available() return cdmNs() ~= nil and fn(ns.me, "Hook") ~= nil and fn(ns.me, "Wrap") ~= nil end
 
--- Look L of the Cooldown Manager as it reads now: with PinnoUI's values over it while an icon with a shape is drawn.
+-- Look L of the Cooldown Manager as it reads now: with PenUltimate UI's values over it while an icon with a shape is drawn.
 function Daylight.Cooldowns.Look(L)
     if not (cdm.inside and cdm.over) or type(L) ~= "table" then return L end
     cdm.looks[L] = cdm.looks[L] or laid(L, cdm.over)
@@ -3270,9 +3270,9 @@ local function dress(m, K, p, btn, L, aspect, key, cooling)
 
     K.Shape(p, btn, p.back, btn.icon, { p.shade }, { btn.cooldown }, L)
     ns.ActionKeys.Undress(p)
-    if L.pinnoKeys then
+    if L.puuiKeys then
         ns.ActionKeys.Dress(btn, { st = p, icon = btn.icon, overlays = { p.shade }, cds = { btn.cooldown }, count = btn.Count,
-            countAt = Daylight.ActionBars.CountAt(K, L), crop = function(of) return K.CropOf(L, of) end }, L.pinnoKeys)
+            countAt = Daylight.ActionBars.CountAt(K, L), crop = function(of) return K.CropOf(L, of) end }, L.puuiKeys)
         ns.ActionKeys.Fade(p, L.keybind == false and 0 or 1, false, true)
     end
     p.rest = K.BorderOf(L)
@@ -3399,12 +3399,12 @@ end
 
 -- == The minimap (public me.Override, me.AddDataPanel, me.Paint; internals below) ==
 
--- PinnoUI's minimap (Study 035, Minimap.lua) holds three plain info panel settings while its
+-- PenUltimate UI's minimap (Study 035, Minimap.lua) holds three plain info panel settings while its
 -- switch is on: map.shape and data.enabled in one batch me.Override, map.size in its own. No look
 -- setting is held. A player's change to a held map path ends the whole hold, as for the action
 -- bars. Daylight UI's map turned off ends it too, at once.
 --
--- Daylight UI's quest list matches the map's frame, which PinnoUI hides. While the map is held,
+-- Daylight UI's quest list matches the map's frame, which PenUltimate UI hides. While the map is held,
 -- Quests matchMap is held off and Quests width held so the list's box spans the drawn map
 -- (Daylight.Minimap.FitQuests). The quest-list part stands apart: a player's change to either
 -- path, or a rival on one, gives back only it and the fit's wrap, and the map stays held.
@@ -3489,7 +3489,7 @@ function Daylight.Minimap.Release()
     map.h, map.paths, map.want = nil, nil, nil
 end
 
--- Whether something outside PinnoUI gave a held value back: Daylight UI puts every hold back at
+-- Whether something outside PenUltimate UI gave a held value back: Daylight UI puts every hold back at
 -- PLAYER_LOGOUT (API.lua 3276-3278) and its layouts run on, with our handles already dropped.
 local function putBack()
     for path, v in pairs(map.want or {}) do
@@ -3612,7 +3612,7 @@ function map.holdMore(q, hold)
 end
 
 -- Holds the quest list to mapFrame's drawn width while the map is held, out.left and out.right px past its sides, for the list's box
--- when Daylight UI or PinnoUI (out.box) draws one: matchMap off and the
+-- when Daylight UI or PenUltimate UI (out.box) draws one: matchMap off and the
 -- width, each a one-path me.Override, the width taken again when it changes. True when held or
 -- nothing is there to hold (no quest list, nothing measurable yet). Otherwise false, the path
 -- another plugin holds and "Quests", with only the quest-list part released.
@@ -3621,7 +3621,7 @@ end
 --
 -- A layout that our own hold or release starts is skipped: the map is mid-change then, and the
 -- call that started it fits the list once it is done. So is one after Daylight UI put the holds
--- back at logout: taking them again then would save PinnoUI's values as the player's.
+-- back at logout: taking them again then would save PenUltimate UI's values as the player's.
 function Daylight.Minimap.FitQuests(mapFrame, out)
     if map.busy or not map.h or putBack() then return true end
     local w = questWidth(mapFrame, out)
@@ -3786,7 +3786,7 @@ local ALONE = "map.size"
 -- holds it: a part of ours for the path, and a holder in Daylight UI's hold list. One holder per
 -- path (API.lua 2991-2995), so that holder is our part. Otherwise false and the path that
 -- failed, with nothing left held. The hold list's title is no proof: another plugin may carry
--- PinnoUI's title, and a batch skips a path it holds.
+-- PenUltimate UI's title, and a batch skips a path it holds.
 --
 -- map.size is held on its own. A batch tells the info panel after its end but fires
 -- SettingChanged for each path at once (Core.lua 1048-1091), so Daylight UI's quest list,
@@ -3840,7 +3840,7 @@ function Daylight.Minimap.MeterBelow()
     return ma
 end
 
--- Daylight UI's data strip on PinnoUI's frame (internal Broker.panels["PinnoUI:<key>"].strip),
+-- Daylight UI's data strip on PenUltimate UI's frame (internal Broker.panels["PenUltimateUI:<key>"].strip),
 -- or nil.
 local function dataStrip(key)
     local m = moduleNs("InfoPanel")
@@ -3850,7 +3850,7 @@ local function dataStrip(key)
     return fn(s, "Layout") and s or nil
 end
 
--- Lays the slots of PinnoUI's data panel out again now, measured in their current font
+-- Lays the slots of PenUltimate UI's data panel out again now, measured in their current font
 -- (internal strip.Layout). False when it is missing.
 function Daylight.Minimap.Relayout(key)
     local s = dataStrip(key)
@@ -3859,7 +3859,7 @@ function Daylight.Minimap.Relayout(key)
     return true
 end
 
--- Calls cb() after each layout of PinnoUI's data panel (internal strip.Layout, public me.Hook)
+-- Calls cb() after each layout of PenUltimate UI's data panel (internal strip.Layout, public me.Hook)
 -- and after each info panel layout (internal Panel.Layout). True once both are hooked.
 local hookedLayout = { strip = nil, panel = nil }
 function Daylight.Minimap.OnLayout(key, cb)
@@ -3877,8 +3877,8 @@ function Daylight.Minimap.OnLayout(key, cb)
     return hookedLayout.strip ~= nil and hookedLayout.panel ~= nil
 end
 
--- True while our hook sits on the live layout of PinnoUI's data panel, so each slot move
--- reaches PinnoUI (internal strip.Layout).
+-- True while our hook sits on the live layout of PenUltimate UI's data panel, so each slot move
+-- reaches PenUltimate UI (internal strip.Layout).
 function Daylight.Minimap.StripHooked(key)
     local s = dataStrip(key)
     return s ~= nil and hookedLayout.strip == s
@@ -3930,7 +3930,7 @@ end
 -- plugin, the readers in SAMPLES, Long, MIN_GAP; Broker.EMPTY, ApplyPanel; ns.Panel laidWanted, panel, PAD, Layout; core
 -- Style.BorderPx, Pixel.Px) ==
 --
--- The texts picked for PinnoUI's strip, composed by Daylight UI's own text(). For that one call each reader of the
+-- The texts picked for PenUltimate UI's strip, composed by Daylight UI's own text(). For that one call each reader of the
 -- game's answers a sample's value. No strip of Daylight UI's own is made, since it keeps every one it ever made for
 -- its repaints.
 
@@ -3944,7 +3944,7 @@ end
 
 function Daylight.Minimap.SampleAvailable() return dataTexts() ~= nil end
 
--- The text key in slot i of PinnoUI's panel key (spec as for AddPanel), as Broker.lua's panelCfg reads it.
+-- The text key in slot i of PenUltimate UI's panel key (spec as for AddPanel), as Broker.lua's panelCfg reads it.
 local function pickedText(DT, m, key, spec, i)
     local data = m.module and type(m.module.db) == "table" and m.module.db.data
     local saved = type(data) == "table" and type(data.panels) == "table" and data.panels[addon .. ":" .. key]
@@ -3953,7 +3953,7 @@ local function pickedText(DT, m, key, spec, i)
     return m.Broker and m.Broker.EMPTY or spec.slots[i]
 end
 
--- The text shown in slot i of PinnoUI's panel key, and every choice of its menu, each { key, name }: none, then Daylight UI's
+-- The text shown in slot i of PenUltimate UI's panel key, and every choice of its menu, each { key, name }: none, then Daylight UI's
 -- own order (Broker.lua openPick). Nil and none without the info panel.
 function Daylight.Minimap.Picked(key, spec, i)
     local DT, m = dataTexts()
@@ -4074,7 +4074,7 @@ function Daylight.Minimap.Shadow(fs) call(fn(DUI.Style, "DressShadow"), fs) end
 
 -- How far below the map the bottom of Daylight UI's meter stands on frame f (one at the panel's scale), in its
 -- units: 0 unless the meter is out under the map in one box with it, as Daylight UI lays them (Panel.lua 720-733).
--- Asked of the map PinnoUI holds, a square one, whatever the player's own is while PinnoUI's is off.
+-- Asked of the map PenUltimate UI holds, a square one, whatever the player's own is while PenUltimate UI's is off.
 function Daylight.Minimap.SampleMeter(f)
     local _, m = dataTexts()
     local P, M, db = m and m.Panel, m and m.Minimap, m and m.module and m.module.db
@@ -4434,7 +4434,7 @@ local function layRow(row, F)
     row:SetSize(math.floor(left + F.ICON + 10 + name + counted + F.PAD + far + 0.5), F.ROW_H)
 end
 
--- Lays Daylight UI's own made-up loot under host as its feed would, on frames of PinnoUI's; d is the caller's table for them, apart the room between two.
+-- Lays Daylight UI's own made-up loot under host as its feed would, on frames of PenUltimate UI's; d is the caller's table for them, apart the room between two.
 -- Returns the ribbons, and how wide and high they are together. Nil when the feed cannot be read.
 function Loot.DrawSample(d, host, apart)
     local F = feed()
@@ -4550,7 +4550,7 @@ end
 
 Flight.MOVER = "qol.flight"
 
--- The timer's pieces under host, on frames of PinnoUI's. Nil when Daylight UI's cannot be read.
+-- The timer's pieces under host, on frames of PenUltimate UI's. Nil when Daylight UI's cannot be read.
 function Flight.NewSample(host)
     local F, S = timer(), DUI.Style
     if not (F and type(F.SAMPLE) == "table" and type(F.SAMPLE.stops) == "table" and fn(F, "FormatTime")) then return nil end
@@ -4772,11 +4772,11 @@ do
 local CT = {}
 Daylight.CombatText = CT
 
--- Daylight UI's kinds that show what PinnoUI's text does. Its other ones (procs, warnings, power) go on.
+-- Daylight UI's kinds that show what PenUltimate UI's text does. Its other ones (procs, warnings, power) go on.
 local KINDS = { "hit", "spell", "avoid", "reduce", "heal", "hot" }
 local held
 
--- Turns those kinds off while PinnoUI shows them, or gives them back.
+-- Turns those kinds off while PenUltimate UI shows them, or gives them back.
 function CT.Hold(on)
     if on == (held ~= nil) then return end
     if not on then
@@ -4794,7 +4794,7 @@ end
 function CT.Paint(paint) return quietly(fn(ns.me, "Paint"), "combattext", paint, { owns = {} }) end
 function CT.Off(handle) call(fn(API, "Off"), handle) end
 
--- What Daylight UI still says in its stream id while PinnoUI shows those kinds, in its order (internal: CombatText.KIND_ORDER, KINDS.<kind>.label):
+-- What Daylight UI still says in its stream id while PenUltimate UI shows those kinds, in its order (internal: CombatText.KIND_ORDER, KINDS.<kind>.label):
 -- its kinds, and the name of each.
 function CT.Kinds(id)
     local own, kinds, names, T = {}, {}, {}, DUI.CombatText
@@ -4971,8 +4971,8 @@ function CT.TheirLetters(fs, id, crit)
     if size and type(file) == "string" then ns.Render.FontFace(fs, file, size, Daylight.Setting("general", "sct.outline")) end
 end
 
--- The game's own numbers over what you and your pet hit, and what each switch said before PinnoUI set it. They are given back at
--- logout, so nothing of PinnoUI's stays in the game's settings.
+-- The game's own numbers over what you and your pet hit, and what each switch said before PenUltimate UI set it. They are given back at
+-- logout, so nothing of PenUltimate UI's stays in the game's settings.
 local NUMBERS = { "floatingCombatTextCombatDamage_v2", "floatingCombatTextPetMeleeDamage_v2", "floatingCombatTextPetSpellDamage_v2" }
 local was = {}
 
@@ -5008,7 +5008,7 @@ function CT.OnEssentials(heard)
     end)
 end
 
--- Other addons that draw combat text and are on. Their settings are theirs, so PinnoUI only names them.
+-- Other addons that draw combat text and are on. Their settings are theirs, so PenUltimate UI only names them.
 local OTHERS = { "NameplateSCT", "MikScrollingBattleText", "xCT_Plus", "Parrot" }
 function CT.Others()
     local out = {}
@@ -5450,8 +5450,8 @@ end
 -- spot alone, or save a mover still on its default spot after a resize or drag.
 local function movers() return type(DUI) == "table" and type(DUI.Movers) == "table" and DUI.Movers or nil end
 
--- A PinnoUI mover's key without Daylight UI's plugin prefix, as the plugin API takes it.
-local function ownKey(key) return type(key) == "string" and key:match("^plugin%.PinnoUI%.(.+)$") or nil end
+-- A PenUltimate UI mover's key without Daylight UI's plugin prefix, as the plugin API takes it.
+local function ownKey(key) return type(key) == "string" and key:match("^plugin%.PenUltimateUI%.(.+)$") or nil end
 
 Daylight.Mover = {}
 
@@ -5477,7 +5477,7 @@ function Daylight.Mover.PieceScale(key)
     return fn(M, "PieceScale") and call(M.PieceScale, key) or 1
 end
 
--- Sets a PinnoUI mover's piece scale (public me.SetMoverScale, 1.25: Daylight UI's steps
+-- Sets a PenUltimate UI mover's piece scale (public me.SetMoverScale, 1.25: Daylight UI's steps
 -- and bounds, redrawn at once). One whose frame is not made yet has it saved for when it is.
 -- False when it was not set.
 function Daylight.Mover.SetPieceScale(key, v)
@@ -5689,7 +5689,7 @@ end
 
 -- Puts a mover's frame at (x, y), a CENTER offset from UIParent's center in its units, saved as
 -- a move by hand saves it and snapped to the pixel grid (internal Movers.MoveTo). It anchors the
--- frame, so it runs out of combat only. One of PinnoUI's whose frame is not made yet has the spot saved
+-- frame, so it runs out of combat only. One of PenUltimate UI's whose frame is not made yet has the spot saved
 -- for when it is. False when it was not set (a fight, a locked piece, no such mover). MoveTo reads
 -- Movers.Locked itself, so without it nothing is called.
 function Daylight.Mover.SetSpot(key, x, y)
@@ -5718,7 +5718,7 @@ function Daylight.Mover.Place(key)
 end
 
 -- Clears the saved spot only (scale and anchor stay), so the frame goes back to its home: now, or once
--- it is made for one of PinnoUI's not made yet.
+-- it is made for one of PenUltimate UI's not made yet.
 function Daylight.Mover.ResetPosition(key)
     local M = movers()
     local P = type(DUI.DB) == "table" and fn(DUI.DB, "Positions")
@@ -6124,10 +6124,10 @@ function Daylight.Mover.KeepSpot(key)
     end
 end
 
--- == Saved places and the character, for PinnoUI's profiles (Profiles.lua) ==
+-- == Saved places and the character, for PenUltimate UI's profiles (Profiles.lua) ==
 
--- What every mover key of PinnoUI's starts with.
-Daylight.Mover.MINE = "plugin.PinnoUI."
+-- What every mover key of PenUltimate UI's starts with.
+Daylight.Mover.MINE = "plugin.PenUltimateUI."
 
 -- The live tables that hold something by mover key: positions, and PIECES in Daylight UI's general
 -- settings (internal DB.Positions, DB.General), by name. Then the names of those Daylight UI makes on first use and has not yet
@@ -6199,7 +6199,7 @@ end
 
 -- Whether Daylight UI's own rule would show a threat window now: in combat, when someone else
 -- could hold the mob, and only as the tank when auto says so (ThreatMeter.WindowWanted). The
--- held window's enabled flag is set aside: PinnoUI asks for its own window.
+-- held window's enabled flag is set aside: PenUltimate UI asks for its own window.
 function Daylight.Threat.Wanted(auto)
     local TM = threatMeter()
     local wanted = TM and fn(TM, "WindowWanted")
@@ -6244,7 +6244,7 @@ function Daylight.Dots.Is(unit, key)
 end
 
 -- Daylight UI follows your casts while someone wants it to (Dots.Want).
-function Daylight.Dots.Want(on) call(fn(DUI.Dots, "Want"), "pinnoui", on == true) end
+function Daylight.Dots.Want(on) call(fn(DUI.Dots, "Want"), "puui", on == true) end
 
 -- f(key) hears each change: a cast, a tick, one that ran out (core DaylightUI.On, "DotsChanged"). Kept for good.
 function Daylight.Dots.Watch(f) call(fn(DUI, "On"), "DotsChanged", f) end
@@ -6257,14 +6257,14 @@ end
 
 -- Runs f now out of combat, else once the fight ends, after the layouts Daylight UI queued in it
 -- (core DUI.AfterCombat runs its queue in order on PLAYER_REGEN_ENABLED). key replaces an
--- earlier f queued under it. Absent, PinnoUI's own wait for the fight's end runs it.
+-- earlier f queued under it. Absent, PenUltimate UI's own wait for the fight's end runs it.
 local waiting, waitFrame = {}, nil
 
 function Daylight.AfterCombat(f, key)
     if not InCombatLockdown() then return Daylight.Run(f) end
     local after = fn(DUI, "AfterCombat")
     if after then
-        call(after, function() Daylight.Run(f) end, "pinnoui:" .. tostring(key))
+        call(after, function() Daylight.Run(f) end, "puui:" .. tostring(key))
         return
     end
     waiting[key or (#waiting + 1)] = f
@@ -6318,7 +6318,7 @@ function Daylight.Carriers.Spot(boss)
     local holder = rawget(_G, boss and "DaylightUIBossHolder" or "DaylightUIArenaHolder")
     local right, top, edge, over, _
 
-    -- Daylight UI's boss frames are made at login and moved to their saved place after PinnoUI asks.
+    -- Daylight UI's boss frames are made at login and moved to their saved place after PenUltimate UI asks.
 
     local x, y
     if boss and holder then x, y = Daylight.Mover.Saved("unitframes.boss") end
@@ -6476,7 +6476,7 @@ function Daylight.Chat.StampInk()
     return type(tags) == "table" and type(tags.stampColor) == "string" and tags.stampColor or nil
 end
 
--- Holds one chat setting at value while PinnoUI needs it (public me.Override, one setting).
+-- Holds one chat setting at value while PenUltimate UI needs it (public me.Override, one setting).
 -- Daylight UI keeps the player's value in its own record while held, so a crash puts it back
 -- at the next login; API.Off, logout or the player's own change puts it back too. Returns the
 -- handle, or nil when Daylight UI refuses (another plugin holds it, or the write failed).
@@ -6511,7 +6511,7 @@ do
     local Label = {}
     Daylight.Chat.Label = Label
     local PARTS = { "header", "headerSuffix", "languageHeader" }
-    local given = setmetatable({}, { __mode = "k" })     -- box -> { text's own color by text, left: the inset PinnoUI wrote, by: how much of it is added }
+    local given = setmetatable({}, { __mode = "k" })     -- box -> { text's own color by text, left: the inset PenUltimate UI wrote, by: how much of it is added }
 
     local function near(a, b) return math.abs(a - b) < 0.01 end
     local function plain(...)
@@ -6737,7 +6737,7 @@ function Daylight.Chat.Drawn()
 end
 
 -- Whether a plugin stands in for Daylight UI's chat (me.StandIn "chat", internal
--- APIReport.StoodIn, API.lua 3045). PinnoUI never does, so it is always another plugin.
+-- APIReport.StoodIn, API.lua 3045). PenUltimate UI never does, so it is always another plugin.
 function Daylight.Chat.StoodIn()
     local R = type(DUI) == "table" and DUI.APIReport
     return fn(R, "StoodIn") ~= nil and call(R.StoodIn, "chat") == true
@@ -6810,14 +6810,14 @@ function Daylight.Chat.Tabs()
     return out, picked
 end
 
--- == Chat tabs drawn by PinnoUI (public 1.23 and 1.26) ==
+-- == Chat tabs drawn by PenUltimate UI (public 1.23 and 1.26) ==
 
--- The public calls PinnoUI's own tabs need. Each runs the code a click on Daylight UI's
+-- The public calls PenUltimate UI's own tabs need. Each runs the code a click on Daylight UI's
 -- tabs runs, which renumbers each tab's messages and filters.
 local TAB_CALLS = { "ChatTabs", "SelectChatTab", "AddChatTab", "RemoveChatTab", "MoveChatTab",
     "SetChatTabSide", "RenameChatTab", "ShowChatChannels" }
 
--- Whether PinnoUI can draw the chat's tabs: the public hide and every tab call are there.
+-- Whether PenUltimate UI can draw the chat's tabs: the public hide and every tab call are there.
 function Daylight.Chat.CanDrawTabs()
     if not fn(ns.me, "HideChatTabs") then return false end
     for _, name in ipairs(TAB_CALLS) do
@@ -6940,9 +6940,9 @@ function Daylight.Chat.Pick(i)
     return fn(API, "SelectChatTab") ~= nil and call(API.SelectChatTab, i) == true
 end
 
--- == Chat header icons drawn by PinnoUI (public 1.28 icon rows, 1.26 chat actions) ==
+-- == Chat header icons drawn by PenUltimate UI (public 1.28 icon rows, 1.26 chat actions) ==
 
--- Whether PinnoUI can draw the chat's header icons: the public hide, the row read, the
+-- Whether PenUltimate UI can draw the chat's header icons: the public hide, the row read, the
 -- actions and the release are there.
 function Daylight.Chat.CanDrawIcons()
     return fn(ns.me, "HideIcon") ~= nil and fn(API, "Icons") ~= nil and fn(API, "ChatAction") ~= nil
@@ -7005,7 +7005,7 @@ local function fadeTo(region, alpha, speed)
     if fn(API, "Fade") then call(API.Fade, region, alpha, speed) else region:SetAlpha(alpha) end
 end
 
--- Eases a frame of PinnoUI's to alpha (public API.Fade, Daylight UI's motion setting
+-- Eases a frame of PenUltimate UI's to alpha (public API.Fade, Daylight UI's motion setting
 -- respected); speed "FAST", "NORMAL" or "SLOW". Sets it at once when the call is missing.
 function Daylight.Fade(region, alpha, speed)
     fadeTo(region, alpha, speed)
@@ -7031,7 +7031,7 @@ function Daylight.HasCyrillic(file)
     return file:lower():match("([^\\/]+)$") == ns.Media.CYRILLIC_FILE
 end
 
--- Escape for a window of PinnoUI's, as Daylight UI's own windows get it (internal
+-- Escape for a window of PenUltimate UI's, as Daylight UI's own windows get it (internal
 -- Motion.EscapeFor: a hidden stand-in on the game's Escape list whose hiding calls close).
 -- Returns a handle for Daylight.EscapeShown, or nil: then Escape leaves the window open.
 function Daylight.EscapeFor(close)
@@ -7056,7 +7056,7 @@ function Daylight.MotionOn()
     return v ~= false
 end
 
--- Daylight UI's bar animations on a bar of PinnoUI's (public API.BarMotion): kind "cast" or
+-- Daylight UI's bar animations on a bar of PenUltimate UI's (public API.BarMotion): kind "cast" or
 -- "swing", style a key of API.BarMotions() or "none". False when refused or missing.
 function Daylight.BarMotion(bar, kind, style, unit)
     return call(fn(API, "BarMotion"), bar, kind, style or "none", unit) == true
@@ -7064,8 +7064,8 @@ end
 
 -- The same on a Settings Preview's bar. API.BarMotion keeps every bar it is given and works on it again at each style
 -- change, whether it shows or not; this one keeps nothing with Daylight UI. The style's own drawing runs on a record
--- of PinnoUI's in the shape BarFx.Track makes (internal BarFx.DEFS, Pick, FILL_SUB). Flow copies the colors Daylight
--- UI painted a fill in, and it painted none of PinnoUI's, so Flow draws nothing here as it draws nothing live.
+-- of PenUltimate UI's in the shape BarFx.Track makes (internal BarFx.DEFS, Pick, FILL_SUB). Flow copies the colors Daylight
+-- UI painted a fill in, and it painted none of PenUltimate UI's, so Flow draws nothing here as it draws nothing live.
 -- class: the token the player's accent is read for. Call again after the bar's size, colors or style change. False
 -- when missing.
 local sampleMotion = setmetatable({}, { __mode = "k" })
@@ -7283,7 +7283,7 @@ function Daylight.OpenColorPicker(start, onChange, onClose)
     return true
 end
 
--- Closes the color picker a control of PinnoUI's opened, keeping its last pick.
+-- Closes the color picker a control of PenUltimate UI's opened, keeping its last pick.
 function Daylight.CloseColorPicker()
     if pickerClose then ColorPickerFrame:Hide() end
 end
@@ -7302,7 +7302,7 @@ end
 
 -- == Enemy nameplates (docs/tasks/p2-plates.yaml; internals.md "Nameplates") ==
 --
--- PinnoUI paints Daylight UI's nameplates through the public me.Paint("nameplate") with no
+-- PenUltimate UI paints Daylight UI's nameplates through the public me.Paint("nameplate") with no
 -- claim, so Daylight UI keeps painting every plate itself. The reads below are internals of the
 -- Nameplates module's plate (DaylightUI_Nameplates/Plate.lua at v3.0), each detected before use;
 -- a missing one reads as nothing and the plate keeps Daylight UI's look.
@@ -7368,8 +7368,8 @@ function Daylight.Buffs.Restyle()
     call(fn(BL, "EachBar"), function(bar) if fn(bar, "Restyle") then bar:Restyle() end end)
 end
 
--- The player's PinnoUI settings, also before Daylight UI brings the module up (internal: DB.Module, as it does itself then).
-function Daylight.Settings() return DUI.DB.Module("PinnoUI", DUI:GetModule("PinnoUI").defaults) end
+-- The player's PenUltimate UI settings, also before Daylight UI brings the module up (internal: DB.Module, as it does itself then).
+function Daylight.Settings() return DUI.DB.Module("PenUltimateUI", DUI:GetModule("PenUltimateUI").defaults) end
 
 -- Has cb(btn, parts, info) run for each button of the bars the game makes while it locks them (internal: core APIReport.MadeShared, which
 -- Daylight UI's bars call as a button is made). The game locks a button once it is made, and Daylight UI holds every painter until the lock
@@ -7450,7 +7450,7 @@ local function containerOffset(original, bar, ...)
     return x, y
 end
 
--- A bar of PinnoUI's own (NewSample) takes the live bars' room.
+-- A bar of PenUltimate UI's own (NewSample) takes the live bars' room.
 function Daylight.Buffs.SampleRoom(bar)
     if not roomy(bar) then return end
     local layout, offset, read = bar.GroupLayout, bar.ContainerOffset, bar.Setting
@@ -7769,7 +7769,7 @@ end
 --
 -- Daylight UI moves the game's totem timers (TotemFrame) above its player frame and dresses each
 -- button in Totems.SkinTimers (DaylightUI_ActionBars/Totems.lua:356-369), which it runs after
--- every one of the game's timer updates. PinnoUI follows that pass with public me.Hook and
+-- every one of the game's timer updates. PenUltimate UI follows that pass with public me.Hook and
 -- touches nothing of the game's or Daylight UI's: no hook on a game frame, no field on one.
 
 Daylight.Totems = {}
@@ -7784,7 +7784,7 @@ local function totemsNs()
     return nil
 end
 
--- Whether Daylight UI dresses the timers and PinnoUI can follow it.
+-- Whether Daylight UI dresses the timers and PenUltimate UI can follow it.
 function Daylight.Totems.Available() return totemsNs() ~= nil and fn(ns.me, "Hook") ~= nil end
 
 -- Calls cb() after each of Daylight UI's timer passes; nil stops it. True while hooked. A
@@ -7813,7 +7813,7 @@ function Daylight.Totems.Timers()
 end
 
 -- The frames Daylight UI drew on the game's timer btn: { ring (its edge), top (its shade and both time texts) }, or nil
--- before it first dressed btn. It hangs the game's time text on top and the edge on the icon. mine(f): f is PinnoUI's.
+-- before it first dressed btn. It hangs the game's time text on top and the edge on the icon. mine(f): f is PenUltimate UI's.
 function Daylight.Totems.Parts(btn, mine)
     local icon, text = btn.Icon, btn.Duration
     local top = type(text) == "table" and text.GetParent and text:GetParent()
@@ -7952,7 +7952,7 @@ end
 
 local IDENTITY = { "name", "level", "dragon" }
 
--- The plate's pieces PinnoUI reads and hides, into out (reused per plate). Required:
+-- The plate's pieces PenUltimate UI reads and hides, into out (reused per plate). Required:
 --   hp        the bar holder (Plate.lua:446): its level and whether it is shown (name-only and
 --             badge minion plates hide it, Plate.lua:969)
 --   holder    the body's holder, Daylight UI's border (Body.lua:89-113)
@@ -8020,7 +8020,7 @@ end
 -- Whether Daylight UI fills a bar in three or more colors (internal Style.FillStops, Style.lua:
 -- 3651-3653: the color list Style.PaintBarStops noted for the fill, dropped by any other paint).
 -- Pieces of its own then lie over the whole fill (Style.lua:4221-4241, 4273-4289), which
--- PinnoUI cannot reach. True when the answer cannot be read.
+-- PenUltimate UI cannot reach. True when the answer cannot be read.
 function Daylight.Plates.Stops(fill)
     local S = type(DUI.Style) == "table" and DUI.Style or nil
     if not (fill and fn(S, "FillStops")) then return true end
@@ -8237,7 +8237,7 @@ end
 -- == Plate geometry, computed and never measured ==
 --
 -- The game's nameplate is a restricted region: the client refuses to measure it or any region
--- anchored to it (GetPoint included, seen in game on Forever 2026-12-16). Where PinnoUI needs
+-- anchored to it (GetPoint included, seen in game on Forever 2026-12-16). Where PenUltimate UI needs
 -- a plate's shapes it takes the numbers Daylight UI computed and stored, and works the rest out
 -- the way Daylight UI does.
 
@@ -8275,7 +8275,7 @@ end
 
 -- The spot Daylight UI places the name at when it is one above the bar ("above", "outtopleft",
 -- "outtopright": Plate.ABOVE, Plate.lua:2427), else nil. A spot the settings do not name
--- validly falls back to Daylight UI's default (Plate.SpotOf, Plate.lua:2443-2450); PinnoUI
+-- validly falls back to Daylight UI's default (Plate.SpotOf, Plate.lua:2443-2450); PenUltimate UI
 -- answers nil for it.
 local ABOVE = { above = true, outtopleft = true, outtopright = true }
 function Daylight.Plates.NameSpot()
@@ -8292,7 +8292,7 @@ function Daylight.Plates.NameGap()
 end
 
 -- Whether another painter claims the nameplate's name, level or dragon (internal
--- APIReport.Owned, API.lua:518-521; claims are kind-wide). PinnoUI claims nothing, so a
+-- APIReport.Owned, API.lua:518-521; claims are kind-wide). PenUltimate UI claims nothing, so a
 -- claim is always another plugin's. nil when the owner list cannot be read.
 local function claimedAny(parts)
     local R = type(DUI) == "table" and DUI.APIReport
@@ -8308,7 +8308,7 @@ end
 function Daylight.Plates.Claimed() return claimedAny(IDENTITY) end
 
 -- Whether another painter claims the nameplate's health fill or its background (the same
--- owner list); then PinnoUI steps back on every plate. nil when the list cannot be read.
+-- owner list); then PenUltimate UI steps back on every plate. nil when the list cannot be read.
 local HEALTH = { "healthFill", "healthBack" }
 function Daylight.Plates.HealthClaimed() return claimedAny(HEALTH) end
 
@@ -8321,7 +8321,7 @@ function Daylight.Plates.Threat(p)
 end
 
 -- The unit a plate shows now (Plate.lua:3776), for a paint that comes with no info: the first
--- paint of every plate when PinnoUI starts painting.
+-- paint of every plate when PenUltimate UI starts painting.
 function Daylight.Plates.Unit(p)
     local u = type(p) == "table" and p.unit or nil
     return type(u) == "string" and not secret(u) and u or nil
@@ -8357,7 +8357,7 @@ function Daylight.Plates.QuestUnit(p) return type(p) == "table" and p.questUnit 
 -- Whether Daylight UI found the mob tapped by someone else on a plain answer (Plate.lua:2095).
 function Daylight.Plates.Tapped(p) return type(p) == "table" and p.tapped == true end
 
--- The Plate functions PinnoUI follows, each hooked after Daylight UI's own (Plate.lua at v3.0):
+-- The Plate functions PenUltimate UI follows, each hooked after Daylight UI's own (Plate.lua at v3.0):
 --   UpdateFriendly  Daylight UI's eligibility recheck (3757): Manager.Recheck on death,
 --                   resurrection and world entry, Manager.RecheckUnit for any token with its late
 --                   recheck, the plate's own UNIT_FACTION and UNIT_FLAGS (Manager.lua:685-712,
@@ -8377,7 +8377,7 @@ Daylight.Plates.HOOKS = { "UpdateFriendly", "Layout", "UpdateTarget", "UpdateDra
     "UpdateQuest", "PlaceFaction", "PlaceStack" }
 
 -- after(p, ...) right after Daylight UI's Plate[method], with its arguments, run through Daylight.Run so an error stops
--- at PinnoUI. Hooked once per method for the session; a later call only swaps after. True
+-- at PenUltimate UI. Hooked once per method for the session; a later call only swaps after. True
 -- when hooked.
 local plateHooked, plateAfter = {}, {}
 function Daylight.Plates.Hook(method, after)
@@ -8727,7 +8727,7 @@ end
 -- after(r, ...) right after each SetText or SetAlpha on one of the plate's pieces (the name's and
 -- level's text; the name's, level's, dragon's and target outline's alpha, the outline's written
 -- by Plate.UpdateHurtBar, Plate.lua:283-310). Hooked once per region; Daylight UI reuses its
--- plates, so the hook stays and does nothing on a plate PinnoUI does not draw.
+-- plates, so the hook stays and does nothing on a plate PenUltimate UI does not draw.
 local textHooked = setmetatable({}, { __mode = "k" })
 function Daylight.Plates.HookText(fs, method, after)
     if not region(fs) or type(hooksecurefunc) ~= "function" or type(fs[method]) ~= "function" then return false end
@@ -8748,7 +8748,7 @@ end
 -- Shared, IsTank) ==
 --
 -- Daylight UI's own options preview (Sample.New, Sample.lua) is a real plate made by the live code and never
--- given a unit. PinnoUI makes one of its own and takes its scripts away, so Daylight UI's API never hears of
+-- given a unit. PenUltimate UI makes one of its own and takes its scripts away, so Daylight UI's API never hears of
 -- it and no other addon's paint or repaint reaches it. For the length of one draw Daylight UI is handed the
 -- fixture: the mob, the threat it shows, whether the player has combo points, that a group is there to hold
 -- threat, and whether the player is its tank. What that preview would ask of the player or make up (the
@@ -9038,7 +9038,7 @@ end
 --
 -- Every reach below the Paint is guarded three ways (D12, D28): what the part needs was found there
 -- and of the right shape (Daylight.Fit), each table and function is checked before use, and each
--- call runs under PinnoUI's own guard (Windows.Guard; me.Hook runs an after-hook under its own).
+-- call runs under PenUltimate UI's own guard (Windows.Guard; me.Hook runs an after-hook under its own).
 -- A failed check returns nil, and the window keeps Daylight UI's look. The public calls the
 -- window dressing makes (Paint, Off, Unhook, Name) use no Daylight UI helper, so a lost fit
 -- check calls no internal.
@@ -9046,7 +9046,7 @@ end
 Daylight.Windows = {}
 
 -- An error value the guard does not report: a piece that refused is kept and tried again.
-Daylight.Windows.SILENT = setmetatable({}, { __tostring = function() return "PinnoUI: tried again" end })
+Daylight.Windows.SILENT = setmetatable({}, { __tostring = function() return "PenUltimate UI: tried again" end })
 
 local reported, reportedN = {}, 0
 local SECRET_KEY, PLAIN_KEY = {}, {}
@@ -9089,7 +9089,7 @@ local function guarded(ok, ...)
     return false
 end
 
--- Runs f under PinnoUI's own guard, with no Daylight UI helper: true and f's results, or false
+-- Runs f under PenUltimate UI's own guard, with no Daylight UI helper: true and f's results, or false
 -- after an error. Each error is reported once, to the game's error handler. Nothing in the
 -- reporting can raise past it.
 function Daylight.Windows.Guard(f, ...)
@@ -9501,7 +9501,7 @@ function Daylight.Windows.OnSetting(cb)
 end
 
 -- Calls cb() whenever a plugin starts or stops a paint, a hook or a text (internal DUI.On
--- "PluginsChanged", API.lua 824, 4158), under PinnoUI's own guard. Lasts the session. False when
+-- "PluginsChanged", API.lua 824, 4158), under PenUltimate UI's own guard. Lasts the session. False when
 -- DUI.On is missing or refused it.
 function Daylight.Windows.OnPlugins(cb)
     if not (Daylight.Windows.Checked() and fn(DUI, "On")) then return false end
@@ -9524,7 +9524,7 @@ function Daylight.Windows.Name(f, info)
 end
 
 -- Whether another painter claims a part of kind's windows (kind: "window", the default, or
--- "gamewindow"; internal APIReport.Owned, API.lua 628-631; claims are kind-wide). PinnoUI claims
+-- "gamewindow"; internal APIReport.Owned, API.lua 628-631; claims are kind-wide). PenUltimate UI claims
 -- nothing, so a claim is always another plugin's. nil when the owner list cannot be read: the
 -- caller leaves the part as it is then.
 function Daylight.Windows.Claimed(part, kind)
@@ -9562,7 +9562,7 @@ end
 --   Slots.Paint(h, e, o)   fills a gear slot (Slots.lua 329-388); Slots.frames, the window's slots (182-183)
 --   Gear.QualityColor(q)   a quality's color (Gear.lua 230-234)
 
--- A module's namespace for the window dressing, read under PinnoUI's own guard (no Daylight UI
+-- A module's namespace for the window dressing, read under PenUltimate UI's own guard (no Daylight UI
 -- helper), or nil.
 local function windowModule(name)
     local get = fn(DUI, "GetModule")
@@ -9926,7 +9926,7 @@ end
 -- Daylight UI's quest journal, objective tracker, quest page and tracker card report no window
 -- paint. Their tracker rows ("questrow") and reward icons ("questitem") are public paints; every
 -- other piece is reached through the Quests namespace (internal: GetModule("Quests").ns), behind
--- the fit check, under PinnoUI's own guard:
+-- the fit check, under PenUltimate UI's own guard:
 --   Journal.frame          the journal (Journal.lua 1599-1678): bg, edge, list (search, stack),
 --                          quest (stack, footer); Journal.S.page "list" or "quest" (Journal.lua 56-57)
 --   Journal.FillList       fills the list page (Journal.lua 404-460)
@@ -10536,7 +10536,7 @@ end
 --
 -- The window and its immersive scene report the public "window" paint for their shells; their talk
 -- pages' parts are reached through the NPC namespace (internal: GetModule("NPC").ns), behind the
--- fit check, under PinnoUI's own guard:
+-- fit check, under PenUltimate UI's own guard:
 --   Window.PaintFooter()   lays the open talk page's footer; Window.Fill ends with it on every
 --                          fill (Npc/Window.lua 383-480, 519-523), and Window.Pick and the
 --                          confirm step call it after the tiles' picks (200-210, 255-263)
@@ -10617,7 +10617,7 @@ end
 --
 -- Both report the public "window" paint for their shells. Their pages' parts are reached through
 -- each module's namespace (internal: GetModule("Professions").ns and GetModule("Book").ns), behind
--- the fit check, under PinnoUI's own guard. Each function below is looked up in its table at
+-- the fit check, under PenUltimate UI's own guard. Each function below is looked up in its table at
 -- every call, so a hook on it hears each one:
 --   List.Render(pane)      draws the recipe list, on every fill, search, chip and fold (Craft/List.lua
 --                          412-465); List.pane has search, rarity, skill, mats, profit, slot, stack
@@ -10903,7 +10903,7 @@ end
 --
 -- Daylight UI's druid form bars (UnitFrames DruidBars.lua) have no public route. Its rows are
 -- read through Bars.Rows, its layout is followed by a hook after Bars.Update (which paints every
--- shown row), and each row's shell is hidden with Style.HideShell while PinnoUI draws the
+-- shown row), and each row's shell is hidden with Style.HideShell while PenUltimate UI draws the
 -- housing. Every internal is detected first; a missing one reads as unavailable.
 
 Daylight.DruidBars = {}
@@ -10921,7 +10921,7 @@ local function shellCalls()
     return nil
 end
 
--- Whether the bars and the calls PinnoUI dresses them with are there.
+-- Whether the bars and the calls PenUltimate UI dresses them with are there.
 function Daylight.DruidBars.Available()
     return druidBars() ~= nil and shellCalls() ~= nil and type(hooksecurefunc) == "function"
 end
@@ -10996,7 +10996,7 @@ function Daylight.DruidBars.Relayout()
 end
 
 -- A row bar's empty part (Style.BarBack), or nil. Daylight UI colors it on each paint and
--- never shows or hides it, so PinnoUI's hide holds until it shows it again.
+-- never shows or hides it, so PenUltimate UI's hide holds until it shows it again.
 function Daylight.DruidBars.Back(bar)
     local S = DUI and DUI.Style
     local back = fn(S, "BarBack") and call(S.BarBack, bar)
@@ -11057,13 +11057,13 @@ function Daylight.DruidBars.Shell(row, hidden)
     return true
 end
 
--- == Daylight UI's accent while PinnoUI is on (internal: core Style.Accent, AccentSweep, SplashAt, Pop, InkText, PaintAccentText, wrapped
+-- == Daylight UI's accent while PenUltimate UI is on (internal: core Style.Accent, AccentSweep, SplashAt, Pop, InkText, PaintAccentText, wrapped
 -- through public me.Wrap; DUI.NotifyStyleChanged; Win.Parts.Hex, Tooltip RichPanel Text Line Row Section, Book Spells.PaintCell, Bags
 -- Layout.PaintHeading, Quests Look.PaintText Mode; docs/tasks/lane-final-accent.yaml) ==
 --
 -- Everything Daylight UI paints in its accent asks these three at each paint. Held, they answer the player's class color
 -- as one flat color. The player's pick (General accent) is neither read nor written. Its words in the accent (Pop, InkText's "pop" and
--- PaintAccentText) take that color as it reads on PinnoUI's grounds (ns.Style.AccentWords). So do the words it colors with Accent's own
+-- PaintAccentText) take that color as it reads on PenUltimate UI's grounds (ns.Style.AccentWords). So do the words it colors with Accent's own
 -- answer: those in a color code, on a tooltip's card, in the spellbook, the bags and the tracker.
 
 do
@@ -11102,16 +11102,21 @@ local function words(original, ...)
     return c[1], c[2], c[3]
 end
 
+-- Daylight UI's painter of a text, or nil where it has none: the text then keeps Daylight UI's color.
+local function painter() return fn(DUI.Palette, "Paint") end
+
 local HOLD = { Accent = color, SplashAt = color, Pop = words,
     InkText = function(original, fs, role, a)
-        local c = role == "pop" and accentWords()
+        local paint = role == "pop" and painter()
+        local c = paint and accentWords()
         if not c then return original(fs, role, a) end
-        DUI.Palette.Paint(fs, "SetTextColor", c, a or 1)
+        paint(fs, "SetTextColor", c, a or 1)
     end,
     PaintAccentText = function(original, fs, text)
         original(fs, text)
-        local c = accentWords()
-        if c then DUI.Palette.Paint(fs, "SetTextColor", c, 1) end
+        local paint = painter()
+        local c = paint and accentWords()
+        if c then paint(fs, "SetTextColor", c, 1) end
     end,
     AccentSweep = function(original) if not class() then return original() end end }
 
@@ -11126,11 +11131,11 @@ end
 
 -- Text fs again as it reads, where it was just painted in the accent.
 local function reread(fs)
-    local c = { fs:GetTextColor() }
-    if isSecret(c[1]) or not class() then return end
+    local c, paint = { fs:GetTextColor() }, painter()
+    if not paint or isSecret(c[1]) or not class() then return end
     local a = ns.Style.Accent()
     for i = 1, 3 do if math.abs(c[i] - a[i]) > 0.002 then return end end
-    DUI.Palette.Paint(fs, "SetTextColor", ns.Style.AccentWords(), c[4] or 1)
+    paint(fs, "SetTextColor", ns.Style.AccentWords(), c[4] or 1)
 end
 
 local function sentence(original, p, words, c, ...) return original(p, words, read(c), ...) end
@@ -11188,7 +11193,7 @@ end
 --
 -- Daylight UI paints everything it and its plugins draw again at each General setting. The ones below are read only as
 -- something plays, opens, fades or is dragged, so they skip that. Any setting not named here is painted as ever. Other
--- addons are still told: a plugin's OnStyleChanged and each StyleChanged run. Only PinnoUI's own answers are left out.
+-- addons are still told: a plugin's OnStyleChanged and each StyleChanged run. Only PenUltimate UI's own answers are left out.
 
 do
 
@@ -11213,7 +11218,7 @@ local function tell()
         telling = true
         call(DUI.Fire, "StyleChanged")
         telling = false
-    end, "pinnoui:quiet")
+    end, "puui:quiet")
 end
 
 local on = fn(ns.me, "On")
@@ -11612,7 +11617,7 @@ function Daylight.SpreadRedraws()
     driver:SetScript("OnUpdate", function()
         if not InCombatLockdown() then return run(at) end
         driver:Hide()
-        DUI.AfterCombat(function() driver:SetShown(steps ~= nil) end, "pinnoui:redraw")
+        DUI.AfterCombat(function() driver:SetShown(steps ~= nil) end, "puui:redraw")
     end)
 
     -- The calls of a redraw, not made yet, and how many of them are Daylight UI's own painting. The palette's are made.
@@ -11731,11 +11736,11 @@ if fn(ns.me, "Wrap") and fn(DUI.Fade, "SetAllFloat") and fn(DUI, "Batch") then
     end)
 end
 
--- == Daylight UI's class icons while PinnoUI is on (internal: core DUI.ClassIcon and the places that ask it, wrapped through
+-- == Daylight UI's class icons while PenUltimate UI is on (internal: core DUI.ClassIcon and the places that ask it, wrapped through
 -- public me.Wrap; docs/tasks/lane-look-classicons.yaml) ==
 --
 -- Every place but its own unit frames and their gallery asks DUI.ClassIcon(token, who, icon) for a class's file and coordinates. Held, it
--- answers PinnoUI's round portrait, since each of those icons is a circle by its art or by a mask. A friendly nameplate's icon,
+-- answers PenUltimate UI's round portrait, since each of those icons is a circle by its art or by a mask. A friendly nameplate's icon,
 -- a meter row's and a list's are too small for a portrait and get the symbol of the player's spec, or of the class while that is
 -- not known (ClassSpecs.lua). The picked set is neither read nor written.
 
@@ -11865,10 +11870,10 @@ function Daylight.GameSpec(class, who)
     return not isSecret(id) and type(id) == "number" and id or nil
 end
 
--- Asks Daylight UI to look up specs for PinnoUI while on.
+-- Asks Daylight UI to look up specs for PenUltimate UI while on.
 function Daylight.UseSpecs(on)
     local S = type(DUI) == "table" and DUI.Specs
-    call(fn(S, "Use"), "PinnoUI", on == true)
+    call(fn(S, "Use"), "PenUltimateUI", on == true)
 end
 
 -- Calls cb(guid) when a player's spec gets known or changes, the player's own too. Lasts the session.
@@ -11945,7 +11950,7 @@ end
 -- While the player picks a class accent, Daylight UI works it out for the live player's class. A preview
 -- shows another class, so its accent is worked out here for that class: the class color, or the middle of
 -- the class pair with its dark end lifted, then eased toward gray by Color softness. That is for a Daylight UI whose
--- accent cannot be held (Daylight.HoldAccent). With one that can, a preview shows the class color, with PinnoUI off too.
+-- accent cannot be held (Daylight.HoldAccent). With one that can, a preview shows the class color, with PenUltimate UI off too.
 
 -- The accent as { r, g, b } a player of class token has, or nil when the accent is not the class's or an
 -- internal is gone. light: the color a bar animation lights with (BarFx.LightOf), the pair's light end while General's
@@ -11985,8 +11990,8 @@ end
 -- core Style.GetShell, Style.BarBack, Style.Slant; docs/tasks/p2-combo.yaml) ==
 --
 -- Daylight UI's combo row is a child of its target frame (Combo.lua 31), which a stand-in hides.
--- PinnoUI wraps Combo.Layout with public me.Wrap: for the target's row only, the row's
--- target (and the player frame, for "Attach to: Player") reads as PinnoUI's frame for that
+-- PenUltimate UI wraps Combo.Layout with public me.Wrap: for the target's row only, the row's
+-- target (and the player frame, for "Attach to: Player") reads as PenUltimate UI's frame for that
 -- one call, so Daylight UI's own layout parents, places, stretches and sizes the row there.
 -- Daylight UI keeps the count, the events, the colors and the lights.
 
@@ -12061,7 +12066,7 @@ function Daylight.Combo.Lights(row)
 end
 
 -- The level Daylight UI's row stands at: one over the frame Daylight UI parents it to, its holder
--- when on its own, else its target frame (Combo.lua 31, 119), wherever PinnoUI has the row.
+-- when on its own, else its target frame (Combo.lua 31, 119), wherever PenUltimate UI has the row.
 function Daylight.Combo.Level()
     local row = comboParts()
     return (Daylight.Combo.At() == "free" and Daylight.Combo.Holder() or row.target):GetFrameLevel() + 1
@@ -12085,7 +12090,7 @@ function Daylight.Combo.Settled(f)
     comboLater[#comboLater + 1] = f
 end
 
--- The part of lo..hi a row's up / down offset may take by a PinnoUI frame, attached at anchor on side: none of it toward the frame, whose
+-- The part of lo..hi a row's up / down offset may take by a PenUltimate UI frame, attached at anchor on side: none of it toward the frame, whose
 -- cast bar, texts and power bar have that room. A row on its own goes where its handle is.
 function Daylight.Combo.Limits(anchor, side, lo, hi)
     if anchor == "free" then return lo, hi end
@@ -12192,14 +12197,14 @@ end
 -- == Retail's class resources (internal; UnitFrames Resources.lua) ==
 --
 -- On retail Daylight UI draws your class's points, runes and extra bars on its own player frame, which a
--- stand-in hides. PinnoUI wraps Resources.LayoutRow with public me.Wrap: a row attached to the player frame
--- reads PinnoUI's frame as that frame for the one call, so Daylight UI's own layout parents, stretches and
+-- stand-in hides. PenUltimate UI wraps Resources.LayoutRow with public me.Wrap: a row attached to the player frame
+-- reads PenUltimate UI's frame as that frame for the one call, so Daylight UI's own layout parents, stretches and
 -- places it there. Daylight UI keeps the counts, the colors, the settings and the rows placed elsewhere.
 
 Daylight.Resources = { up = 0, down = 0 }
 
 do
--- Whether the game is retail (Core.lua DUI.IS_RETAIL). Everything PinnoUI does for retail alone asks this.
+-- Whether the game is retail (Core.lua DUI.IS_RETAIL). Everything PenUltimate UI does for retail alone asks this.
 function Daylight.Retail() return DUI.IS_RETAIL == true end
 
 local function resourceParts()
@@ -12247,8 +12252,8 @@ local function readThrough(db, id, over)
 end
 
 -- Wraps the layout. start() runs before a layout of all rows. host(id) gives the frame to hang the rows on and its room
--- above and below, in its units, or nil to leave them on Daylight UI's; and, for a row PinnoUI places itself, the
--- settings that row is laid out with in place of its own. raise(row, takes) runs after each row hung there, with the room it takes above, nil for a row PinnoUI places.
+-- above and below, in its units, or nil to leave them on Daylight UI's; and, for a row PenUltimate UI places itself, the
+-- settings that row is laid out with in place of its own. raise(row, takes) runs after each row hung there, with the room it takes above, nil for a row PenUltimate UI places.
 -- laid() runs after all of them, drawn(row) each time Daylight UI has written a row's amount, and left(row) after a row laid
 -- out on Daylight UI's own frame. True when the wraps are in.
 function Daylight.Resources.Wrap(start, host, raise, laid, drawn, left)
@@ -12330,7 +12335,7 @@ end
 -- Daylight UI makes its row for rogues and druids alone, and that row is live. A preview draws a
 -- private one of the same parts with the player's settings, placed as Combo.Layout places the live
 -- row (Combo.lua 109-194) and colored by Daylight UI's own Gradients.PaintCombo. Its pips have no
--- Daylight UI shell: PinnoUI's look hides the shell, and making one reads the live player's class.
+-- Daylight UI shell: PenUltimate UI's look hides the shell, and making one reads the live player's class.
 
 -- Daylight UI's Combo table, its settings and the unit frames module, whatever the class, or nil.
 local function comboSetup()
@@ -12633,7 +12638,7 @@ function Daylight.Combo.Holder()
     return type(h) == "table" and fn(h, "SetShown") and h or nil
 end
 
--- The free row's holder shown or hidden with PinnoUI's target frame, while Daylight UI wants
+-- The free row's holder shown or hidden with PenUltimate UI's target frame, while Daylight UI wants
 -- it (holder.want, Combo.lua 118).
 function Daylight.Combo.Follow(shown)
     local h = Daylight.Combo.Holder()
@@ -12643,7 +12648,7 @@ end
 -- Frame h taken out of the pieces of Daylight UI's unit frame (taken true), or put back (internal
 -- ns.frames[unit].pieces, Units.lua 1186-1198, 1375-1380). That list feeds the frame's fade area,
 -- its mouseover and its range repaint (Units.lua 1219-1236, UnitFrames.lua 6619-6624), so while h
--- is out PinnoUI's frame is its one fade and range owner. True when h is where asked.
+-- is out PenUltimate UI's frame is its one fade and range owner. True when h is where asked.
 function Daylight.AdoptPiece(unit, h, taken)
     local mod = unitFrames()
     local frames = mod and type(mod.ns.frames) == "table" and mod.ns.frames
@@ -12816,7 +12821,7 @@ function DB.LevelPicked()
 end
 
 -- Notes how far each frame of the stack stands over its parent (UF.NoteLevels). Daylight UI notes each once, before it
--- first moves the holder, and keeps to it ever after, so this runs before PinnoUI moves a row.
+-- first moves the holder, and keeps to it ever after, so this runs before PenUltimate UI moves a row.
 function DB.NoteLevels()
     local _, _, n = druidParts()
     local h = DB.Holder()
@@ -12886,7 +12891,7 @@ function DB.Rim(r) return fn(r.rim, "SetVertexColor") and r.rim or nil end
 --
 -- Daylight UI makes one stack and drives it with the live druid. The Settings Preview draws stacks of its own, one for
 -- each form, of the same parts, sizes and places at the player's settings, with the values given. Its rows carry no Daylight
--- UI shell or bar fill: PinnoUI's dressing hides both.
+-- UI shell or bar fill: PenUltimate UI's dressing hides both.
 
 function DB.SampleAvailable()
     local B, _, n = druidParts()
@@ -13054,7 +13059,7 @@ end
 -- ns.Body.ClipLeft; core Style.AngleFill, Style.BarBack; docs/tasks/p2-combo.yaml) ==
 --
 -- Daylight UI keeps one nameplate combo row and moves it onto the target's plate (Combo.lua
--- 222-272). PinnoUI follows its Place, Paint and LayoutRow with public me.Hook. The row hangs
+-- 222-272). PenUltimate UI follows its Place, Paint and LayoutRow with public me.Hook. The row hangs
 -- off a restricted region, so its pips are never measured: their size is the one Daylight UI's
 -- layout worked out and kept on the row (Combo.lua 162-163).
 
@@ -13288,7 +13293,7 @@ function Daylight.PlateCombo.Native(pip, shown)
 end
 
 -- The moving ends of a pip's fills cut to a lean of cut units, the bottom to the left, as Body.FitBar
--- and Combo.LayoutRow set them (Body.lua 595-619), and their fixed ends left to PinnoUI's masks
+-- and Combo.LayoutRow set them (Body.lua 595-619), and their fixed ends left to PenUltimate UI's masks
 -- (Render.ComboPaint). 0: square.
 function Daylight.PlateCombo.Square(pip, cut)
     local _, B = plateComboParts()
@@ -13314,7 +13319,7 @@ end
 
 -- The row on plate p laid out w units wide by Daylight UI's own layout, then hung x units from the
 -- left of region bar and y from its bottom (above: its top). That layout takes its width from the
--- bar it is handed, so it is handed a frame of PinnoUI's, never on the plate and free to measure.
+-- bar it is handed, so it is handed a frame of PenUltimate UI's, never on the plate and free to measure.
 -- True when it ran.
 do
 local stand
@@ -13350,11 +13355,11 @@ end
 
 -- == Tooltips (internal: the Tooltip module's shells; docs/tasks/p3-tooltips.yaml) ==
 --
--- PinnoUI changes only the tooltips' border (D13): its color and opacity. The public "tooltip"
+-- PenUltimate UI changes only the tooltips' border (D13): its color and opacity. The public "tooltip"
 -- paint hands the Rich card's panel and pieces but not its shell (API.md 1192-1197), and Simple
 -- has no paint at all, so every reach here is D12's third route: the Daylight UI version is one
 -- whose tooltip code was read for this adapter, each table and function is checked first, and
--- each call runs under PinnoUI's own guard (Daylight.Windows.Guard). A failed check returns nil,
+-- each call runs under PenUltimate UI's own guard (Daylight.Windows.Guard). A failed check returns nil,
 -- and the tooltip keeps Daylight UI's border. The shells (all Style.Shell, look "Tooltip"):
 --   box       a skinned game tooltip's own (Tooltip.lua 210-283; Tip.Shell)
 --   tab       a compare tooltip's "Equipped" tab (Tooltip.lua 289-306; Tip.HeaderShell)
@@ -13693,7 +13698,7 @@ function Tips.Paint(s)
 end
 
 -- Daylight UI's border pieces on shell s (Style.lua 1286-1337), all made with the shell: the
--- outline's, the heavy band's and its lit line. While dressed they all go clear, and PinnoUI's
+-- outline's, the heavy band's and its lit line. While dressed they all go clear, and PenUltimate UI's
 -- thin ring and the skirt beside it draw in their place (Tips.Thin). A flat shell is never heavy
 -- (Style.lua 1554-1557), so its band is left alone. { clear = {...}, edges = {...} }: edges are
 -- the ones an accent of three or more colors lays stop pieces over (Style.lua 1827-1842, 1882-1893), the
@@ -13737,7 +13742,7 @@ end
 -- == The thin border ==
 --
 -- Daylight UI lays a tooltip shell out with border T, outer curve R and cut (Style.lua 2627-2650,
--- 2206-2225): its background sits T in, its outline fills the T between. PinnoUI's thin ring
+-- 2206-2225): its background sits T in, its outline fills the T between. PenUltimate UI's thin ring
 -- (Render.ThinRing) is the window border, W thick, along the same outer curve and cut, and its
 -- skirt fills the T - W between the ring and Daylight UI's background in the background's color
 -- and opacity, so the background reaches the ring. Daylight UI's borderPx stays as it is: it is
@@ -13762,7 +13767,7 @@ end
 -- Daylight UI draws a colored line along a tooltip's top, inside the width of its border: a card's
 -- and the pill's 1 px in and 2 high (Rich/Panel.lua 1236-1269; Rich/Pill.lua 102-105), with a run
 -- of light over a card's (Panel.Sweep), and Very simple's in place of the top edge (Tooltip.lua
--- 355-388). Over PinnoUI's ring it reads as a second border, white on a priest. While dressed
+-- 355-388). Over PenUltimate UI's ring it reads as a second border, white on a priest. While dressed
 -- each texture hangs from a hidden frame, so Daylight UI goes on placing, coloring and showing it
 -- as it likes. Widget calls only, no internal.
 
@@ -13817,7 +13822,7 @@ end
 -- paint(t, c, 0) (Render.Paint; a solid vertex color replaces a sweep's gradient, Style.lua
 -- 1882-1905), after an edge's gradient stop pieces are put away (Style.JoinEdge, Style.lua
 -- 1845-1851), the band's corner caps (made later, Style.lua 2595-2611) and the cut's lines too,
--- the lit line hidden and the light along the top put out of sight; then PinnoUI's ring in
+-- the lit line hidden and the light along the top put out of sight; then PenUltimate UI's ring in
 -- v.color at v.alpha, v.size px thick, and its skirt in the background's color. Run from the shell's opts.onPaint, after Daylight UI's own
 -- colors, on every paint and so after every layout. tab: s is a compare tab. Without its layout's
 -- border and curve (geo) the shell keeps Daylight UI's border.
@@ -13870,8 +13875,8 @@ function Tips.Thin(s, p, paint, v, tab)
     return true
 end
 
--- Shell s's thin border put away: PinnoUI's pieces hidden, Daylight UI's light back and its
--- background's inner cut mask taken off. Widget calls on PinnoUI's own pieces and the background only, no
+-- Shell s's thin border put away: PenUltimate UI's pieces hidden, Daylight UI's light back and its
+-- background's inner cut mask taken off. Widget calls on PenUltimate UI's own pieces and the background only, no
 -- internal, so it runs without the fit check too.
 function Tips.Unthin(s)
     Tips.Light(s, false)
@@ -13881,7 +13886,7 @@ function Tips.Unthin(s)
     ns.Render.ThinRingBack(ring, rawget(s, "bg"), false)
 end
 
--- PinnoUI's ring on shell s, or nil. Read only (tests and the Studio).
+-- PenUltimate UI's ring on shell s, or nil. Read only (tests and the Studio).
 function Tips.Own(s) return ns.Render.ThinRingOf(s) end
 
 -- The calls that make or reuse tooltip shells, hooked after Daylight UI's: a key each.
@@ -13996,7 +14001,7 @@ local function side(words, r, g, b) return setmetatable({ text = words, r or 1, 
 local function lineTable()
     local tip = { rows = {} }
     function tip:NumLines() return #self.rows end
-    function tip:GetName() return "PinnoUISampleTooltip" end
+    function tip:GetName() return "PenUltimateUISampleTooltip" end
     function tip:AddDoubleLine(l, r, lr, lg, lb, rr, rg, rb)
         self.rows[#self.rows + 1] = { Left = side(l, lr, lg, lb), Right = side(r, rr, rg, rb) }
     end
@@ -14188,7 +14193,7 @@ tooltipSample()
 
 -- == Every shell (internal: core Style.lua's shells; docs/tasks/global-shell.yaml) ==
 --
--- What PinnoUI/Windows/Shells.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a box round a frame with
+-- What PenUltimateUI/Windows/Shells.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a box round a frame with
 -- Style.Shell, whose layouts all end in Style.LayoutShell and whose recolors all run Style.PaintShellColors.
 
 do
@@ -14205,7 +14210,7 @@ local function core() return Daylight.Fit.Ok("boxes") and DUI.Style or nil end
 
 -- == A look of its own ==
 --
--- A part with Daylight UI's "global style" off has a border, shadow and background of its own (Style.LookOf). PinnoUI draws them on its own
+-- A part with Daylight UI's "global style" off has a border, shadow and background of its own (Style.LookOf). PenUltimate UI draws them on its own
 -- box or placard, so each setting shows there.
 
 -- The parts whose own look is drawn, by scope and the path of the look's table.
@@ -14251,7 +14256,7 @@ function Shells.Part(s)
 end
 
 -- Calls changed(scope, path) after a setting of such a part's look changed. As the player turns its global style off, Daylight UI starts the
--- look from its General page, and what is still as there starts from what PinnoUI draws now in its place: start(scope, path) gives that by key.
+-- look from its General page, and what is still as there starts from what PenUltimate UI draws now in its place: start(scope, path) gives that by key.
 function Daylight.OnOwnLook(start, changed)
     return Daylight.Windows.OnSetting(function(scope, path, value)
         if not OWN[scope] or type(path) ~= "string" then return end
@@ -14277,7 +14282,7 @@ function Shells.Available() return core() ~= nil and fn(ns.me, "Hook") ~= nil en
 -- == What a border color is ==
 --
 -- Told by the call that painted it and the table it was handed, never by its numbers. Daylight UI's resting border, its plain hairline and its
--- accent are PinnoUI's to color. Any other color is kept.
+-- accent are PenUltimate UI's to color. Any other color is kept.
 
 local plain = setmetatable({}, WEAK)                -- a table Daylight UI draws a resting border from -> true
 local accent                                        -- shell -> the color table Style.LightShell left on it
@@ -14447,8 +14452,8 @@ end
 
 -- == The border glow ==
 --
--- Daylight UI's Border glow (ShellGlow.lua), which its General page and each section set, round a border of PinnoUI's: its functions make,
--- place and paint rings of its light, on PinnoUI's square outline and in PinnoUI's color. Off there, no ring is made.
+-- Daylight UI's Border glow (ShellGlow.lua), which its General page and each section set, round a border of PenUltimate UI's: its functions make,
+-- place and paint rings of its light, on PenUltimate UI's square outline and in PenUltimate UI's color. Off there, no ring is made.
 
 local rings = setmetatable({}, WEAK)                -- region a glow lies round -> { wide, tight }: a ring's eight textures each
 
@@ -14531,7 +14536,7 @@ function Shells.Held(s, list) return s.styleHid == list end
 -- A recolor shows the band's lit line again (Style.lua 1970).
 function Shells.HideLit(s) s.lit:Hide() end
 
--- Shell s back as Daylight UI drew it, at once and with no layout: the pieces PinnoUI hid and a picked style's layer shown, what that style
+-- Shell s back as Daylight UI drew it, at once and with no layout: the pieces PenUltimate UI hid and a picked style's layer shown, what that style
 -- hides left hidden, its colors painted again. Without the fit check only the pieces show. A list with a piece whose state could not be
 -- read has Daylight UI lay the shell out, which decides each piece anew.
 function Shells.Show(s, list)
@@ -14599,7 +14604,7 @@ function Shells.Read(s, t)
     return t
 end
 
--- Textures of PinnoUI's on shell s follow its cut corner, size across (Style.CutCorner).
+-- Textures of PenUltimate UI's on shell s follow its cut corner, size across (Style.CutCorner).
 function Shells.Cut(s, size, list) DUI.Style.CutCorner(s:GetParent(), size, unpack(list)) end
 
 -- The speech bubble whose box shell s is (internal Chat Bubbles.lua 102-145): { frame, words (its font string), band (the accent line),
@@ -14744,7 +14749,7 @@ end
 
 -- == Every button (internal: core Options/Widgets.lua and the Skins' Kit.lua; docs/tasks/global-controls.yaml) ==
 --
--- What PinnoUI/Windows/WindowButtons.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a button in two ways:
+-- What PenUltimateUI/Windows/WindowButtons.lua reaches, under Daylight.Fit's checks and the parts' own guards. Daylight UI draws a button in two ways:
 -- - Widgets.ButtonLook(b, s): outline, band, fill and lit line on b, its state in s (b itself, or a table beside a game's button).
 -- - Kit.Shell(host, "control"): four edges and a background on a game's or an addon's page, art or icon button, or on a frame round its icon.
 -- A button is described by { frame (whose textures they are), button, pieces, again (the piece Daylight UI shows again by itself, its
@@ -14901,7 +14906,7 @@ end
 
 -- == A main action's own call ==
 --
--- While PinnoUI moves a button itself (ButtonMotion.lua) Daylight UI's glow on it stays out: its clock is stopped and its lights hidden each
+-- While PenUltimate UI moves a button itself (ButtonMotion.lua) Daylight UI's glow on it stays out: its clock is stopped and its lights hidden each
 -- time it is lit. Whether it would be lit is still Daylight UI's to say.
 
 local calling = setmetatable({}, { __mode = "k" })  -- a button -> whether Daylight UI has it glow
@@ -14962,7 +14967,7 @@ if fn(W, "GlowAround") then
 end
 
 -- Button b's trace tr (nil: none yet) and glow in color, or in Daylight UI's again (nil). leans: the button's ends are slanted. moved:
--- PinnoUI moves the button itself, so neither shows.
+-- PenUltimate UI moves the button itself, so neither shows.
 function Buttons.Ink(b, tr, color, leans, moved)
     moved = color ~= nil and moved == true
     leans = color ~= nil and (leans == true or moved)
@@ -15099,10 +15104,10 @@ end
 -- == Text banners (internal: QoL's LevelUp, ZoneTitle, RepBanner, LastLight and Flight, Quests' Progress and Look, UnitFrames' Pull;
 -- Skins' CcAlert; docs/tasks/text-banners.yaml) ==
 --
--- What PinnoUI/Popups/Banners.lua reaches, under Daylight.Fit's checks and the parts' own guards. A banner is one part, but for quest progress, whose three
+-- What PenUltimateUI/Popups/Banners.lua reaches, under Daylight.Fit's checks and the parts' own guards. A banner is one part, but for quest progress, whose three
 -- rows are a part each:
---   { id, frame, middle = what a star's middle is, lead = Daylight UI's small words where PinnoUI draws its own, wide = the width its line reaches,
---     texts = { layer = font string }, veil = { what does not show in PinnoUI's look }, glow = { glow and flash },
+--   { id, frame, middle = what a star's middle is, lead = Daylight UI's small words where PenUltimate UI draws its own, wide = the width its line reaches,
+--     texts = { layer = font string }, veil = { what does not show in PenUltimate UI's look }, glow = { glow and flash },
 --     bar = { bar, veil }, alert = { art = the icon's frame, icon, bar = what runs down, share = a sample's }, last = the text Daylight UI colors last in a show, kind = a quest line's, index = its row }
 
 do
@@ -15160,13 +15165,13 @@ end
 
 local PVP_INK = { white = "VALUE", label = "LABEL" }
 
--- The color of a layer whose color is a setting of Daylight UI's (Style.BANNERS, setting), or nil: PinnoUI's stands in. frame: the banner
+-- The color of a layer whose color is a setting of Daylight UI's (Style.BANNERS, setting), or nil: PenUltimate UI's stands in. frame: the banner
 -- it is drawn on; a zone title's holds its zone's status color.
 function Banners.Color(setting, frame)
     local c = zoneColor(setting, frame.pvpColor)
     if c or setting ~= "zoneTitlePvPColor" then return c end
 
-    -- The PvP line has no color of PinnoUI's, so it keeps Daylight UI's plain ones.
+    -- The PvP line has no color of PenUltimate UI's, so it keeps Daylight UI's plain ones.
 
     return DUI.Style.INK[PVP_INK[Daylight.Setting("QoL", setting)] or "TEXT"]
 end
@@ -15403,8 +15408,8 @@ end
 
 -- == A sample of each, for the Settings Preview ==
 --
--- Each banner at rest, as Daylight UI lays it out, on frames of PinnoUI's: a part as Banners.Parts gives. The words are made up. Only what
--- shows once PinnoUI has dressed it is made, so Daylight UI's half lines are frames with a width alone.
+-- Each banner at rest, as Daylight UI lays it out, on frames of PenUltimate UI's: a part as Banners.Parts gives. The words are made up. Only what
+-- shows once PenUltimate UI has dressed it is made, so Daylight UI's half lines are frames with a width alone.
 
 local SAMPLE = {}
 
@@ -15565,32 +15570,32 @@ end
 -- == Standing down for an import ==
 --
 -- Daylight UI replaces the settings in use in place (an import, a pack's update, a reset, its setup guide's Finish) and
--- asks for a reload, which the player can put off. PinnoUI goes off whole before that, the way its Enabled switch
+-- asks for a reload, which the player can put off. PenUltimate UI goes off whole before that, the way its Enabled switch
 -- turns it off, so Daylight UI reads and replaces the player's own values. It stays off until the reload and saves
--- nothing. The setup guide notes values as it opens and can be closed unfinished: PinnoUI is off while it is open.
--- PinnoUI's own switch of profiles (Profiles.lua) goes the same way.
+-- nothing. The setup guide notes values as it opens and can be closed unfinished: PenUltimate UI is off while it is open.
+-- PenUltimate UI's own switch of profiles (Profiles.lua) goes the same way.
 
--- module: PinnoUI's module while it is down. final: what the reload finishes, false while PinnoUI can come back
+-- module: PenUltimate UI's module while it is down. final: what the reload finishes, false while PenUltimate UI can come back
 -- without one. said: when the reason was last printed. Down: Daylight.StandDown's work (Daylight.WatchImports).
 Daylight.Import = { module = nil, final = false, said = nil, Down = nil }
 
--- Whether PinnoUI is down. Says why in chat, once a frame.
+-- Whether PenUltimate UI is down. Says why in chat, once a frame.
 function Daylight.StoodDown()
     local I = Daylight.Import
     if not I.module then return false end
     if I.said ~= GetTime() then
         I.said = GetTime()
-        call(fn(DUI, "Print"), I.final and "PinnoUI is off until you reload to " .. I.final .. "."
-            or "PinnoUI is off while the setup guide is open.")
+        call(fn(DUI, "Print"), I.final and "PenUltimate UI is off until you reload to " .. I.final .. "."
+            or "PenUltimate UI is off while the setup guide is open.")
     end
     return true
 end
 
--- Turns PinnoUI off and runs f(its settings). It is off until the reload, which is there to do what, when f returns
+-- Turns PenUltimate UI off and runs f(its settings). It is off until the reload, which is there to do what, when f returns
 -- true, else it is back on the next frame. Gives f's answer; an error of f's comes through.
 function Daylight.StandDown(what, f) return Daylight.Import.Down(what, f) end
 
--- Called once, before PinnoUI's modules come up. (One function, for this file is at Lua's 200 locals.)
+-- Called once, before PenUltimate UI's modules come up. (One function, for this file is at Lua's 200 locals.)
 function Daylight.WatchImports()
     local I, P, D, M, me = Daylight.Import, DUI.Profiles, DUI.InstallerDraft, movers(), ns.me
     local gates, fit = {}, nil
@@ -15611,7 +15616,7 @@ function Daylight.WatchImports()
     end
     local function upSoon() C_Timer.After(0, up) end
 
-    -- Down at once, holds included. Unless finish or an open guide keeps it down, PinnoUI is back on the next frame:
+    -- Down at once, holds included. Unless finish or an open guide keeps it down, PenUltimate UI is back on the next frame:
     -- a refused or failed import changes nothing.
     local function down()
         if I.module then return end
@@ -15628,7 +15633,7 @@ function Daylight.WatchImports()
         for what in pairs(taken) do Daylight.Give(what) end
         Daylight.Minimap.Release()
 
-        -- Daylight UI's own ways to PinnoUI's settings are shut, and an import is fitted to the screen without its frames.
+        -- Daylight UI's own ways to PenUltimate UI's settings are shut, and an import is fitted to the screen without its frames.
 
         gates[1] = wrap(DUI, "Set", function(original, self, scope, ...)
             if scope == addon and Daylight.StoodDown() then return false end
@@ -15682,7 +15687,7 @@ function Daylight.WatchImports()
     end)
 
     -- An import as a new profile keeps the player's own parts too. Daylight UI fits and builds it before it checks the
-    -- name, so with a good name it is fitted and built again with PinnoUI down.
+    -- name, so with a good name it is fitted and built again with PenUltimate UI down.
 
     wrap(P, "Fit", function(original, p, take)
         if take and not I.module then fit = { p, take } end
@@ -15690,7 +15695,7 @@ function Daylight.WatchImports()
     end)
 
     -- A copy or an export of the profile in use takes the player's own values of what a plugin holds, from Daylight UI's
-    -- record of them (internal DB.Root's pluginHolds). With the held ones, every switch PinnoUI holds is off for good.
+    -- record of them (internal DB.Root's pluginHolds). With the held ones, every switch PenUltimate UI holds is off for good.
 
     local function own(original, ...)
         local DB = DUI.DB
@@ -15715,12 +15720,12 @@ function Daylight.WatchImports()
     wrap(P, "Snapshot", own)
     wrap(P, "Build", own)
 
-    -- A copy of a profile holds a copy of its list of PinnoUI's profiles, which takes an id of its own: a way back is
+    -- A copy of a profile holds a copy of its list of PenUltimate UI's profiles, which takes an id of its own: a way back is
     -- for the list with its id (Profiles.lua).
 
     local function made(name, ...)
         local root = name and call(fn(DUI.DB, "Root"))
-        local mine = root and root.profileData[name].modules.PinnoUI
+        local mine = root and root.profileData[name].modules.PenUltimateUI
         if type(mine) == "table" and type(mine.profiles) == "table" then mine.profiles.id = nil end
         return name, ...
     end
@@ -15755,7 +15760,7 @@ end
 -- == Every slider, switch, check box, dropdown, field, chip and tab (internal: core Options/Widgets.lua, the Skins' Kit.lua and Ace3.lua;
 -- docs/tasks/global-controls-step2.yaml, global-controls-step3.yaml) ==
 --
--- What PinnoUI/Windows/WindowControls.lua reaches, under Daylight.Fit's checks and the parts' own guards. A control is described by
+-- What PenUltimateUI/Windows/WindowControls.lua reaches, under Daylight.Fit's checks and the parts' own guards. A control is described by
 -- { kind, frame (whose textures they are), at (the region the art is placed on), pieces } and what its kind needs:
 -- - "switch": s, Widgets.SwitchLook's state. Widgets.Switch, Kit.Check and the Skins' Ace3 check boxes all end there.
 -- - "slider": s, Widgets.SliderLook's state, and thumb, the client's own.
@@ -16213,7 +16218,7 @@ function Controls.GameRows(f)
     if K then after(K, "Row", function(row) f(row, K.RowOf(row)) end) end
 end
 
--- Calls f(frame) after the Skins make the dark texts on a frame of the game's light, a dark one of PinnoUI's too.
+-- Calls f(frame) after the Skins make the dark texts on a frame of the game's light, a dark one of PenUltimate UI's too.
 function Controls.GameInk(f)
     local K = Daylight.Buttons.Kit()
     if K then after(K, "InkGameText", f) end
@@ -16306,7 +16311,7 @@ function Controls.Over(d, now, was)
     return now > (was or W.KNOB)
 end
 
--- Holds slider d's knob unseen at one width, so the client moves it from end to end of PinnoUI's track; and gives it back.
+-- Holds slider d's knob unseen at one width, so the client moves it from end to end of PenUltimate UI's track; and gives it back.
 function Controls.HoldKnob(d, size)
     d.thumb:SetAlpha(0)
     d.thumb:SetWidth(size)
@@ -16359,7 +16364,7 @@ end
 -- == The insides of every window (internal: core Windows/Parts.lua, Options/Widgets.lua, Social/Detail.lua, Character/Slots.lua and
 -- Book/Talents.lua; docs/tasks/windows-insides.yaml) ==
 --
--- What PinnoUI/Windows/WindowInsides.lua reaches, under Daylight.Fit's checks and the parts' own guards: the builders Daylight UI's windows share.
+-- What PenUltimateUI/Windows/WindowInsides.lua reaches, under Daylight.Fit's checks and the parts' own guards: the builders Daylight UI's windows share.
 
 do
 local function everyInside()
@@ -16416,7 +16421,7 @@ local followed = false
 --   tree(box, head)            a talent tree was filled, its heading head units high
 --   ground(t, parent)          t is the ground of a card drawn by hand
 --   reward(b)                  a Legacy reward's card was filled: b.bg
--- Nothing is told while on.quiet() is true: PinnoUI paints through one of Daylight UI's painters.
+-- Nothing is told while on.quiet() is true: PenUltimate UI paints through one of Daylight UI's painters.
 function Insides.Follow(on)
     local W = widgets()
     if followed or not W then return end
@@ -16574,7 +16579,7 @@ end
 
 -- == Loot roll cards (internal: Skins ns.RollStack, ns.Kit.ShellOf, a card's sweep, core Motion.SlideIn, Settle, AlphaTo; docs/tasks/lane-look-rolls.yaml) ==
 --
--- What PinnoUI/Popups/RollCards.lua reaches, under Daylight.Fit's checks and the part's own guard. A card's pieces come from the public
+-- What PenUltimateUI/Popups/RollCards.lua reaches, under Daylight.Fit's checks and the part's own guard. A card's pieces come from the public
 -- "rollcard" paint.
 
 do
@@ -16640,7 +16645,7 @@ function Rolls.Room(units)
     end)
 end
 
--- Gives the cards sizes of PinnoUI's ({ HEAD, ICON, TIMER, SUM, FOOT }, in units), or Daylight UI's own (nil), and lays them all out again.
+-- Gives the cards sizes of PenUltimate UI's ({ HEAD, ICON, TIMER, SUM, FOOT }, in units), or Daylight UI's own (nil), and lays them all out again.
 -- Daylight UI fits a card's name and summary once per text, so each is fitted again.
 local theirs
 function Rolls.Sizes(given, cards)

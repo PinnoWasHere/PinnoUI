@@ -2,13 +2,13 @@ local stub = require("stub")
 local W = require("target_world")
 local mob, load = W.mob, W.load
 
--- The Target's page in PinnoUI Settings (docs/tasks/p1-target.yaml): the player page's
+-- The Target's page in PenUltimate UI Settings (docs/tasks/p1-target.yaml): the player page's
 -- builders on the target's instance, no copied page. Listed whether the Target is on or off; every
 -- control writes the target's store; the parts the Target does not draw are off with a reason;
 -- the rank's icon, its box and the amount have their own controls.
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Combo points", "Icons", "Threat and damage" }
-if os.getenv("PINNOUI_GAME") == "retail" then table.remove(TABS, 7) end     -- its points are Forever's
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then table.remove(TABS, 7) end     -- its points are Forever's
 
 local function labelOf(c)
     return c and ((c.label and T.label(c)) or (c.text and c.text:GetText())) or nil

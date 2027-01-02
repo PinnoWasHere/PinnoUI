@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The action bars' own looks (Study 071; PinnoUI/ActionBars/ActionKeys.lua, Daylight.ActionBars.SetKeys) on the real Daylight UI action
+-- The action bars' own looks (Study 071; PenUltimateUI/ActionBars/ActionKeys.lua, Daylight.ActionBars.SetKeys) on the real Daylight UI action
 -- bars module.
 
 local function load(style, class)

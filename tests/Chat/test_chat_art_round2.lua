@@ -1,22 +1,22 @@
 local stub = require("stub")
 local W = require("chat_art_world")
 
--- Corrections, round two, on Daylight UI's chat art under PinnoUI's chat
+-- Corrections, round two, on Daylight UI's chat art under PenUltimate UI's chat
 -- (docs/tasks/p1-chat-art-hide.yaml, corrections.round2), on Daylight UI's real chat module.
--- The chat is taken whole or stands down whole: one invariant names everything PinnoUI's chat
+-- The chat is taken whole or stands down whole: one invariant names everything PenUltimate UI's chat
 -- needs, every entry point checks it first and after its work, and a failure stands the chat
 -- down whole.
 
 local function state(ns) return ns.ChatPanel.State() end
 
--- Everything Daylight UI's again: nothing of PinnoUI's drawn, held, claimed or hooked, and the
+-- Everything Daylight UI's again: nothing of PenUltimate UI's drawn, held, claimed or hooked, and the
 -- game's typing box back on Daylight UI's own spot.
 local function whole(DUI, ns, CH, what)
     local inst = ns.ChatPanel.Instance()
-    T.falsy(inst and inst.win.frame:IsShown(), what .. ": PinnoUI's window hidden")
-    T.falsy(W.FieldShown(ns), what .. ": PinnoUI's field hidden")
+    T.falsy(inst and inst.win.frame:IsShown(), what .. ": PenUltimate UI's window hidden")
+    T.falsy(W.FieldShown(ns), what .. ": PenUltimate UI's field hidden")
     T.falsy(ns.ChatPanel.FieldOn(), what .. ": the field off")
-    T.falsy(ns.ChatTabs.On(), what .. ": PinnoUI's tabs off")
+    T.falsy(ns.ChatTabs.On(), what .. ": PenUltimate UI's tabs off")
     T.falsy(W.IconsHeld(ns), what .. ": no Daylight UI icon held")
     T.truthy(W.ShownAll(ns), what .. ": every shell shown as found")
     T.eq(W.Drawn(CH.Box.main.topLine), 0.9, what .. ": the accent line Daylight UI's")
@@ -26,20 +26,20 @@ local function whole(DUI, ns, CH, what)
     T.isnil(DUI.APIReport.HeldBy("Chat", "boxInputAt"), what .. ": the input position released")
     T.isnil(inst and inst.hooks, what .. ": no hook")
     T.isnil(CH.Box.InputFrame(), what .. ": the typing box on Daylight UI's own target")
-    T.falsy(W.EditBoxOn(ns), what .. ": the typing box not on PinnoUI's slot")
+    T.falsy(W.EditBoxOn(ns), what .. ": the typing box not on PenUltimate UI's slot")
 end
 
--- PinnoUI draws the chat and the invariant holds.
+-- PenUltimate UI draws the chat and the invariant holds.
 local function taken(DUI, ns, CH, what)
     T.eq(state(ns), "taken", what)
     T.truthy(ns.ChatPanel.Invariant(), what .. ": the invariant holds: " .. tostring((select(2, ns.ChatPanel.Invariant()))))
     T.truthy(ns.ChatPanel.Panel().frame:IsShown(), what .. ": the window shown")
     T.truthy(W.HiddenAll(ns), what .. ": the shells hidden")
     T.eq(W.Drawn(CH.Box.main.topLine), 0, what .. ": the top line clear")
-    T.eq(DUI.APIReport.HeldBy("Chat", "panelShown"), "PinnoUI", what .. ": panelShown held")
+    T.eq(DUI.APIReport.HeldBy("Chat", "panelShown"), "PenUltimate UI", what .. ": panelShown held")
     if ns.ChatPanel.FieldOn() then
         T.truthy(W.FieldShown(ns), what .. ": the field shown")
-        T.truthy(W.EditBoxOn(ns), what .. ": the typing box on PinnoUI's slot")
+        T.truthy(W.EditBoxOn(ns), what .. ": the typing box on PenUltimate UI's slot")
     end
 end
 
@@ -94,11 +94,11 @@ T.test("chat art r2: a paint ended while Classic is not yet seen stays lost thro
     whole(DUI, ns, CH, "after Classic and back")
 end)
 
-T.test("chat art r2: Classic hides PinnoUI's frames in the call that sets it and ends the claim on the next frame", function()
+T.test("chat art r2: Classic hides PenUltimate UI's frames in the call that sets it and ends the claim on the next frame", function()
     local DUI, ns = W.World()
     DUI:Set("Chat", "style", "classic")
 
-    -- Inside Daylight UI's setting callback only PinnoUI's own frames go (round three).
+    -- Inside Daylight UI's setting callback only PenUltimate UI's own frames go (round three).
 
     T.falsy(ns.ChatPanel.Panel().frame:IsShown(), "the window hidden in the call")
     T.falsy(W.FieldShown(ns), "the field hidden in the call")
@@ -142,7 +142,7 @@ end)
 T.test("chat art r2: Classic in a fight stands the chat down at once; the field and the typing box agree on every pass", function()
     local DUI, ns, CH = W.World()
     W.Size(ns, 400, 180)
-    T.truthy(W.EditBoxOn(ns), "before: the typing box on PinnoUI's slot")
+    T.truthy(W.EditBoxOn(ns), "before: the typing box on PenUltimate UI's slot")
     W.EnterFight()
     DUI:Set("Chat", "style", "classic")
     T.falsy(W.FieldShown(ns), "in the call: no field shown")
@@ -151,9 +151,9 @@ T.test("chat art r2: Classic in a fight stands the chat down at once; the field 
     for i = 1, 4 do
         T.eq(state(ns), "classic", "pass " .. i)
         T.falsy(W.FieldShown(ns), "pass " .. i .. ": no field shown")
-        T.falsy(W.EditBoxOn(ns), "pass " .. i .. ": the typing box off PinnoUI's slot")
+        T.falsy(W.EditBoxOn(ns), "pass " .. i .. ": the typing box off PenUltimate UI's slot")
         T.falsy(ns.ChatPanel.Panel().frame:IsShown(), "pass " .. i .. ": the window hidden")
-        T.falsy(ns.ChatTabs.On(), "pass " .. i .. ": PinnoUI's tabs off")
+        T.falsy(ns.ChatTabs.On(), "pass " .. i .. ": PenUltimate UI's tabs off")
         W.Pass(CH)
     end
 
@@ -164,7 +164,7 @@ T.test("chat art r2: Classic in a fight stands the chat down at once; the field 
     for i = 1, 4 do
         T.eq(state(ns), "taken", "back, pass " .. i)
         T.truthy(W.FieldShown(ns), "back, pass " .. i .. ": the field shown")
-        T.truthy(W.EditBoxOn(ns), "back, pass " .. i .. ": the typing box on PinnoUI's slot")
+        T.truthy(W.EditBoxOn(ns), "back, pass " .. i .. ": the typing box on PenUltimate UI's slot")
         W.Pass(CH)
     end
     local errors = W.LeaveFight()
@@ -226,7 +226,7 @@ T.test("chat art r2: with another painter drawing the top line 0 then 1, a paint
     W.On(DUI)
     want = 1
     CH.Chat.Refresh(DUI:GetModule("Chat"))
-    T.eq(line:GetAlpha(), 0, "PinnoUI keeps it clear after the paint pass")
+    T.eq(line:GetAlpha(), 0, "PenUltimate UI keeps it clear after the paint pass")
     W.EnterFight()
     ns.API.Off(ns.ChatPanel.Instance().paint)
     tick()
@@ -349,10 +349,10 @@ T.test("chat art r2 state: taken + inputMoved keeps the chat and gives Daylight 
     T.eq(DUI:Get("Chat", "boxInputAt"), "bottom", "their value stands")
     T.falsy(DUI.APIReport.Owned("chat", "inputs"), "the input shells are Daylight UI's again")
 
-    -- Where the game's typing box is (corrections round three, finding 8): off PinnoUI's
+    -- Where the game's typing box is (corrections round three, finding 8): off PenUltimate UI's
     -- slot, on Daylight UI's own target, over its footer field.
 
-    T.falsy(W.EditBoxOn(ns), "the typing box off PinnoUI's slot")
+    T.falsy(W.EditBoxOn(ns), "the typing box off PenUltimate UI's slot")
     T.isnil(CH.Box.InputFrame(), "Daylight UI's own target")
     CH.Chat.Pass()
     local _, rel = _G.ChatFrame1EditBox:GetPoint(1)

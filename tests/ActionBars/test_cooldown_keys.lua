@@ -1,7 +1,7 @@
 local stub = require("stub")
 local CW = require("cdmworld")
 
--- The Cooldown Manager's icons in the action bars' shape (Study 071; PinnoUI/ActionBars/CooldownKeys.lua, Daylight.Cooldowns), on Daylight UI's
+-- The Cooldown Manager's icons in the action bars' shape (Study 071; PenUltimateUI/ActionBars/CooldownKeys.lua, Daylight.Cooldowns), on Daylight UI's
 -- Cooldown Manager and the game's own viewers.
 
 local SHOUT, REND, BLOCK, RAGE, WALL, OVERPOWER = 6673, 772, 2565, 2687, 871, 7384
@@ -10,7 +10,7 @@ local RAGE_BUFF = 29131   -- Bloodrage puts this one on you
 local STANCES = { 2457, 71, 2458 }   -- Battle, Defensive, Berserker
 
 -- Retail's rows are a spec's own: Arms has Avatar for Bloodrage and Die by the Sword for Shield Wall.
-if os.getenv("PINNOUI_GAME") == "retail" then
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then
     SHOUT, RAGE, RAGE_BUFF, WALL = REND, 107574, 107574, 118038
     STANCES = { 386164, 386208, 386196 }
 end
@@ -78,10 +78,12 @@ T.test("cooldown keys: a running buff turns the line gold and shows the tab, and
     local _, at, point = fs:GetPoint(1)
     T.eq(at, item)
     T.eq(point, "BOTTOMLEFT", "the time is on the tab")
+    T.eq(fs:GetFont(), ns.Media.FontFile(ns.Media.NAME), "in small letters")
     T.eq(ns.CooldownKeys.Swipe(item.Cooldown), ns.Media.COMIC.clear, "and the picture stays clear")
     CW.Unaura("player", RAGE_BUFF); stub.RunTimers()
     near(st.shapeOuter, ns.Style.COMIC.white, "over")
     T.eq(select(2, fs:GetPoint(1)), item.Cooldown, "the time is back in the middle")
+    T.eq(fs:GetFont(), ns.Media.FontFile(ns.Media.DISPLAY), "in the comic letters")
     clean()
 end)
 
@@ -375,7 +377,7 @@ T.test("cooldown keys: a fight's buff changes draw no icon again", function()
     clean()
 end)
 
--- Daylight UI lends an octagon to a shape PinnoUI draws itself, so its art on a piece means the icon was not dressed.
+-- Daylight UI lends an octagon to a shape PenUltimate UI draws itself, so its art on a piece means the icon was not dressed.
 local function shapeArt(st)
     local out = {}
     for _, key in ipairs({ "shapeMask", "shapeHole", "shapeShadow", "shapeOuter", "shapeBand", "shapeBg" }) do
@@ -384,7 +386,7 @@ local function shapeArt(st)
     return table.concat(out, " ")
 end
 
-T.test("cooldown keys: every size the slider allows has PinnoUI's shape, on each kind of icon", function()
+T.test("cooldown keys: every size the slider allows has PenUltimate UI's shape, on each kind of icon", function()
     for style, name in pairs({ lean = "KeyLean", cut = "KeyCut" }) do
         local _, _, AB = world({ style = style })
         local item, st, id = placed(AB, REND)
@@ -419,7 +421,7 @@ local function locked(t, f)
     t.ClearAllPoints = nil
 end
 
-T.test("cooldown keys: an icon whose dressing fails keeps PinnoUI's shape, and the fault is reported", function()
+T.test("cooldown keys: an icon whose dressing fails keeps PenUltimate UI's shape, and the fault is reported", function()
     local _, _, AB = world()
     local item, st = placed(AB, REND)
     locked(item.Cooldown:GetCountdownFontString(), function() AB.Cooldowns.Place(item) end)
@@ -436,7 +438,7 @@ T.test("cooldown keys: Daylight UI failing halfway through a shape leaves none o
     stub.errors = {}
 end)
 
-T.test("cooldown keys: an icon with no size yet has PinnoUI's shape", function()
+T.test("cooldown keys: an icon with no size yet has PenUltimate UI's shape", function()
     local _, _, AB = world()
     local item, st = placed(AB, REND)
     item:SetSize(0, 0)
@@ -529,7 +531,7 @@ T.test("cooldown keys: the settings preview takes the Cooldown Manager's own loo
     clean()
 end)
 
-T.test("cooldown keys: the rows of the look PinnoUI draws are off the page, and back without it", function()
+T.test("cooldown keys: the rows of the look PenUltimate UI draws are off the page, and back without it", function()
     local DUI, ns = world()
     local page = DUI.Options.GetPage("cdm.layout")
     local function gone()

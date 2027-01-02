@@ -2,10 +2,10 @@ local stub = require("stub")
 local RW = require("retailworld")
 local exists = require("pu_harness").exists
 
--- Every texture and font PinnoUI asks for is on disk, on both games. A path put together at run time counts too: the game
--- draws nothing for a missing file and reports nothing. The release runs test_files_on_disk_* on the unpacked zip (PINNOUI_TOC).
+-- Every texture and font PenUltimate UI asks for is on disk, on both games. A path put together at run time counts too: the game
+-- draws nothing for a missing file and reports nothing. The release runs test_files_on_disk_* on the unpacked zip (PENULTIMATEUI_TOC).
 
-local OURS = "^interface[\\/]addons[\\/]pinnoui[\\/](.+%.%w+)$"
+local OURS = "^interface[\\/]addons[\\/]penultimateui[\\/](.+%.%w+)$"
 local ALL = { module = true, chat = true, infopanel = true, tooltip = true, qol = true, skins = true, quests = true,
     actionbars = true, nameplates = true, buffs = true, procs = true, bags = true, auctionhouse = true }
 
@@ -14,7 +14,7 @@ local function recorder()
     local asked = {}
     return asked, function(path)
         if type(path) ~= "string" then return end
-        if path:lower():find(OURS) then asked[path:sub(#"Interface/AddOns/PinnoUI/" + 1):gsub("\\", "/")] = true end
+        if path:lower():find(OURS) then asked[path:sub(#"Interface/AddOns/PenUltimateUI/" + 1):gsub("\\", "/")] = true end
     end
 end
 
@@ -79,7 +79,7 @@ local function openEveryPage(W)
     stub.RunTimers()
 end
 
--- Loads PinnoUI as game and class have it, and with pages opens every settings page too.
+-- Loads PenUltimate UI as game and class have it, and with pages opens every settings page too.
 local function check(game, class, pages)
     local asked, note = recorder()
     local opts = { asShipped = true, game = game, before = function()
@@ -97,7 +97,7 @@ local function check(game, class, pages)
         if not exists(stub.PLUGIN_DIR .. file) then missing[#missing + 1] = file end
     end
     table.sort(missing)
-    T.eq(table.concat(missing, "\n"), "", "files PinnoUI asks for that are not there")
+    T.eq(table.concat(missing, "\n"), "", "files PenUltimate UI asks for that are not there")
     T.truthy(count > 1000, "the check saw the art: " .. count .. " files")
 end
 

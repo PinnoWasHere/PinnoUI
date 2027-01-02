@@ -3,7 +3,7 @@ local H = require("pu_harness")
 local W = require("raid_world")
 
 -- The raid's cost with forty members. Counted in lines of the plugin's Lua, so the numbers
--- are the same on every PC. Each cost is the run with PinnoUI's raid on minus the same run with
+-- are the same on every PC. Each cost is the run with PenUltimate UI's raid on minus the same run with
 -- it off, so only the raid's own work counts. Switching waits for a fight, so it runs outside one. Fails when:
 --   * a raid frame runs an OnUpdate while nothing happens, alone or in a fight;
 --   * one health event per member, a roster update, two members trading groups or a power

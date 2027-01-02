@@ -1,7 +1,7 @@
 local stub = require("stub")
 local H = require("pu_harness")
 
--- What the experience bar says beyond its fill (PinnoUI/InfoBars/XPFeedback.lua, docs/tasks/xp-feedback.yaml), on the real
+-- What the experience bar says beyond its fill (PenUltimateUI/InfoBars/XPFeedback.lua, docs/tasks/xp-feedback.yaml), on the real
 -- pinned Daylight UI info panel: "+N", the flash, the light on a level up, the turn to a faction, the tooltip, and
 -- that none of it moves a value back or runs at rest.
 
@@ -114,7 +114,7 @@ end)
 
 T.test("xp feedback: Daylight UI's switch and its motion switch both stop the effects", function()
     local DUI, ns, b = load()
-    T.truthy(ns.Daylight.SetSetting("InfoPanel", "xpGain", false), "the row takes a change while PinnoUI stands in")
+    T.truthy(ns.Daylight.SetSetting("InfoPanel", "xpGain", false), "the row takes a change while PenUltimate UI stands in")
     change("PLAYER_XP_UPDATE", { xp = 700 })
     T.isnil(number(b), "off: no number")
     T.isnil(piece(b, "under", "flash"), "no flash")
@@ -247,7 +247,7 @@ T.test("xp feedback: the pointer turns the bar to the faction, clicks pass throu
     local _, ns, b = load()
     watched(1200)
     T.truthy(b.frame:IsMouseMotionEnabled() and not b.frame:IsMouseClickEnabled())
-    T.truthy(ns.Daylight.SetSetting("InfoPanel", "xp.tipSide", "right"), "the row takes a change while PinnoUI stands in")
+    T.truthy(ns.Daylight.SetSetting("InfoPanel", "xp.tipSide", "right"), "the row takes a change while PenUltimate UI stands in")
     b.frame:GetScript("OnEnter")(b.frame)
     T.eq((GameTooltip:GetPoint(1)), "TOPLEFT", "opens at its right")
     pass(0.4)

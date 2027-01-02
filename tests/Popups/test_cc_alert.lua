@@ -2,7 +2,7 @@ local stub = require("stub")
 local Trap = require("secret_trap")
 require("former_look").Use()
 
--- The crowd control alert on PinnoUI's card (Banners.lua, "cc"; docs/tasks/text-banners.yaml), on Daylight UI's real alert.
+-- The crowd control alert on PenUltimate UI's card (Banners.lua, "cc"; docs/tasks/text-banners.yaml), on Daylight UI's real alert.
 
 local function load(o)
     o = o or {}
@@ -26,7 +26,7 @@ local function rgb(t) return { t:GetVertexColor() } end
 
 local function same(got, want, what) for i = 1, 3 do T.near(got[i], want[i], 1e-3, what .. ": color " .. i) end end
 
--- That alert f is on PinnoUI's card, with nothing of Daylight UI's own left on it. Its part.
+-- That alert f is on PenUltimate UI's card, with nothing of Daylight UI's own left on it. Its part.
 local function ours(DUI, ns, f, what)
     local p = partOf(ns, f)
     T.truthy(p and p.on, what .. ": dressed")
@@ -140,7 +140,7 @@ T.test("cc alert: only one that is known to be broken early is cut in two", func
     stub.timeAnimations = nil
 end)
 
-T.test("cc alert: off gives Daylight UI's alert back, the banner's own switch, the page's and PinnoUI's", function()
+T.test("cc alert: off gives Daylight UI's alert back, the banner's own switch, the page's and PenUltimate UI's", function()
     for _, key in ipairs({ "banners.ccOn", "banners.enabled", "enabled" }) do
         local DUI, ns, Alert, game, LW = load()
         LW.Land(game, "Stunned", 135860, "4.2", 2, { "d" })

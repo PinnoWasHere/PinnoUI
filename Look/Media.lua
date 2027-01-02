@@ -1,10 +1,10 @@
--- Every art file and font PinnoUI draws with, by bucket. Fonts and bar textures are also
+-- Every art file and font PenUltimate UI draws with, by bucket. Fonts and bar textures are also
 -- registered in LibSharedMedia, so players can pick them in other addons' menus.
 
 local _, ns = ...
 if not ns.ready then return end
 
-local ROOT = "Interface\\AddOns\\PinnoUI\\"
+local ROOT = "Interface\\AddOns\\PenUltimateUI\\"
 
 local Media = {
     Bars = {},
@@ -322,8 +322,8 @@ for _, corner in ipairs({ "TL", "TR", "BR", "BL" }) do
     end
 end
 
--- The PinnoUI logo on one line (tools/logo.py), 4 times as wide as high, by its height in texels.
-Media.LOGO = { aspect = 4, [64] = ROOT .. "Media\\Logo\\Logo-64.tga", [128] = ROOT .. "Media\\Logo\\Logo-128.tga" }
+-- The PenUltimate UI logo (tools/logo.py), twice as wide as high, by its height in texels.
+Media.LOGO = { aspect = 2, [128] = ROOT .. "Media\\Logo\\Logo-128.tga", [256] = ROOT .. "Media\\Logo\\Logo-256.tga" }
 
 -- The corner image to draw r px large: kind "round" or "outer", corner "TL", "TR", "BR" or "BL".
 function Media.Corner(kind, corner, r)
@@ -352,12 +352,12 @@ Media.BAR_NAMES = { SoftRelief = "Comic Relief", Embedded = "Comic Embedded", Gl
 Media.BACKGROUNDS = { ["Comic Dots"] = Media.COMIC.rise.file, ["Comic Corner"] = Media.COMIC.corner, ["Comic Fade"] = Media.COMIC.fades[6].file,
     ["Comic Grain"] = Media.SHAPES.grain, ["Comic Slate"] = Media.SURFACE.base.left }
 
--- Pinno (Study 013): Epilogue v2.112 at Instrumental 75%, SIL OFL 1.1 (Media/Fonts/OFL.txt).
--- Built by the private tools/fonts.py; the legacy kern table carries the GPOS kerning.
-Media.Fonts.Pinline600 = ROOT .. "Media\\Fonts\\Pinline-600.ttf"
-Media.Fonts.Pinline450 = ROOT .. "Media\\Fonts\\Pinline-450.ttf"
+-- Comic Page (Study 013): Epilogue v2.112 at Instrumental 75%, SIL OFL 1.1 (Media/Fonts/OFL.txt).
+-- Its keys are saved in players' settings. Built by the private tools/fonts.py; the legacy kern table carries the GPOS kerning.
+Media.Fonts.Pinline600 = ROOT .. "Media\\Fonts\\ComicPage-600.ttf"
+Media.Fonts.Pinline450 = ROOT .. "Media\\Fonts\\ComicPage-450.ttf"
 -- The same 450 with the font's own tabular figures as its digits (owner, 2026-12-04).
-Media.Fonts.Pinline450Tabular = ROOT .. "Media\\Fonts\\Pinline-450-Tabular.ttf"
+Media.Fonts.Pinline450Tabular = ROOT .. "Media\\Fonts\\ComicPage-450-Tabular.ttf"
 
 -- Asap Condensed, SIL OFL 1.1 (Media/Fonts/OFL-AsapCondensed.txt). 600 is the General font and
 -- 500 the General numbers font (owner, 2026-12-16, D11); its digits are tabular. 700 is the
@@ -365,7 +365,7 @@ Media.Fonts.Pinline450Tabular = ROOT .. "Media\\Fonts\\Pinline-450-Tabular.ttf"
 Media.Fonts.AsapCondensed500 = ROOT .. "Media\\Fonts\\AsapCondensed-500.ttf"
 Media.Fonts.AsapCondensed600 = ROOT .. "Media\\Fonts\\AsapCondensed-600.ttf"
 Media.Fonts.AsapCondensed700 = ROOT .. "Media\\Fonts\\AsapCondensed-700.ttf"
--- The titles, tags and names on PinnoUI's own art, and the bolder cut a player can pick; same family and license.
+-- The titles, tags and names on PenUltimate UI's own art, and the bolder cut a player can pick; same family and license.
 Media.Fonts.AsapCondensed600Italic = ROOT .. "Media\\Fonts\\AsapCondensed-600-Italic.ttf"
 Media.Fonts.AsapCondensed700Italic = ROOT .. "Media\\Fonts\\AsapCondensed-700-Italic.ttf"
 
@@ -404,6 +404,8 @@ Media.OLD_NAMES = {
         ["Pinline 450 Tabular"] = "Pinline450Tabular",
         ["pUI 500"] = "AsapCondensed500", ["pUI Numbers"] = "AsapCondensed500", ["pUI 600"] = "AsapCondensed600",
         ["pUI 700"] = "AsapCondensed700", ["pUI 700 Italic"] = "AsapCondensed700Italic",
+        ["PinnoUI 500"] = "AsapCondensed500", ["PinnoUI Numbers"] = "AsapCondensed500", ["PinnoUI 600"] = "AsapCondensed600",
+        ["PinnoUI 700"] = "AsapCondensed700", ["PinnoUI 700 Italic"] = "AsapCondensed700Italic",
         ["Pinno 600"] = "Pinline600", ["Pinno 450"] = "Pinline450", ["Pinno 450 Tabular"] = "Pinline450Tabular" },
     statusbar = { ["Pinline.SoftRelief"] = "SoftRelief", ["Pinline.Embedded"] = "Embedded", ["Pinline.Glass"] = "Glass",
         ["Pinline.Inlay"] = "Inlay", ["Pinline.Porcelain"] = "Porcelain",
@@ -417,7 +419,7 @@ local OLD_KEYS = { AsapCondensedNumbers = "AsapCondensed500" }
 -- The menu name of a bar texture.
 function Media.BarName(key) return Media.BAR_NAMES[key] or key end
 
--- One of Daylight UI's bar textures as a list names it: by what it looks like, since PinnoUI draws the bar. Its own one is a plain fill.
+-- One of Daylight UI's bar textures as a list names it: by what it looks like, since PenUltimate UI draws the bar. Its own one is a plain fill.
 function Media.TheirBarName(name)
     return (name:gsub("^DaylightUI %f[%w]", ""):gsub("^DaylightUI", "Plain"))
 end
@@ -486,7 +488,7 @@ Media.CYRILLIC_FILE = "frizqt___cyr.ttf"
 
 -- == General font (ledger 1.9ah item 1) ==
 
--- PinnoUI's General font, General numbers font and General heading font: font keys a component's
+-- PenUltimate UI's General font, General numbers font and General heading font: font keys a component's
 -- font setting names to follow them, as Daylight UI's "general" follows its General font. "general"
 -- stays the player's Daylight UI font. Numbers have their own General pick, so they keep tabular figures
 -- whatever the General font is (1.9j). Headings follow the General font until they have a pick of their own.
@@ -506,7 +508,7 @@ local PICKS = { [Media.GENERAL] = "font", [Media.GENERAL_NUMBERS] = "numberFont"
 
 local general, generalOf     -- the filled General store and the table it was filled from
 
--- The General settings: the player's, else the defaults (read before PinnoUI's settings
+-- The General settings: the player's, else the defaults (read before PenUltimate UI's settings
 -- exist, or while the player has set none). Reading never makes a store; create does, for a set.
 function Media.GeneralStore(create)
     local L = ns.Layout
@@ -531,7 +533,7 @@ local function generalPick(key)
 end
 Media.GeneralPick = generalPick
 
--- The faces of PinnoUI's own titles, tags, buttons and figures, and of players' names among them, which keep their small letters.
+-- The faces of PenUltimate UI's own titles, tags, buttons and figures, and of players' names among them, which keep their small letters.
 Media.TITLE, Media.SLANT = "KomikaDisplay", "AsapCondensed600Italic"
 
 -- The settings window's heading face: the General heading font once the player picked one, else the comic
@@ -573,7 +575,7 @@ function Media.FontName(key)
     return tostring(key)
 end
 
--- The value Daylight UI's General font takes for a PinnoUI font key ("lsm:<name>" for ours,
+-- The value Daylight UI's General font takes for a PenUltimate UI font key ("lsm:<name>" for ours,
 -- registered below), or nil for "general": the player's own Daylight UI font, nothing held.
 function Media.DaylightFontKey(key)
     key = ownKey("font", key) or key
@@ -582,7 +584,7 @@ function Media.DaylightFontKey(key)
     return key
 end
 
--- Holds Daylight UI's General font at PinnoUI's while PinnoUI is on, so Daylight UI's
+-- Holds Daylight UI's General font at PenUltimate UI's while PenUltimate UI is on, so Daylight UI's
 -- text that follows General takes it (owner's clarification of 1.9ah item 1); releases it
 -- otherwise. Daylight UI keeps the player's value and puts it back (Daylight.Font).
 function Media.ApplyGeneral()
@@ -607,8 +609,8 @@ function Media.WindowFile(face)
     return Media.FontFile(kin and kin[face] or pick)
 end
 
--- Dropdown choices { value, text, nil, font key } for a font setting: PinnoUI's General pick
--- first, named after the font it stands for (Daylight UI's convention), then the face of the big italic texts, PinnoUI's fonts,
+-- Dropdown choices { value, text, nil, font key } for a font setting: PenUltimate UI's General pick
+-- first, named after the font it stands for (Daylight UI's convention), then the face of the big italic texts, PenUltimate UI's fonts,
 -- the player's Daylight UI font and every SharedMedia font (Daylight UI's own included).
 -- kind "numbers" leads with the General numbers font, kind "heading" with the General heading font
 -- before the General one; kind "base" (the General settings themselves) has no General pick.
@@ -632,7 +634,7 @@ function Media.FontChoices(kind)
     return out
 end
 
--- Dropdown choices for a bar texture { value, text, file }: PinnoUI's materials, then every
+-- Dropdown choices for a bar texture { value, text, file }: PenUltimate UI's materials, then every
 -- SharedMedia bar; the file is the list's preview.
 -- Font choices carry their own key fourth: dropdowns draw each name in its font.
 function Media.BarChoices()
@@ -646,8 +648,8 @@ function Media.BarChoices()
     return out
 end
 
--- The file for a font setting: a General key is PinnoUI's General pick, "general" (or none)
--- the player's own Daylight UI font (theirs, not the one PinnoUI holds), "lsm:<name>" any
+-- The file for a font setting: a General key is PenUltimate UI's General pick, "general" (or none)
+-- the player's own Daylight UI font (theirs, not the one PenUltimate UI holds), "lsm:<name>" any
 -- SharedMedia font, a Media.Fonts key one of ours, anything else a Daylight UI font key.
 function Media.FontFile(key)
     local API = ns.API

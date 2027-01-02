@@ -1,7 +1,7 @@
 local stub = require("stub")
 local L = require("totems_parity")
 
--- The Totems page (PinnoUI/Settings/WorkspaceTotems.lua; docs/tasks/totems-preview.yaml): Daylight UI's own settings for its timers edited
+-- The Totems page (PenUltimateUI/Settings/WorkspaceTotems.lua; docs/tasks/totems-preview.yaml): Daylight UI's own settings for its timers edited
 -- in place, their place through its mover, and the preview apart from the game's timers. That the preview draws what the live timers
 -- draw is test_parity_totems.lua's.
 
@@ -193,7 +193,7 @@ T.test("totems page: X and Y move the timers live, their group once entered, and
 
     -- What unlock mode leaves behind: a handle that stands where the timers were.
 
-    SlashCmdList.PINNOUI("unlock")
+    SlashCmdList.PENULTIMATEUI("unlock")
     M.Lock()
     stub.RunTimers()
     placed(M.Handle(MOVER), { -300, 300 })
@@ -254,7 +254,7 @@ T.test("totems page: while the timers fade with a group, the Fade card says so a
     clean()
 end)
 
-T.test("totems page: the preview touches no timer of the game's, on any class, with PinnoUI's timers on or off", function()
+T.test("totems page: the preview touches no timer of the game's, on any class, with PenUltimate UI's timers on or off", function()
     for _, o in ipairs({ { class = "MAGE" }, { class = "MAGE", on = false }, { on = false } }) do
         local w = L.load(o)
         local tf, seen = _G.TotemFrame, 0

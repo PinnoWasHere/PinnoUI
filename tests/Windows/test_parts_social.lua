@@ -331,7 +331,7 @@ for _, id in ipairs({ "friends", "allies", "requests", "raid" }) do
     end)
 end
 
-T.test("parts social: a piece of PinnoUI's still drawn after the look went off fails the snapshot", function()
+T.test("parts social: a piece of PenUltimate UI's still drawn after the look went off fails the snapshot", function()
     local _, ns = load()
     local n, f = open("friends")
     L.frame(90)

@@ -6,7 +6,7 @@ require("former_look").Use()
 -- The retail classes: comic art, a color pair and a line color each. Study 058-B's collections have no art for them.
 
 local function size(path)
-    local fh = io.open((path:gsub("^Interface\\AddOns\\PinnoUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
+    local fh = io.open((path:gsub("^Interface\\AddOns\\PenUltimateUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
     T.truthy(fh, path)
     local n = fh:seek("end")
     fh:close()

@@ -31,7 +31,7 @@ local function button(DUI, main, w)
     return b
 end
 
--- Every OnUpdate of PinnoUI's own two drivers, n steps.
+-- Every OnUpdate of PenUltimate UI's own two drivers, n steps.
 local function run(n, each)
     for i = 1, n do
         local f = EnumerateFrames()
@@ -235,7 +235,7 @@ T.test("button motion: the lights round a game button's frame are the slash too"
     R.noErrors()
 end)
 
--- PinnoUI's X over x, Daylight UI's: its record, its tag's color and the contrast of the X on it.
+-- PenUltimate UI's X over x, Daylight UI's: its record, its tag's color and the contrast of the X on it.
 local function cross(ns, x)
     local m = ns.ButtonMotion.CrossOf(x)
     local tag, ink = { m.o.cell.fill:GetVertexColor() }, { m.o.strokes[1]:GetVertexColor() }
@@ -355,7 +355,7 @@ T.test("button motion: the small X of a field stands bare in its place", functio
     b:SetPoint("RIGHT", host, "RIGHT", -4, 0)
     stub.RunTimers()
     local m = ns.ButtonMotion.CrossOf(b.icon)
-    T.truthy(m.on and m.o.strokes[1]:IsShown(), "PinnoUI's X")
+    T.truthy(m.on and m.o.strokes[1]:IsShown(), "PenUltimate UI's X")
     T.falsy(m.box or m.o.cell.fill:IsShown(), "no tag")
     T.eq(select(2, m.o.cell.box:GetPoint(1)), b.icon, "where it was")
     T.rgb({ m.o.strokes[1]:GetVertexColor() }, ns.Style.COMIC.text)
@@ -378,7 +378,7 @@ T.test("button motion: a close button of the game's wears the same tag, and Dayl
     stub.RunTimers()
     local x = DUI.Widgets.DressClose(b)
     local m = cross(ns, x)
-    T.falsy(m.box, "no box of PinnoUI's yet: no tag")
+    T.falsy(m.box, "no box of PenUltimate UI's yet: no tag")
     DUI.Style.Shell(f, { window = true })
     stub.RunTimers()
     stub.RunTimers()
@@ -389,7 +389,7 @@ T.test("button motion: a close button of the game's wears the same tag, and Dayl
     R.set(ns, "otherOn", false)
     stub.RunTimers()
     T.truthy(x:IsShown(), "Daylight UI's again")
-    T.falsy(m.o.cell.fill:IsShown() or m.o.strokes[1]:IsShown(), "PinnoUI's is gone")
+    T.falsy(m.o.cell.fill:IsShown() or m.o.strokes[1]:IsShown(), "PenUltimate UI's is gone")
     T.eq(b.__hitRect[1], -DUI.Widgets.CLOSE_REACH_LEFT, "and its reach is back")
     R.set(ns, "otherOn", true)
     stub.RunTimers()

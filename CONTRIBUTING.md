@@ -6,13 +6,13 @@ rules a change must follow, and how to send it.
 
 ## Setup
 
-1. Fork this repository and clone your fork into a folder named `PinnoUI`,
-   the name the code has until the next version. Put it somewhere outside the game
-   folder. The game's launcher can't update while an editor holds files open inside it.
+1. Fork this repository and clone your fork into a folder named `PenUltimateUI`,
+   somewhere outside the game folder. The game's launcher can't update while an editor
+   holds files open inside it.
 2. Link the clone into the game. On Windows, in PowerShell:
 
    ```
-   New-Item -ItemType Junction -Path "<game>\_forever_\Interface\AddOns\PinnoUI" -Target "<your clone>"
+   New-Item -ItemType Junction -Path "<game>\_forever_\Interface\AddOns\PenUltimateUI" -Target "<your clone>"
    ```
 
 3. Install Daylight UI in the game as usual. PenUltimate UI needs it.
@@ -43,13 +43,13 @@ tag in `tests/pin.lua`; when the pin moves, check out the new tag and fetch agai
 Then, while you work:
 
 ```
-python tools/affected.py --files PinnoUI.lua    # the tests for the files you changed
-python tools/affected.py --quick --files PinnoUI.lua    # the same without the slow sweeps
+python tools/affected.py --files PenUltimateUI.lua    # the tests for the files you changed
+python tools/affected.py --quick --files PenUltimateUI.lua    # the same without the slow sweeps
 luajit tests/run.lua --par                              # everything, before you open the pull request
 ```
 
 The whole suite takes about 20 minutes on a fast 32-thread PC and much longer on a small
-one. Set `PINNOUI_FILE_BUDGET=180` for it, because the slowest files go over the usual
+one. Set `PENULTIMATEUI_FILE_BUDGET=180` for it, because the slowest files go over the usual
 60 CPU seconds. Every pull request runs the whole suite on GitHub for both games, in 20 jobs that take equally long
 (`.github/workflows/test.yml`).
 

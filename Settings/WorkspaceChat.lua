@@ -1,6 +1,6 @@
--- The chat's pages in PinnoUI Settings, by player intent (settings contract 7.11; ledger
+-- The chat's pages in PenUltimate UI Settings, by player intent (settings contract 7.11; ledger
 -- 1.9ad): General, Layout, Appearance, Visibility. Content has no chat control yet. Window, size and the chat's own
--- construction are PinnoUI's; the chat's size, font, text size, outline, tab text size, line
+-- construction are PenUltimate UI's; the chat's size, font, text size, outline, tab text size, line
 -- spacing and alignment are Daylight UI's, presented here through its public setting calls and
 -- never copied (ledger 1.9ah item 4; owner, 2026-12-08); when the chat shows and fades stays Daylight
 -- UI's, bound here; messages, links, whispers and filters are Daylight UI's own cards
@@ -282,11 +282,11 @@ end
 
 -- The module's switch, in the header.
 local function switch(parent)
-    return Controls.Check(parent, { label = "PinnoUI chat",
+    return Controls.Check(parent, { label = "PenUltimate UI chat",
         desc = function() return ChatPanel.Why() end,
         get = function() return ns.IsOn("chat.enabled") end,
         set = function(v) Daylight.SetOwn("chat.enabled", v == true); changed() end,
-        reset = Workspace.DaylightReset("PinnoUI", "chat.enabled") })
+        reset = Workspace.DaylightReset("PenUltimateUI", "chat.enabled") })
 end
 
 local layout = rows({
@@ -336,7 +336,7 @@ for _, entry in ipairs({
     { Workspace.Consumed("Chat", "align", { label = "Alignment", kind = "dropdown" }), Workspace.Consumed("Chat", "outline", { label = "Chat text outline", kind = "toggle" }),
         Workspace.Consumed("Chat", "tabSize", { label = "Chat tab text size", kind = "slider" }) },
     { B.check("Name tag on your name", "name.tag") },
-    -- PinnoUI's own: Daylight UI's tabs have no unread count text.
+    -- PenUltimate UI's own: Daylight UI's tabs have no unread count text.
     {
         function(parent)
             return Controls.Dropdown(parent, { label = "Unread count font", disabled = missing,
@@ -634,7 +634,7 @@ end
 local CHAT = "Chat.chat"
 
 Workspace.AddModule({
-    id = "chat", label = "Chat", subtitle = "PinnoUI's window and text on Daylight UI's chat",
+    id = "chat", label = "Chat", subtitle = "PenUltimate UI's window and text on Daylight UI's chat",
     enabled = "chat.enabled", switch = switch, preview = { note = "native", parts = WC.PARTS },
     tabs = {
         section("layout", "Layout", layout, { { CHAT, "Panel" } }),

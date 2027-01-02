@@ -8,7 +8,7 @@ local B = Workspace.Binder({ store = Party.Settings, set = Party.Set, defaults =
     stored = function() return ns.Layout.Peek("party") end, own = Party.Own, link = "party",
     missing = function() return false end, changed = Workspace.Refresh })
 
--- Daylight UI's own switch for party goes with PinnoUI's, from this click alone
+-- Daylight UI's own switch for party goes with PenUltimate UI's, from this click alone
 -- (Daylight.SyncNativeSwitch; see WorkspaceSecondary.lua's WS.Switch for the full reasoning).
 local function switch(parent)
     local function on() return ns.IsOn("party.enabled") end
@@ -19,7 +19,7 @@ local function switch(parent)
         if not v then ns.Daylight.SyncNativeSwitch("party", false) end
         Workspace.Refresh()
     end
-    return Controls.Check(parent, { label = "PinnoUI party", get = on, set = set,
+    return Controls.Check(parent, { label = "PenUltimate UI party", get = on, set = set,
         reset = { isDefault = function() return not on() end, run = function() set(false) end } })
 end
 
@@ -99,8 +99,7 @@ local general = B.rows({
     { field("showPlayer", "Show yourself"), field("sortBy", "Sort by") },
     "Member size (changes wait for combat to end)",
     { field("width", "Width"), field("height", "Body height"), field("bevel", "Right angle cut") },
-    { field("railHeight", "Rail height"), field("stripHeight", "Power height"), field("stripGap", "Power gap") },
-    { field("spacing", "Member spacing") },
+    { field("railHeight", "Rail height"), field("spacing", "Member spacing") },
 })
 
 local body = B.rows({
@@ -179,7 +178,7 @@ auras[#auras + 1] = { field("cc.x", "X offset"), field("cc.y", "Y offset") }
 auras[#auras + 1] = { note = "Set count to zero to hide a row. Lists follow Daylight UI’s party settings." }
 auras[#auras + 1] = "Icon look"
 auras[#auras + 1] = { note = "Debuff edges keep the game's dispel colors." }
-auras[#auras + 1] = { field("auraLook.on", "PinnoUI icon look"), field("auraLook.style", "Icon look", function() return not B.store()["auraLook.on"] end) }
+auras[#auras + 1] = { field("auraLook.on", "PenUltimate UI icon look"), field("auraLook.style", "Icon look", function() return not B.store()["auraLook.on"] end) }
 auras[#auras + 1] = "Paper tags"
 auras[#auras + 1] = { note = "Sizes are shares of the icon, so they follow its size. An icon inside the tile shows its time over its foot." }
 auras[#auras + 1] = { field("auraPaper.color", "Tag color", notPaper), field("auraPaper.alpha", "Tag opacity", notPaper), field("auraPaper.tag", "Tag height", notPaper) }
@@ -230,6 +229,7 @@ local rail = B.rows({
 })
 
 local power = B.rows({
+    "Power bar (changes wait for combat to end)", { field("stripHeight", "Power height"), field("stripGap", "Power gap") },
     "Remaining power", gradient("strip.fill"),
     { field("strip.fill.alpha", "Fill opacity"), field("strip.fill.texture", "Power bar texture") },
     "Missing power", layer("strip.well", "Well"),
@@ -330,6 +330,6 @@ tabs[#tabs + 1] = { id = "targets", label = "Targets", rows = Theirs.Rows(nil, {
 Workspace.AddModule({
     id = "party", label = "Party",
     enabled = "party.enabled", switch = switch,
-    subtitle = 'PinnoUI steps aside for “Show raid frames in party” in Daylight UI.',
+    subtitle = 'PenUltimate UI steps aside for “Show raid frames in party” in Daylight UI.',
     tabs = tabs,
 })

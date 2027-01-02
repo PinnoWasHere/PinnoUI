@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("plates_world")
 
--- The target's plate and the others each have a size on PinnoUI's own page, and a plate whose size a
+-- The target's plate and the others each have a size on PenUltimate UI's own page, and a plate whose size a
 -- new target changes eases to it (owner ask, 2026-12-28).
 
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end

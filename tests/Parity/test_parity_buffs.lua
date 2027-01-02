@@ -1,6 +1,6 @@
 local L = require("buffs_parity")
 
--- The Buffs page's preview is what Daylight UI's live bars draw with PinnoUI on them (D17; buffs_parity.lua):
+-- The Buffs page's preview is what Daylight UI's live bars draw with PenUltimate UI on them (D17; buffs_parity.lua):
 -- every control, Daylight UI's own bar settings, and the two together.
 
 T.test("parity: buffs, every control", function()

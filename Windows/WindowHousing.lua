@@ -1,5 +1,5 @@
 -- Retail's housing dashboard (the game's HousingDashboardFrame) in the look of Daylight UI's windows, as Study 078 draws it. Shells.lua draws its
--- box and its title's tag and says when it stands in PinnoUI's look (Housing.Stand).
+-- box and its title's tag and says when it stands in PenUltimate UI's look (Housing.Stand).
 --
 -- - Every page: a header strip with the window's three pages as words in it, where the game has pictures down its side.
 -- - House: Endeavors and House level as chips, the way to the house finder and the player's houses in one row.
@@ -33,7 +33,7 @@ Housing.page, Housing.AT = page, AT
 local undo, place = page.undo, page.Place
 local on, wanted, followed = false, false, false
 local font                                          -- the windows' font it was dressed in
-local made = {}                                     -- PinnoUI's plates, by the game's button they are on
+local made = {}                                     -- PenUltimate UI's plates, by the game's button they are on
 local parts = {}                                    -- the pages with a drawing
 local titled                                        -- its title on its tag (Windows.lua), while it has one
 
@@ -45,7 +45,7 @@ local function dashboard() return rawget(_G, "HousingDashboardFrame") end
 
 function Housing.On() return on end
 
--- PinnoUI's plate on button b. Read only.
+-- PenUltimate UI's plate on button b. Read only.
 function Housing.Of(b) return made[b] end
 
 local function plate(b, W, H, kind)
@@ -229,7 +229,7 @@ local function settle()
     if not Daylight.Run(dress, f) then away() end
 end
 
--- The window f stands in PinnoUI's look, or no more.
+-- The window f stands in PenUltimate UI's look, or no more.
 function Housing.Stand(_, now)
     wanted = now
     if InCombatLockdown() then return Daylight.AfterCombat(settle, "windowhousing") end

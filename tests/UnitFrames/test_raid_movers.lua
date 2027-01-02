@@ -12,7 +12,7 @@ T.test("raid movers: unlock mode shows one handle a size, and Daylight UI's own 
     local DUI, ns = W.Load({ raid = 10 })
     local db = DUI:GetModule("UnitFrames").db
     db.raid20.ownSpot, db.raid40.ownSpot = true, true
-    SlashCmdList.PINNOUI("unlock")
+    SlashCmdList.PENULTIMATEUI("unlock")
     for n, key in pairs(KEYS) do T.truthy(shown(DUI, key), "raid " .. n .. " has a handle") end
     T.falsy(shown(DUI, OLD), "the shared handle is gone")
     for _, key in ipairs(DAYLIGHT) do T.falsy(shown(DUI, key), key .. " is put away") end
@@ -190,7 +190,7 @@ T.test("raid movers: a handle is drawn over the groups its size can have, from t
             R.Set("groups", 7, 40)
             R.Set("groups", 1, 10)
             M.SetPieceScale(KEYS[20], 0.8)
-            SlashCmdList.PINNOUI("unlock")
+            SlashCmdList.PENULTIMATEUI("unlock")
             local function covers(n, used)
                 local what = direction .. " " .. way[3] .. " raid " .. n
                 local h, spot = M.Handle(KEYS[n]), R.Spot(n)

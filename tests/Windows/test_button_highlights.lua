@@ -222,7 +222,7 @@ T.test("highlights: off gives Daylight UI's colors back at once in a fight, mid-
     end
 end)
 
-T.test("highlights: a footer button of a window PinnoUI dresses too, and at once in a fight", function()
+T.test("highlights: a footer button of a window PenUltimate UI dresses too, and at once in a fight", function()
     local DUI, ns = R.load(NW.world({}))
     R.set(ns, "enabled", true)
     NW.Merchant()
@@ -252,8 +252,8 @@ T.test("highlights: a footer button of a window PinnoUI dresses too, and at once
     end
     stub.EnterCombat()
     ns.Daylight.SetOwn("enabled", false)
-    traced(b.trace, class, false, "PinnoUI off in a fight")
-    glows(b, class, false, "PinnoUI off in a fight, the lights")
+    traced(b.trace, class, false, "PenUltimate UI off in a fight")
+    glows(b, class, false, "PenUltimate UI off in a fight, the lights")
     R.noErrors()
 end)
 

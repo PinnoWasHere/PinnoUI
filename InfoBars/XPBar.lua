@@ -1,5 +1,5 @@
--- PinnoUI's experience bar, standing in for Daylight UI's (Daylight.Take "xpbar"): Daylight
--- UI's bar and the game's stay away while PinnoUI's shows. The stand-in is taken as the
+-- PenUltimate UI's experience bar, standing in for Daylight UI's (Daylight.Take "xpbar"): Daylight
+-- UI's bar and the game's stay away while PenUltimate UI's shows. The stand-in is taken as the
 -- module comes up, only while Daylight UI's bar is on. At the level cap the bar shows the
 -- watched reputation, as Daylight UI's does.
 --
@@ -75,8 +75,8 @@ XPBar.GAIN_KEYS = { "gainColor", "gainCustom", "gainAlpha", "gainSize", "flashCo
 XPBar.LAYER_KEYS = { "look", "barTexture", "border", "borderColor", "borderCustom", "borderAlpha", "borderSize", "bloom", "bloomColor",
     "bloomCustom", "bloomAlpha", "bloomBlur", "bloomSpread", "shadow", "shadowColor", "shadowAlpha", "shadowBlur",
     "shadowY", "ticks", "tickColor", "tickAlpha", "tickSize", "lean", "dotAlpha", "dotSize", "rimColor", "rimAlpha", "rimSize" }
--- The font follows PinnoUI's General numbers font from schema step 8 (Layout.Migrate); a
--- store still holding the Pinno 450 Tabular earlier builds filled in follows it too. The text
+-- The font follows PenUltimate UI's General numbers font from schema step 8 (Layout.Migrate); a
+-- store still holding the Comic Page Num earlier builds filled in follows it too. The text
 -- size earlier builds filled in is removed at schema step 10 and tagSize replaces it. Every key
 -- but fade is stored only once set; fade is filled, as the Settings page's fade controls write
 -- into it. One color starts at the accent the bar shows now.
@@ -494,7 +494,7 @@ local function adopt(s)
     if answered then s.adopted = true end
 end
 
--- The bar's saved settings. While none can be made or read (before PinnoUI's settings exist,
+-- The bar's saved settings. While none can be made or read (before PenUltimate UI's settings exist,
 -- or a secret store) it is a fresh copy of the defaults, marked spare. A write to it is dropped,
 -- the setters refuse it, and the shared defaults never change.
 -- inherited is SIZED in a store made while there is no bar: build takes the spot again, where Daylight
@@ -520,7 +520,7 @@ end
 -- units) when the player changed either from Daylight UI's default, else the curated size; and
 -- the spot: where the player saved it (mover "infopanel.xp"), else Daylight UI's own default,
 -- the bottom center 6 units up; then the player's choices (adopt). Its frame is never placed
--- while PinnoUI stands in, so it can't be measured. inherited records that adoption ran;
+-- while PenUltimate UI stands in, so it can't be measured. inherited records that adoption ran;
 -- nothing reads it, and a store never takes the size again.
 function XPBar.Inherit(s)
     local k = Layout.PxPerUnit()
@@ -905,7 +905,7 @@ function XPBar.Reset(key)
 end
 
 -- Stores one of the bar's settings (XPBar.SETTINGS) and redraws (redraw). It stores while the
--- bar is off or hidden too; nothing is written before PinnoUI's settings exist. A nil value
+-- bar is off or hidden too; nothing is written before PenUltimate UI's settings exist. A nil value
 -- resets the key (XPBar.Reset), as the Binder's reset mark asks. False when the key or value
 -- is refused.
 function XPBar.Set(key, value)
@@ -954,7 +954,7 @@ end
 local function build()
     local st = store()
     if st.inherited == SIZED then XPBar.InheritSpot(st) end
-    local f = CreateFrame("Frame", "PinnoUIXPBar", UIParent)
+    local f = CreateFrame("Frame", "PenUltimateUIXPBar", UIParent)
     f:SetFrameStrata("LOW")
     bar = XPBar.NewFace(f)
     bar.step = step
@@ -964,7 +964,7 @@ local function build()
     local s = Layout.Scale(f)
     f:SetSize(Geometry.Px(f, Layout.Px(st.w, s)), Geometry.Px(f, math.max(1, Layout.Px(st.h, s))))
     f:SetPoint("CENTER", UIParent, "CENTER", st.home and st.home.x or 0, st.home and st.home.y or 0)
-    Layout.Mover(f, XPBar.KEY, "PinnoUI experience bar", st.home)
+    Layout.Mover(f, XPBar.KEY, "PenUltimate UI experience bar", st.home)
     bar.grip = Layout.Grip(f, {
         mover = XPBar.KEY,
         bounds = function() return XPBar.MIN_W, XPBar.MIN_H, XPBar.MAX_W, XPBar.MAX_H end,
@@ -985,10 +985,10 @@ local function build()
     f:HookScript("OnHide", function() ns.DataBarLook.Edge() end)
 
     -- The bar's own fade (ledger 1.9aq item 1) through Daylight UI's public fade engine, which
-    -- reads the store's fade table. Only a bar PinnoUI stands in with fades. float = false
+    -- reads the store's fade table. Only a bar PenUltimate UI stands in with fades. float = false
     -- keeps Daylight UI's float-all switch off the bar, which has no wake (internals.md).
 
-    Daylight.RegisterFade({ key = XPBar.KEY, scope = "PinnoUI", path = "instances." .. XPBar.KEY .. ".fade", float = false,
+    Daylight.RegisterFade({ key = XPBar.KEY, scope = "PenUltimateUI", path = "instances." .. XPBar.KEY .. ".fade", float = false,
         frames = function() return bar and Daylight.Holds("xpbar") and bar.frame:IsShown() and { bar.frame } or {} end }, "InfoPanel.xp")
 end
 
@@ -1013,7 +1013,7 @@ local function unlisten()
     bar.handles = nil
 end
 
--- PinnoUI's bar hidden, its bloom and shadow put away (Render.SoftAway), and its events,
+-- PenUltimate UI's bar hidden, its bloom and shadow put away (Render.SoftAway), and its events,
 -- driver, motion, listeners, watcher and mover handle let go.
 local function stop()
     if not bar then return end
@@ -1029,7 +1029,7 @@ local function stop()
     Layout.Active(XPBar.KEY, false)
 end
 
--- Shows PinnoUI's bar while the stand-in is held; off gives Daylight UI's bar back at once.
+-- Shows PenUltimate UI's bar while the stand-in is held; off gives Daylight UI's bar back at once.
 -- No bar shows when Daylight UI's was off, was not taken, or the player turned it back on.
 function XPBar.Apply()
     local on = ns.IsOn("enabled") and ns.IsOn("xp.enabled")

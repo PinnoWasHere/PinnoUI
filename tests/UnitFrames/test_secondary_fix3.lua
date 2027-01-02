@@ -228,7 +228,7 @@ T.test("fix3 C1: Daylight UI's spell label off then on in a cast: empty, then th
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
-T.test("fix3 C1: PinnoUI's own spell label switch off then on in a cast: empty, then the spell", function()
+T.test("fix3 C1: PenUltimate UI's own spell label switch off then on in a cast: empty, then the spell", function()
     local _, _, inst = world("focus")
     cast()
     settle(inst.cast)

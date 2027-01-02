@@ -1,7 +1,7 @@
 -- The player's name in what others say in the chat: on a small gold tag in dark letters. Daylight UI finds the name, or one of the
 -- player's alert words, colors it and lays its band behind the line (DaylightUI_Chat/Extras.lua, alert; Box.lua, Box.Glows). The tag
--- goes over that word, on frames of PinnoUI's own in the lines' clip, and the line is never written to.
--- PinnoUI's own lines (Say.lua) have a tag on their name in the color of their kind, with a white line round it.
+-- goes over that word, on frames of PenUltimate UI's own in the lines' clip, and the line is never written to.
+-- PenUltimate UI's own lines (Say.lua) have a tag on their name in the color of their kind, with a white line round it.
 -- The game says where the word stands (CalculateScreenAreaFromCharacterSpan, which its own text selection uses). A word that stands on
 -- two rows, or whose place cannot be read, keeps Daylight UI's look.
 
@@ -40,10 +40,10 @@ function ChatName.Marks(text, known)
     return out
 end
 
--- The name at the start of a line of PinnoUI's own, as a mark, with the color it is written in. Only an addon can put a color in a line, so
+-- The name at the start of a line of PenUltimate UI's own, as a mark, with the color it is written in. Only an addon can put a color in a line, so
 -- no player can write one.
 local function ours(text)
-    local from, hex, words, to = text:match("()|c%x%x(%x%x%x%x%x%x)(PinnoUI[%a ]*):()|r")
+    local from, hex, words, to = text:match("()|c%x%x(%x%x%x%x%x%x)(PenUltimate UI[%a ]*):()|r")
     if not from then return nil end
     return { from = from + 10, to = to, words = words, color = Style.ParseHex(hex) }
 end
@@ -73,7 +73,7 @@ local function newTag(clip)
 end
 
 -- Sets mark m's words in the heavy title face where they fit the place, else in the line's own. False when neither is as wide as the place.
--- A name of PinnoUI's own may be narrower: its colon is under the tag too.
+-- A name of PenUltimate UI's own may be narrower: its colon is under the tag too.
 local function write(fs, m, line, wide)
     local file, size = line:GetFont()
     for _, face in ipairs({ ns.Media.FontFile(ns.Media.NAME), file }) do
@@ -86,7 +86,7 @@ local function write(fs, m, line, wide)
     return false
 end
 
--- A name of PinnoUI's own: how far its tag reaches past the place at left and right, and its lean, for a tag h px high. The tag stays inside
+-- A name of PenUltimate UI's own: how far its tag reaches past the place at left and right, and its lean, for a tag h px high. The tag stays inside
 -- the line, which starts room px before the place.
 local function reach(h, room)
     local S = Style.SAY

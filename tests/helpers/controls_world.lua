@@ -1,4 +1,4 @@
--- Daylight UI's real builders in a fake game with PinnoUI on: what the tests of its controls in PinnoUI's art share.
+-- Daylight UI's real builders in a fake game with PenUltimate UI on: what the tests of its controls in PenUltimate UI's art share.
 local stub = require("stub")
 local R = require("reach")
 
@@ -48,7 +48,7 @@ local function typed()
     end
 end
 
--- after(DUI): Daylight UI is loaded and PinnoUI is not. infopanel: its info panel, with the meter, is loaded too.
+-- after(DUI): Daylight UI is loaded and PenUltimate UI is not. infopanel: its info panel, with the meter, is loaded too.
 function C.load(on, before, after, infopanel)
     local DUI, ns = stub.LoadPlugin({ module = true, skins = true, infopanel = infopanel, after = after, before = function()
         stub.addonMeta.DaylightUI = { Version = "3.4" }
@@ -62,7 +62,7 @@ function C.load(on, before, after, infopanel)
     return DUI, ns, DUI.Skins.Kit()
 end
 
--- A frame at the scale where a unit is 1.2 px, so 059-J's px on it are /pui's.
+-- A frame at the scale where a unit is 1.2 px, so 059-J's px on it are /puui's.
 function C.room(ns, name)
     local f = CreateFrame("Frame", name, UIParent)
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
@@ -89,7 +89,7 @@ function C.switch(DUI, parent)
     return b
 end
 
--- n frames of 50 ms for every shown frame that hangs from none: Daylight UI's motion and PinnoUI's glides.
+-- n frames of 50 ms for every shown frame that hangs from none: Daylight UI's motion and PenUltimate UI's glides.
 function C.frames(n, driver)
     for _ = 1, n do
         if driver then stub.RunOnUpdate(driver, 0.05) end

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("banner_world")
 
--- The beating burst (PinnoUI/Look/PowBurst.lua) on a frame of its own: how it lands, beats and goes, and that nothing plays once it is still.
+-- The beating burst (PenUltimateUI/Look/PowBurst.lua) on a frame of its own: how it lands, beats and goes, and that nothing plays once it is still.
 
 local function new(ns)
     local f = CreateFrame("Frame", nil, UIParent)

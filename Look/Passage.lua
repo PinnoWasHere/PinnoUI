@@ -4,7 +4,7 @@
 -- and no addon can slow that. So everything drawn on the button stands in a plain veil. The veil fades in once the button
 -- shows. When the button hides, the veil stands on the screen in its place, fades out and goes back.
 --
--- Any other frame of PinnoUI's: Passage.Frame(frame, on) fades it, and hides it at the end.
+-- Any other frame of PenUltimate UI's: Passage.Frame(frame, on) fades it, and hides it at the end.
 --
 -- What lights under the pointer: Passage.Light(key, on, paint) eases its share of light.
 --

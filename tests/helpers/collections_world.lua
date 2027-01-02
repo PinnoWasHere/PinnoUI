@@ -580,7 +580,7 @@ local function build()
     return f
 end
 
--- With Daylight UI's Skins on, which draw this window under PinnoUI's look.
+-- With Daylight UI's Skins on, which draw this window under PenUltimate UI's look.
 function C.load()
     local DUI, ns = stub.LoadPlugin({ module = true, skins = true, game = "retail", before = function()
         stub.addonMeta.DaylightUI = { Version = require("pu_harness").PIN.version }

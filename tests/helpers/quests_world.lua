@@ -2,7 +2,7 @@ local stub = require("stub")
 local R = require("reach")
 
 -- Shared checks for the quest surfaces (docs/tasks/p3-quests.yaml): a fake quest world with the
--- journal, the tracker and its card, PinnoUI loaded on it, and the looks each surface should wear.
+-- journal, the tracker and its card, PenUltimate UI loaded on it, and the looks each surface should wear.
 
 local QW = require("questworld")
 local Q = {}
@@ -17,7 +17,7 @@ Q.QUESTS = {
         objs = { { text = "Okra: 1/3", have = 1, need = 3 }, { text = "Murloc Eye: 3/3", have = 3, need = 3 } } }),
 }
 
--- Daylight UI and PinnoUI in the quest world, the map built. saved: DaylightUIDB at login. before: runs once the
+-- Daylight UI and PenUltimate UI in the quest world, the map built. saved: DaylightUIDB at login. before: runs once the
 -- fake game stands, before the addons load.
 function Q.load(opts)
     opts = opts or {}
@@ -57,7 +57,7 @@ function Q.open(qns)
 end
 
 -- The tracker's box at the size its anchors give it in game round the list (Tracker.lua 501-509),
--- PinnoUI's body at the size its own anchors on the list give it, and the size change the body
+-- PenUltimate UI's body at the size its own anchors on the list give it, and the size change the body
 -- hears as the client lays it out.
 function Q.layoutBox(ns, Tr)
     local px, top, bottom = Tr.BOX_PAD[1], Tr.BOX_PAD[2], Tr.BOX_PAD[3]
@@ -73,7 +73,7 @@ function Q.layoutBox(ns, Tr)
     if f then f(b) end
 end
 
--- How far PinnoUI's tracker body reaches above the list's top, from its anchors.
+-- How far PenUltimate UI's tracker body reaches above the list's top, from its anchors.
 function Q.bodyTop(ns, Tr)
     local b = ns.Windows.Body(Tr.holder)
     for i = 1, b:GetNumPoints() do
@@ -109,7 +109,7 @@ function Q.pieces(f, test)
     return out
 end
 
--- The journal as Daylight UI drew it, PinnoUI's body left out.
+-- The journal as Daylight UI drew it, PenUltimate UI's body left out.
 function Q.snap(ns, f) return R.snapOf(ns, f) end
 
 -- The tracker's header block.
@@ -129,13 +129,13 @@ function Q.near(a, b, what) R.near(a, b, what) end
 function Q.journalNative(ns, f, what)
     T.eq(f.bg:IsShown(), true, what .. ": Daylight UI's journal background")
     local b = ns.Windows.Body(f)
-    T.truthy(b == nil or not b:IsShown(), what .. ": no PinnoUI body")
+    T.truthy(b == nil or not b:IsShown(), what .. ": no PenUltimate UI body")
 end
 
--- Journal f dressed with values v (a surface's): its background hidden under PinnoUI's body.
+-- Journal f dressed with values v (a surface's): its background hidden under PenUltimate UI's body.
 function Q.bodyAs(ns, f, v, what)
     local b = ns.Windows.Body(f)
-    T.truthy(b and b:IsShown(), what .. ": PinnoUI's body")
+    T.truthy(b and b:IsShown(), what .. ": PenUltimate UI's body")
     T.falsy(b:IsMouseEnabled(), what .. ": the body takes no clicks")
     local well = Q.vc(b.housing.well)
     Q.near(well, v.body.color, what .. ": background color")

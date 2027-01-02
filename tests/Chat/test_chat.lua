@@ -1,7 +1,7 @@
 local stub = require("stub")
 
--- The production chat window (PinnoUI/Chat/ChatPanel.lua, ChatTabs.lua, ChatField.lua) and its
--- Settings pages (PinnoUI/Settings/WorkspaceChat.lua): Daylight UI's chat art hidden by drawing only,
+-- The production chat window (PenUltimateUI/Chat/ChatPanel.lua, ChatTabs.lua, ChatField.lua) and its
+-- Settings pages (PenUltimateUI/Settings/WorkspaceChat.lua): Daylight UI's chat art hidden by drawing only,
 -- the Architectural Tonal window round the lines frame, the chat background and the input
 -- position held for the panel and the typing field, everything given back when off.
 
@@ -11,7 +11,7 @@ local stub = require("stub")
 -- record of the player's value while held.
 local function load(saved)
     local DUI, ns = stub.LoadPlugin({ module = true })
-    DUI:Set("PinnoUI", "healerMana.enabled", false)
+    DUI:Set("PenUltimateUI", "healerMana.enabled", false)
     if saved then ns.mod.db.instances = { chat = saved } end
     local fx = { holds = {}, off = {}, n = 0, writes = {}, was = {}, refuse = {}, record = {}, inputs = {},
         settings = { matchInfo = false, width = 428, height = 208, textSize = 14, tabSize = 12, lineSpacing = 2, outline = false,
@@ -31,7 +31,7 @@ local function load(saved)
         return get(self, name)
     end
 
-    -- me.Hook on the fake chat's tables: PinnoUI's chat takes the chat only with its three
+    -- me.Hook on the fake chat's tables: PenUltimate UI's chat takes the chat only with its three
     -- hooks in (corrections round two, docs/tasks/p1-chat-art-hide.yaml).
 
     fx.hooks = {}
@@ -46,7 +46,7 @@ local function load(saved)
     DUI.Set = function(_, scope, path, v)
         fx.writes[#fx.writes + 1] = scope .. ":" .. path .. "=" .. tostring(v)
         if scope == "Chat" then fx.settings[path] = v end
-        if scope == "PinnoUI" and path == "chat.enabled" then ns.mod.db.chat.enabled = v; ns.ChatPanel.Request() end
+        if scope == "PenUltimateUI" and path == "chat.enabled" then ns.mod.db.chat.enabled = v; ns.ChatPanel.Request() end
         return true
     end
     -- One setting, or many with one handle (API 1.23's batch form).
@@ -158,7 +158,7 @@ local function load(saved)
         if scope ~= "Chat" or not fx.rows[path] then return false, "no row" end
         fx.sets[#fx.sets + 1] = path .. "=" .. tostring(v)
         fx.settings[path] = v
-        if fx.changed then fx.changed("Chat", path, v, "plugin:PinnoUI") end
+        if fx.changed then fx.changed("Chat", path, v, "plugin:PenUltimateUI") end
         return true
     end
     return ns, fx
@@ -188,13 +188,13 @@ T.test("chat: no Daylight UI chat setting is held or copied; the input position 
     table.sort(want)
     T.eq(table.concat(held, ","), table.concat(want, ","), "the input position and the art-hiding holds")
     for _, key in ipairs({ "w", "h", "matchInfo", "lineSpacing", "align" }) do
-        T.isnil(rawget(st, key), key .. " is not copied into PinnoUI's store")
+        T.isnil(rawget(st, key), key .. " is not copied into PenUltimate UI's store")
     end
-    -- PinnoUI's own settings write nothing to Daylight UI.
+    -- PenUltimate UI's own settings write nothing to Daylight UI.
     local writes, offs = #fx.writes, #fx.off
     ns.ChatPanel.Set("cornerWeight", 3)
     ns.ChatPanel.Set("reach", 0.5)
-    T.eq(#fx.writes, writes, "PinnoUI's own settings write nothing")
+    T.eq(#fx.writes, writes, "PenUltimate UI's own settings write nothing")
     T.eq(#fx.off, offs, "and release nothing")
     T.eq(#fx.sets, 0)
     for _, key in ipairs({ "media.font", "textSize", "outline", "tabSize", "lineSpacing", "align", "width", "height",
@@ -554,7 +554,7 @@ T.test("chat settings: size, line spacing and alignment are Daylight UI's own ro
     ns.Controls.Set(align, "right")
     T.eq(fx.sets[#fx.sets], "align=right")
     -- Chat text size has no row that saves it, so it writes through the adapter's registered
-    -- setter, as Daylight UI's own row does; PinnoUI keeps no copy.
+    -- setter, as Daylight UI's own row does; PenUltimate UI keeps no copy.
     local size = control("Chat text size")
     T.truthy(size and not (size.o.disabled and size.o.disabled()), "enabled")
     local wrote
@@ -582,7 +582,7 @@ T.test("chat: Daylight UI's shells are hidden and its rule and top line cleared 
     T.eq(shell:GetAlpha(), 1, "hidden, not faded")
     T.eq(top:GetAlpha() * select(4, top:GetVertexColor()), 0, "Daylight UI's accent top line clear")
     T.eq(rule:GetAlpha(), 0, "the rule under the tabs clear")
-    T.eq(input:GetAlpha(), 0, "Daylight UI's input shell clear: PinnoUI's field is the art")
+    T.eq(input:GetAlpha(), 0, "Daylight UI's input shell clear: PenUltimate UI's field is the art")
     T.falsy(input:IsShown(), "and hidden, for its gradients")
     T.eq(row:GetAlpha(), 1, "the tabs stay")
     ns.mod.db.chat.enabled = false
@@ -593,9 +593,9 @@ T.test("chat: Daylight UI's shells are hidden and its rule and top line cleared 
     T.truthy(input:GetAlpha() == 1 and input:IsShown(), "off: the input shell shows again")
 end)
 
--- == PinnoUI's own tabs ==
+-- == PenUltimate UI's own tabs ==
 
--- Daylight UI's public chat tab calls as PinnoUI uses them (API 1.23 list, select and hide;
+-- Daylight UI's public chat tab calls as PenUltimate UI uses them (API 1.23 list, select and hide;
 -- 1.26 add, remove, move, side, rename, channels; each logged) and the second panel's strip.
 local function withTabs(ns, fx)
     fx.tabs = { { name = "General", picked = true, unread = 0 }, { name = "Guild", unread = 2 },
@@ -636,7 +636,7 @@ end
 
 local function tabText(d, k) return stub.Text(d.tabs.buttons[k].text) end
 
-T.test("chat tabs: PinnoUI draws each panel's tabs in Daylight UI's emptied strips", function()
+T.test("chat tabs: PenUltimate UI draws each panel's tabs in Daylight UI's emptied strips", function()
     local ns, fx = load({ look = "tonal" })
     withTabs(ns, fx)
     ns.ChatPanel.Request(); stub.RunTimers()
@@ -649,12 +649,12 @@ T.test("chat tabs: PinnoUI draws each panel's tabs in Daylight UI's emptied stri
     T.eq(stub.Text(main.tabs.buttons[2].count), "2", "the unread count, its own string")
     T.eq(#side.tabs.buttons, 1)
     T.eq(tabText(side, 1), "Loot")
-    -- In PinnoUI's panel header: from its pad, the header's height; the frame a child of
+    -- In PenUltimate UI's panel header: from its pad, the header's height; the frame a child of
     -- the row Daylight UI's strip is in, so it sits above the chat and hides with it.
     local p = ns.ChatPanel.Panel()
     T.eq(main.frame:GetParent(), fx.strip:GetParent())
     local _, rel, _, x, y = main.frame:GetPoint(1)
-    T.eq(rel, p.frame, "placed by PinnoUI's window")
+    T.eq(rel, p.frame, "placed by PenUltimate UI's window")
     T.eq(x, ns.Geometry.Px(p.frame, 7), "at the side padding")
     T.eq(y, -ns.Geometry.Px(p.frame, 7), "inside the header, 1 px below centered (chat contract 8.6)")
     T.eq(main.thick, 24, "the tab row")
@@ -952,14 +952,14 @@ T.test("chat input: held Under the panel once while on, through the public hold;
     T.eq(ns.ChatPanel.InputState(), "held")
     T.eq(fx.record["Chat:boxInputAt"], "bottom", "Daylight UI keeps the player's value while held")
     T.truthy(ns.ChatPanel.FieldOn())
-    T.eq(fx.input, ns.ChatField.Frames().slot, "the typing box goes over PinnoUI's field")
+    T.eq(fx.input, ns.ChatField.Frames().slot, "the typing box goes over PenUltimate UI's field")
     -- Follows, redraws and setting changes write nothing more.
     for _ = 1, 20 do ns.ChatPanel.Follow() end
     ns.ChatPanel.Set("textSize", 18)
     ns.ChatPanel.Request(); stub.RunTimers()
     T.eq(fx.single.boxInputAt, 1, "written once")
     T.falsy(table.concat(fx.writes, ","):find("boxInputAt", 1, true), "never through the internal setter")
-    T.isnil(rawget(ns.ChatPanel.Instance().store, "boxInputAt"), "PinnoUI keeps no copy of Daylight UI's setting")
+    T.isnil(rawget(ns.ChatPanel.Instance().store, "boxInputAt"), "PenUltimate UI keeps no copy of Daylight UI's setting")
     -- Opt-out and global disable both give it back.
     for _, off in ipairs({ "chat", "global" }) do
         if off == "chat" then ns.mod.db.chat.enabled = false else ns.mod.db.enabled = false end
@@ -1015,7 +1015,7 @@ T.test("chat input: refused by Daylight UI, the field stays off and Daylight UI'
     T.falsy(ns2.ChatPanel.FieldOn())
 end)
 
-T.test("chat input: the player changing it wins until PinnoUI's chat is next switched on", function()
+T.test("chat input: the player changing it wins until PenUltimate UI's chat is next switched on", function()
     local ns, fx = load()
     ns.ChatPanel.Request(); stub.RunTimers()
     playerSets(fx, "boxInputAt", "top")
@@ -1473,10 +1473,10 @@ T.test("chat settings: tab labels take the chat font at the tab text size; the u
     ns.ChatPanel.Request(); stub.RunTimers()
     local cp, st = ns.ChatPanel, ns.ChatPanel.Instance().store
     local tab, unread = cp.TabText(st, 1)
-    -- Daylight UI's chat font "general" is its General font: PinnoUI's while held.
+    -- Daylight UI's chat font "general" is its General font: PenUltimate UI's while held.
     T.eq(tab.font, ns.Daylight.Font.Held() and ns.Media.GENERAL or ns.Media.DAYLIGHT, "the chat font")
     T.eq(tab.size, math.floor(12 * ns.Layout.PxPerUnit() + 0.5), "Daylight UI's tab text size")
-    T.eq(unread.font, ns.Style.TYPE.numbers.font, "PinnoUI's General numbers font")
+    T.eq(unread.font, ns.Style.TYPE.numbers.font, "PenUltimate UI's General numbers font")
     T.eq(ns.Media.FontFile(unread.font), ns.Media.Fonts.AsapCondensed500, "Asap Condensed 500, untouched")
     T.eq(unread.size, 11, "11 px at the reference")
     fx.settings["media.font"] = "lsm:Arial"
@@ -1959,7 +1959,7 @@ end)
 
 -- == On Daylight UI's real chat ==
 
--- PinnoUI's chat on Daylight UI's own chat module (no fakes), with one game window and its
+-- PenUltimate UI's chat on Daylight UI's own chat module (no fakes), with one game window and its
 -- typing box, so Daylight UI dresses the box and its input shell.
 local function realChat()
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, login = false, before = function()
@@ -1968,7 +1968,7 @@ local function realChat()
         cf.editBox = CreateFrame("EditBox", "ChatFrame1EditBox", UIParent)
         _G.DEFAULT_CHAT_FRAME = cf
     end })
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.FireEvent("PLAYER_LOGIN")
     stub.RunTimers()
 
@@ -1982,7 +1982,7 @@ local function realChat()
     return ns, DUI, stub.chatModule
 end
 
--- Every art piece the public "chat" paint names that PinnoUI hides or clears: 0 when it draws
+-- Every art piece the public "chat" paint names that PenUltimate UI hides or clears: 0 when it draws
 -- nothing (shell hidden, or alpha times vertex alpha 0).
 local function clearedAlphas(ns)
     local parts = ns.API.Parts(ns.Daylight.Chat.Holder())
@@ -1999,7 +1999,7 @@ end
 
 T.test("chat on Daylight UI: the paint claim hides its shell and clears its rule, top line and input shells", function()
     local ns, DUI, CH = realChat()
-    T.truthy(ns.ChatPanel.Instance() and ns.ChatPanel.FieldOn(), "PinnoUI's chat and field are on")
+    T.truthy(ns.ChatPanel.Instance() and ns.ChatPanel.FieldOn(), "PenUltimate UI's chat and field are on")
     local a, parts = clearedAlphas(ns)
     T.truthy(#parts.inputs >= 1, "the typing box's shell is a part")
     T.eq(DUI:Get("Chat", "topLine"), true, "the player's accent top line setting is not held")
@@ -2023,7 +2023,7 @@ T.test("chat on Daylight UI: the paint claim hides its shell and clears its rule
     T.truthy(allZero((clearedAlphas(ns))), "after a style change")
 
     -- Off gives every piece back: the shell shown, each alpha 1, the top line Daylight UI's accent.
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     local back = clearedAlphas(ns)
     T.eq(back.boxTopLine, 0.9, "the top line's accent back (Box.lua 1529)")
@@ -2031,7 +2031,7 @@ T.test("chat on Daylight UI: the paint claim hides its shell and clears its rule
     for k, v in pairs(back) do T.eq(v, 1, k .. " given back") end
 end)
 
--- The tab menu offered on PinnoUI's tab: picks the size and outline items.
+-- The tab menu offered on PenUltimate UI's tab: picks the size and outline items.
 local function tabMenu(ns)
     local menu
     local open = ns.Controls.Menu
@@ -2047,7 +2047,7 @@ end
 T.test("chat on Daylight UI: the tab menu's text size and outline write Daylight UI's own settings, and the chat redraws", function()
     local ns, DUI, CH = realChat()
     local Box = CH.Box
-    T.truthy(ns.ChatTabs.Strip(false), "PinnoUI draws the tabs")
+    T.truthy(ns.ChatTabs.Strip(false), "PenUltimate UI draws the tabs")
     local writes = {}
     local set = DUI.Set
     DUI.Set = function(self, scope, path, v, ...)
@@ -2063,7 +2063,7 @@ T.test("chat on Daylight UI: the tab menu's text size and outline write Daylight
     T.eq(writes[#writes], "textSize=18", "Daylight UI's own path, through the setter its row and menu use")
     T.eq(DUI:Get("Chat", "textSize"), 18)
     T.eq(select(2, Box.main.frame:GetFont()), 18, "Daylight UI's lines redraw at once")
-    T.eq(ns.ChatPanel.TextSize(), 18, "PinnoUI reads it back")
+    T.eq(ns.ChatPanel.TextSize(), 18, "PenUltimate UI reads it back")
     local _, size2 = tabMenu(ns)
     T.eq(size2.get(), 18, "the menu shows it next time")
     size2.set("outline")
@@ -2103,7 +2103,7 @@ T.test("chat on Daylight UI: the Settings page's font, text size, outline and ta
     ns.Controls.Set(font, pick)
     T.eq(writes[#writes], "media.font=" .. pick)
     T.eq(Box.main.frame:GetFont(), DUI.Style.FontFileOf(pick), "the lines draw in it")
-    T.eq(ns.ChatPanel.Font(), pick, "PinnoUI's tab labels follow it")
+    T.eq(ns.ChatPanel.Font(), pick, "PenUltimate UI's tab labels follow it")
 
     local size = appearance(ns, "Chat text size")
     ns.Controls.Set(size, 19)
@@ -2120,7 +2120,7 @@ T.test("chat on Daylight UI: the Settings page's font, text size, outline and ta
     ns.Controls.Set(tab, 16)
     T.eq(writes[#writes], "tabSize=16")
     stub.RunTimers()
-    T.truthy(ns.ChatTabs.Strip(false).key ~= key, "PinnoUI's tabs redraw at the new size")
+    T.truthy(ns.ChatTabs.Strip(false).key ~= key, "PenUltimate UI's tabs redraw at the new size")
     DUI.Set = set
     ns.Workspace.Close()
 end)
@@ -2130,7 +2130,7 @@ end)
 local CLASS, OWN = { 0.25, 0.78, 0.92 }, { 0, 1, 0 }
 
 -- The corner panel's count on Guild and the second panel's on Loot, in the class color, which is
--- Daylight UI's accent too while PinnoUI is on (D30).
+-- Daylight UI's accent too while PenUltimate UI is on (D30).
 local function counted(look)
     local ns, fx = load({ look = look })
     withTabs(ns, fx)

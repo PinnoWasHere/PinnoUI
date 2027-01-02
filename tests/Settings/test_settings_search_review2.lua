@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- Find a setting (PinnoUI/Settings/WorkspaceSearch.lua): what the player does after an early Enter calls it off,
+-- Find a setting (PenUltimateUI/Settings/WorkspaceSearch.lua): what the player does after an early Enter calls it off,
 -- and a fight's end reads the tooltips again (docs/tasks/p3-settings-search.yaml, fix2).
 
 local function open(more)

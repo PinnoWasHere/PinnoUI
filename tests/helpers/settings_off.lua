@@ -36,7 +36,7 @@ M.RESTS = {
 }
 
 -- Retail's cooldown layouts and profiles go by specialization: a shaman's three.
-if os.getenv("PINNOUI_GAME") == "retail" then
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then
     for i = 1, 3 do M.RESTS.cooldowns["Layout / Spec " .. i .. " cooldown layout"] = "the test's character has no layouts to pick" end
     M.RESTS.cooldowns["Layout / Talent set 1 cooldown layout"], M.RESTS.cooldowns["Layout / Talent set 2 cooldown layout"] = nil, nil
     for name, color in pairs({ Elemental = "|cfffa9452", Enhancement = "|cff7aadff", Restoration = "|cff5cd6b3" }) do
@@ -59,7 +59,7 @@ local function chatColors()
     ChangeChatColor = function(kind, r, g, b) ChatTypeInfo[kind] = { r = r, g = g, b = b } end
 end
 
--- PinnoUI after a login. path: the page's switch, saved on or off before it. master false: PinnoUI's own
+-- PenUltimate UI after a login. path: the page's switch, saved on or off before it. master false: PenUltimate UI's own
 -- is saved off.
 function M.world(path, on, master)
     local spec = { login = false, before = function()
@@ -77,9 +77,9 @@ function M.world(path, on, master)
     for _, name in ipairs(ALL) do spec[name] = true end
     local DUI, ns = stub.LoadPlugin(spec)
     local modules = DUI.DB.Active().modules
-    modules.PinnoUI = modules.PinnoUI or {}
-    if path then DUI.DB.SetPath(modules.PinnoUI, path, on) end
-    if master == false then modules.PinnoUI.enabled = false end
+    modules.PenUltimateUI = modules.PenUltimateUI or {}
+    if path then DUI.DB.SetPath(modules.PenUltimateUI, path, on) end
+    if master == false then modules.PenUltimateUI.enabled = false end
     stub.FireEvent("PLAYER_LOGIN")
     DUI:Set("InfoPanel", "meter.enabled", true)
     DUI:Set("InfoPanel", "threat.enabled", true)
@@ -102,7 +102,7 @@ M.Rests = rests
 local function hides(c) return c.o.hidden ~= nil and c.o.hidden() == true end
 M.Hides = hides
 
--- Whether control c holds a setting of PinnoUI's own: setting it again to what it shows writes through no
+-- Whether control c holds a setting of PenUltimate UI's own: setting it again to what it shows writes through no
 -- setting call of Daylight UI's.
 function M.Mine(ns, c)
     if not (c.o.get and c.o.set) or c.kind == "field" then return false end
@@ -201,7 +201,7 @@ function M.edit(ns, c)
     if M.text(c.o.get()) ~= M.text(was) then return "its reset gave " .. M.text(c.o.get()) .. ", not " .. M.text(was) end
 end
 
--- Every page and its module's switch. false: it has none, and is walked with PinnoUI off.
+-- Every page and its module's switch. false: it has none, and is walked with PenUltimate UI off.
 M.PAGES = { general = false, life = false, questtracker = false, questjournal = false, character = false, bags = false, npc = false, auction = false,
     profiles = false, databar = false, datatexts = false, loot = false, flight = false, allunits = false, cooldowns = false, personal = false, procs = false, player = "player.enabled", target = "target.enabled",
     targettarget = "targettarget.enabled", focus = "focus.enabled", focustarget = "focustarget.enabled", pet = "pet.enabled", arena = "arena.enabled", boss = "boss.enabled", party = "party.enabled", raid = "raid.enabled", healermana = "healerMana.enabled",
@@ -219,7 +219,7 @@ function M.walk(id, least, look, setup)
         local ns = M.world(path, true)
         setup(ns)
         local resting = {}
-        -- A row that rules the plates PinnoUI leaves alone is named for them only while the module is on.
+        -- A row that rules the plates PenUltimate UI leaves alone is named for them only while the module is on.
         M.each(ns, id, function(name, c) resting[name:gsub(" %(other plates%)", "")] = rests(c) or hides(c) end)
         ns.Workspace.Close()
 

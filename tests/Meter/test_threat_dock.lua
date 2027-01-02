@@ -3,7 +3,7 @@ require("former_look").Sizes()
 local W = require("threat_world")
 
 -- The threat window's dock (Study 038 A; docs/tasks/p1-threat-window.yaml) on Daylight UI's real
--- info panel: docked beside or below PinnoUI's meter window, it slides out of the meter's edge
+-- info panel: docked beside or below PenUltimate UI's meter window, it slides out of the meter's edge
 -- through a clip with its alpha following; an edge tab slides it by hand until the next fight
 -- starts or ends; Daylight UI's own rule shows it; free, it keeps its mover spot.
 
@@ -336,7 +336,7 @@ T.test("threat dock: with two meter windows it docks to main; Dock to picks anot
     T.truthy(id, "a second meter window")
     ns.Meter.Apply()
     stub.RunTimers()
-    T.truthy(ns.Meter.Instance(id) and ns.Meter.Instance(id).held, "PinnoUI holds it")
+    T.truthy(ns.Meter.Instance(id) and ns.Meter.Instance(id).held, "PenUltimate UI holds it")
     T.eq(ns.Threat.Dock().id, "main", "main by default")
     ns.Workspace.Refresh()
     dockTo = W.control(ns, 2, "Dock to")

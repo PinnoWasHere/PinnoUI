@@ -4,12 +4,12 @@ local Q = require("quests_world")
 local QW = require("questworld")
 
 -- The world map for its review tests: laid out as the game lays it, with Daylight UI's Skins and
--- Quests and PinnoUI, and the checks they share.
+-- Quests and PenUltimateUI, and the checks they share.
 
 local M = {}
 
 -- The quest world with the map laid out as the game lays it (Blizzard_WorldMap.xml, as Daylight
--- UI's test_skins mapWithTop builds it), Daylight UI's Skins and Quests, and PinnoUI.
+-- UI's test_skins mapWithTop builds it), Daylight UI's Skins and Quests, and PenUltimate UI.
 function M.load(opts)
     opts = opts or {}
     local world = QW.world({ quests = Q.QUESTS, zone = "Elwynn Forest", map = true })
@@ -62,7 +62,7 @@ function M.skins() return DaylightUI:GetModule("Skins").db end
 function M.dressedAs(DUI, ns, what, hole)
     T.eq(M.shellOf(DUI):IsShown(), false, what .. ": Daylight UI's shell hidden")
     local b = ns.Windows.Body(WorldMapFrame)
-    T.truthy(b and b:IsShown(), what .. ": PinnoUI's body")
+    T.truthy(b and b:IsShown(), what .. ": PenUltimate UI's body")
     local v = Q.values(ns, nil)
     local well = b.housing.well and R.vc(b.housing.well) or { 0, 0, 0, 0 }
     if hole then
@@ -79,7 +79,7 @@ end
 function M.native(DUI, ns, what)
     T.eq(M.shellOf(DUI):IsShown(), true, what .. ": Daylight UI's shell")
     local b = ns.Windows.Body(WorldMapFrame)
-    T.truthy(b == nil or not b:IsShown(), what .. ": no PinnoUI body")
+    T.truthy(b == nil or not b:IsShown(), what .. ": no PenUltimate UI body")
 end
 
 -- The body's housing painted at the map's size now.
@@ -102,7 +102,7 @@ function M.countPaints(ns)
     return c
 end
 
--- Counts the timers PinnoUI's Windows.lua asks for.
+-- Counts the timers PenUltimate UI's Windows.lua asks for.
 function M.countTimers()
     local c = { n = 0 }
     local after = C_Timer.After
@@ -115,12 +115,12 @@ function M.countTimers()
     return c
 end
 
--- Each PinnoUI script on a frame inside the map (Daylight UI's test_mapopen rule), every script
+-- Each PenUltimate UI script on a frame inside the map (Daylight UI's test_mapopen rule), every script
 -- the fake game lists (stub.INSIDE_SCRIPTS).
 function M.oursInside()
     local out = {}
     for _, s in ipairs(stub.AddonScriptsInside(WorldMapFrame)) do
-        if s:find("PinnoUI", 1, true) then out[#out + 1] = s end
+        if s:find("PenUltimateUI", 1, true) then out[#out + 1] = s end
     end
     return out
 end

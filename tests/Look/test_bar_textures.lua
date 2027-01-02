@@ -1,7 +1,7 @@
 local stub = require("stub")
 
--- Every bar PinnoUI draws takes a bar texture (D23, docs/tasks/shared-media-names.yaml): the pick reaches the bar's fill at
--- once, its reset gives the flat fill back, and the page offers PinnoUI's textures.
+-- Every bar PenUltimate UI draws takes a bar texture (D23, docs/tasks/shared-media-names.yaml): the pick reaches the bar's fill at
+-- once, its reset gives the flat fill back, and the page offers PenUltimate UI's textures.
 
 local function file(t) return t:GetTexture() end
 

@@ -1,5 +1,5 @@
--- The Druid bars page (docs/tasks/druid-bars-finish.yaml): PinnoUI's switch in the header, Daylight UI's own
--- settings for its druid form bars edited in place (Workspace.Consumed), and each layer PinnoUI draws on them,
+-- The Druid bars page (docs/tasks/druid-bars-finish.yaml): PenUltimate UI's switch in the header, Daylight UI's own
+-- settings for its druid form bars edited in place (Workspace.Consumed), and each layer PenUltimate UI draws on them,
 -- with its color, opacity and size. X and Y are the detached stack's own mover in Daylight UI. Opening the page
 -- writes nothing.
 
@@ -33,8 +33,8 @@ local function reason() return "Daylight UI's Unit frames module must be on." en
 
 local function switch(parent)
     local get, set, reset = own("enabled")
-    return Controls.Check(parent, { label = "PinnoUI druid bars",
-        desc = "Daylight UI's druid form bars in PinnoUI's look: one leaning border round the bars that stand together, each "
+    return Controls.Check(parent, { label = "PenUltimate UI druid bars",
+        desc = "Daylight UI's druid form bars in PenUltimate UI's look: one leaning border round the bars that stand together, each "
             .. "bar in its resource's colors with printed dots. Off gives Daylight UI's look back.",
         get = function() return get() == true end, set = function(v) set(v == true) end,
         disabled = unavailable, reason = reason, reset = reset })
@@ -110,7 +110,7 @@ local function whyFixed()
 end
 
 local barsX, barsY, resetPosition = Workspace.MoverRows(DB.MOVER, { name = "Druid bars", why = whyFixed,
-    desc = "The bars' center from the screen's center, as /pui unlock's X and Y." })
+    desc = "The bars' center from the screen's center, as /puui unlock's X and Y." })
 
 -- == The page ==
 
@@ -177,7 +177,7 @@ local text = {
 
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = changed, set = function() end, defaults = {} }).rows
--- The look Daylight UI gives the bars, while PinnoUI's is off.
+-- The look Daylight UI gives the bars, while PenUltimate UI's is off.
 local THEIRS = { { "UnitFrames.druidbars", "Look", "Border and shadow", shown = function() return not Workspace.ModuleOn("druidbars") end } }
 
 local tabs = {}

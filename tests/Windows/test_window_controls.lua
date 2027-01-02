@@ -3,7 +3,7 @@ local R = require("reach")
 local C = require("controls_world")
 require("former_look").Use()
 
--- 059-J's controls on every slider, number, switch, check box, dropdown and open list Daylight UI draws (PinnoUI/Windows/WindowControls.lua, D21;
+-- 059-J's controls on every slider, number, switch, check box, dropdown and open list Daylight UI draws (PenUltimateUI/Windows/WindowControls.lua, D21;
 -- docs/tasks/global-controls-step2.yaml), on Daylight UI's real builders in a fake game.
 
 local load, room, slider, switch, frames, piece, drawn, owned, lit = C.load, C.room, C.slider, C.switch, C.frames, C.piece, C.drawn, C.owned, C.lit
@@ -22,7 +22,7 @@ local function ember(ns, disc, core, glow, color, alpha)
     return { disc = { disc, disc, color, 1 }, core = { core, core, ns.Style.FUSE.text, 1 }, glow = { glow, glow, color, alpha } }
 end
 
-T.test("controls: a slider is PinnoUI's Fuse at rest, under the pointer and held, and its number the Engraved entry", function()
+T.test("controls: a slider is PenUltimate UI's Fuse at rest, under the pointer and held, and its number the Engraved entry", function()
     local DUI, ns = load()
     local at = room(ns)
     local f = slider(DUI, at)
@@ -95,7 +95,7 @@ T.test("controls: a slider keeps its value, and a drag writes as before", functi
     R.noErrors()
 end)
 
-T.test("controls: a switch is PinnoUI's elastic switch, off, on and gliding, in a pill and in a game's check box", function()
+T.test("controls: a switch is PenUltimate UI's elastic switch, off, on and gliding, in a pill and in a game's check box", function()
     local DUI, ns, Kit = load()
     local at, muted, class = room(ns), ns.Style.Hex("a89d8a"), R.classColor(ns)
     local b = switch(DUI, at)
@@ -115,7 +115,7 @@ T.test("controls: a switch is PinnoUI's elastic switch, off, on and gliding, in 
     T.truthy(n and n[1] < 10 and n[1] > 0, "the core grows")
     frames(8)
     looks(r.view, { rimT = { 19, 2, class, 1 }, rimL = { 2, 15, class, 1 }, core = { 10, 10, class, 1 } }, "on")
-    T.eq(#{ b:GetChildren() }, 0, "no frame of PinnoUI's on it")
+    T.eq(#{ b:GetChildren() }, 0, "no frame of PenUltimate UI's on it")
     for _, side in ipairs({ "LEFT", "RIGHT", "CENTER" }) do
         b:ClearAllPoints()
         b:SetPoint(side, at, side, 0, 0)
@@ -421,10 +421,10 @@ T.test("controls: an Ace3 window's slider, number, check box and dropdown wear i
     R.noErrors()
 end)
 
-T.test("controls: Daylight UI's settings and setup, PinnoUI's own frames and a window switched off keep Daylight UI's, lists too", function()
+T.test("controls: Daylight UI's settings and setup, PenUltimate UI's own frames and a window switched off keep Daylight UI's, lists too", function()
     local DUI, ns = load()
     local WC = ns.WindowControls
-    for _, name in ipairs({ "DaylightUIOptions", "DaylightUIInstaller", "PinnoUITestFrame", "DaylightUIMadeUp" }) do
+    for _, name in ipairs({ "DaylightUIOptions", "DaylightUIInstaller", "PenUltimateUITestFrame", "DaylightUIMadeUp" }) do
         local host = room(ns, name)
         local f, b, d = slider(DUI, host), switch(DUI, host), owned(DUI, host)
         stub.RunTimers()
@@ -433,7 +433,7 @@ T.test("controls: Daylight UI's settings and setup, PinnoUI's own frames and a w
         T.eq(b.track:IsShown(), not worn, name .. ": Daylight UI's pill")
         d:GetScript("OnClick")(d)
         T.eq(WC.ListRow(DUI.Widgets.MenuRow(2)) ~= nil and WC.ListRow(DUI.Widgets.MenuRow(2)).on == true,
-            worn or name == "PinnoUITestFrame", name .. ": its list")
+            worn or name == "PenUltimateUITestFrame", name .. ": its list")
         DUI.Widgets.CloseMenu()
     end
     local craft = room(ns, "DaylightUICraft")
@@ -480,7 +480,7 @@ T.test("controls: made before the windows go on, they wear it once on; off gives
             if e.drawn then for i = 2, 4 do T.near(now[path][i], e[i], 1e-6, path .. " " .. i) end end
         end
     end
-    for path, e in pairs(now) do if not before[path] then T.falsy(e.drawn, path .. " of PinnoUI's is gone") end end
+    for path, e in pairs(now) do if not before[path] then T.falsy(e.drawn, path .. " of PenUltimate UI's is gone") end end
     R.near({ f.box:GetTextColor() }, text, "the number's color")
     T.eq(f.box:GetJustifyH(), justify, "and its side")
     R.noErrors()

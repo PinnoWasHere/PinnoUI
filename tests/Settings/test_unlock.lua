@@ -1,10 +1,10 @@
--- /pui unlock and /dui unlock (docs/tasks/lane-look-unlock.yaml, D33): each piece has one handle, on Daylight UI's real movers.
+-- /puui unlock and /dui unlock (docs/tasks/lane-look-unlock.yaml, D33): each piece has one handle, on Daylight UI's real movers.
 local stub = require("stub")
 local W = require("unlock_world")
 local MINE = W.MINE
 
--- Daylight UI's own movers PinnoUI does not replace: each keeps its handle in /dui unlock with every module of PinnoUI's on (the owner,
--- 2026-12-27). A mover Daylight UI adds must be put here or in PinnoUI/Settings/Unlock.lua.
+-- Daylight UI's own movers PenUltimate UI does not replace: each keeps its handle in /dui unlock with every module of PenUltimate UI's on (the owner,
+-- 2026-12-27). A mover Daylight UI adds must be put here or in PenUltimateUI/Settings/Unlock.lua.
 local LEFT = {}
 for keys in ([[
     unitframes.pettarget unitframes.raidPets unitframes.personal unitframes.leader unitframes.focusCastbar unitframes.healermana
@@ -18,13 +18,13 @@ for keys in ([[
 
 -- Daylight UI's arena frames stay on retail (Carriers.STAYS).
 
--- Healer Mana starts on there, and PinnoUI's stands in for Daylight UI's.
+-- Healer Mana starts on there, and PenUltimate UI's stands in for Daylight UI's.
 
-if os.getenv("PINNOUI_GAME") == "retail" then
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then
     LEFT["unitframes.arena"], LEFT["unitframes.healermana"] = true, nil
 end
 
-local function pui(words) SlashCmdList.PINNOUI(words) end
+local function pui(words) SlashCmdList.PENULTIMATEUI(words) end
 local function dui(words) SlashCmdList.DAYLIGHTUI(words) end
 
 local function areas(DUI)
@@ -36,11 +36,11 @@ end
 local function switchButton(DUI)
     for _, b in ipairs(DUI.Movers.BarButtons()) do
         local words = b.text:GetText()
-        if words == "PinnoUI only" or words == "All frames" then return b end
+        if words == "PenUltimate UI only" or words == "All frames" then return b end
     end
 end
 
-T.test("unlock: with every module on each piece has one handle: PinnoUI's in both, the rest in /dui unlock", function()
+T.test("unlock: with every module on each piece has one handle: PenUltimate UI's in both, the rest in /dui unlock", function()
     local DUI, ns = W.Load()
     local M = DUI.Movers
     local frame = CreateFrame("Frame", nil, UIParent)
@@ -61,10 +61,10 @@ T.test("unlock: with every module on each piece has one handle: PinnoUI's in bot
     local names = {}
     for _, key in ipairs(M.Keys()) do
         if LEFT[key] then
-            T.eq(all[key], before[key], key .. " in /dui unlock, as with PinnoUI off")
-            T.falsy(ours[key], key .. " in /pui unlock")
+            T.eq(all[key], before[key], key .. " in /dui unlock, as with PenUltimate UI off")
+            T.falsy(ours[key], key .. " in /puui unlock")
         else
-            T.eq(all[key], ours[key], key .. " is PinnoUI's in both, or replaced and in neither")
+            T.eq(all[key], ours[key], key .. " is PenUltimate UI's in both, or replaced and in neither")
         end
         if all[key] then
             local name = M.Get(key).label:lower()
@@ -74,12 +74,12 @@ T.test("unlock: with every module on each piece has one handle: PinnoUI's in bot
     end
     for _, key in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "party", "raid10", "raid20", "raid40", LEFT["unitframes.arena"] and "player" or "arena", "xp",
         "meter.main" }) do
-        T.truthy(ours[MINE .. key], key .. " has PinnoUI's handle")
+        T.truthy(ours[MINE .. key], key .. " has PenUltimate UI's handle")
         T.isnil(all["unitframes." .. key], key .. "'s other handle")
     end
     for _, key in ipairs({ "chat", "infopanel", "infopanel.databar", "infopanel.tracker", "qol.loot", "qol.zone", "qol.afk", "unitframes.pull", "combattext.heals",
         "combattext.notes" }) do
-        T.truthy(ours[key], key .. " moves with /pui unlock")
+        T.truthy(ours[key], key .. " moves with /puui unlock")
     end
     for _, key in ipairs({ "unitframes.pettarget", "buffs.reminders", "game.AlertFrame", "actionbars.main",
         "plugin.FieldKit.reminders" }) do
@@ -93,12 +93,12 @@ T.test("unlock: the bar's button, and either command typed in the other, change 
     local M, locks = DUI.Movers, 0
     DUI.On("UnlockChanged", function(on) if not on then locks = locks + 1 end end)
     dui("unlock")
-    T.truthy(W.Shown(DUI, MINE .. "player"), "PinnoUI's in /dui unlock")
+    T.truthy(W.Shown(DUI, MINE .. "player"), "PenUltimate UI's in /dui unlock")
     T.truthy(W.Shown(DUI, "welcome"))
     T.truthy(areas(DUI).chat)
     T.truthy(areas(DUI).combattext)
     local b = switchButton(DUI)
-    T.eq(b.text:GetText(), "PinnoUI only")
+    T.eq(b.text:GetText(), "PenUltimate UI only")
     M.OpenEditor("welcome")
     b:GetScript("OnClick")(b)
     T.eq(b.text:GetText(), "All frames")
@@ -106,7 +106,7 @@ T.test("unlock: the bar's button, and either command typed in the other, change 
     T.falsy(W.Shown(DUI, "welcome"))
     T.falsy(DUI.Motion.Shown(M.Editor()), "the hidden piece's editor closes")
     T.truthy(areas(DUI).chat)
-    T.truthy(areas(DUI).combattext, "PinnoUI's messages")
+    T.truthy(areas(DUI).combattext, "PenUltimate UI's messages")
     b:GetScript("OnClick")(b)
     T.truthy(W.Shown(DUI, "welcome"), "the button again")
     pui("unlock")
@@ -125,7 +125,7 @@ T.test("unlock: the bar's button, and either command typed in the other, change 
     W.Done(DUI)
 end)
 
-T.test("unlock: a drag in /pui unlock snaps to a piece whose handle is away, and not to one PinnoUI stands in for", function()
+T.test("unlock: a drag in /puui unlock snaps to a piece whose handle is away, and not to one PenUltimate UI stands in for", function()
     local DUI = W.Load()
     local M = DUI.Movers
     pui("unlock")

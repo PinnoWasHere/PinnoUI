@@ -32,7 +32,7 @@ local EDGES = { "top", "bottom", "left", "right" }
 Insides.LEFT_OUT = {
     { id = "forbidden", why = "The client keeps it, or a frame it sits in, from addons.", test = function(chain) return Daylight.Controls.Forbidden(chain.top) end },
     { id = "window", why = "In one of the 14 windows. Their own files draw it, behind that window's switch.", test = function(chain) return Shells.Window(chain) ~= nil end },
-    { id = "own", why = "PinnoUI's own frames, and the samples in its settings.", names = { "^PinnoUI" } },
+    { id = "own", why = "PenUltimate UI's own frames, and the samples in its settings.", names = { "^PenUltimateUI" } },
     { id = "options", why = "Daylight UI's settings and setup keep its look.", names = { "^DaylightUIOptions$", "^DaylightUIInstaller$" } },
     { id = "banner", why = "The reputation banner's bar. Banners.lua draws it.", names = { "^DaylightUIRepBanner" } },
 }
@@ -237,7 +237,7 @@ end
 
 local hears = {
 
-    -- Daylight UI's painter runs for PinnoUI. While off there is no such call to tell.
+    -- Daylight UI's painter runs for PenUltimate UI. While off there is no such call to tell.
     quiet = function() return started and K.Quiet() end,
     filled = function(stack) heard(record("stack", stack, stack.page)) end,
     columns = function(t) heard(record("columns", t, t.page), true) end,
@@ -347,7 +347,7 @@ local function listen()
         if type(path) == "string" and path:lower():find("scale$") then
             Daylight.AfterCombat(function() Daylight.Buttons.AfterScale(rescaled, "insides.scaled") end, "insides.scale")
         end
-        if scope == "PinnoUI" and not wanted() then Insides.Stop() end
+        if scope == "PenUltimateUI" and not wanted() then Insides.Stop() end
     end)
 end
 

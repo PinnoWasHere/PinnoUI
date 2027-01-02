@@ -1,5 +1,5 @@
 -- Daylight UI's separate reputation bar in the experience bar's look. Daylight UI keeps the bar: its place, size, texts, fade and tooltip
--- are its own settings. PinnoUI hides what it draws in it and draws a face of the experience bar's (XPBar.NewFace) there, with that bar's
+-- are its own settings. PenUltimate UI hides what it draws in it and draws a face of the experience bar's (XPBar.NewFace) there, with that bar's
 -- settings and in the standing's color. A bar set upright, and a reputation the client keeps to itself, stay Daylight UI's.
 
 local _, ns = ...

@@ -338,7 +338,7 @@ T.test("bars get their textures again only for another file", function()
     end)
 end)
 
-T.test("with PinnoUI off Daylight UI paints everything at once", function()
+T.test("with PenUltimate UI off Daylight UI paints everything at once", function()
     with(false, function(_, _, set, order)
         set("borderAlpha", 0.5)
         T.eq(words(order), "core Alpha Beta listener")

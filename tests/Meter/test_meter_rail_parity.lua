@@ -29,7 +29,7 @@ T.test("meter rail parity: the hover popup beside the row: title, mode line, spe
     windowLeft(ns, 900)
     local bar = hoverRow(ns, 2)
     local hp = ns.MeterHover.Panel()
-    T.truthy(hp and hp.frame:IsShown(), "PinnoUI's popup is up")
+    T.truthy(hp and hp.frame:IsShown(), "PenUltimate UI's popup is up")
     T.falsy(table.concat(fx.calls, ","):find("hover:", 1, true), "Daylight UI's popup stays closed")
     T.eq(stub.Text(hp.title), "2. Kael", "named as its row, rank included")
     local named, want = { hp.title:GetTextColor() }, ns.Style.ClassTextColor("PRIEST")

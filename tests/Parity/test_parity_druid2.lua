@@ -1,7 +1,7 @@
 local L = require("druid_parity")
 
 -- The Druid bars page's preview (D17; druid_parity.lua) in each layout, and on Daylight UI's own player frame in place of
--- PinnoUI's.
+-- PenUltimate UI's.
 
 -- Daylight UI's druid settings, written as its own options do, checked after each.
 local function put(w, key, v)
@@ -39,7 +39,7 @@ T.test("parity: druid bars, on Daylight UI's own player frame, mirrored and at e
     w:clean("Daylight UI's player")
 end)
 
-T.test("parity: druid bars, PinnoUI's Player at its own width and scale, and General's scale", function()
+T.test("parity: druid bars, PenUltimate UI's Player at its own width and scale, and General's scale", function()
     local w = L.load()
     local P = w.ns.Player
     w:open("druidbars", "Look")

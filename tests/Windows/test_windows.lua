@@ -2,7 +2,7 @@ local stub = require("stub")
 local CW = require("charworld")
 require("former_look").Use()
 
--- PinnoUI's Chromatic window (PinnoUI/Windows/Windows.lua, Study 044-045 B; docs/tasks/p3-window-shell.yaml)
+-- PenUltimate UI's Chromatic window (PenUltimateUI/Windows/Windows.lua, Study 044-045 B; docs/tasks/p3-window-shell.yaml)
 -- on Daylight UI's real Character window in its fake character world: the switch, the shell and
 -- header through the public paint, the body roles through the guarded internals, the version
 -- check, the independent opacities, the settings page, and off giving every piece back as found.
@@ -56,7 +56,7 @@ local function near(a, b, what)
     for i = 1, 3 do T.near(a[i], b[i], 1e-6, what) end
 end
 
--- A bar track as drawn: Daylight UI's own while it shows, else PinnoUI's stand-in over it (alpha 0
+-- A bar track as drawn: Daylight UI's own while it shows, else PenUltimate UI's stand-in over it (alpha 0
 -- when neither shows).
 local function seenTrack(ns, t)
     if t:IsShown() then return vc(t) end
@@ -168,7 +168,7 @@ T.test("windows: on dresses the Character window's shell and header through the 
     end
     T.eq(shellOf(DUI, f):IsShown(), false, "Daylight UI's shell hidden")
     local b = ns.Windows.Body(f)
-    T.truthy(b and b:IsShown(), "PinnoUI's body")
+    T.truthy(b and b:IsShown(), "PenUltimate UI's body")
     require("reach").under(b, f, "the window")
     local well = b.housing.well
     T.truthy(well and well:IsShown(), "background drawn")
@@ -231,7 +231,7 @@ T.test("windows: a list page's selected row, section rules and bars take B's rol
     local pane = page.pane
     local o = sheetOf(ns, C)
     T.eq(pane.bg:IsShown(), false, "Daylight UI's pane fill hidden")
-    T.truthy(o and o.side:IsShown(), "PinnoUI's pane fill")
+    T.truthy(o and o.side:IsShown(), "PenUltimate UI's pane fill")
     T.near(vc(o.side)[4], 1, 1e-6, "side pane 100%")
     T.truthy(o.sideLine:IsShown(), "pane edge")
     near(vc(o.sideLine), ns.Style.COMIC.ink, "the pane edge in ink")
@@ -290,7 +290,7 @@ T.test("windows: gear slots wear a 2 px edge in their quality color; an empty sl
     local head, wrist = C.Slots.frames.Head, C.Slots.frames.Wrist
     T.eq(head.edge.frame:IsShown(), false, "Daylight UI's outline hidden")
     local o = ns.Windows.Outline(head)
-    T.truthy(o and o.top and o.top:IsShown(), "PinnoUI's edge")
+    T.truthy(o and o.top and o.top:IsShown(), "PenUltimate UI's edge")
     near(vc(o.top), ns.Style.QUALITY[3], "rare's color in the comic look")
     local _, _, _, _, y = o.top:GetPoint(1)
     T.near(y, ns.Geometry.Px(head.icon, 2), 1e-6, "2 px out")
@@ -408,7 +408,7 @@ local function flat(t, prefix, out)
     return out
 end
 
-T.test("windows: no Daylight UI setting is written, in a fight or out, and PinnoUI off takes it all back", function()
+T.test("windows: no Daylight UI setting is written, in a fight or out, and PenUltimate UI off takes it all back", function()
     local DUI, ns, C = load()
     openPage(C, "SkillsFrame")
     local before = flat(C.module.db)
@@ -427,14 +427,14 @@ T.test("windows: no Daylight UI setting is written, in a fight or out, and Pinno
     ns.mod.db.enabled = false
     ns.Windows.Apply()
     stub.RunTimers()
-    T.eq(ns.Windows.State(), "off", "PinnoUI off takes the windows back")
+    T.eq(ns.Windows.State(), "off", "PenUltimate UI off takes the windows back")
     T.eq(DUI.Style.GetShell(C.window):IsShown(), true)
     noErrors()
 end)
 
--- Counts the calls PinnoUI itself makes to Daylight UI's function tbl[name]. A call made inside
+-- Counts the calls PenUltimate UI itself makes to Daylight UI's function tbl[name]. A call made inside
 -- Daylight UI's own work (its repaint after API.Off) is Daylight UI's, and is not counted.
-local function pinnoCalls(tbl, name, count)
+local function puuiCalls(tbl, name, count)
     local orig = tbl[name]
     tbl[name] = function(...)
         local level = 2
@@ -443,7 +443,7 @@ local function pinnoCalls(tbl, name, count)
             if not info then break end
             local src = info.source or ""
             if info.what ~= "C" and not src:find("[/\\]API%.lua$") and not src:find("[/\\]Core%.lua$") then
-                if src:find("PinnoUI[/\\]%u[%w/\\]+%.lua$") then count.n = count.n + 1 end
+                if src:find("PenUltimateUI[/\\]%u[%w/\\]+%.lua$") then count.n = count.n + 1 end
                 break
             end
             level = level + 1
@@ -457,16 +457,16 @@ local function countInternals(DUI, C)
     for _, at in ipairs({ { C.List, "Draw" }, { C.List, "PaintBar" }, { C.Colors, "Tab" }, { C.Colors, "Line" },
         { C.Slots, "Paint" }, { C.Window, "Refresh" }, { DUI.Widgets, "Tint" }, { DUI.Widgets, "PaintBarTexture" },
         { DUI.APIReport, "Owned" } }) do
-        pinnoCalls(at[1], at[2], calls)
+        puuiCalls(at[1], at[2], calls)
     end
     for _, def in pairs(C.Window.pages) do
-        if type(def.Refresh) == "function" then pinnoCalls(def, "Refresh", calls) end
+        if type(def.Refresh) == "function" then puuiCalls(def, "Refresh", calls) end
     end
     return calls
 end
 
 -- Review round 2, finding B: a failed check dresses nothing, public pieces included.
-T.test("windows: an API PinnoUI is not written on dresses nothing and calls no internal", function()
+T.test("windows: an API PenUltimate UI is not written on dresses nothing and calls no internal", function()
     local DUI, ns, C = load()
     DUI.API.minor = 31
     local f = C.window
@@ -479,7 +479,7 @@ T.test("windows: an API PinnoUI is not written on dresses nothing and calls no i
     T.isnil(ns.Windows.Body(f), "no body")
     T.falsy(DUI.APIReport.Painting("window"), "no paint")
     T.eq(shellOf(DUI, f):IsShown(), true, "Daylight UI's shell")
-    T.isnil(ns.Windows.Outline(C.Slots.frames.Head), "no PinnoUI edge")
+    T.isnil(ns.Windows.Outline(C.Slots.frames.Head), "no PenUltimate UI edge")
     sameSnap(before, snap(f), "the whole window Daylight UI's")
     set(ns, "bodyAlpha", 0.5)
     openPage(C, "SkillsFrame")
@@ -509,14 +509,14 @@ T.test("windows: the page has its switches and one opacity; opening it writes no
     for k, v in pairs(ns.mod.db.windows) do stored[k] = v end
     ns.Workspace.Open("windows")
     local labels = {}
-    labels["PinnoUI windows"] = true
+    labels["PenUltimate UI windows"] = true
     for _, row in ipairs(ns.Workspace.Window().page.rows) do
         for _, c in ipairs(row.controls or {}) do
             local label = c and (c.o.label or c.text and c.text:GetText())
             if label then labels[type(label) == "function" and label() or label] = true end
         end
     end
-    T.truthy(labels["PinnoUI windows"], "the switch")
+    T.truthy(labels["PenUltimate UI windows"], "the switch")
     for _, s in ipairs(ns.Style.WINDOW.switches) do T.truthy(labels[s[2]], s[2]) end
     T.truthy(labels["Window opacity (%)"], "the opacity")
     for k, v in pairs(stored) do T.eq(ns.mod.db.windows[k], v, "unchanged: " .. k) end
@@ -534,7 +534,7 @@ local function firstRow(L, withBar)
 end
 
 -- Retail has neither Skills nor PvP there.
-local PAGES = os.getenv("PINNOUI_GAME") == "retail" and { "ReputationFrame", "PaperDollFrame", "ReputationFrame" }
+local PAGES = os.getenv("PENULTIMATEUI_GAME") == "retail" and { "ReputationFrame", "PaperDollFrame", "ReputationFrame" }
     or { "SkillsFrame", "PVPRankFrame", "ReputationFrame", "PaperDollFrame", "SkillsFrame" }
 
 local function visitAll(C)
@@ -573,16 +573,16 @@ end)
 -- Finding 2: Daylight UI refuses a hook on a table the game also names (API.lua gameTable).
 T.test("windows: a refused hook leaves its own pieces Daylight UI's; the other hooks still dress", function()
     local _, ns, C = load()
-    _G.PinnoUITestSlots = C.Slots
+    _G.PenUltimateUITestSlots = C.Slots
     set(ns, "enabled", true)
-    _G.PinnoUITestSlots = nil
+    _G.PenUltimateUITestSlots = nil
     openPage(C, "PaperDollFrame")
     local hooks = ns.Windows.Hooks()
     T.isnil(hooks.slot, "fixture: the slot hook was refused")
     T.truthy(hooks.tab and hooks.page, "the others were made")
     local head = C.Slots.frames.Head
     T.eq(head.edge.frame:IsShown(), true, "Daylight UI's edge stays")
-    T.isnil(ns.Windows.Outline(head), "no PinnoUI edge over it")
+    T.isnil(ns.Windows.Outline(head), "no PenUltimate UI edge over it")
     local e = {}
     for k, v in pairs(head.entry) do e[k] = v end
     e.quality = 2
@@ -617,7 +617,7 @@ T.test("windows: a version check lost while on gives the whole window back, publ
     T.eq(ns.Windows.Pending(), 0, "every piece given back")
     T.falsy(DUI.APIReport.Painting("window"), "the paint stopped")
     T.eq(shellOf(DUI, f):IsShown(), true, "Daylight UI's shell back")
-    T.falsy(ns.Windows.Body(f):IsShown(), "PinnoUI's body gone")
+    T.falsy(ns.Windows.Body(f):IsShown(), "PenUltimate UI's body gone")
     sameSnap(before, snap(f, { [ns.Windows.Body(f)] = true }), "after the check was lost")
     visitAll(C)
     sameSnap(before, snap(f, { [ns.Windows.Body(f)] = true }), "every page seen again")
@@ -708,7 +708,7 @@ T.test("windows: Daylight UI's palette changes keep hidden pieces hidden; off gi
         DUI:Set("general", "palette", { ["character.inset"] = { 0.2, 0.3, 0.4, 0.58 }, ["widget.barTrack"] = { 0.5, 0.6, 0.7, 0.1 } })
         stub.RunTimers()
         T.eq(card.fill:IsShown(), false, "the card fill stays hidden")
-        T.near(vc(ns.Windows.Overlay(card.fill))[4], 1, 1e-6, "PinnoUI's card 100%")
+        T.near(vc(ns.Windows.Overlay(card.fill))[4], 1, 1e-6, "PenUltimate UI's card 100%")
         set(ns, "sideAlpha", 0)
         T.eq(card.fill:IsShown(), false, "at 0 nothing shows")
         T.near(seenTrack(ns, row.bar.track)[4], 0.30, 1e-6, "the track stays B's")
@@ -809,7 +809,7 @@ T.test("windows: another painter's rule, top line and tabs stay its own, on and 
 end)
 
 -- Finding 10.
-T.test("windows: a Character scale change measures PinnoUI's pieces again", function()
+T.test("windows: a Character scale change measures PenUltimate UI's pieces again", function()
     local DUI, ns, C = load()
     set(ns, "enabled", true)
     local page = openPage(C, "PaperDollFrame")
@@ -849,27 +849,27 @@ end)
 
 -- == Review round 2 (docs/tasks/p3-window-shell-review2.md) ==
 
--- Whether the caller of the function at level 2 is PinnoUI itself (through Daylight UI's guard
+-- Whether the caller of the function at level 2 is PenUltimate UI itself (through Daylight UI's guard
 -- or hook machinery), not Daylight UI's own code.
-local function fromPinno()
+local function fromOwn()
     local level = 3
     while true do
         local info = debug.getinfo(level, "S")
         if not info then return false end
         local src = info.source or ""
         if info.what ~= "C" and not src:find("[/\\]API%.lua$") and not src:find("[/\\]Core%.lua$") then
-            return src:find("PinnoUI[/\\]%u[%w/\\]+%.lua$") ~= nil
+            return src:find("PenUltimateUI[/\\]%u[%w/\\]+%.lua$") ~= nil
         end
         level = level + 1
     end
 end
 
--- t[name] refuses its next call made by PinnoUI itself (Daylight UI's own calls pass), once.
+-- t[name] refuses its next call made by PenUltimate UI itself (Daylight UI's own calls pass), once.
 local function refuseOnce(t, name, why)
     local orig = t[name]
     local armed = true
     t[name] = function(...)
-        if armed and fromPinno() then
+        if armed and fromOwn() then
             armed = false
             error(why, 0)
         end
@@ -976,11 +976,11 @@ T.test("windows: on again while the paint waits to stop takes that paint up; no 
     T.truthy(DUI.APIReport.Painting("window"), "fixture: the paint still runs")
     T.truthy(ns.Windows.Pending() > 0, "and waits")
     set(ns, "enabled", true)
-    T.eq(DUI.APIReport.Changes("PinnoUI").paints.window, 1, "one painter")
+    T.eq(DUI.APIReport.Changes("PenUltimateUI").paints.window, 1, "one painter")
     T.eq(shellOf(DUI, C.window):IsShown(), false, "the window dressed")
     DUI.API.Off = off
     set(ns, "enabled", false)
-    T.eq(DUI.APIReport.Changes("PinnoUI").paints.window, 0, "none left")
+    T.eq(DUI.APIReport.Changes("PenUltimateUI").paints.window, 0, "none left")
     T.falsy(DUI.APIReport.Painting("window"))
     T.eq(ns.Windows.Pending(), 0)
     noErrors()
@@ -1012,8 +1012,8 @@ T.test("windows: a hook that will not unhook is kept, taken up again on, never m
     onlyRefusals({ "refused Unhook" })
 end)
 
--- Finding E: PinnoUI's own piece refuses to hide.
-T.test("windows: PinnoUI's own piece that refuses to hide is tried again", function()
+-- Finding E: PenUltimate UI's own piece refuses to hide.
+T.test("windows: PenUltimate UI's own piece that refuses to hide is tried again", function()
     local _, ns, C = load()
     set(ns, "enabled", true)
     local page = openPage(C, "SkillsFrame")
@@ -1021,7 +1021,7 @@ T.test("windows: PinnoUI's own piece that refuses to hide is tried again", funct
     over.Hide = function() error("refused Hide", 0) end
     set(ns, "enabled", false)
     T.eq(page.pane.bg:IsShown(), true, "Daylight UI's fill back")
-    T.eq(over:IsShown(), true, "fixture: PinnoUI's would not hide")
+    T.eq(over:IsShown(), true, "fixture: PenUltimate UI's would not hide")
     T.truthy(ns.Windows.Pending() > 0, "it waits")
     over.Hide = nil
     stub.RunTimers()
@@ -1107,7 +1107,7 @@ T.test("windows: in a fight a protected frame waits for the fight's end, and the
     stub.LeaveCombat()
     stub.RunTimers()
     T.eq(head.edge.frame:IsShown(), true, "given back once the fight is over")
-    T.falsy(ns.Windows.Outline(head).top:IsShown(), "PinnoUI's edge gone")
+    T.falsy(ns.Windows.Outline(head).top:IsShown(), "PenUltimate UI's edge gone")
     T.eq(ns.Windows.Pending(), 0)
     T.falsy(DUI.APIReport.Painting("window"))
     stub.secure = false
@@ -1152,7 +1152,7 @@ T.test("windows: a hook ended after it was made gives its pieces back on the nex
         end
         T.isnil(ns.Windows.Hooks().slot, path .. ": the ended hook dropped")
         T.eq(head.edge.frame:IsShown(), true, path .. ": Daylight UI's edge back")
-        T.falsy(ns.Windows.Outline(head).top:IsShown(), path .. ": no stale PinnoUI edge")
+        T.falsy(ns.Windows.Outline(head).top:IsShown(), path .. ": no stale PenUltimate UI edge")
         T.eq(ns.Windows.Pending(), 0, path)
         noErrors()
     end
@@ -1414,7 +1414,7 @@ T.test("windows: off, the recorders and watchers keep nothing and Daylight UI's 
     firstRow(L):GetScript("OnClick")(firstRow(L))
     stub.RunTimers()
 
-    -- Each call of PinnoUI's post-hooks is counted.
+    -- Each call of PenUltimate UI's post-hooks is counted.
 
     local calls = 0
     local hsf = _G.hooksecurefunc
@@ -1437,7 +1437,7 @@ T.test("windows: off, the recorders and watchers keep nothing and Daylight UI's 
     T.eq(recs, 0, "no paint recorded for a piece given back")
     T.eq(held, 0, "no shown state watched for a piece given back")
 
-    -- Lines PinnoUI runs (Windows.lua) per call of its post-hooks, over 100 of Daylight UI's
+    -- Lines PenUltimate UI runs (Windows.lua) per call of its post-hooks, over 100 of Daylight UI's
     -- refreshes while off: each returns at once.
 
     calls = 0
@@ -1449,18 +1449,18 @@ T.test("windows: off, the recorders and watchers keep nothing and Daylight UI's 
     end
     debug.sethook(function()
         local info = debug.getinfo(2, "S")
-        if info and (info.source or ""):find("PinnoUI[/\\]Windows[/\\]Windows%.lua$") then lines = lines + 1 end
+        if info and (info.source or ""):find("PenUltimateUI[/\\]Windows[/\\]Windows%.lua$") then lines = lines + 1 end
     end, "l")
     for _ = 1, 100 do C.Window.pages.skills.Refresh(skills) end
     debug.sethook()
     if hasJit then jit.on() end
     _G.hooksecurefunc = hsf
-    T.truthy(calls > 0, "fixture: Daylight UI wrote to pieces PinnoUI dressed")
+    T.truthy(calls > 0, "fixture: Daylight UI wrote to pieces PenUltimate UI dressed")
     T.truthy(lines <= calls, ("one line a call: %d lines for %d calls"):format(lines, calls))
     noErrors()
 end)
 
-T.test("windows: Daylight UI's MOD pass reads nothing of PinnoUI's; a row selection makes no color objects", function()
+T.test("windows: Daylight UI's MOD pass reads nothing of PenUltimate UI's; a row selection makes no color objects", function()
     withShared(function(share)
         local DUI, ns, C = load()
         share()
@@ -1469,7 +1469,7 @@ T.test("windows: Daylight UI's MOD pass reads nothing of PinnoUI's; a row select
         openPage(C, "SkillsFrame")
         local reads = { n = 0 }
         for _, r in ipairs(skills.list.rows) do
-            if r.bar and r.bar.grain then pinnoCalls(r.bar.grain, "GetBlendMode", reads) end
+            if r.bar and r.bar.grain then puuiCalls(r.bar.grain, "GetBlendMode", reads) end
         end
         C.window:Hide()
         reads.n = 0
@@ -1480,7 +1480,7 @@ T.test("windows: Daylight UI's MOD pass reads nothing of PinnoUI's; a row select
         T.eq(reads.n, 0, "no blend mode read for Daylight UI's MOD pass")
         C.window:Show()
         local made = { n = 0 }
-        pinnoCalls(_G, "CreateColor", made)
+        puuiCalls(_G, "CreateColor", made)
         local rows = {}
         for _, r in ipairs(skills.list.rows) do
             if r.item and r.item.kind ~= "head" then rows[#rows + 1] = r end
@@ -1493,13 +1493,13 @@ T.test("windows: Daylight UI's MOD pass reads nothing of PinnoUI's; a row select
     end)
 end)
 
--- Whether PinnoUI's window dressing (Windows.lua) is on the stack.
+-- Whether PenUltimate UI's window dressing (Windows.lua) is on the stack.
 local function fromWindows()
     local level = 3
     while true do
         local info = debug.getinfo(level, "S")
         if not info then return false end
-        if (info.source or ""):find("PinnoUI[/\\]Windows[/\\]Windows%.lua$") then return true end
+        if (info.source or ""):find("PenUltimateUI[/\\]Windows[/\\]Windows%.lua$") then return true end
         level = level + 1
     end
 end
@@ -1515,7 +1515,7 @@ T.test("windows: a check lost while on stops with no Daylight UI helper or handl
             setmetatable(h, { __index = function(_, k)
                 if k == "dead" then
                     local info = debug.getinfo(2, "S")
-                    if info and (info.source or ""):find("PinnoUI[/\\]%u[%w/\\]+%.lua$") then reads.n = reads.n + 1 end
+                    if info and (info.source or ""):find("PenUltimateUI[/\\]%u[%w/\\]+%.lua$") then reads.n = reads.n + 1 end
                 end
             end })
         end
@@ -1537,14 +1537,14 @@ T.test("windows: a check lost while on stops with no Daylight UI helper or handl
         T.eq(shellOf(DUI, f):IsShown(), false, "fixture: dressed")
         local calls = countInternals(DUI, C)
 
-        -- Daylight UI's guard helpers, counted when PinnoUI's own code calls them (Daylight UI's
+        -- Daylight UI's guard helpers, counted when PenUltimate UI's own code calls them (Daylight UI's
         -- public calls use them inside).
 
         for _, name in ipairs({ "SafeReturn", "SafeCall" }) do
             local orig = DUI[name]
             DUI[name] = function(...)
                 local info = debug.getinfo(2, "S")
-                    if info and (info.source or ""):find("PinnoUI[/\\]%u[%w/\\]+%.lua$") and fromWindows() then
+                    if info and (info.source or ""):find("PenUltimateUI[/\\]%u[%w/\\]+%.lua$") and fromWindows() then
                     calls.n = calls.n + 1
                 end
                 return orig(...)
@@ -1556,7 +1556,7 @@ T.test("windows: a check lost while on stops with no Daylight UI helper or handl
         local Px = DUI.Pixel.Px
         DUI.Pixel.Px = function(...)
             local info = debug.getinfo(2, "S")
-            if info and (info.source or ""):find("PinnoUI[/\\]%u[%w/\\]+%.lua$") and fromWindows() then
+            if info and (info.source or ""):find("PenUltimateUI[/\\]%u[%w/\\]+%.lua$") and fromWindows() then
                 calls.n = calls.n + 1
             end
             return Px(...)
@@ -1582,7 +1582,7 @@ T.test("windows: a check lost while on stops with no Daylight UI helper or handl
     end
 end)
 
--- B2: Daylight UI's palette keeps following a track PinnoUI dressed, through a lost check.
+-- B2: Daylight UI's palette keeps following a track PenUltimate UI dressed, through a lost check.
 T.test("windows: a palette change while dressed and a lost check leave the track following the palette", function()
     stub.AlphaRule = true
     local ok, err = pcall(function()
@@ -1635,7 +1635,7 @@ T.test("windows: a check lost while a retry waits, or before the body's size cha
     set(ns, "enabled", true)
     local body = ns.Windows.Body(f)
     local px = { n = 0 }
-    pinnoCalls(DUI.Pixel, "Px", px)
+    puuiCalls(DUI.Pixel, "Px", px)
     DUI.API.minor = 31
     body:GetScript("OnSizeChanged")(body)
     T.eq(px.n, 0, "the size change paints nothing")
@@ -1711,9 +1711,9 @@ T.test("windows: a window built while the paint waits to stop keeps its layout, 
             T.eq(ns.Windows.Pending(), 0, "off")
         else
             set(ns, "enabled", true)
-            T.eq(DUI.APIReport.Changes("PinnoUI").paints.window, 1, "on: one painter")
+            T.eq(DUI.APIReport.Changes("PenUltimateUI").paints.window, 1, "on: one painter")
             T.eq(shellOf(DUI, f):IsShown(), false, "on: the shell dressed")
-            T.truthy(ns.Windows.Body(f) and ns.Windows.Body(f):IsShown(), "on: PinnoUI's body")
+            T.truthy(ns.Windows.Body(f) and ns.Windows.Body(f):IsShown(), "on: PenUltimate UI's body")
             T.truthy(ns.Windows.Hooks().page, "on: the page hooks")
             set(ns, "enabled", false)
             sameValue(layout, layoutOf(f), "on, then off: the layout")
@@ -1728,7 +1728,7 @@ T.test("windows: a refused header repaint and a refused stop of its repaint pain
     local f = C.window
     openPage(C, "PaperDollFrame")
 
-    -- Every window paint PinnoUI registers, and how many of them run as a new one first paints.
+    -- Every window paint PenUltimate UI registers, and how many of them run as a new one first paints.
     -- The game windows' paint (docs/tasks/p3-gamewindow.yaml) is another kind's, and not counted.
 
     local handles, most = {}, 0
@@ -1772,19 +1772,19 @@ T.test("windows: a refused header repaint and a refused stop of its repaint pain
     ns.mod.db.windows.enabled = true
     ns.Windows.Apply()
     T.truthy(most <= 1, "never a second painter: " .. most)
-    T.eq(DUI.APIReport.Changes("PinnoUI").paints.window, 1, "one painter")
+    T.eq(DUI.APIReport.Changes("PenUltimateUI").paints.window, 1, "one painter")
     stub.RunTimers()
-    T.eq(DUI.APIReport.Changes("PinnoUI").paints.window, 1, "one painter after the retries")
+    T.eq(DUI.APIReport.Changes("PenUltimateUI").paints.window, 1, "one painter after the retries")
     ns.me.Paint = paint0
     DUI.Win.Repaint, DUI.API.Off = repaint, off
     set(ns, "enabled", false)
-    T.eq(DUI.APIReport.Changes("PinnoUI").paints.window, 0)
+    T.eq(DUI.APIReport.Changes("PenUltimateUI").paints.window, 0)
     T.eq(ns.Windows.Pending(), 0)
     onlyRefusals({ "refused repaint", "refused API.Off" })
 end)
 
 -- D2/E1: a read that fails while giving back loses nothing.
-T.test("windows: PinnoUI's body or pane fill refusing its first IsShown off is still hidden", function()
+T.test("windows: PenUltimate UI's body or pane fill refusing its first IsShown off is still hidden", function()
     for _, which in ipairs({ "body", "overlay" }) do
         local DUI, ns, C = load()
         set(ns, "enabled", true)
@@ -1821,12 +1821,12 @@ T.test("windows: a title anchor read that fails before the stop keeps the whole 
     onlyRefusals({ "refused GetPoint" })
 end)
 
--- t[name] does nothing on its next call made by PinnoUI itself, once.
+-- t[name] does nothing on its next call made by PenUltimate UI itself, once.
 local function ignoreOnce(t, name)
     local orig = t[name]
     local armed = true
     t[name] = function(...)
-        if armed and fromPinno() then
+        if armed and fromOwn() then
             armed = false
             return
         end
@@ -1856,7 +1856,7 @@ T.test("windows: a pane fill or tab width that silently refuses to go back is tr
         T.falsy(armed(), which .. ": fixture: ignored once")
         for _ = 1, 3 do stub.RunTimers() end
         T.eq(page.pane.bg:IsShown(), true, which .. ": Daylight UI's pane fill back")
-        T.falsy(sheetOf(ns, C).side:IsShown(), which .. ": PinnoUI's hidden")
+        T.falsy(sheetOf(ns, C).side:IsShown(), which .. ": PenUltimate UI's hidden")
         sameValue(layout, layoutOf(f), which .. ": the layout")
         T.eq(ns.Windows.Pending(), 0, which)
         noErrors()
@@ -1982,7 +1982,7 @@ T.test("windows: a top line whose gradient Daylight UI's repaint failed to write
     onlyRefusals({ "refused SetGradient" })
 end)
 
-T.test("windows: a claim list that fails to read while on keeps what PinnoUI painted owed", function()
+T.test("windows: a claim list that fails to read while on keeps what PenUltimate UI painted owed", function()
     local DUI, ns, C = load()
     local f = C.window
     openPage(C, "PaperDollFrame")
@@ -2020,7 +2020,7 @@ T.test("windows: the first fill waiting in a fight does not touch a protected ro
     local refresh = C.Window.pages.skills.Refresh
     local refusing = true
     C.Window.pages.skills.Refresh = function(...)
-        if refusing and fromPinno() then error("refused Refresh", 0) end
+        if refusing and fromOwn() then error("refused Refresh", 0) end
         return refresh(...)
     end
     stub.secure = true
@@ -2058,7 +2058,7 @@ T.test("windows: a protected shell turned on in a fight is dressed when the figh
     stub.RunTimers()
     stub.secure = false
     T.eq(shell:IsShown(), false, "dressed once the fight is over")
-    T.truthy(ns.Windows.Body(f) and ns.Windows.Body(f):IsShown(), "PinnoUI's body")
+    T.truthy(ns.Windows.Body(f) and ns.Windows.Body(f):IsShown(), "PenUltimate UI's body")
     T.eq(ns.Windows.Pending(), 0)
     noErrors()
 end)
@@ -2086,7 +2086,7 @@ T.test("windows: a slot hook whose function or table was replaced gives its piec
         stub.RunTimers()
         T.isnil(ns.Windows.Hooks().slot, way .. ": the replaced hook dropped")
         T.eq(head.edge.frame:IsShown(), true, way .. ": Daylight UI's edge back")
-        T.falsy(ns.Windows.Outline(head).top:IsShown(), way .. ": no stale PinnoUI edge")
+        T.falsy(ns.Windows.Outline(head).top:IsShown(), way .. ": no stale PenUltimate UI edge")
         T.eq(ns.Windows.Pending(), 0, way)
         C.Slots = slots
         noErrors()
@@ -2456,7 +2456,7 @@ T.test("windows review4: the guard reports a secret or untextable error without 
     wipe(stub.errors)
 end)
 
-T.test("windows review4: a secret error inside PinnoUI's own write leaves its counters unwound", function()
+T.test("windows review4: a secret error inside PenUltimate UI's own write leaves its counters unwound", function()
     for _, make in ipairs({ secretError, untextable }) do
         local _, ns, C = load()
         local skills = openPage(C, "SkillsFrame")
@@ -2479,7 +2479,7 @@ T.test("windows review4: a secret error inside PinnoUI's own write leaves its co
         openPage(C, "SkillsFrame")
         T.near(seenTrack(ns, row.bar.track)[4], 0.30, 1e-6, "the track still dressed")
         T.truthy(pickOf(ns, row), "the plate still dressed")
-        T.near(vc(sheetOf(ns, C).side)[4], 1, 1e-6, "PinnoUI's pane fill painted")
+        T.near(vc(sheetOf(ns, C).side)[4], 1, 1e-6, "PenUltimate UI's pane fill painted")
         pane.Hide = orig
         set(ns, "enabled", false)
         T.eq(pane:IsShown(), true, "off gives the pane back")
@@ -2490,7 +2490,7 @@ end)
 -- Item 6: at a checked version the window dressing calls no DUI.SafeReturn, and a stop without
 -- it, or without the Character namespace, leaves no registration behind.
 local function hookCount(DUI)
-    local c = DUI.APIReport.Changes("PinnoUI")
+    local c = DUI.APIReport.Changes("PenUltimateUI")
     return c and c.hooks or 0
 end
 
@@ -2541,7 +2541,7 @@ T.test("windows review4: off without DUI.SafeReturn or the Character namespace l
         for _ = 1, 3 do stub.RunTimers() end
         T.eq(hookCount(DUI), base, way .. ": every registration retired")
         T.eq(skills.pane.bg:IsShown(), true, way .. ": Daylight UI's pane back")
-        T.falsy(sheetOf(ns, C).side:IsShown(), way .. ": PinnoUI's pane fill gone")
+        T.falsy(sheetOf(ns, C).side:IsShown(), way .. ": PenUltimate UI's pane fill gone")
         T.eq(row.bar.track:IsShown(), true, way .. ": Daylight UI's track back")
         T.falsy(ns.Windows.StandIn(row.bar.track):IsShown(), way .. ": the stand-in gone")
         T.eq(ns.Windows.Pending(), 0, way)

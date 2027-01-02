@@ -3,7 +3,7 @@ local PW = require("player_world")
 local GW = require("party_world")
 local RW = require("raid_world")
 
--- PinnoUI's frames leave the screen and come back with Daylight UI's (docs/tasks/lane-final-fades.yaml): the real fishing,
+-- PenUltimate UI's frames leave the screen and come back with Daylight UI's (docs/tasks/lane-final-fades.yaml): the real fishing,
 -- crafting, campfire and death scenes, the flight, the info panel's fade, the warnings on the data strip and the bars that
 -- follow the personal display.
 
@@ -75,7 +75,7 @@ local function fish(DUI)
     end
 end
 
-T.test("fades: fishing shows no second cast bar, and PinnoUI's frames leave and come back", function()
+T.test("fades: fishing shows no second cast bar, and PenUltimate UI's frames leave and come back", function()
     local DUI, ns, run = scenes()
     local I = ns.Player.Production
     local reel = fish(DUI)
@@ -107,7 +107,7 @@ T.test("fades: a craft that succeeds in its scene lights no cast bar", function(
     clean()
 end)
 
-T.test("fades: a fight in a scene brings PinnoUI's frames back", function()
+T.test("fades: a fight in a scene brings PenUltimate UI's frames back", function()
     local DUI, ns, run = scenes()
     DUI.Fade.Hush("lastlight", DUI:GetModule("QoL").ns.LastLight.HUSH)
     run(4)
@@ -149,13 +149,13 @@ T.test("fades: in float a health change wakes no frame in a scene", function()
     clean()
 end)
 
-T.test("fades: every area of PinnoUI's goes with the campfire but the player's cast bar", function()
+T.test("fades: every area of PenUltimate UI's goes with the campfire but the player's cast bar", function()
     local DUI, _, run = scenes({ infopanel = true })
     DUI.Fade.Hush("campfire", DUI:GetModule("QoL").ns.Campfire.HUSH_ALL)
     run(4)
     local seen = {}
     for _, a in ipairs(DUI.API.FadeAreas()) do
-        local mine = a.key:match("^plugin%.PinnoUI%.(.+)$")
+        local mine = a.key:match("^plugin%.PenUltimateUI%.(.+)$")
         if mine then
             seen[mine] = true
             T.eq(DUI.Fade.State(a.key), mine == "cast.player" and 1 or 0, mine)
@@ -375,7 +375,7 @@ T.test("fades: only a bar that stands on its own follows the display, and only w
         for _, it in ipairs(g.items or {}) do if it.key == "personal.castbar" then row = it end end
     end
     local function get(k) return DaylightUI:Get("UnitFrames", k) end
-    T.falsy(row.disabled(get), "the switch works while PinnoUI's bar is on its own")
+    T.falsy(row.disabled(get), "the switch works while PenUltimate UI's bar is on its own")
     I.Set("cast.at", "below")
     stub.RunTimers()
     T.falsy(PR.Follows("castbar"), "a bar under the frame stays with it")

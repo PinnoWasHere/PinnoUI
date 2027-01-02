@@ -1,6 +1,6 @@
 # Notes for AI coding tools
 
-PenUltimate UI (PinnoUI until test version 24) is source-available, not open source. All rights are reserved (see `LICENSE`).
+PenUltimate UI is source-available, not open source. All rights are reserved (see `LICENSE`).
 
 You may read this code to help someone use PenUltimate UI, report a bug, or prepare a pull request to
 this repository. Start with `CONTRIBUTING.md`. You may also help someone build an addon that runs

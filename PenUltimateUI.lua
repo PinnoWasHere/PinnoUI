@@ -1,4 +1,4 @@
--- PinnoUI: construction-first visual art for Daylight UI, a look of its own.
+-- PenUltimate UI: construction-first visual art for Daylight UI, a look of its own.
 -- Registers the plugin. Render draws, Style holds tokens, colors and text roles, Media names files.
 
 local ADDON, ns = ...
@@ -6,8 +6,9 @@ local ADDON, ns = ...
 local DUI = rawget(_G, "DaylightUI")
 local API = type(DUI) == "table" and DUI.API
 if type(API) ~= "table" or type(DUI.RegisterPlugin) ~= "function" then return end
+if ns.Renamed.waits then return end          -- the addon of an old name still runs (Renamed.lua)
 
--- The oldest Daylight UI PinnoUI runs on: the newest one at each release of PinnoUI (D29). Raised with tests/pin.lua.
+-- The oldest Daylight UI PenUltimate UI runs on: the newest one at each release of PenUltimate UI (D29). Raised with tests/pin.lua.
 local OLDEST = { 3, 4 }
 
 -- Whether Daylight UI is older. One that names no version is not known to be.
@@ -23,8 +24,8 @@ end
 local plugin = DUI:RegisterPlugin(ADDON, {
     needs = { 1, older() and type(API.minor) == "number" and API.minor + 1 or 32 },
     color = "d5b47c",
-    short = "PinnoUI",
-    blurb = "PinnoUI: construction-first visual art, a look of its own for Daylight UI.",
+    short = "PUUI",
+    blurb = "PenUltimate UI: construction-first visual art, a look of its own for Daylight UI.",
 })
 if not plugin or plugin.off or API.major ~= 1 then return end   -- Daylight UI tells the player why a plugin is off
 
@@ -33,8 +34,8 @@ ns.API = API
 ns.me = API.For(ADDON)
 ns.ready = true
 
--- The namespace is global so the developer addon (PinnoUI_Dev) can attach ns.Dev.
-_G.PinnoUI = ns
+-- The namespace is global so the developer addon (PenUltimateUI_Dev) can attach ns.Dev.
+_G.PenUltimateUI = ns
 
 local function secret(v) return issecretvalue ~= nil and issecretvalue(v) == true end
 
@@ -78,7 +79,7 @@ function ns.IsOn(key)
     return v == true
 end
 
--- Whether PinnoUI and its module name are both switched on, each a plain true, as
+-- Whether PenUltimate UI and its module name are both switched on, each a plain true, as
 -- ns.IsOn("enabled") and ns.IsOn(name .. ".enabled") read them. Plain table reads with no key
 -- parsing, since module predicates run on every frame of some pages. A secret is never indexed
 -- or compared.

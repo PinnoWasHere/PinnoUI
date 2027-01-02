@@ -1,6 +1,6 @@
--- The icons on PinnoUI's Target, Focus, PvP frames, Party and Raid (docs/tasks/frame-icons.yaml): raid marker, leader crown, role, PvP
+-- The icons on PenUltimate UI's Target, Focus, PvP frames, Party and Raid (docs/tasks/frame-icons.yaml): raid marker, leader crown, role, PvP
 -- flag, ready check, summon and rez, when Daylight UI shows them on its own frames. Daylight.UnitIcons draws them
--- at the player's Daylight UI settings; this file says where each stands on PinnoUI's art.
+-- at the player's Daylight UI settings; this file says where each stands on PenUltimate UI's art.
 --
 -- "With the name or portrait" is the member's portrait while one shows, else the room after the name on the rail, which grows by
 -- it (f.railTrail). The marker always stays with the name. A spot is Daylight UI's own, on the health body, on a raid tile the
@@ -110,7 +110,7 @@ function FrameIcons.New(I, o)
     I.icons, P.kinds = P, kinds
     local member, raid = D.member == true, name == "raid"
 
-    -- st and cfg: PinnoUI's settings and Daylight UI's, as last laid out. home: the icons that stay with the name or portrait.
+    -- st and cfg: PenUltimate UI's settings and Daylight UI's, as last laid out. home: the icons that stay with the name or portrait.
     -- placed: the rail's room they were last placed in.
     local host, made, st, cfg, placed
     local shown, home = {}, {}
@@ -385,7 +385,7 @@ FrameIcons.EVENTS = {
     INCOMING_SUMMON_CHANGED = { "summon" }, INCOMING_RESURRECT_CHANGED = { "rez" },
 }
 
--- Whether unit is one PinnoUI draws a flag on. A unit the client hides may be.
+-- Whether unit is one PenUltimate UI draws a flag on. A unit the client hides may be.
 local function flagged(unit)
     if secret(unit) or type(unit) ~= "string" then return true end
     return unit == "focus" or unit == "player" or unit:match("^party%d$") ~= nil or unit:match("^arena%d$") ~= nil

@@ -2,7 +2,7 @@ local stub = require("stub")
 local C = require("controls_world")
 local R = require("reach")
 
--- PinnoUI's own windows, lists and hover lights come and go eased (Passage.lua), and what the player does mid-way counts at once.
+-- PenUltimate UI's own windows, lists and hover lights come and go eased (Passage.lua), and what the player does mid-way counts at once.
 
 local function timed(name, body)
     T.test(name, function()
@@ -156,7 +156,7 @@ timed("passage windows: a list fades out, belongs to nobody meanwhile, and its f
     d:Layout(0, 0, 180, 1)
     d.hit:GetScript("OnClick")(d.hit)
     for _ = 1, 20 do frame(0.05) end
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     T.truthy(ns.Controls.PopupShown())
     ns.Controls.ClosePopup()
     T.truthy(list:IsShown() and not ns.Controls.PopupShown(), "closed and still seen")

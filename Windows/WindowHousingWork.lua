@@ -31,8 +31,8 @@ local AT = { name = { 27, 137, 30, 640 }, about = { 27, 161, 16, 640 }, time = {
 
 local CHECK = "activities-icon-checkmark-small-yellow"  -- the game's, by a task the player follows
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
-local pane                                          -- PinnoUI's own on the page
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
+local pane                                          -- PenUltimate UI's own on the page
 local followed = false
 
 local function dashboard() return rawget(_G, "HousingDashboardFrame") end
@@ -276,7 +276,7 @@ local function words(f, s)
     place(s.NeighborhoodGroupText, T[4], 34, "RIGHT", f, "TOPLEFT", T[1] * U, -T[2] * U)
 end
 
--- List of the game's box in PinnoUI's box A, its rows high reference px tall, or what high says of each.
+-- List of the game's box in PenUltimate UI's box A, its rows high reference px tall, or what high says of each.
 local function list(f, scrolls, bar, A, high)
     local S, top = AT.scroll, A.y + A.head + A.rule
     page.Points(scrolls, { "TOPLEFT", f, "TOPLEFT", A.x * U, -top * U }, { "BOTTOMRIGHT", f, "TOPLEFT", (A.x + A.wide) * U, -(A.y + A.high) * U })

@@ -3,7 +3,7 @@ local R = require("reach")
 local F = require("fit_world")
 local TW = require("tooltip_world")
 
--- PinnoUI on a Daylight UI it was not tested on (Daylight.Fit, Compat.lua; docs/tasks/newer-daylight.yaml): what works stays on, what does not
+-- PenUltimate UI on a Daylight UI it was not tested on (Daylight.Fit, Compat.lua; docs/tasks/newer-daylight.yaml): what works stays on, what does not
 -- is given back and told. Every internal gone or changed, one at a time, is in test_fit_needs_*.
 
 local function noErrors() T.eq(F.errors(), "") end
@@ -47,7 +47,7 @@ for _, version in ipairs({ "3.6.0", "4.0.0" }) do
         local lines = F.said()
         T.eq(#lines, 1, "one line")
         T.truthy(lines[1]:find("Daylight UI " .. version, 1, true), lines[1])
-        T.truthy(lines[1]:find("this part until an update of PinnoUI brings it back: bag and bank slots. Nothing is broken.", 1, true), lines[1])
+        T.truthy(lines[1]:find("this part until an update of PenUltimate UI brings it back: bag and bank slots. Nothing is broken.", 1, true), lines[1])
         noErrors()
     end)
 end
@@ -83,7 +83,7 @@ end)
 
 -- == Errors in play ==
 
--- Each: the part, the function of PinnoUI's adapter that raises (what a changed internal does to it), and what makes it run.
+-- Each: the part, the function of PenUltimate UI's adapter that raises (what a changed internal does to it), and what makes it run.
 local RAISE = {
     { "buttons", function(ns) return ns.Daylight.Buttons, "Unit" end, function(DUI) F.window(DUI, "Another" .. math.random(1e9)) end,
         function(ns) return ns.WindowButtons.Dressed() > 0 end },
@@ -219,15 +219,15 @@ T.test("fit: the switch of a part that is off rests with the reason; one that st
         F.hide(DUI:GetModule("Professions").ns.List, "Render", nil)
     end })
     TipText = ns.Controls.TipText
-    local WHY = "This PinnoUI was not made for Daylight UI 3.6.0. Daylight UI draws this until an update of PinnoUI brings it back."
+    local WHY = "This PenUltimate UI was not made for Daylight UI 3.6.0. Daylight UI draws this until an update of PenUltimate UI brings it back."
     local function rests(o, what)
         T.truthy(o.disabled(), what .. " rests")
         T.eq(TipText(o), WHY, what)
     end
     rests(control(ns, "windows", "Quest tracker"), "the tracker")
     rests(control(ns, "tooltips"), "the tooltips")
-    rests(control(ns, "banners", "PinnoUI's look", "Zone title"), "the zone title")
-    T.falsy(control(ns, "banners", "PinnoUI's look", "Level up").disabled(), "the level up banner")
+    rests(control(ns, "banners", "PenUltimate UI's look", "Zone title"), "the zone title")
+    T.falsy(control(ns, "banners", "PenUltimate UI's look", "Level up").disabled(), "the level up banner")
     T.falsy(control(ns, "banners").disabled(), "the banners' own switch")
     T.falsy(control(ns, "windows").disabled(), "the windows' own switch")
     local map = control(ns, "windows", "World map and quest journal")
@@ -242,20 +242,20 @@ T.test("fit: the switch of a part that is off rests with the reason; one that st
     noErrors()
 end)
 
-T.test("fit: an API of another major version is told of by Daylight UI, and PinnoUI does nothing", function()
-    _G.PinnoUI = nil
+T.test("fit: an API of another major version is told of by Daylight UI, and PenUltimate UI does nothing", function()
+    _G.PenUltimateUI = nil
     pcall(F.load, { on = false, change = function(DUI) DUI.API.major = 2 end })
-    T.isnil(rawget(_G, "PinnoUI"), "not loaded")
-    T.truthy(table.concat(stub.chat, "\n"):find("PinnoUI", 1, true), "a line names it")
+    T.isnil(rawget(_G, "PenUltimateUI"), "not loaded")
+    T.truthy(table.concat(stub.chat, "\n"):find("PenUltimate UI", 1, true), "a line names it")
 end)
 
-T.test("fit: while PinnoUI is off for a reload its fit is not told, and the reason is said once", function()
+T.test("fit: while PenUltimate UI is off for a reload its fit is not told, and the reason is said once", function()
     local _, ns = F.load({ version = "3.6.0" })
     F.frames(3)
     local fits = #F.said()
     local function reasons()
         local n = 0
-        for _, m in ipairs(stub.chat) do if tostring(m):find("PinnoUI is off until you reload", 1, true) then n = n + 1 end end
+        for _, m in ipairs(stub.chat) do if tostring(m):find("PenUltimate UI is off until you reload", 1, true) then n = n + 1 end end
         return n
     end
     local real, now = GetTime, GetTime()

@@ -1,7 +1,7 @@
 -- The mark of the quest you track in the quest tracker (Study 080): a leaning plate behind its row with a band of its heading's color, or a
 -- pointer beside it (Style.TRACKER.tracked).
 --
--- Daylight UI's list clips its rows, and both marks reach past them. So they stand on frames of PinnoUI's own beside the list, hang from the
+-- Daylight UI's list clips its rows, and both marks reach past them. So they stand on frames of PenUltimate UI's own beside the list, hang from the
 -- row and are as visible as it is. Another quest's mark comes as the last one goes, so there are two. Nothing runs while none fades.
 
 local _, ns = ...

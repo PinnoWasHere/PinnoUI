@@ -1,7 +1,7 @@
 local stub = require("stub")
 
--- The Dedicated Settings Workspace (PinnoUI/Settings/Workspace.lua) and the meter's pages
--- (PinnoUI/Settings/WorkspaceMeter.lua): opening, tabs, stable slots, live changes to the meter and
+-- The Dedicated Settings Workspace (PenUltimateUI/Settings/Workspace.lua) and the meter's pages
+-- (PenUltimateUI/Settings/WorkspaceMeter.lua): opening, tabs, stable slots, live changes to the meter and
 -- the specimen, persistence, scrolling, the plugin page's launcher.
 
 local function load()
@@ -23,7 +23,7 @@ local function load()
         if scope == "InfoPanel" then
             settings[path] = value
             DUI.Fire("SettingChanged", scope, path, value)
-        elseif scope == "PinnoUI" then
+        elseif scope == "PenUltimateUI" then
             -- A switch path ("chat.enabled") is kept where ns.Get reads it. A path with no
             -- group of its own (a SyncNativeSwitch hold, "xpbar.nativeHeld") still fires the
             -- change; nothing in this fixture reads it back.
@@ -66,13 +66,15 @@ T.test("workspace: opens on the meter module with its seven tabs and a specimen"
     T.falsy(ns.Workspace.IsOpen())
 end)
 
-T.test("workspace: /pui and /pinline toggle the settings window", function()
+T.test("workspace: /puui toggles the settings window", function()
     local ns = load()
-    T.eq(_G.SLASH_PINNOUI1, "/pui")
-    T.eq(_G.SLASH_PINNOUI2, "/pinline")
-    _G.SlashCmdList.PINNOUI("")
+    T.eq(_G.SLASH_PENULTIMATEUI1, "/puui")
+    for i, was in ipairs({ "/pui", "/penultimate", "/pinno", "/pinnoui", "/pinline" }) do
+        T.eq(_G["SLASH_PENULTIMATEUI" .. i + 1], was)
+    end
+    _G.SlashCmdList.PENULTIMATEUI("")
     T.truthy(ns.Workspace.IsOpen())
-    _G.SlashCmdList.PINNOUI("")
+    _G.SlashCmdList.PENULTIMATEUI("")
     T.falsy(ns.Workspace.IsOpen())
 end)
 
@@ -328,7 +330,7 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     local header = win.headerNeed and win.headerNeed.w or 0
     T.eq(needW, 2 * (4 + 9 + 4) + 190 + 17 + math.max(428 + 16, header, 479 + 2 * 8), "the width its content needs")
     local inputs = win.inputs:Need(272 + 46, s, { states = true, class = true, parts = true }, W.FRAME.font, 46) + 16
-    local spineH = ns.WorkspaceSpine.Tallest(W.Listed(), s) + 2 * W.SPINE.pad
+    local spineH = ns.WorkspaceSpine.Tallest(W.Listed(), s) + W.SPINE.top + W.SPINE.pad
     T.eq(needH, (62 + 9 + 4) + (59 + 9 + 4) + math.max(spineH, math.max(218, inputs) + 40 + 200 + 2 * 17), "the height its content needs")
 
     -- A drag: bounded below by the content and above by MAX_W and MAX_H, the new size stored
@@ -344,10 +346,10 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     T.eq(win.p.w .. "x" .. win.p.h, needW .. "x" .. needH, "the drag stops at the content's needs")
     to(9000, 9000)
     T.eq(win.p.w .. "x" .. win.p.h, ns.Layout.Px(W.MAX_W, s) .. "x" .. ns.Layout.Px(W.MAX_H, s), "and at the most")
-    to(1400, 860)
+    to(1400, 910)
     win.grip:GetScript("OnMouseUp")(win.grip, "LeftButton")
-    T.eq(st.w .. "x" .. st.h, "1400x860", "stored in its own settings")
-    T.eq(win.p.w .. "x" .. win.p.h, "1400x860", "and drawn")
+    T.eq(st.w .. "x" .. st.h, "1400x910", "stored in its own settings")
+    T.eq(win.p.w .. "x" .. win.p.h, "1400x910", "and drawn")
 
     -- A stored size under the content's needs draws at the needs and stays stored.
     st.w, st.h = 300, 200
@@ -379,10 +381,10 @@ T.test("workspace: the corner grip resizes it at any time, stores the size and s
     T.eq(win.specH, least, "and the world to its least")
 
     -- Reopened, it keeps the size.
-    st.w, st.h = 1400, 880
+    st.w, st.h = 1400, 910
     ns.Workspace.Close()
     ns.Workspace.Open("meters")
-    T.eq(win.p.w .. "x" .. win.p.h, "1400x880", "kept across a close")
+    T.eq(win.p.w .. "x" .. win.p.h, "1400x910", "kept across a close")
     ns.Workspace.Close()
 end)
 
@@ -398,7 +400,7 @@ T.test("workspace: closed, its mover handle stays out of unlock mode", function(
     ns.Workspace.Close()
 end)
 
-T.test("workspace: D09 opened and closed while PinnoUI is off, nothing keeps listening", function()
+T.test("workspace: D09 opened and closed while PenUltimate UI is off, nothing keeps listening", function()
     local ns = load()
     ns.mod.db.enabled = false
     ns.Meter.Apply()
@@ -433,7 +435,7 @@ T.test("workspace: W1 reopened on another module, it shows that module's title, 
     ns.Workspace.Close()
     ns.Workspace.Open("threat")
     T.eq(win.title:GetText(), "Threat")
-    T.eq(win.subtitle:GetText(), "PinnoUI's threat window on Daylight UI's threat list")
+    T.eq(win.subtitle:GetText(), "PenUltimate UI's threat window on Daylight UI's threat list")
     T.eq(#T.sections(win), 5, "the threat module's tabs")
     T.eq(T.sections(win)[1].text:GetText(), "Windows")
     T.eq(win.tab, 1, "starts on the module's first tab")
@@ -451,7 +453,7 @@ T.test("workspace: G4 after opt-out the module's controls stay editable and only
     ns.Workspace.Open("meters")
     local win = ns.Workspace.Window()
     local p = ns.Meter.Panel("main")
-    ns.DUI:Set("PinnoUI", "meter.enabled", false)
+    ns.DUI:Set("PenUltimateUI", "meter.enabled", false)
     T.falsy(p.frame:IsShown(), "opted out")
     local shown = findControl(win.page.rows, "Window shown")
     T.falsy(shown.o.disabled and shown.o.disabled(), "Window shown stays editable")
@@ -464,7 +466,7 @@ T.test("workspace: G4 after opt-out the module's controls stay editable and only
     ns.Controls.Set(rowHeight, 30)
     T.eq(ns.Meter.Instance("main").store.rowHeight, 30, "stored for re-enable")
     T.falsy(p.frame:IsShown(), "Row height only stores")
-    ns.DUI:Set("PinnoUI", "meter.enabled", true)
+    ns.DUI:Set("PenUltimateUI", "meter.enabled", true)
     T.truthy(p.frame:IsShown(), "on again")
     T.eq(p.o.rowHeight, 30, "with the stored value")
     ns.Workspace.Close()
@@ -713,7 +715,7 @@ end)
 
 -- == General font (ledger 1.9ah item 1 and the owner's clarification) ==
 
--- PinnoUI on Daylight UI as it loads, with Daylight UI's own settings calls.
+-- PenUltimate UI on Daylight UI as it loads, with Daylight UI's own settings calls.
 local function plain()
     local DUI, ns = stub.LoadPlugin({ module = true })
     stub.RunTimers()
@@ -739,7 +741,7 @@ T.test("general font: text set to General follows it, explicit picks resolve to 
     T.eq(choices[2][1], M.DISPLAY, "then the titles' face, by name")
     T.eq(choices[2][2], "Arial (Titles)")
     T.eq(choices[3][1], M.NAME, "and the names' face")
-    for i, key in ipairs(M.FONT_ORDER) do T.eq(choices[i + 3][1], key, "then PinnoUI's own fonts") end
+    for i, key in ipairs(M.FONT_ORDER) do T.eq(choices[i + 3][1], key, "then PenUltimate UI's own fonts") end
     T.eq(choices[#M.FONT_ORDER + 4][1], "general", "then the player's Daylight UI font")
     T.eq(M.FontChoices("numbers")[1][2], "Comic Standard (General numbers)")
     for _, c in ipairs(M.FontChoices("base")) do
@@ -747,17 +749,17 @@ T.test("general font: text set to General follows it, explicit picks resolve to 
     end
 end)
 
-T.test("general font: held on Daylight UI's General font while PinnoUI is on; the player's value comes back", function()
+T.test("general font: held on Daylight UI's General font while PenUltimate UI is on; the player's value comes back", function()
     local ns, DUI = plain()
     local own = DUI:Get("general", "font")
-    T.eq(DUI:Get("general", "font"), "lsm:Comic Text", "held while PinnoUI is on")
+    T.eq(DUI:Get("general", "font"), "lsm:Comic Text", "held while PenUltimate UI is on")
     T.eq(ns.Daylight.Font.Held(), "lsm:Comic Text")
     T.eq(ns.Daylight.Font.PlayerFont(), "expressway", "Daylight UI keeps the player's value")
     T.eq(ns.Media.FontFile("general"), DUI.API.FontFile("expressway"), "the Daylight UI font pick is the player's own")
-    DUI:Set("PinnoUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", false)
     T.eq(DUI:Get("general", "font"), "expressway", "off: the player's value is back")
     T.isnil(ns.Daylight.Font.Held())
-    DUI:Set("PinnoUI", "enabled", true)
+    DUI:Set("PenUltimateUI", "enabled", true)
     T.eq(DUI:Get("general", "font"), "lsm:Comic Text", "on again: held again")
     -- The Daylight UI font as General holds nothing.
     ns.Media.GeneralStore(true).font = "general"
@@ -780,7 +782,7 @@ T.test("general font: the player's own change in Daylight UI ends the hold and s
     ns.Media.GeneralStore(true).font = "Pinline450"
     ns.Workspace.GeneralChanged()
     T.eq(DUI:Get("general", "font"), "lsm:Comic Page", "a new General pick holds again")
-    DUI:Set("PinnoUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", false)
     T.eq(DUI:Get("general", "font"), "barlow", "and gives back the player's latest")
 end)
 
@@ -881,7 +883,7 @@ local function drawnFiles(ns, fn)
     return seen
 end
 
-T.test("settings framework: the window's text draws PinnoUI's General font and follows a General pick", function()
+T.test("settings framework: the window's text draws PenUltimate UI's General font and follows a General pick", function()
     local ns = load()
     local M = ns.Media
     T.eq(ns.Workspace.FRAME.font, M.GENERAL, "the window's font is the General role")
@@ -910,7 +912,7 @@ T.test("settings framework: the window's text draws PinnoUI's General font and f
     ns.Workspace.Close()
 end)
 
-T.test("settings framework: a schema-8 store holding Daylight UI's font draws PinnoUI's General font after step 9", function()
+T.test("settings framework: a schema-8 store holding Daylight UI's font draws PenUltimate UI's General font after step 9", function()
     local ns = load()
     local M = ns.Media
     ns.mod.db.instances = ns.mod.db.instances or {}
@@ -984,10 +986,10 @@ T.test("workspace grip: the window lays out live while dragged and stores the si
     to(100, 100)
     local needW, needH = W.Required(st, ns.Layout.Scale(f))
     T.eq(win.p.w .. "x" .. win.p.h, needW .. "x" .. needH, "bounded by Workspace.Required")
-    to(1450, 860)
+    to(1450, 910)
     win.grip:GetScript("OnMouseUp")(win.grip, "LeftButton")
     W.Layout = layout
-    T.eq(st.w .. "x" .. st.h, "1450x860", "stored on release")
+    T.eq(st.w .. "x" .. st.h, "1450x910", "stored on release")
     T.isnil(win.live)
     local before = layouts
     T.truthy(win.grip:GetScript("OnUpdate") ~= win.gripStep, "the drag step stops")
@@ -1206,7 +1208,7 @@ T.test("workspace close: the X's tag lands on whole physical px wherever the win
     local st = ns.mod.db.instances.workspace
 
     -- Odd sizes: centered by its mover, the window's edges would fall between pixels.
-    st.w, st.h = 1401, 861
+    st.w, st.h = 1401, 911
     ns.Workspace.Layout()
     T.eq(win.p.w % 2 .. win.p.h % 2, "11", "an odd width and height in px")
     local key = ns.Layout.MoverKey(ns.Workspace.KEY)
@@ -1242,9 +1244,9 @@ T.test("workspace close: the X's tag lands on whole physical px wherever the win
     pointer(f, ns.Geometry, 1463.4 - w0, 877.6 - h0)
     win.grip:GetScript("OnUpdate")(win.grip, 1 / 60)
     onGrid("during a live resize")
-    pointer(f, ns.Geometry, 1450.7 - w0, 861.3 - h0)
+    pointer(f, ns.Geometry, 1450.7 - w0, 911.3 - h0)
     win.grip:GetScript("OnMouseUp")(win.grip, "LeftButton")
-    T.eq(win.p.w .. "x" .. win.p.h, "1451x861", "stored and drawn at the released size")
+    T.eq(win.p.w .. "x" .. win.p.h, "1451x911", "stored and drawn at the released size")
     onGrid("after the resize, saved by its mover")
     ns.Workspace.Close()
 end)
@@ -1281,7 +1283,7 @@ T.test("workspace: the module switches save through the public me.Set, as the pl
     local ns, DUI = load()
     local sources, wrote = {}, {}
     local h = ns.me.On("SettingChanged", function(scope, path, _, source)
-        if scope == "PinnoUI" then sources[#sources + 1] = path .. "@" .. tostring(source) end
+        if scope == "PenUltimateUI" then sources[#sources + 1] = path .. "@" .. tostring(source) end
     end)
     local viewSet = ns.me.Set
     ns.me.Set = function(...) wrote[#wrote + 1] = select(2, ...) .. "=" .. tostring(select(3, ...)); return viewSet(...) end
@@ -1296,8 +1298,8 @@ T.test("workspace: the module switches save through the public me.Set, as the pl
     end
 
     local want, wantSources = {}, {}
-    for _, c in ipairs({ { "meters", "PinnoUI meter", "meter", "meter:main", true }, { "threat", "PinnoUI threat", "threat", "threat", false },
-        { "chat", "PinnoUI chat", "chat" }, { "xp", "PinnoUI experience bar", "xp", "xpbar", false } }) do
+    for _, c in ipairs({ { "meters", "PenUltimate UI meter", "meter", "meter:main", true }, { "threat", "PenUltimate UI threat", "threat", "threat", false },
+        { "chat", "PenUltimate UI chat", "chat" }, { "xp", "PenUltimate UI experience bar", "xp", "xpbar", false } }) do
         ns.Workspace.Open(c[1])
         local sw = ns.Workspace.Window().switch
         T.truthy(sw, c[2] .. " is presented")
@@ -1310,13 +1312,13 @@ T.test("workspace: the module switches save through the public me.Set, as the pl
         T.eq(ns.Get(c[3] .. ".enabled"), true, c[2] .. " turns on")
         ns.Workspace.Close()
         want[#want + 1] = c[3] .. ".enabled=false"
-        wantSources[#wantSources + 1] = c[3] .. ".enabled@plugin:PinnoUI"
+        wantSources[#wantSources + 1] = c[3] .. ".enabled@plugin:PenUltimateUI"
         if c[4] and not c[5] then
             want[#want + 1] = c[4] .. ".nativeHeld=true"
-            wantSources[#wantSources + 1] = c[4] .. ".nativeHeld@plugin:PinnoUI"
+            wantSources[#wantSources + 1] = c[4] .. ".nativeHeld@plugin:PenUltimateUI"
         end
         want[#want + 1] = c[3] .. ".enabled=true"
-        wantSources[#wantSources + 1] = c[3] .. ".enabled@plugin:PinnoUI"
+        wantSources[#wantSources + 1] = c[3] .. ".enabled@plugin:PenUltimateUI"
     end
     T.eq(table.concat(wrote, ","), table.concat(want, ","), "each switch goes through me.Set")
     T.eq(table.concat(sources, ","), table.concat(wantSources, ","), "each change is the plugin's own")

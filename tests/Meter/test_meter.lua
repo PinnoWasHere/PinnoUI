@@ -6,7 +6,7 @@ local withBreakdownData, windowLeft, hoverRow = W.withBreakdownData, W.windowLef
 local withDetailsData, clickRow = W.withDetailsData, W.clickRow
 local look009 = W.look009
 
--- The meter windows (PinnoUI/Meter/Meter.lua) on the shared layout (PinnoUI/Look/Layout.lua): one
+-- The meter windows (PenUltimateUI/Meter/Meter.lua) on the shared layout (PenUltimateUI/Look/Layout.lua): one
 -- instance per Daylight UI meter window, sizes copied once, content sizes and local scale,
 -- the resize grip, Daylight UI's functional settings read live, holding and giving back.
 
@@ -31,7 +31,7 @@ T.test("meter: first use copies Daylight UI's window once, in px, and holds it o
     T.eq(fx.settings["meter.enabled"], false, "Daylight UI's window is held off")
     T.truthy(ns.DUI.APIReport.StoodIn("meter:main"), "by Daylight UI's stand-in for that window")
     T.falsy(ns.DUI.APIReport.StoodIn("meter"), "never every meter and summary window")
-    T.isnil(st.meterPrior, "PinnoUI saves no hold of its own")
+    T.isnil(st.meterPrior, "PenUltimate UI saves no hold of its own")
 
     -- Later changes in Daylight UI's sizes are not copied again.
     fx.settings["meter.width"] = 500
@@ -51,7 +51,7 @@ T.test("meter: a hold an earlier build saved is written back, cleared once it re
     T.isnil(ns.mod.db.instances.meter_main.meterPrior, "cleared after it read back")
     T.isnil(ns.mod.db.instances.meter_w1.meterPrior, "the older key moved over and cleared")
     T.isnil(ns.mod.db.instances["meter.w1"])
-    T.truthy(ns.Meter.Panel("main").frame:IsShown(), "then PinnoUI stands in")
+    T.truthy(ns.Meter.Panel("main").frame:IsShown(), "then PenUltimate UI stands in")
     T.eq(fx.settings["meter.enabled"], false)
     T.isnil(ns.Meter.Instance("w1"), "a window the player had off stays theirs")
     ns.mod.db.meter.enabled = false
@@ -109,17 +109,17 @@ end)
 T.test("meter: a saved hold in another profile is not touched", function()
     local ns, fx = load({ rows = ROWS })
     local root = ns.DUI.DB.Root()
-    local other = { modules = { PinnoUI = { instances = { meter_main = { meterPrior = false } } } } }
+    local other = { modules = { PenUltimateUI = { instances = { meter_main = { meterPrior = false } } } } }
     root.profileData = root.profileData or {}
     root.profileData.Other = other
     ns.Meter.Apply()
-    T.eq(other.modules.PinnoUI.instances.meter_main.meterPrior, false, "left for when that profile is used")
+    T.eq(other.modules.PenUltimateUI.instances.meter_main.meterPrior, false, "left for when that profile is used")
     T.eq(fx.settings["meter.enabled"], false, "the active profile's window is stood in, not rewritten")
 end)
 
 -- == Standing in ==
 
-T.test("meter: a stand-in that does not switch Daylight UI's window off shows no PinnoUI window", function()
+T.test("meter: a stand-in that does not switch Daylight UI's window off shows no PenUltimate UI window", function()
     local ns, fx = load({ rows = ROWS, stuck = { ["meter.enabled"] = true } })
     ns.Meter.Apply()
     T.falsy(ns.Meter.Panel("main") and ns.Meter.Panel("main").frame:IsShown(), "no duplicate")
@@ -127,7 +127,7 @@ T.test("meter: a stand-in that does not switch Daylight UI's window off shows no
     T.eq(fx.settings["meter.enabled"], true)
 end)
 
-T.test("meter: another plugin holding the window's switch first leaves PinnoUI's hidden and Daylight UI's as it was", function()
+T.test("meter: another plugin holding the window's switch first leaves PenUltimate UI's hidden and Daylight UI's as it was", function()
     local ns, fx = load({ rows = ROWS })
     local other = ns.API.For("OtherPlugin")
     local h = other.Override("InfoPanel", "meter.enabled", false)
@@ -135,13 +135,13 @@ T.test("meter: another plugin holding the window's switch first leaves PinnoUI's
     ns.Meter.Apply()
     T.falsy(ns.Meter.Panel("main") and ns.Meter.Panel("main").frame:IsShown())
     T.falsy(ns.DUI.APIReport.StoodIn("meter:main"))
-    T.eq(fx.writes[#fx.writes], "InfoPanel:meter.enabled=false", "PinnoUI wrote nothing")
+    T.eq(fx.writes[#fx.writes], "InfoPanel:meter.enabled=false", "PenUltimate UI wrote nothing")
     ns.API.Off(h)
     T.eq(fx.writes[2], "InfoPanel:meter.enabled=true", "the other plugin's release gives the player's value")
-    T.truthy(ns.Meter.Panel("main").frame:IsShown(), "the window is on in Daylight UI now: PinnoUI stands in")
+    T.truthy(ns.Meter.Panel("main").frame:IsShown(), "the window is on in Daylight UI now: PenUltimate UI stands in")
 end)
 
-T.test("meter: a window the player switches on that PinnoUI never held is taken, whichever listener runs first", function()
+T.test("meter: a window the player switches on that PenUltimate UI never held is taken, whichever listener runs first", function()
     for _, threatFirst in ipairs({ false, true }) do
         local ns, fx = load({ rows = ROWS, windows = { { id = "main", kind = "meter" }, { id = "w1", kind = "meter" } },
             settings = { ["meters.windows.w1.enabled"] = false, ["threat.enabled"] = true } })
@@ -151,16 +151,16 @@ T.test("meter: a window the player switches on that PinnoUI never held is taken,
         ns.DUI:Set("InfoPanel", "meters.windows.w1.enabled", true)
         T.truthy(ns.Daylight.Holds("meter:w1"), "taken and kept (threat first: " .. tostring(threatFirst) .. ")")
         T.eq(fx.settings["meters.windows.w1.enabled"], false, "Daylight UI's is off while held")
-        T.truthy(ns.Meter.Panel("w1") and ns.Meter.Panel("w1").frame:IsShown(), "PinnoUI's shows")
+        T.truthy(ns.Meter.Panel("w1") and ns.Meter.Panel("w1").frame:IsShown(), "PenUltimate UI's shows")
     end
 end)
 
-T.test("meter: Daylight UI's window switched back on hides PinnoUI's until the module's next start", function()
+T.test("meter: Daylight UI's window switched back on hides PenUltimate UI's until the module's next start", function()
     local ns, fx = load({ rows = ROWS })
     ns.Meter.Apply()
     local p = ns.Meter.Panel("main")
     ns.DUI:Set("InfoPanel", "meter.enabled", true)
-    T.falsy(p.frame:IsShown(), "PinnoUI's yields")
+    T.falsy(p.frame:IsShown(), "PenUltimate UI's yields")
     T.falsy(ns.DUI.APIReport.StoodIn("meter:main"))
     T.eq(fx.settings["meter.enabled"], true, "the player's choice stands")
     stub.FireEvent("PLAYER_ENTERING_WORLD")
@@ -185,7 +185,7 @@ T.test("meter: logout puts every window's switch back", function()
     T.eq(fx.settings["meters.windows.w1.enabled"], true)
 end)
 
-T.test("meter: PinnoUI's Enabled off gives every window back at once", function()
+T.test("meter: PenUltimate UI's Enabled off gives every window back at once", function()
     local ns, fx = load({ rows = ROWS, windows = { { id = "main", kind = "meter" }, { id = "w1", kind = "meter" },
         { id = "w2", kind = "meter" } }, settings = { ["meters.windows.w2.enabled"] = false } })
     ns.Meter.Apply()
@@ -328,13 +328,13 @@ T.test("meter: a secret rate under a thousand is a whole number, short or full",
     T.falsy(tostring(full):find(".", 1, true), "full numbers are whole: " .. tostring(full))
 end)
 
-T.test("meter: rows show what PinnoUI's settings pick, never Daylight UI's", function()
+T.test("meter: rows show what PenUltimate UI's settings pick, never Daylight UI's", function()
     local ns, fx = load({ rows = ROWS })
     ns.Meter.Apply()
     local p = ns.Meter.Panel("main")
-    T.eq(p.rows[1].name:GetText(), "1. Pinno-Silvermoon", "PinnoUI default: rank on")
+    T.eq(p.rows[1].name:GetText(), "1. Pinno-Silvermoon", "PenUltimate UI default: rank on")
     local function short(n) return AbbreviateNumbers(n, { breakpointData = ns.Meter.NUMBER_TIERS }) end
-    T.eq(p.rows[1].value:GetText(), ("%s (%s)"):format(short(1420000), "55%"), "PinnoUI default: total and share")
+    T.eq(p.rows[1].value:GetText(), ("%s (%s)"):format(short(1420000), "55%"), "PenUltimate UI default: total and share")
     T.eq(short(1420000), "1.4M", "one decimal above a thousand, as the setting's label says")
     fx.settings["meter.rank"] = false
     fx.settings["meter.showShare"] = true
@@ -351,7 +351,7 @@ T.test("meter: rows show what PinnoUI's settings pick, never Daylight UI's", fun
     T.eq(max, 1420000, "bars scale to the top row")
 end)
 
-T.test("meter: saves under the old key move over; fade runs on PinnoUI's own table", function()
+T.test("meter: saves under the old key move over; fade runs on PenUltimate UI's own table", function()
     local ns = load({ rows = ROWS })
     ns.mod.db.instances = { ["meter.main"] = { w = 500, inherited = true } }
     local DUI = ns.DUI
@@ -360,9 +360,9 @@ T.test("meter: saves under the old key move over; fade runs on PinnoUI's own tab
     ns.Meter.Apply()
     T.eq(ns.mod.db.instances.meter_main.w, 500, "moved, not copied again")
     T.isnil(ns.mod.db.instances["meter.main"])
-    T.eq(faded.scope, "PinnoUI")
+    T.eq(faded.scope, "PenUltimateUI")
     T.eq(faded.path, "instances.meter_main.fade")
-    T.eq(DUI:Get("PinnoUI", faded.path .. ".mode"), "never", "PinnoUI's default fade")
+    T.eq(DUI:Get("PenUltimateUI", faded.path .. ".mode"), "never", "PenUltimate UI's default fade")
 end)
 
 T.test("meter: secret amounts go to the bar and text untouched; no share", function()
@@ -385,9 +385,9 @@ T.test("meter: the wheel scrolls; always show me keeps your row in view", functi
     T.eq(p.rows[1].name:GetText(), "3. P3", "scrolled two rows")
 end)
 
--- Picks value from the open PinnoUI list, as a click on its row does.
+-- Picks value from the open PenUltimate UI list, as a click on its row does.
 local function pick(value)
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     T.truthy(list and list:IsShown(), "the list is open")
     for _, btn in ipairs(list.buttons) do
         if btn:IsShown() and btn.choice and btn.choice[1] == value then return btn:GetScript("OnClick")(btn) end
@@ -397,7 +397,7 @@ end
 
 local function choices()
     local out = {}
-    for _, btn in ipairs(_G.PinnoUIDropdownList.buttons) do
+    for _, btn in ipairs(_G.PenUltimateUIDropdownList.buttons) do
         if btn:IsShown() and btn.choice then out[#out + 1] = btn.choice[1] end
     end
     return table.concat(out, ",")
@@ -429,7 +429,7 @@ T.test("meter: a row click opens its breakdown; the title's menu switches mode, 
     T.truthy(table.concat(fx.calls, ","):find("reset", 1, true))
     p.modeButton:GetScript("OnClick")(p.modeButton)
     p.modeButton:GetScript("OnClick")(p.modeButton)
-    T.falsy(_G.PinnoUIDropdownList:IsShown(), "a second click on the title closes the list")
+    T.falsy(_G.PenUltimateUIDropdownList:IsShown(), "a second click on the title closes the list")
 end)
 
 T.test("meter: the fight button shows the window's fight and picks another through Daylight UI", function()
@@ -462,10 +462,10 @@ T.test("meter: hover shows Daylight UI's breakdown beside the row; Shift-click r
     stub.shift = nil
     T.truthy(table.concat(fx.calls, ","):find("report:s2", 1, true))
     local _, rel = fx.report.frame:GetPoint(1)
-    T.eq(rel, p.frame, "the report opens beside PinnoUI's window")
+    T.eq(rel, p.frame, "the report opens beside PenUltimate UI's window")
 end)
 
--- == Hover breakdown in a PinnoUI panel ==
+-- == Hover breakdown in a PenUltimate UI panel ==
 
 -- Runs Daylight UI's tweens to their end.
 local function settle(ns)
@@ -493,7 +493,7 @@ T.test("meter hover: the popup body is opaque while the window keeps its backgro
     T.eq(mp.o.background, 0.8, "the meter window keeps 80%")
 end)
 
-T.test("meter hover: Daylight UI's list in a PinnoUI panel beside the row", function()
+T.test("meter hover: Daylight UI's list in a PenUltimate UI panel beside the row", function()
     local ns, fx = load({ rows = ROWS })
     withBreakdownData(fx)
     ns.Meter.Apply()
@@ -501,9 +501,9 @@ T.test("meter hover: Daylight UI's list in a PinnoUI panel beside the row", func
     windowLeft(ns, 900)
     local bar = hoverRow(ns, 2)
     local hp = ns.MeterHover.Panel()
-    T.truthy(hp and hp.frame:IsShown(), "PinnoUI's popup is up")
+    T.truthy(hp and hp.frame:IsShown(), "PenUltimate UI's popup is up")
     T.falsy(table.concat(fx.calls, ","):find("hover:", 1, true), "Daylight UI's popup stays closed")
-    T.eq(ns.MeterHover.Shown(), "pinno")
+    T.eq(ns.MeterHover.Shown(), "puui")
     T.eq(stub.Text(hp.title), "2. Kael", "named as its row, rank included")
     T.eq(hp.title:GetJustifyH(), "LEFT")
     local want, named = ns.Style.ClassTextColor("PRIEST"), { hp.title:GetTextColor() }
@@ -654,7 +654,7 @@ T.test("meter hover: Daylight UI's own popup when its data cannot be read", func
     T.truthy(table.concat(fx.calls, ","):find("hover-refresh", 1, true), "refreshed, not reopened")
     fx.breakdown.Spells = spells
     ns.Meter.Refresh()
-    T.truthy(table.concat(fx.calls, ","):find("hover-hide", 1, true), "Daylight UI's popup closes for PinnoUI's")
+    T.truthy(table.concat(fx.calls, ","):find("hover-hide", 1, true), "Daylight UI's popup closes for PenUltimate UI's")
     T.truthy(ns.MeterHover.Panel().frame:IsShown())
     fx.breakdown.Spells = nil
     fx.calls = {}
@@ -663,7 +663,7 @@ T.test("meter hover: Daylight UI's own popup when its data cannot be read", func
     T.truthy(table.concat(fx.calls, ","):find("hover:s2", 1, true), "data gone: Daylight UI's popup again")
 end)
 
--- == Details window in a PinnoUI panel ==
+-- == Details window in a PenUltimate UI panel ==
 
 local function cells(r)
     local out = {}
@@ -671,13 +671,13 @@ local function cells(r)
     return table.concat(out, "|")
 end
 
-T.test("meter details: a click opens the player's spells in a PinnoUI window", function()
+T.test("meter details: a click opens the player's spells in a PenUltimate UI window", function()
     local ns, fx = load({ rows = ROWS })
     withDetailsData(fx)
     ns.Meter.Apply()
     clickRow(ns, 2)
     local D = ns.MeterDetails
-    T.truthy(D.IsOpen(), "PinnoUI's window")
+    T.truthy(D.IsOpen(), "PenUltimate UI's window")
     T.falsy(table.concat(fx.calls, ","):find("breakdown:", 1, true), "not Daylight UI's")
     local w = D.Window()
     T.eq(stub.Text(w.name), "Kael")
@@ -836,7 +836,7 @@ T.test("meter details: Daylight UI's window when the lists cannot be read", func
     T.truthy(table.concat(fx.calls, ","):find("breakdown:main:1", 1, true))
 end)
 
-T.test("meter: a window Daylight UI removes takes its PinnoUI window and settings with it", function()
+T.test("meter: a window Daylight UI removes takes its PenUltimate UI window and settings with it", function()
     local ns, fx = load({ rows = ROWS, windows = { { id = "main", kind = "meter" }, { id = "w1", kind = "meter" } } })
     ns.Meter.Apply()
     T.truthy(ns.Meter.Instance("w1"))
@@ -950,7 +950,7 @@ end)
 
 -- == Visibility and lifecycle ==
 
-T.test("meter: PinnoUI's show rules and click-through apply to its window", function()
+T.test("meter: PenUltimate UI's show rules and click-through apply to its window", function()
     local ns = load({ rows = ROWS })
     ns.Meter.Apply()
     ns.Meter.Set("main", "inCombat", true)

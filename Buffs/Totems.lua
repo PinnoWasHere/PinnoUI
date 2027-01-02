@@ -1,4 +1,4 @@
--- PinnoUI's totem timers: the game's timers as Daylight UI places and dresses them above its player
+-- PenUltimate UI's totem timers: the game's timers as Daylight UI places and dresses them above its player
 -- frame, in one of two looks (totems.look). Paper tags (Study 082 A) draws them as the buffs are drawn.
 -- The graphite housing (Study 042-B B; docs/tasks/p2-totems.yaml) stands round Daylight UI's own icon.
 --
@@ -7,7 +7,7 @@
 --
 -- Daylight UI keeps everything the timers do: the game's order (fire, earth, water, air), the
 -- times, expiry and removal, the right click that destroys a totem, the mover, size, gap, the
--- time's place and size, the sweep, the fade and whether edges take the element's color. PinnoUI
+-- time's place and size, the sweep, the fade and whether edges take the element's color. PenUltimate UI
 -- draws only on frames of its own on each timer, and an animation carries a timer that drops in or slides. Of the
 -- game's it sets only a timer's opacity, as the timer drops in. It hooks, places and reparents nothing and writes no
 -- field on a game frame; the pass follows Daylight UI's own (Daylight.Totems.OnSkin), which runs after each of the

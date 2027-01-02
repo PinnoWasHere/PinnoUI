@@ -1,4 +1,4 @@
--- The chat's tabs drawn by PinnoUI, on both panels: on the rail of PinnoUI's chat window with the
+-- The chat's tabs drawn by PenUltimate UI, on both panels: on the rail of PenUltimate UI's chat window with the
 -- class underline (Study 037 D R2), or Chromatic Wash tabs in the tonal window's header (chat contract
 -- 4.2, 4.3), while Daylight UI's own leave their strip (me.HideChatTabs, API 1.23). They do what
 -- Daylight UI's own tabs do: a click picks the tab and points the edit box at its channel, a right
@@ -34,7 +34,7 @@ local dropped              -- when the last drag ended: the client's click on th
 
 local function T(key) return Daylight.Text(key) end
 
--- Px per unit of frame f (whole px are what PinnoUI stores and draws).
+-- Px per unit of frame f (whole px are what PenUltimate UI stores and draws).
 local function pxOf(f, units) return math.floor(units / Geometry.Px(f, 1) + 0.5) end
 
 -- == Menus ==
@@ -352,7 +352,7 @@ end
 -- Where a panel's tabs go, in px from host's top left: its window's tab row (the rail, or the tonal
 -- header's row inside its padding), from the rail's own left end to the end of Daylight UI's strip
 -- (ChatPanel.StripSpan), so its header icons stay clear.
--- The row ends before PinnoUI's header icons. Until the frames are laid out the row stays
+-- The row ends before PenUltimate UI's header icons. Until the frames are laid out the row stays
 -- whole; the chat's next follow fits it.
 -- A window only planned (ChatPanel.Shown) has a rect and no frame, and its icons are planned too
 -- (ChatIcons.Planned).
@@ -364,7 +364,7 @@ local function band(side, p)
     local cut = false
     local function out() return host, left, g.tabTop, math.max(1, right - left), math.max(1, g.tabRow), cut end
 
-    -- PinnoUI's header icons take the row's right end (ChatIcons.Stop): the tabs and the
+    -- PenUltimate UI's header icons take the row's right end (ChatIcons.Stop): the tabs and the
     -- "+" end before them. cut says the icons set the row's end.
 
     local function stop()
@@ -476,7 +476,7 @@ local function railFit(d, pad, gap)
 end
 ChatTabs.RailFit = railFit
 
--- The corner panel's tabs and their row as draw reads them, or would while PinnoUI's chat is off:
+-- The corner panel's tabs and their row as draw reads them, or would while PenUltimate UI's chat is off:
 -- { s, w, x, room, tabs }, px at the chat's scale s, x from the window's left and w the window's
 -- width. nil with no row to read.
 function ChatTabs.Row()
@@ -727,7 +727,7 @@ end
 
 -- Takes Daylight UI's tabs out of their strip (public me.HideChatTabs). Daylight UI prints a
 -- conflict line each time it refuses, so after a refusal no claim is made until the tabs come
--- back to the strip (Daylight.Chat.WatchTabsBack, which asks the chat for a run), PinnoUI's
+-- back to the strip (Daylight.Chat.WatchTabsBack, which asks the chat for a run), PenUltimate UI's
 -- chat is switched off and on, or the UI reloads. Never on a timer.
 local function claim()
     if refused then return false end
@@ -765,7 +765,7 @@ end
 
 -- == The chat's executor calls these, and nothing else does ==
 
--- PinnoUI's tabs on: Daylight UI's leave their strip. False when a tab call or the public
+-- PenUltimate UI's tabs on: Daylight UI's leave their strip. False when a tab call or the public
 -- hide is missing, or another plugin holds the tabs (Daylight UI's stay). Labels refresh on
 -- ChatTabsChanged and on ChatUnreadChanged. The second never fires while the player has
 -- Daylight UI's tab dots off, when every count reads 0.
@@ -780,7 +780,7 @@ function ChatTabs.Start()
     return true
 end
 
--- With no rail, PinnoUI's tabs step aside and Daylight UI's come back, as when PinnoUI's
+-- With no rail, PenUltimate UI's tabs step aside and Daylight UI's come back, as when PenUltimate UI's
 -- tabs are off; a rail again takes them back. False while Daylight UI's tabs are shown.
 function ChatTabs.Yield(bare)
     if not on then return false end
@@ -797,7 +797,7 @@ function ChatTabs.Yield(bare)
     return not yielded
 end
 
--- PinnoUI's tabs off: Daylight UI's come back. Switching PinnoUI's chat off is the player's
+-- PenUltimate UI's tabs off: Daylight UI's come back. Switching PenUltimate UI's chat off is the player's
 -- own step, so the next Start claims again after a refusal.
 function ChatTabs.Stop()
     refused = false
@@ -815,9 +815,9 @@ function ChatTabs.Stop()
     yielded = false
 end
 
--- == PinnoUI's own frames only ==
+-- == PenUltimate UI's own frames only ==
 
--- Takes PinnoUI's tab frames away at once, with no Daylight UI call, until Reveal.
+-- Takes PenUltimate UI's tab frames away at once, with no Daylight UI call, until Reveal.
 function ChatTabs.Conceal()
     concealed = true
     if not on then return end

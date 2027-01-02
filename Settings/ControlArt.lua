@@ -1,5 +1,5 @@
 -- 059-J's controls as drawn: the Fuse's ember, the Engraved entry's rule, the elastic switch, the Hinge's field, chevron and list row.
--- PinnoUI's settings (Controls.lua) and Daylight UI's controls in the shared window look (WindowControls.lua) both draw from here.
+-- PenUltimate UI's settings (Controls.lua) and Daylight UI's controls in the shared window look (WindowControls.lua) both draw from here.
 --
 -- Each function adds its pieces to list, a draw list for Render.Execute on a view of id "c", in px. Colors are tint names of the
 -- list's context, each with its opacity beside it. Sizes are Style.KIT's at a local scale.

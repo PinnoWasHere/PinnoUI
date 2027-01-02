@@ -163,7 +163,7 @@ end)
 T.test("raid R1: /dui test shows a plain twenty-tile layout over hidden live art", function()
     local DUI, ns = W.Load({ raid = 10 })
     local R = ns.Raid
-    T.truthy(DUI.TestPartShown("plugin.PinnoUI.raid") ~= nil)
+    T.truthy(DUI.TestPartShown("plugin.PenUltimateUI.raid") ~= nil)
     DUI.SetTestMode(true)
     stub.RunTimers()
     stub.RunTickers()

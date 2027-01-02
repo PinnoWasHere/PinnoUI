@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The Study 009 control kit (PinnoUI/Settings/Controls.lua): bindings apply at once, values clamp to
+-- The Study 009 control kit (PenUltimateUI/Settings/Controls.lua): bindings apply at once, values clamp to
 -- their range and step, disabled controls stay in place, and the grid keeps every slot.
 
 local function load()
@@ -263,7 +263,7 @@ T.test("controls: a dropdown lists its choices and sets the picked one", functio
     d:Layout(0, 0, 200, 1)
     T.eq(d.value:GetText(), "Suspended")
     d.hit:GetScript("OnClick")(d.hit)
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     T.truthy(list and list:IsShown(), "the list opens")
     list.buttons[3]:GetScript("OnClick")(list.buttons[3])
     T.eq(b.v, "lower")
@@ -324,8 +324,8 @@ T.test("controls: the grid is one column of rows, label left and control right, 
     T.eq(C.RowSplit(C.RowNeed(1) - left - K.pad, 1), R.label + R.gap)
     local h2 = C.Grid(parent, { { section = sec }, { controls = { s1, false, s3 } } }, 0, 0, 600, 1.5, "general")
     T.truthy(h2 > h, "a bigger scale makes the grid taller")
-    T.eq(#parent.pinnoStripes, 1, "every second row of a card has the darker ground")
-    T.truthy(parent.pinnoStripes[1]:IsShown())
+    T.eq(#parent.puuiStripes, 1, "every second row of a card has the darker ground")
+    T.truthy(parent.puuiStripes[1]:IsShown())
 end)
 
 T.test("controls: in a row, each control's field sits right of its label", function()
@@ -418,7 +418,7 @@ T.test("controls: a long dropdown list scrolls, shows texture previews and close
     d.font = "general"
     d:Layout(0, 0, 200, 1)
     d.hit:GetScript("OnClick")(d.hit)
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     T.eq(list.rows, ns.Controls.LIST_ROWS, "at most twelve rows")
     T.truthy(list.view.jk.pv3, "a texture choice shows its texture")
     list:GetScript("OnMouseWheel")(list, -1)
@@ -441,7 +441,7 @@ T.test("controls: a list marks its picked row with a bar, over a texture too", f
         d.font = "general"
         d:Layout(0, 0, 200, 1)
         d.hit:GetScript("OnClick")(d.hit)
-        local list = _G.PinnoUIDropdownList
+        local list = _G.PenUltimateUIDropdownList
         local function drawn(key) local t = list.view.jk[key] return t ~= nil and t:IsShown() end
         T.truthy(drawn("bar1"), "the picked row")
         T.falsy(drawn("bar2"), "no other")
@@ -509,7 +509,7 @@ T.test("controls: a menu opens under its anchor, sets the pick, and a second cli
     local o = { w = 120, x = 4, y = 18, choices = function() return { { "a", "A" }, { "b", "B" } } end,
         set = function(v) got = v end }
     T.truthy(ns.Controls.Menu(parent, o))
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     T.truthy(list:IsShown())
     list.buttons[2]:GetScript("OnClick")(list.buttons[2])
     T.eq(got, "b")
@@ -532,7 +532,7 @@ T.test("controls: a font choice shows its name in its own font, in the list and 
     d:Refresh()
     T.eq(faces[d.value], "lsm:B", "the field in the picked font")
     d.hit:GetScript("OnClick")(d.hit)
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     T.eq(faces[list.buttons[1].text], "general")
     T.eq(faces[list.buttons[2].text], "lsm:B", "each row in its own font")
     ns.Render.Font = font
@@ -557,7 +557,7 @@ T.test("controls: a name over a texture is outlined, and a plain choice on the s
     T.eq(outline(d.value), "OUTLINE", "the field")
     T.eq(ink(d.value), light, "in the light ink")
     d.hit:GetScript("OnClick")(d.hit)
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     T.eq(outline(list.buttons[1].text), "OUTLINE", "the picked row")
     T.eq(outline(list.buttons[2].text), "OUTLINE", "a plain row")
     ns.Controls.ClosePopup()
@@ -990,7 +990,7 @@ local function recordingTip()
     return tip
 end
 
--- PinnoUI on Daylight UI's info panel, standing in for its experience bar: Daylight UI's xp
+-- PenUltimate UI on Daylight UI's info panel, standing in for its experience bar: Daylight UI's xp
 -- rows are disabled while it does. on(false) gives the bar back, and the rows take input.
 local function consumedWorld()
     _G.UnitXP, _G.UnitXPMax = function() return 600 end, function() return 1000 end
@@ -1149,7 +1149,7 @@ end)
 -- == A tooltip left by another window ==
 
 -- Daylight UI's options rows can leave their tooltip up when a window covers them
--- (docs/tasks/stuck-options-tooltip.md). Entering a PinnoUI control hides a tooltip owned
+-- (docs/tasks/stuck-options-tooltip.md). Entering a PenUltimate UI control hides a tooltip owned
 -- outside the control's window and keeps one owned inside it.
 T.test("controls: entering a control hides a tooltip owned by another window, not by its own", function()
     local ns, parent = load()

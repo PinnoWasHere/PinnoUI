@@ -4,7 +4,7 @@ local F = require("first_login")
 
 -- What the first-time setup's answers change, and that a preview leaves nothing behind (Setup/Answers.lua).
 
--- A profile the player set up in Daylight UI before PinnoUI came.
+-- A profile the player set up in Daylight UI before PenUltimate UI came.
 local function daylightOnly()
     return W.without(function(D)
         D.Installer.Install("DPS/Tank")
@@ -19,7 +19,7 @@ local function newcomer()
     return DUI, ns, ns.Answers
 end
 
--- PinnoUI's settings as plain values, without what no player set.
+-- PenUltimate UI's settings as plain values, without what no player set.
 local function flat(ns)
     local out = {}
     local function walk(t, at)
@@ -40,7 +40,7 @@ local function differ(a, b)
     return table.concat(out, " ")
 end
 
-T.test("setup: a player new to PinnoUI is asked, and until then PinnoUI draws nothing", function()
+T.test("setup: a player new to PenUltimate UI is asked, and until then PenUltimate UI draws nothing", function()
     local _, ns, A = newcomer()
     T.eq(A.State(), "ask")
     T.falsy(ns.IsOn("enabled"))
@@ -56,15 +56,15 @@ T.test("setup: a player new to PinnoUI is asked, and until then PinnoUI draws no
     T.eq(A.Changes(), 0)
 end)
 
-T.test("setup: a buff painted before PinnoUI's module is up leaves a new player's setup to ask", function()
+T.test("setup: a buff painted before PenUltimate UI's module is up leaves a new player's setup to ask", function()
     local file = daylightOnly()
     local fire, drawn = stub.FireEvent, nil
     stub.FireEvent = function(event, ...)
         if event == "PLAYER_LOGIN" then
-            local module = DaylightUI:GetModule("PinnoUI")
+            local module = DaylightUI:GetModule("PenUltimateUI")
             local start = module.OnEnable
             module.OnEnable = function(...)
-                PinnoUI.Early(function() drawn = PinnoUI.IsOn("enabled") end)
+                PenUltimateUI.Early(function() drawn = PenUltimateUI.IsOn("enabled") end)
                 return start(...)
             end
         end
@@ -73,7 +73,7 @@ T.test("setup: a buff painted before PinnoUI's module is up leaves a new player'
     local ok, _, ns = pcall(F.login, file)
     stub.FireEvent = fire
     T.truthy(ok, tostring(_))
-    T.eq(drawn, false, "the early paint finds PinnoUI off")
+    T.eq(drawn, false, "the early paint finds PenUltimate UI off")
     T.eq(ns.Answers.State(), "ask")
     T.truthy(ns.Setup.IsOpen())
 end)
@@ -150,7 +150,7 @@ T.test("setup: Undo it all and Not now leave Daylight UI as it was", function()
     T.falsy(after.IsOn("enabled"), "it stays off")
 end)
 
-T.test("setup: PinnoUI's layout comes as a new profile with the picks in it; the player's own stays, and Undo goes back to it", function()
+T.test("setup: PenUltimate UI's layout comes as a new profile with the picks in it; the player's own stays, and Undo goes back to it", function()
     local DUI, ns, A = newcomer()
     T.truthy(A.CanMove())
     A.SetColor("night")
@@ -169,7 +169,7 @@ T.test("setup: PinnoUI's layout comes as a new profile with the picks in it; the
     T.eq(win.pages.done.lines[1][2]:GetText(), "Night ink")
     T.eq(ns.Palette.Chosen(), "night")
     T.eq(win.pages.done.lines[2][2]:GetText(), "7 of 8")
-    T.eq(win.pages.done.lines[4][2]:GetText(), "PinnoUI's layout")
+    T.eq(win.pages.done.lines[4][2]:GetText(), "PenUltimate UI's layout")
     T.eq(ns.Answers.State(), "done", "and does not come again")
     T.falsy(ns.IsOn("buffs.enabled"))
     T.truthy(ns.IsOn("player.enabled"))
@@ -238,9 +238,9 @@ T.test("setup: what another addon draws starts unpicked for a new player", funct
     stub.loadedAddOns.Bartender4, stub.loadedAddOns.Grid2 = nil, nil
 end)
 
-T.test("setup: a player from before it is never asked, and /pui setup opens with their own answers", function()
+T.test("setup: a player from before it is never asked, and /puui setup opens with their own answers", function()
     local file = daylightOnly()
-    file.profileData["DPS/Tank"].modules.PinnoUI = { start = 1, comic = 1, actionbars = { style = "cut" }, buffs = { enabled = false } }
+    file.profileData["DPS/Tank"].modules.PenUltimateUI = { start = 1, comic = 1, actionbars = { style = "cut" }, buffs = { enabled = false } }
     local _, ns = F.login(file)
     T.eq(ns.Answers.State(), nil)
     T.truthy(ns.IsOn("enabled"))

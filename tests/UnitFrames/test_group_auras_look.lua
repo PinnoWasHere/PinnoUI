@@ -88,7 +88,7 @@ T.test("group auras: Daylight UI's other aura rows are left alone", function()
             for _, r in ipairs({ b:GetRegions() }) do
                 if r:GetDrawLayer() == "BACKGROUND" and select(2, r:GetDrawLayer()) == -7 then own = own + 1 end
             end
-            T.eq(own, 0, "no PinnoUI shadow")
+            T.eq(own, 0, "no PenUltimate UI shadow")
         end
     end
     W.Clean()

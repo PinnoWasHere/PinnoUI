@@ -1,4 +1,4 @@
--- PinnoUI's own boss frames (Study 078, retail only): the encounter's boss1 to boss5, standing in
+-- PenUltimate UI's own boss frames (Study 078, retail only): the encounter's boss1 to boss5, standing in
 -- for Daylight UI's boss frames while boss.enabled is on. Retail-only like Daylight UI's own Boss
 -- module (Boss.lua: "if not DUI.IS_RETAIL then return end"); Forever has no boss units at all, so
 -- nothing here is built there.
@@ -52,7 +52,7 @@ Player.LAYOUT_KEYS["stack.direction"], Player.LAYOUT_KEYS["stack.gap"] = true, t
 
 -- == The description ==
 
--- Daylight UI's own choices for its boss frames win while PinnoUI's store holds none (Secondary.Follow).
+-- Daylight UI's own choices for its boss frames win while PenUltimate UI's store holds none (Secondary.Follow).
 local defaults = Secondary.Defaults("B", SIZE.w, SIZE.h, { power = true, cast = true })
 defaults["stack.direction"], defaults["stack.gap"] = "down", 38
 defaults["auras.maxDebuffs"], defaults["auras.debuffRows"], defaults["auras.debuffGrow"] = 5, 1, "right"
@@ -140,8 +140,8 @@ local function firstSpot(s)
 end
 
 Player.UNITS.boss = Player.Describe({
-    stays = nil, name = "boss", unit = "boss1", player = false, key = "boss", label = "PinnoUI boss frames",
-    powerLabel = "PinnoUI boss frame power bar", piece = "boss", enabled = "boss.enabled", noun = "boss frame",
+    stays = nil, name = "boss", unit = "boss1", player = false, key = "boss", label = "PenUltimate UI boss frames",
+    powerLabel = "PenUltimate UI boss frame power bar", piece = "boss", enabled = "boss.enabled", noun = "boss frame",
     watch = true, mirror = false, ownAmount = true, range = true, textV2 = Secondary.TEXT,
     -- Study 078: the percent turns gold at 12% health, a boss-only warning (I.HealthText's
     -- lowHealthWarn branch).
@@ -153,8 +153,8 @@ Player.UNITS.boss = Player.Describe({
     material = Secondary.Material, fill = Secondary.FillFrom("boss", "left"), follows = follows,
     auraNames = false, auraRules = "boss", markBox = markBox,
     castPiece = false, castWatch = { "bossCastbar.", "boss." }, castClock = true,
-    castName = "PinnoUIBossCastBar", castMover = "boss.cast",
-    castLabel = "PinnoUI boss cast bar", castTest = "Boss cast bar",
+    castName = "PenUltimateUIBossCastBar", castMover = "boss.cast",
+    castLabel = "PenUltimate UI boss cast bar", castTest = "Boss cast bar",
     draws = { swing = false, cost = false, regen = false, druidMana = false, resting = false, combat = false,
         pvpTimer = false },
     unitEvents = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
@@ -171,21 +171,21 @@ Player.UNITS.boss = Player.Describe({
 local holder
 local function hold()
     if not holder then
-        holder = CreateFrame("Frame", "PinnoUIBossHolder", UIParent)
+        holder = CreateFrame("Frame", "PenUltimateUIBossHolder", UIParent)
         holder:SetSize(1, 1)
     end
     return holder
 end
 function Boss.Holder() return holder end
 
-local lead = Player.New({ unit = "boss1", key = "boss", description = Player.UNITS.boss, name = "PinnoUIBossFrame1",
+local lead = Player.New({ unit = "boss1", key = "boss", description = Player.UNITS.boss, name = "PenUltimateUIBossFrame1",
     holder = hold, standIn = true, mover = true, secure = true, spot = true, auras = true, fade = true })
 Player.Boss = lead
 
 local all, rest = { lead }, {}
 for i = 2, Boss.COUNT do
     local inst = Player.New({ unit = "boss" .. i, key = "boss" .. i, description = Player.UNITS.boss,
-        name = "PinnoUIBossFrame" .. i, holder = hold, secure = true, auras = true, fade = true,
+        name = "PenUltimateUIBossFrame" .. i, holder = hold, secure = true, auras = true, fade = true,
         store = function() return lead.Store() end })
     inst.StoodIn = lead.StoodIn
     all[i], rest[i - 1] = inst, inst
@@ -312,9 +312,9 @@ local function settle()
 end
 reach("Apply", settle)
 
--- == Daylight's own switch can still read on when PinnoUI should hold it ==
+-- == Daylight's own switch can still read on when PenUltimate UI should hold it ==
 
--- Daylight UI's own boss module builds and lays out before PinnoUI's does, and it puts every
+-- Daylight UI's own boss module builds and lays out before PenUltimate UI's does, and it puts every
 -- override back at PLAYER_LOGOUT before anything saves, so this can happen at any login,
 -- reconnects included, not only the first time boss frames turn on. The takeover can also simply
 -- not have landed yet (still in combat when the player logged in). Checked again whenever a boss

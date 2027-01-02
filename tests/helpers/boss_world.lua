@@ -1,9 +1,9 @@
 local stub = require("stub")
 local RW = require("retailworld")
 
--- The boss frames' test world (PinnoUI/UnitFrames/Boss.lua): Daylight UI's fake retail game with a
+-- The boss frames' test world (PenUltimateUI/UnitFrames/Boss.lua): Daylight UI's fake retail game with a
 -- paladin player and up to five world bosses on boss1 to boss5. o.units: how many are there at
--- login (0); o.on: false leaves PinnoUI's off; o.class: the player's class ("PALADIN").
+-- login (0); o.on: false leaves PenUltimate UI's off; o.class: the player's class ("PALADIN").
 
 local function boss(i, o)
     o = o or {}
@@ -40,6 +40,6 @@ local function load(o)
     return DUI, ns
 end
 
-local function button(i) return _G["PinnoUIBossFrame" .. i] end
+local function button(i) return _G["PenUltimateUIBossFrame" .. i] end
 
 return { load = load, boss = boss, seen = seen, button = button }

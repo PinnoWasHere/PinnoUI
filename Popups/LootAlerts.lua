@@ -29,7 +29,7 @@ local function putBack(fs)
     fs:SetJustifyV(r.side)
 end
 
--- Whether the box Daylight UI put on alert f wears PinnoUI's look.
+-- Whether the box Daylight UI put on alert f wears PenUltimate UI's look.
 local function ours(f)
     for _, c in ipairs({ f:GetChildren() }) do
         local s = Daylight.Shells.Of(c)

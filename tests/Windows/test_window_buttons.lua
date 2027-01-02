@@ -3,7 +3,7 @@ local R = require("reach")
 local W = require("tooltip_world")
 require("former_look").Use()
 
--- PinnoUI's button on every button Daylight UI draws (PinnoUI/Windows/WindowButtons.lua, D19 part 2; docs/tasks/global-controls.yaml), on Daylight
+-- PenUltimate UI's button on every button Daylight UI draws (PenUltimateUI/Windows/WindowButtons.lua, D19 part 2; docs/tasks/global-controls.yaml), on Daylight
 -- UI's real Widgets.Button, API.Button and Skins Kit in a fake game.
 
 -- The windows on, and the look for older buttons run to its end.
@@ -46,12 +46,12 @@ end
 
 local function edgeAlpha(ns, b, side) return R.vc(ns.WindowButtons.Housing(b).edges[side or "top"])[4] end
 
--- Button b (its state in s) wears the look: Daylight UI's pieces hidden, PinnoUI's background and edge at their settings.
+-- Button b (its state in s) wears the look: Daylight UI's pieces hidden, PenUltimate UI's background and edge at their settings.
 local function wears(ns, b, pieces, what)
     T.truthy(ns.WindowButtons.On(b), what .. ": on")
     for i, t in ipairs(pieces) do T.falsy(t:IsShown(), what .. ": Daylight UI's piece " .. i .. " hidden") end
     local o = ns.WindowButtons.Housing(b)
-    T.truthy(o.well:IsShown() and o.edges.left:IsShown(), what .. ": PinnoUI's shows")
+    T.truthy(o.well:IsShown() and o.edges.left:IsShown(), what .. ": PenUltimate UI's shows")
     R.near(R.vc(o.well), ns.Style.Hex("161819"), what .. ": the background")
     T.near(R.vc(o.well)[4], 0.85, 1e-6, what .. ": its opacity")
     R.near(R.vc(o.edges.left), R.classColor(ns), what .. ": the border")
@@ -73,7 +73,7 @@ T.test("buttons: Daylight UI's, a plugin's and the game's wear the look, made be
     wears(ns, early, look(early), "made before")
     wears(ns, native, look(Kit.ButtonOf(native)), "the game's, made before")
     wears(ns, page, lite(Kit.ShellOf(page)), "a page button, made before")
-    T.eq(#{ early:GetChildren() }, kids, "no frame of PinnoUI's on it")
+    T.eq(#{ early:GetChildren() }, kids, "no frame of PenUltimate UI's on it")
     T.eq(early:GetNumPoints(), points, "it is not moved")
 
     local late = button(DUI)
@@ -157,7 +157,7 @@ T.test("buttons: a style change of Daylight UI's does not bring its background b
 end)
 
 T.test("buttons: each switch gives every button back at once in a fight, as Daylight UI has it now", function()
-    for name, path in pairs({ otherOn = "windows.otherOn", windows = "windows.enabled", PinnoUI = "enabled" }) do
+    for name, path in pairs({ otherOn = "windows.otherOn", windows = "windows.enabled", PenUltimateUI = "enabled" }) do
         local DUI, ns, Kit = load(false)
         local b, page, held = button(DUI), game(), button(DUI)
         Kit.PageButton(page, "left")
@@ -175,7 +175,7 @@ T.test("buttons: each switch gives every button back at once in a fight, as Dayl
         held:GetScript("OnMouseUp")(held)
         T.truthy(held.lit:IsShown(), name .. ": until it is let go")
         b:GetScript("OnEnter")(b)
-        T.falsy(ns.WindowButtons.Housing(b).well:IsShown(), name .. ": a hover draws nothing of PinnoUI's")
+        T.falsy(ns.WindowButtons.Housing(b).well:IsShown(), name .. ": a hover draws nothing of PenUltimate UI's")
         b:GetScript("OnLeave")(b)
         stub.LeaveCombat()
         stub.RunTimers()
@@ -196,10 +196,10 @@ T.test("buttons: a lost version check gives them back", function()
     R.noErrors()
 end)
 
-T.test("buttons: Daylight UI's settings and setup keep theirs, PinnoUI's frames too, and a window's own switch rules its buttons", function()
+T.test("buttons: Daylight UI's settings and setup keep theirs, PenUltimate UI's frames too, and a window's own switch rules its buttons", function()
     local DUI, ns = load()
     local why = ns.WindowButtons.Why
-    for name, id in pairs({ DaylightUIOptions = "options", DaylightUIInstaller = "options", PinnoUISomething = "own" }) do
+    for name, id in pairs({ DaylightUIOptions = "options", DaylightUIInstaller = "options", PenUltimateUISomething = "own" }) do
         local b = button(DUI, _G[name] or frame(name))
         T.falsy(ns.WindowButtons.On(b), name .. ": not dressed")
         T.eq(why(b).id, id, name .. ": the row")

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local RW = require("retailworld")
 
--- Retail's class resources have their settings on PinnoUI's Player frame page (WorkspacePlayer.lua).
+-- Retail's class resources have their settings on PenUltimate UI's Player frame page (WorkspacePlayer.lua).
 
 local function load(class, game)
     game = game or "retail"
@@ -46,7 +46,7 @@ for class, name in pairs(HAS) do
     end)
 end
 
-T.test("retail: PinnoUI's place and height stand in for Daylight UI's side and height", function()
+T.test("retail: PenUltimate UI's place and height stand in for Daylight UI's side and height", function()
     local ns, DUI = load("PALADIN")
     ns.mod.db.player.enabled = true
     ns.Player.Apply()
@@ -85,7 +85,7 @@ T.test("retail: a change on the page is Daylight UI's own setting, and moves the
     T.near(select(4, row:GetPoint(1)) - before, 12, 0.01)
 end)
 
-T.test("retail: a row on the frame has its fade on the page, and every row PinnoUI's line", function()
+T.test("retail: a row on the frame has its fade on the page, and every row PenUltimate UI's line", function()
     local ns, DUI = load("PALADIN")
     ns.mod.db.player.enabled = true
     ns.Player.Apply()

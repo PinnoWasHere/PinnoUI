@@ -3,7 +3,7 @@ local R = require("reach")
 local W = require("tooltip_world")
 require("former_look").Use()
 
--- What Codex found in PinnoUI's button on every button (docs/tasks/global-controls.yaml, fix1), on Daylight UI's real builders in a fake
+-- What Codex found in PenUltimate UI's button on every button (docs/tasks/global-controls.yaml, fix1), on Daylight UI's real builders in a fake
 -- game. That a button follows the box it sits in is test_shells_walk's.
 
 -- Frames until the look for older buttons is over, with the most frames of the game asked in one. first: runs before them, counted too.
@@ -127,7 +127,7 @@ end)
 T.test("buttons fix1: off gives back what Daylight UI last drew, the lit line too", function()
     local DUI, ns = load(false)
     local pieces = { "outline", "band", "fill", "lit" }
-    local plain = button(DUI, CreateFrame("Frame", "PinnoUIPlain", UIParent))     -- left out: Daylight UI's all along
+    local plain = button(DUI, CreateFrame("Frame", "PenUltimateUIPlain", UIParent))     -- left out: Daylight UI's all along
     local b = button(DUI)
     R.set(ns, "enabled", true)
     search(ns)

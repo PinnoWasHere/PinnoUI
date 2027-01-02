@@ -81,7 +81,7 @@ T.test("fix1 B1: a reversal while it shows repaints at once; the Player and Targ
         sameDirection(ns, inst, expected(name, false), name .. " before")
         DUI:Set("UnitFrames", name .. ".reverseFill", true)
         sameDirection(ns, inst, expected(name, true), name .. " after")
-        T.eq(setting(DUI, name .. ".reverseFill"), true, "PinnoUI wrote nothing back")
+        T.eq(setting(DUI, name .. ".reverseFill"), true, "PenUltimate UI wrote nothing back")
     end
     local DUI, ns = TW.load({ on = false, tot = ally(), target = true })
     T.eq(ns.Player.Target.Frame().material.fillFrom, "right", "the Target's mirrored body")
@@ -103,7 +103,7 @@ local function settle(Ca)
     end
 end
 
--- Each Daylight UI configuration of the review's matrix: whether PinnoUI's bar draws.
+-- Each Daylight UI configuration of the review's matrix: whether PenUltimate UI's bar draws.
 local MATRIX = {
     { "attached to power", {}, true },
     { "free", { ["focusCastbar.at"] = "free" }, false },
@@ -136,7 +136,7 @@ T.test("fix1 B2: a placement change during a cast hands the bar over and back; o
     T.truthy(Ca.holder:IsShown(), "drawn inside the frame")
     DUI:Set("UnitFrames", "focusCastbar.at", "below")
     T.falsy(Ca.Taken(), "Daylight UI's bar stays below the frame")
-    T.falsy(Ca.holder:IsShown(), "PinnoUI's drops the cast mid-cast")
+    T.falsy(Ca.holder:IsShown(), "PenUltimate UI's drops the cast mid-cast")
     DUI:Set("UnitFrames", "focusCastbar.at", "power")
     settle(Ca)
     T.truthy(Ca.Taken())
@@ -148,7 +148,7 @@ T.test("fix1 B2: a placement change during a cast hands the bar over and back; o
     T.truthy(Ca.holder:IsShown(), "enabled again")
     ns.mod.db.focus.enabled = false
     inst.Apply()
-    T.falsy(Ca.holder:IsShown(), "off: nothing of PinnoUI's")
+    T.falsy(Ca.holder:IsShown(), "off: nothing of PenUltimate UI's")
     T.eq(setting(DUI, "focus.enabled"), true, "Daylight UI's focus back")
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
@@ -188,7 +188,7 @@ T.test("fix1 B3: the focus shows aggro and, grouped, close-to-pulling; swap and 
     stub.FireEvent("UNIT_THREAT_SITUATION_UPDATE", "player")
     T.falsy(f.aggro.layer:IsShown(), "Daylight UI's focus threat off: none")
     T.truthy(inst.Set("showThreat", true))
-    T.truthy(f.aggro.layer:IsShown(), "PinnoUI's own choice wins")
+    T.truthy(f.aggro.layer:IsShown(), "PenUltimate UI's own choice wins")
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
@@ -212,7 +212,7 @@ T.test("fix1 B3: the focus's threat reads are scanned and compare, format and do
     T.eq(table.concat(scan.run("focus"), "\n"), "")
 end)
 
--- == B4: Daylight UI's own unit settings, PinnoUI's explicit values first ==
+-- == B4: Daylight UI's own unit settings, PenUltimate UI's explicit values first ==
 
 T.test("fix1 B4: native choices made before the switch are followed on a fresh profile", function()
     local _, ns, inst = world("focus", function(DUI)
@@ -229,7 +229,7 @@ T.test("fix1 B4: native choices made before the switch are followed on a fresh p
     T.truthy(text ~= nil and not text:find("%%"), "focus.healthText value: " .. tostring(text))
     T.eq(st.predictHeals, false)
     T.eq(st.predictAbsorbs, false)
-    T.isnil(rawget(st, "showPower"), "nothing written into PinnoUI's store")
+    T.isnil(rawget(st, "showPower"), "nothing written into PenUltimate UI's store")
 
     local _, _, pet = world("pet", function(DUI)
         DUI:Set("UnitFrames", "pet.showPower", false)
@@ -245,16 +245,16 @@ T.test("fix1 B4: native choices made before the switch are followed on a fresh p
     T.truthy(focus2.Frame().text.powerText:IsShown(), "focus.showPowerText true: the power value")
 end)
 
-T.test("fix1 B4: an explicit PinnoUI value wins, false and 0 kept; a change while shown follows; nothing written", function()
+T.test("fix1 B4: an explicit PenUltimate UI value wins, false and 0 kept; a change while shown follows; nothing written", function()
     local DUI, _, inst = world("focus", function(DUI, ns)
         DUI:Set("UnitFrames", "focus.showPower", false)
         local s = ns.Layout.Store("focus")
         s.showPower, s.predictHeals = true, false
     end)
     local f = inst.Frame()
-    T.truthy(f.power:IsShown(), "PinnoUI's true over Daylight UI's false")
+    T.truthy(f.power:IsShown(), "PenUltimate UI's true over Daylight UI's false")
     DUI:Set("UnitFrames", "focus.predictHeals", true)
-    T.eq(inst.Store().predictHeals, false, "PinnoUI's false over Daylight UI's true")
+    T.eq(inst.Store().predictHeals, false, "PenUltimate UI's false over Daylight UI's true")
     T.truthy(inst.Reset("showPower"))
     T.falsy(f.power:IsShown(), "reset: follows Daylight UI again")
     DUI:Set("UnitFrames", "focus.showPower", true)
@@ -358,7 +358,7 @@ T.test("fix1 C1: the focus and pet give Daylight UI's frame back when their move
         T.eq(setting(DUI, name .. ".enabled"), true, name .. ": Daylight UI's frame back")
         T.truthy(inst.Why() ~= nil, name .. ": a reason")
         local f = inst.Frame()
-        T.falsy(f and f.frame:IsShown(), name .. ": PinnoUI's hidden")
+        T.falsy(f and f.frame:IsShown(), name .. ": PenUltimate UI's hidden")
     end
 end)
 
@@ -367,7 +367,7 @@ end)
 T.test("fix1 C2: a locked focus or pet mover keeps its saved spot; the control rests", function()
     for _, name in ipairs({ "focus", "pet" }) do
         local DUI, ns, inst = world(name)
-        local key = "plugin.PinnoUI." .. name
+        local key = "plugin.PenUltimateUI." .. name
         DUI.DB.Positions()[key] = { 123, -45 }
         DUI.DB.General().frameLocks = { [key] = true }
         local reset

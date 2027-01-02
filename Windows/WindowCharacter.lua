@@ -40,7 +40,7 @@ local function px(f, n) return Geometry.Px(f, n) end
 -- A number the client tells, or nil.
 local function plain(n) return readable(n) and n or nil end
 
--- PinnoUI's own piece t in layer v, or away.
+-- PenUltimate UI's own piece t in layer v, or away.
 local function paint(t, v, route)
     K.own[t] = route
     K.OwnPaint(t, v)

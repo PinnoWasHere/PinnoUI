@@ -1,5 +1,5 @@
 -- The player frame's buffs and debuffs (ledger 1.9bc, 1.9bk): two of the game's aura containers
--- (CustomAuraContainerTemplate) on PinnoUI's player button, one group each, so a maximum is a
+-- (CustomAuraContainerTemplate) on PenUltimate UI's player button, one group each, so a maximum is a
 -- true total. Follows Daylight UI's player aura rows, reused under the Daylight UI author's
 -- permission (DaylightUI_UnitFrames/Auras.lua v2.8.2: the selfdebuff and selfbuff
 -- kinds, newContainer, AddGroup, InitButton, SetOwnSize, SetTextSizes, SetTimers, SetShortTimers,
@@ -117,7 +117,7 @@ PA.GROUPS = {
     debuff = { { key = "all", filter = "HARMFUL" }, { key = "dispel", filter = PA.DISPEL_FILTER } },
     buff = { { key = "all", filter = "HELPFUL" }, { key = "mine", filter = "HELPFUL|PLAYER" } },
 }
-PA.NAMES = { debuff = "PinnoUIPlayerDebuffs", buff = "PinnoUIPlayerBuffs" }
+PA.NAMES = { debuff = "PenUltimateUIPlayerDebuffs", buff = "PenUltimateUIPlayerBuffs" }
 
 -- Another unit's rows by its description's rules (D.auraRules). "target": Daylight UI's target
 -- rows (Auras.KINDS and the count split in Auras.lua, as behavior): your debuffs first, then
@@ -308,7 +308,7 @@ local function setTime(btn, fs, fm, color)
     Daylight.Guarded(btn.SetDurationText, btn, fs)
 end
 
--- Daylight UI softens its border colors with the General softness and brightness; PinnoUI
+-- Daylight UI softens its border colors with the General softness and brightness; PenUltimate UI
 -- softens by their defaults (docs/specs/player-parity.md 4.5).
 local function softened(c) return Style.Softened(c) end
 

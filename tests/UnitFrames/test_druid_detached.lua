@@ -2,7 +2,7 @@ local stub = require("stub")
 local L = require("druid_parity")
 local P = require("parity")
 
--- A detached stack of druid bars while PinnoUI's Player stands in (Druid.lua, docs/tasks/druid-detached.yaml): as wide as the
+-- A detached stack of druid bars while PenUltimate UI's Player stands in (Druid.lua, docs/tasks/druid-detached.yaml): as wide as the
 -- Player while Daylight UI's width is automatic, first standing where the attached bars stood, and staying there. A width or a place
 -- the player set wins, and with the Player off both are Daylight UI's own.
 
@@ -272,7 +272,7 @@ T.test("druid detached: unlock mode's handle covers the bars, and what it drags 
     local w = load()
     theirs(w, "attach", false)
     local M = w.DUI.Movers
-    SlashCmdList.PINNOUI("unlock")
+    SlashCmdList.PENULTIMATEUI("unlock")
     w:tick(2)
     local h = M.Handle(KEY)
     T.truthy(h and h:IsShown(), "the handle")

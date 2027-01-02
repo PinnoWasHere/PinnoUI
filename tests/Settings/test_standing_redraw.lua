@@ -102,7 +102,7 @@ T.test("a size the game keeps secret is placed at every redraw", function()
     T.truthy(set("shadowAlpha", 0.6).mask > 0)
 end)
 
-T.test("with PinnoUI off every redraw places everything", function()
+T.test("with PenUltimate UI off every redraw places everything", function()
     local _, _, set = world(false)
     local n = set("shadowAlpha", 0.5)
     T.truthy(n.mask > 0 and n.ring > 0)

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local S = require("surface_parity")
 
--- The Totems page's preview against Daylight UI's live totem timers in PinnoUI's housing, with the preview's totems down (D17).
+-- The Totems page's preview against Daylight UI's live totem timers in PenUltimate UI's housing, with the preview's totems down (D17).
 
 local L = S.class()
 
@@ -60,7 +60,7 @@ function L.load(o)
     local TP = ns.WorkspaceTotemsPreview
     local w = S.new(L, { DUI = DUI, ns = ns, AB = stub.actionbars, live = {},
 
-        -- Read before PinnoUI follows SkinTimers, which wraps it.
+        -- Read before PenUltimate UI follows SkinTimers, which wraps it.
 
         dressed = upvalue(upvalue(stub.actionbars.Totems.SkinTimers, "skinTotem"), "dressed") })
     for i, t in ipairs(TP.SLOTS) do

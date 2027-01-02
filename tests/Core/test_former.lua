@@ -93,7 +93,7 @@ T.test("former: a unit's own former default comes before the shared one, and oth
     T.eq(s.instances.target["border.source"], nil, "the target")
     T.eq(s.instances.meter_main["border.size"], nil, "a meter window")
     T.eq(s.instances.meter_main.w, 394, "its width")
-    T.eq(s.instances.elsewhere["border.source"], "class", "a store PinnoUI does not know")
+    T.eq(s.instances.elsewhere["border.source"], "class", "a store PenUltimate UI does not know")
 end)
 
 T.test("former: the group frames' former defaults are their own, so a size the player set at a unit frame's stays", function()

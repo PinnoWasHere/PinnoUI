@@ -1,4 +1,4 @@
--- Which Daylight UI frames PinnoUI reaches, and when it paints them. This file decides
+-- Which Daylight UI frames PenUltimate UI reaches, and when it paints them. This file decides
 -- nothing about the look. It records a view per frame and hands it to Render.
 
 local _, ns = ...
@@ -9,16 +9,16 @@ local DUI, API, Render = ns.DUI, ns.API, ns.Render
 local Frames = {}
 ns.Frames = Frames
 
--- The frame kinds PinnoUI paints (Paint's kinds).
+-- The frame kinds PenUltimate UI paints (Paint's kinds).
 Frames.KINDS = { "unit" }
 
--- The parts PinnoUI claims from Daylight UI. None yet, so Daylight UI keeps its own look
--- and PinnoUI paints on top.
+-- The parts PenUltimate UI claims from Daylight UI. None yet, so Daylight UI keeps its own look
+-- and PenUltimate UI paints on top.
 Frames.OWNS = {}
 
 local views = setmetatable({}, { __mode = "k" })  -- frame -> its view
 local made = setmetatable({}, { __mode = "k" })   -- frame -> its kind, from FrameMade
-local handles = {}                                -- Paint handles while PinnoUI is on
+local handles = {}                                -- Paint handles while PenUltimate UI is on
 
 function Frames.On()
     return ns.IsOn("enabled")
@@ -41,7 +41,7 @@ local function paint(frame, parts, info)
 end
 Frames.Paint = paint
 
--- A setting changed that only affects PinnoUI's own textures: draw them again at once,
+-- A setting changed that only affects PenUltimate UI's own textures: draw them again at once,
 -- without asking Daylight UI to repaint.
 function Frames.Repaint()
     if #handles == 0 then return end
@@ -50,8 +50,8 @@ function Frames.Repaint()
     end
 end
 
--- Holds the paint while PinnoUI is on and Render has a painter; with none it would draw
--- nothing, so nothing is registered. Off hides PinnoUI's textures and gives any claimed part
+-- Holds the paint while PenUltimate UI is on and Render has a painter; with none it would draw
+-- nothing, so nothing is registered. Off hides PenUltimate UI's textures and gives any claimed part
 -- back to Daylight UI at once.
 function Frames.Refresh()
     if Frames.On() and Render.HasPainters() then
@@ -77,7 +77,7 @@ function Frames.Painting() return #handles > 0 end
 -- Every frame with a view now (for tests and the developer tools).
 function Frames.Views() return views end
 
--- Every frame Daylight UI has made since PinnoUI loaded, by kind.
+-- Every frame Daylight UI has made since PenUltimate UI loaded, by kind.
 function Frames.Made() return made end
 
 ns.me.On("FrameMade", function(kind, frame)

@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The production target frame's test world (docs/tasks/p1-target.yaml): PinnoUI on Daylight
+-- The production target frame's test world (docs/tasks/p1-target.yaml): PenUltimate UI on Daylight
 -- UI's unit frames after login, at 5120 x 1440 and UI scale 0.64, a Mage player and a target.
 -- o.on turns target.enabled on and applies it; o.target is the target's unit table (nil: none).
 

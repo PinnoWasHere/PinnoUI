@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The search's index (PinnoUI/Settings/WorkspaceSearch.lua) against the pages as they are built: every row
+-- The search's index (PenUltimateUI/Settings/WorkspaceSearch.lua) against the pages as they are built: every row
 -- of every page, from any maker, is in it at its place (a line of text, with no name, is not), and reading them builds and saves nothing.
 
 local function text(v, seen)

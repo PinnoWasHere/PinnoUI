@@ -120,11 +120,11 @@ T.test("screen edge: a window, another box, the chat's and a meter's keep every 
         moves(ns, f, function() return B.edges(ns.Shells.Box(shell)) end, shell, size, at .. ": another box")
 
         local v = ns.Style.WindowRailValues({}, "MAGE", { tab = 18 })
-        local w = ns.Panel.RailWindow(UIParent, { name = "PinnoUITestChat" })
+        local w = ns.Panel.RailWindow(UIParent, { name = "PenUltimateUITestChat" })
         ns.Panel.RailPaint(w, { values = v, scale = 1, window = { x = 100, y = 100, w = 252, h = 128 } })
         moves(ns, w.frame, strokes(w.railHousing), w.rail, v.border.size, at .. ": the chat's tabs")
 
-        local p = { frame = CreateFrame("Frame", "PinnoUITestMeter", UIParent), o = { pad = 6 }, w = 140, h = 90 }
+        local p = { frame = CreateFrame("Frame", "PenUltimateUITestMeter", UIParent), o = { pad = 6 }, w = 140, h = 90 }
         p.frame:SetSize(140 * px, 90 * px)
         p.title = p.frame:CreateFontString()
         local st = ns.Panel.BodyDefaults({})
@@ -173,7 +173,7 @@ end)
 
 T.test("screen edge: a place the client keeps secret leaves the border as it is, and a drop on the edge is heard", function()
     local _, ns = load(SCREENS[1])
-    local host = CreateFrame("Frame", "PinnoUITestHost", UIParent)
+    local host = CreateFrame("Frame", "PenUltimateUITestHost", UIParent)
     host:SetSize(100, 60)
     local n = 0
     ns.Render.WatchScreen(host, function() n = n + 1 ns.Render.AtScreen(host) end)
@@ -199,7 +199,7 @@ T.test("screen edge: nothing is anchored to a window, the game's or an addon's, 
     loot:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -40)
     local shell = DUI.Style.Shell(loot, {})
     stub.RunTimers()
-    T.truthy(ns.Shells.Box(shell), "fixture: its box is PinnoUI's")
+    T.truthy(ns.Shells.Box(shell), "fixture: its box is PenUltimate UI's")
     local inside = CreateFrame("Frame", "DaylightUITestInside", loot)
     inside:SetPoint("CENTER", loot)
     local beside = CreateFrame("Frame", "DaylightUITestBeside", UIParent)

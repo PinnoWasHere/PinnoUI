@@ -1,6 +1,6 @@
--- Daylight UI's party pets, party targets and raid pets beside PinnoUI's Party and Raid, and the first spots of its
+-- Daylight UI's party pets, party targets and raid pets beside PenUltimate UI's Party and Raid, and the first spots of its
 -- Focus target and Pet target (docs/tasks/group-pets.yaml). Every one is Daylight UI's own frame with its own look and
--- settings (Daylight.GroupPets). PinnoUI says where it stands.
+-- settings (Daylight.GroupPets). PenUltimate UI says where it stands.
 --
 -- A party pet or target is a secure child of its member's button and takes its unit from it, so the header's sorting
 -- carries it in a fight. Each party slot gets its own before a fight, so a member who joins in one has it at once.
@@ -16,7 +16,7 @@ local attribute = ns.GroupHeader.Attribute
 
 -- == Beside the party ==
 
--- A button of PinnoUI's -> its tile.
+-- A button of PenUltimate UI's -> its tile.
 local tiles = setmetatable({}, { __mode = "k" })
 local party, count, room
 local made = false
@@ -96,7 +96,7 @@ local function lay(again)
     end
 end
 
--- After each apply or stop of PinnoUI's party: its group, how many of its buttons are in use and the px its tiles
+-- After each apply or stop of PenUltimate UI's party: its group, how many of its buttons are in use and the px its tiles
 -- take round them, with what stands beside them (Party.lua, room).
 function GroupPets.Party(group, n, taken)
     party, count, room = group, n, taken
@@ -152,7 +152,7 @@ local function shown()
     return not (issecretvalue and issecretvalue(on)) and on == true
 end
 
--- After each apply or stop of PinnoUI's raid. Daylight UI lays the block out itself for a setting of its own.
+-- After each apply or stop of PenUltimate UI's raid. Daylight UI lays the block out itself for a setting of its own.
 function GroupPets.Raid()
     ns.Raid.FitEdge()
     local r = shown() and ns.Raid.Beside()

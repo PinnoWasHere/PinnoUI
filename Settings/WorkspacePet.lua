@@ -15,8 +15,8 @@ local B = P.B
 -- Reset position waits for a fight's end and rests while the mover is locked (or its lock cannot be read).
 local function fixed() return P.missing() or InCombatLockdown() or WS.Locked(inst) end
 
-local SWITCH = { "pet.enabled", "PinnoUI pet",
-    "PinnoUI's pet in place of Daylight UI's. Off gives Daylight UI's back as it was." }
+local SWITCH = { "pet.enabled", "PenUltimate UI pet",
+    "PenUltimate UI's pet in place of Daylight UI's. Off gives Daylight UI's back as it was." }
 
 local general = B.rows(WS.General(P, SWITCH[1], SWITCH[2], SWITCH[3],
     { { WS.ResetPosition(P, fixed) } }))
@@ -46,7 +46,7 @@ Workspace.RaisePreviewCeil(draw)
 Workspace.AddModule({
     id = "pet", label = "Pet",
     enabled = SWITCH[1], switch = WS.Switch(P, SWITCH[1], SWITCH[2], SWITCH[3]),
-    subtitle = "PinnoUI's pet in place of Daylight UI's",
+    subtitle = "PenUltimate UI's pet in place of Daylight UI's",
     preview = { states = true, instance = preview,
         parts = WS.Parts("pet", preview), desc = "A fixture pet, never your own." },
     tabs = {

@@ -113,7 +113,7 @@ end)
 T.test("target swap: a detached power bar's mover comes back when a target arrives", function()
     local DUI, ns = load({ target = mob() })
     local inst = ns.Player.Target
-    local key = "plugin.PinnoUI.target.power"
+    local key = "plugin.PenUltimateUI.target.power"
     local f = inst.Frame()
 
     -- Detached with no target, then a target arrives (the review's case).

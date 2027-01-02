@@ -1,5 +1,5 @@
 -- The Data bar page's Settings Preview (docs/tasks/databar-page.yaml): Daylight UI's data bar at the player's settings with sample texts
--- (Daylight.DataBar.DrawSample), in the look the live bar has (Shells.PaintSample), with PinnoUI's line (DataBar.PaintSample). Exact by D17:
+-- (Daylight.DataBar.DrawSample), in the look the live bar has (Shells.PaintSample), with PenUltimate UI's line (DataBar.PaintSample). Exact by D17:
 -- tests/Parity/test_parity_databar.lua.
 
 local _, ns = ...

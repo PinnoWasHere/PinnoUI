@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The shared layout primitive (PinnoUI/Look/Layout.lua): instance settings by stable id, px at
+-- The shared layout primitive (PenUltimateUI/Look/Layout.lua): instance settings by stable id, px at
 -- a local scale, Daylight UI movers, and the watch that re-lays a component out.
 
 local function load()
@@ -39,7 +39,7 @@ T.test("layout: a peek returns an instance's saved settings, or nil, and creates
     T.truthy(L.Peek("thing.p") == s, "the saved table itself")
     local mod = ns.mod
     ns.mod = {}
-    T.isnil(L.Peek("thing.p"), "before PinnoUI's settings exist: nil")
+    T.isnil(L.Peek("thing.p"), "before PenUltimate UI's settings exist: nil")
     T.isnil(ns.mod.db, "and nothing made")
     ns.mod = mod
 end)
@@ -295,13 +295,13 @@ T.test("layout: M2 after opt-out a placed mover runs no component layout", funct
     local key = ns.Layout.MoverKey(ns.XPBar.KEY)
     DUI.Fire("MoverApplied", key)
     T.eq(n, 1, "on: its placement lays it out")
-    DUI:Set("PinnoUI", "xp.enabled", false)
+    DUI:Set("PenUltimateUI", "xp.enabled", false)
     n = 0
     DUI.Fire("MoverApplied", key)
     stub.FireEvent("UI_SCALE_CHANGED")
     DUI.Fire("UnlockChanged", true)
     T.eq(n, 0, "off: nothing lays it out")
-    DUI:Set("PinnoUI", "xp.enabled", true)
+    DUI:Set("PenUltimateUI", "xp.enabled", true)
     n = 0
     DUI.Fire("MoverApplied", key)
     T.eq(n, 1, "on again: watched again")
@@ -311,8 +311,8 @@ end)
 T.test("layout: M2 the last released watcher lets go of the game events and Daylight UI's handles", function()
     local DUI, ns = load()
     local L = ns.Layout
-    DUI:Set("PinnoUI", "xp.enabled", false)
-    DUI:Set("PinnoUI", "healerMana.enabled", false)
+    DUI:Set("PenUltimateUI", "xp.enabled", false)
+    DUI:Set("PenUltimateUI", "healerMana.enabled", false)
     ns.Daylight.SetOwn("focustarget.enabled", false)
     if ns.Player.Boss then ns.Daylight.SetOwn("boss.enabled", false) end
     local live, released = {}, {}

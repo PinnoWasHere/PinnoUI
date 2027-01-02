@@ -1,6 +1,6 @@
--- The cast bar under an enemy's nameplate in PinnoUI's look: the plate's own slant, ink and ground, the cast bars' colors and
+-- The cast bar under an enemy's nameplate in PenUltimate UI's look: the plate's own slant, ink and ground, the cast bars' colors and
 -- the burst on the fill's end. Daylight UI runs the cast, places its bar and writes its texts, icon, glow and kick. Its strip is held out
--- of sight, and a bar of PinnoUI's on the same clock lies under those texts. One look serves both plate sets.
+-- of sight, and a bar of PenUltimate UI's on the same clock lies under those texts. One look serves both plate sets.
 
 local _, ns = ...
 if not ns.ready then return end

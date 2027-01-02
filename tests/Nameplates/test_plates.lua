@@ -3,7 +3,7 @@ local H = require("pu_harness")
 local W = require("plates_world")
 require("former_look").Use()
 
--- Enemy nameplates (docs/tasks/p2-plates.yaml): PinnoUI's D Quiet Current body and I Split
+-- Enemy nameplates (docs/tasks/p2-plates.yaml): PenUltimate UI's D Quiet Current body and I Split
 -- Identity rail on hostile plates, painted after Daylight UI's own paint with no claim. Friendly
 -- plates stay exactly Daylight UI's.
 
@@ -322,7 +322,7 @@ T.test("plates: switching off gives every hostile plate back exactly", function(
     T.eq(W.snapshot(ns, p), before)
     ns.mod.db.enabled = false
     W.switch(ns, true)
-    T.falsy(ns.Plates.Painting(), "PinnoUI off keeps the plates off")
+    T.falsy(ns.Plates.Painting(), "PenUltimate UI off keeps the plates off")
     noErrors()
 end)
 
@@ -337,7 +337,7 @@ T.test("plates: 24 dense plates; health ticks only move the ghost; no driver; a 
     local n = 0
     for _, s in pairs(ns.Plates.States()) do if s.on then n = n + 1 end end
     T.eq(n, 24, "every plate skinned")
-    -- PinnoUI's regions on one ranked plate: made once with the plate and reused, none per paint.
+    -- PenUltimate UI's regions on one ranked plate: made once with the plate and reused, none per paint.
     local function count(f, seen)
         if seen[f] then return 0 end
         seen[f] = true
@@ -359,7 +359,7 @@ T.test("plates: 24 dense plates; health ticks only move the ghost; no driver; a 
         return n
     end
     local perPlate = regions(one)
-    print(string.format("    plates: %d PinnoUI regions on a ranked plate", perPlate))
+    print(string.format("    plates: %d PenUltimate UI regions on a ranked plate", perPlate))
 
     -- 141: the ghost (D11, owner 2026-12-16) adds two regions, its helper's fill and its texture
     -- on Daylight UI's bar. Neither can be shared: the helper keeps the old health on its own
@@ -389,7 +389,7 @@ T.test("plates: 24 dense plates; health ticks only move the ghost; no driver; a 
 
     T.eq(stats.paints, paints, "no paint on a health tick")
     T.eq(stats.draws, draws, "no draw on a health tick")
-    T.truthy(grew < 64, "health ticks allocate nothing of PinnoUI's (" .. grew .. " KB)")
+    T.truthy(grew < 64, "health ticks allocate nothing of PenUltimate UI's (" .. grew .. " KB)")
     T.eq(H.PluginDriverCount(), 0, "no OnUpdate driver")
     local t0 = os.clock()
     ns.Plates.Repaint()
@@ -422,7 +422,7 @@ end
 local function controls(ns, tab)
     local out = {}
     local win = openTab(ns, tab)
-    if tab == 1 and win.switch then out["PinnoUI enemy nameplates"] = win.switch end
+    if tab == 1 and win.switch then out["PenUltimate UI enemy nameplates"] = win.switch end
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do
             local l = type(c) == "table" and labelOf(c)
@@ -432,7 +432,7 @@ local function controls(ns, tab)
     return out
 end
 
-T.test("plates page: PinnoUI's four tabs, then Daylight UI's; every drawn layer has its color, opacity and size; opening writes nothing", function()
+T.test("plates page: PenUltimate UI's four tabs, then Daylight UI's; every drawn layer has its color, opacity and size; opening writes nothing", function()
     local _, ns = W.load({ on = false })
     local before = {}
     for k, v in pairs(ns.mod.db.plates) do before[k] = v end
@@ -443,7 +443,7 @@ T.test("plates page: PinnoUI's four tabs, then Daylight UI's; every drawn layer 
     for i, b in ipairs(T.sections(win)) do tabs[i] = b.text:GetText() end
     T.eq(table.concat(tabs, ", "), "General, Body, Rail, " .. ns.Daylight.Plates.PointsName(ns.WorkspacePreview.OwnClass()) .. ", Size and place, Texts and marks, Special mobs, Threat, Cast bar, Auras, Friendly plates")
     local general, body, rail, combo = controls(ns, 1), controls(ns, 2), controls(ns, 3), controls(ns, 4)
-    for _, l in ipairs({ "PinnoUI enemy nameplates", "Body", "Daylight UI's target outline" }) do
+    for _, l in ipairs({ "PenUltimate UI enemy nameplates", "Body", "Daylight UI's target outline" }) do
         T.truthy(general[l], l)
     end
     for _, l in ipairs({ "Well color", "Well opacity (%)", "Face opacity (%)", "Threat look", "Threat fill opacity (%)",
@@ -486,10 +486,10 @@ T.test("plates page: the sizes stand on one card, each once, and none is on Gene
     noErrors()
 end)
 
-T.test("plates page: the switch turns the plates on through PinnoUI's own setting; a slider repaints", function()
+T.test("plates page: the switch turns the plates on through PenUltimate UI's own setting; a slider repaints", function()
     local _, ns = W.load({ on = false })
     local p = W.show("nameplate1", W.mob())
-    local c = controls(ns, 1)["PinnoUI enemy nameplates"]
+    local c = controls(ns, 1)["PenUltimate UI enemy nameplates"]
     c.o.set(true)
     stub.RunTimers()
     T.eq(ns.Get("plates.enabled"), true)
@@ -501,7 +501,7 @@ T.test("plates page: the switch turns the plates on through PinnoUI's own settin
     stub.RunTimers()
     near(ns.Get("plates.other.edgeAlpha"), 0.5, "stored 0-1 in the other plates' set")
     near(skin(ns, p).housing.last.border.alpha, 0.5, "the edge repainted")
-    c = controls(ns, 1)["PinnoUI enemy nameplates"]
+    c = controls(ns, 1)["PenUltimate UI enemy nameplates"]
     c.o.set(false)
     stub.RunTimers()
     T.falsy(ns.Plates.Painting())

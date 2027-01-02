@@ -315,7 +315,7 @@ end)
 T.test("portraits review4 5: no product file compares a switch it reads; reads go through ns.IsOn", function()
     local bad = scan.raw("portraits", "UnitFrames/GroupHeader.lua", "    local function apply()", { "Get()" })
     T.eq(table.concat(bad, "\n"), "", "GroupHeader apply")
-    bad = scan.raw("portraits", "PinnoUI.lua", "function ns.IsOn(", { "Get()" })
+    bad = scan.raw("portraits", "PenUltimateUI.lua", "function ns.IsOn(", { "Get()" })
     T.eq(table.concat(bad, "\n"), "", "ns.IsOn")
     local found = {}
     for _, file in ipairs(scan.productFiles()) do

@@ -2,7 +2,7 @@ local stub = require("stub")
 local Clip = require("chat_clip")
 local Fights = require("chat_art_world")
 
--- Daylight UI's chat art under PinnoUI's chat (docs/tasks/p1-chat-art-hide.yaml), on Daylight
+-- Daylight UI's chat art under PenUltimate UI's chat (docs/tasks/p1-chat-art-hide.yaml), on Daylight
 -- UI's real chat module: the art is hidden by drawing only, so the player's stored chat look is
 -- never written, held or copied, and every shell, alpha and top line comes back when the chat
 -- stops drawing.
@@ -31,8 +31,8 @@ local function diff(a, b, at)
     return nil
 end
 
--- PinnoUI's chat on Daylight UI's own chat: the main window, one undocked window (ChatFrame2)
--- and a second panel. o.before(DUI) sets the player's profile before PinnoUI's chat is
+-- PenUltimate UI's chat on Daylight UI's own chat: the main window, one undocked window (ChatFrame2)
+-- and a second panel. o.before(DUI) sets the player's profile before PenUltimate UI's chat is
 -- switched on; o.on false leaves it off.
 local function world(o)
     o = o or {}
@@ -46,12 +46,12 @@ local function world(o)
         _G.DEFAULT_CHAT_FRAME = _G.ChatFrame1
     end })
     stub.FireEvent("PLAYER_LOGIN")
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     stub.RunTimers()
     if o.before then o.before(DUI) end
     stub.RunTimers()
     if o.on ~= false then
-        DUI:Set("PinnoUI", "chat.enabled", true)
+        DUI:Set("PenUltimateUI", "chat.enabled", true)
         stub.RunTimers()
     end
     local lines, inst = ns.Daylight.Chat.Lines(), ns.ChatPanel.Instance()
@@ -90,7 +90,7 @@ end
 local function lineAlpha(t) return t:GetAlpha() * select(4, t:GetVertexColor()) end
 
 local function off(DUI, ns)
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     stub.RunTimers()
 end
@@ -127,16 +127,16 @@ T.test("chat art: on and off leave every stored chat frameStyle key as found, gl
             was = deepCopy(D:Get("Chat", "frameStyle"))
         end })
         T.eq(was.global, global, name .. ": the starting state")
-        DUI:Set("PinnoUI", "chat.enabled", true)
+        DUI:Set("PenUltimateUI", "chat.enabled", true)
         stub.RunTimers()
-        T.truthy(ns.ChatPanel.Instance() and ns.ChatPanel.Panel().frame:IsShown(), name .. ": PinnoUI draws the chat")
+        T.truthy(ns.ChatPanel.Instance() and ns.ChatPanel.Panel().frame:IsShown(), name .. ": PenUltimate UI draws the chat")
         off(DUI, ns)
         local d = diff(was, DUI:Get("Chat", "frameStyle"))
         T.isnil(d, name .. ", stored after off: " .. tostring(d))
 
         -- Nothing is held, so what Daylight UI reads while on is the stored look itself.
 
-        DUI:Set("PinnoUI", "chat.enabled", true)
+        DUI:Set("PenUltimateUI", "chat.enabled", true)
         stub.RunTimers()
         d = diff(was, DUI:Get("Chat", "frameStyle"))
         T.isnil(d, name .. ", while on: " .. tostring(d))
@@ -159,7 +159,7 @@ T.test("chat art: no me.Override names a frameStyle path or the top line, on any
             named[#named + 1] = scope .. ":" .. path
         end
     end)
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.RunTimers()
     DUI:Set("Chat", "boxInputAt", "top")
     stub.RunTimers()
@@ -167,7 +167,7 @@ T.test("chat art: no me.Override names a frameStyle path or the top line, on any
     DUI.NotifyStyleChanged()
     stub.RunTimers()
     off(DUI, ns)
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.RunTimers()
     stub.FireEvent("PLAYER_LOGOUT")
     T.eq(#named, 0, table.concat(named, ", "))
@@ -260,8 +260,8 @@ end)
 
 -- Logout is test_chat_art_round1's: nothing drawn survives it, so it shows nothing back.
 
-T.test("chat art: off, PinnoUI off and Daylight UI's chat gone show every shell as found and put every alpha back", function()
-    for _, how in ipairs({ "chat off", "PinnoUI off", "Daylight UI's chat gone" }) do
+T.test("chat art: off, PenUltimate UI off and Daylight UI's chat gone show every shell as found and put every alpha back", function()
+    for _, how in ipairs({ "chat off", "PenUltimate UI off", "Daylight UI's chat gone" }) do
         local DUI, ns = world({ on = false })
         local p = parts(ns)
 
@@ -269,14 +269,14 @@ T.test("chat art: off, PinnoUI off and Daylight UI's chat gone show every shell 
 
         p.side:Hide()
         local rule = p.rule:GetAlpha()
-        DUI:Set("PinnoUI", "chat.enabled", true)
+        DUI:Set("PenUltimateUI", "chat.enabled", true)
         stub.RunTimers()
         T.truthy(hiddenAll(ns), how .. ": hidden while on")
         T.eq(p.rule:GetAlpha(), 0, how .. ": the rule clear")
         if how == "chat off" then
             off(DUI, ns)
-        elseif how == "PinnoUI off" then
-            DUI:Set("PinnoUI", "enabled", false)
+        elseif how == "PenUltimate UI off" then
+            DUI:Set("PenUltimateUI", "enabled", false)
             stub.RunTimers()
         elseif how == "Daylight UI's chat gone" then
             local holder = ns.Daylight.Chat.Holder
@@ -296,11 +296,11 @@ end)
 T.test("chat art: a refused input position keeps the hide; the art comes back only when the chat stops", function()
     local DUI, ns = world({ on = false })
 
-    -- Another plugin holds the input position first, so Daylight UI refuses PinnoUI's hold.
+    -- Another plugin holds the input position first, so Daylight UI refuses PenUltimate UI's hold.
 
     local other = DUI.API.For("OtherInput").Override("Chat", "boxInputAt", "top")
     T.truthy(other, "the other hold is taken")
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.RunTimers()
     T.eq(ns.ChatPanel.InputState(), "refused")
     T.truthy(hiddenAll(ns), "the chat still draws, so the art stays hidden")
@@ -324,7 +324,7 @@ T.test("chat art: the player editing a chat look row while on keeps their value;
     local d = diff(was, DUI:Get("Chat", "frameStyle"))
     T.isnil(d, "nothing else changed: " .. tostring(d))
     T.eq(DUI.APIReport.HeldBy("Chat", "frameStyle.cornerPx"), nil, "not held")
-    T.truthy(hiddenAll(ns), "and nothing of it shows under PinnoUI's window")
+    T.truthy(hiddenAll(ns), "and nothing of it shows under PenUltimate UI's window")
     for _, line in ipairs(seen) do T.falsy(line:find("hold"), "no hold change: " .. line) end
     ns.API.Off(listen)
     off(DUI, ns)
@@ -340,13 +340,13 @@ T.test("chat art: another plugin holding a chat frameStyle key or claiming the p
     local claim = me.Paint("chat", function() end, { owns = { "panel" } })
     stub.RunTimers()
     T.truthy(held, "the other hold is taken")
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.RunTimers()
-    T.truthy(ns.ChatPanel.Instance() and ns.ChatPanel.Panel().frame:IsShown(), "PinnoUI draws the chat")
+    T.truthy(ns.ChatPanel.Instance() and ns.ChatPanel.Panel().frame:IsShown(), "PenUltimate UI draws the chat")
     T.truthy(hiddenAll(ns), "its hide applies")
     T.eq(DUI:Get("Chat", "frameStyle.shadowAlpha"), 0.66, "the other hold stands while on")
     off(DUI, ns)
-    T.eq(DUI:Get("Chat", "frameStyle.shadowAlpha"), 0.66, "and after PinnoUI's off")
+    T.eq(DUI:Get("Chat", "frameStyle.shadowAlpha"), 0.66, "and after PenUltimate UI's off")
     ns.API.Off(held)
     ns.API.Off(claim)
     stub.RunTimers()
@@ -358,7 +358,7 @@ T.test("chat art: in a fight the hide and the show touch no protected frame", fu
     local DUI, ns, CH = world()
     Fights.EnterFight()
 
-    -- Daylight UI repaints and dresses a new window, and PinnoUI's chat stops and starts
+    -- Daylight UI repaints and dresses a new window, and PenUltimate UI's chat stops and starts
     -- again, all in the fight.
 
     DUI.NotifyStyleChanged()
@@ -369,10 +369,10 @@ T.test("chat art: in a fight the hide and the show touch no protected frame", fu
     stub.RunTimers()
     T.truthy(hiddenAll(ns), "hidden through a repaint and a new window in combat")
     for name, s in pairs(shellsOf(ns)) do T.falsy(s:IsProtected(), name .. " is a plain frame") end
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     stub.RunTimers()
     T.truthy(shownAll(ns), "shown in combat")
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.RunTimers()
     T.truthy(hiddenAll(ns), "hidden again in combat")
     local errors = Fights.LeaveFight()
@@ -381,7 +381,7 @@ end)
 
 -- == The layout ==
 
--- Where PinnoUI's window, the lines and Daylight UI's pieces sit, in UI units on the screen
+-- Where PenUltimate UI's window, the lines and Daylight UI's pieces sit, in UI units on the screen
 -- and around each other, with the player's border thickness T (General's, on the global style)
 -- and the chat's mover anchored at its point (Movers.lua 377-394), 100 units from the screen's
 -- middle toward that corner.
@@ -422,7 +422,7 @@ end
 
 local function near(a, b) return math.abs(a - b) < 1e-6 end
 
--- How far the lines and PinnoUI's window move on the screen for T, by anchor: the holder
+-- How far the lines and PenUltimate UI's window move on the screen for T, by anchor: the holder
 -- grows by 2T away from its anchor and the inset by T, so a bottom-left anchor moves them T
 -- right and up, a centre anchor not at all, a top-right anchor T left and down.
 local MOVE = { BOTTOMLEFT = { 1, 1 }, CENTER = { 0, 0 }, TOPRIGHT = { -1, -1 } }
@@ -439,7 +439,7 @@ T.test("chat art: the player's border thickness T moves the block on the screen 
             T.truthy(near(v.inset, z.inset + shift), n .. "Daylight UI's inset grows by T (Chat.lua 684-686)")
             T.truthy(near(sa.l, za.l + dx * shift), n .. ("the lines move %d x T across"):format(dx))
             T.truthy(near(sa.b, za.b + dy * shift), n .. ("and %d x T up"):format(dy))
-            T.truthy(near(sw.l, zw.l + dx * shift) and near(sw.b, zw.b + dy * shift), n .. "PinnoUI's window moves with them")
+            T.truthy(near(sw.l, zw.l + dx * shift) and near(sw.b, zw.b + dy * shift), n .. "PenUltimate UI's window moves with them")
             T.truthy(near(v.win.top, z.win.top), n .. "the header above the lines does not change")
             T.truthy(near(v.win.right, z.win.right) and near(v.win.bottom, z.win.bottom), n .. "nor the body round them")
             T.truthy(near(v.holderW, z.holderW + 2 * shift), n .. "the holder grows by 2T")

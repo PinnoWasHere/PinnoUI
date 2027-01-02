@@ -1,6 +1,6 @@
 local L = require("databar_parity")
 
--- The Data bar page's preview is Daylight UI's live bar as PinnoUI dresses it (D17; databar_parity.lua): every control of every section, both
+-- The Data bar page's preview is Daylight UI's live bar as PenUltimate UI dresses it (D17; databar_parity.lua): every control of every section, both
 -- line forms with and without the border, and the lengths.
 
 local PLACE = { "Data bar [XY]$", "the sample has no place on the screen" }

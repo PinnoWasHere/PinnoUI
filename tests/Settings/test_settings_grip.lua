@@ -27,7 +27,7 @@ local function pieces(ns, win)
         for i, t in ipairs(o.ink and o.ink.quads or {}) do add(name .. " line " .. i, t) end
     end
     for _, name in ipairs({ "page", "head", "foot", "rail", "splash", "aside", "strip", "tag", "plate", "paper" }) do panel(name, win.sheet[name]) end
-    local strip = win.page.child.pinnoStrip
+    local strip = win.page.child.puuiStrip
     if strip then panel("rays", strip.splash) end
     for i, row in ipairs(win.page.rows) do
         if row.section then panel("card " .. i, { fill = row.section.panel.fill, ink = row.section.panel.ink, rule = row.section.rule }) end

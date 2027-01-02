@@ -3,7 +3,7 @@
 From the repo root:
     python tools/affected.py                         your uncommitted changes (needs git)
     python tools/affected.py --since main            changed since a commit, plus uncommitted
-    python tools/affected.py --files PinnoUI.lua  these files only
+    python tools/affected.py --files PenUltimateUI.lua  these files only
     python tools/affected.py --list ...              say which tests and why, run nothing
     python tools/affected.py --all                   the whole suite
     python tools/affected.py --quick ...             any of these without the sweeps
@@ -16,9 +16,9 @@ by its name and by what it mentions. Every test loads the whole plugin, so only 
 suite proves a change. GitHub runs it for each release, and nobody runs it on a PC. A change to
 a file others are built on is said, so the release's run is known to matter for it.
 
-PinnoUI runs on WoW: Forever and on retail. Every shipped change logs in on both (test_load_retail).
+PenUltimate UI runs on WoW: Forever and on retail. Every shipped change logs in on both (test_load_retail).
 A fight, the settings window and an update from the last release are played on both for a change to
-the files each covers (COVERS). The tests you changed run a second time as retail (PINNOUI_GAME=retail), and so do the tests
+the files each covers (COVERS). The tests you changed run a second time as retail (PENULTIMATEUI_GAME=retail), and so do the tests
 of a file that asks which game it is.
 
 A shipped file no test names, and shipped code changed with no test beside it, are said at the end.
@@ -41,9 +41,9 @@ EVERY_SHIPPED = ["test_load", "test_load_retail", "test_hygiene", "test_guards",
 # The steps played on both games, by the files each covers. A setting or a place is given by a file that has DEFAULTS or Movers.
 # test_first_login_shapes finds a piece off the screen or over another: a file that places a piece, or that others take sizes from.
 COVERS = {
-    "test_fight_retail": lambda f, text: re.match(r"(UnitFrames|Nameplates|Buffs|ActionBars|Popups|InfoBars|Meter)/|Daylight\.lua$|PinnoUI\.lua$", f),
-    "test_settings_retail": lambda f, text: re.match(r"Settings/|(Daylight|PinnoUI|Options|Preset)\.lua$", f),
-    "test_first_login_shapes": lambda f, text: re.match(r"UnitFrames/|Look/(?!Media)|(Preset|Daylight|PinnoUI)\.lua$", f)
+    "test_fight_retail": lambda f, text: re.match(r"(UnitFrames|Nameplates|Buffs|ActionBars|Popups|InfoBars|Meter)/|Daylight\.lua$|PenUltimateUI\.lua$", f),
+    "test_settings_retail": lambda f, text: re.match(r"Settings/|(Daylight|PenUltimateUI|Options|Preset)\.lua$", f),
+    "test_first_login_shapes": lambda f, text: re.match(r"UnitFrames/|Look/(?!Media)|(Preset|Daylight|PenUltimateUI)\.lua$", f)
         or re.search(r"\bDEFAULTS\b|\bMovers\b", text),
     "test_release_moves": lambda f, text: f in ("Preset.lua", "Settings/Former.lua") or re.search(r"\bDEFAULTS\b|\bMovers\b", text),
 }
@@ -53,7 +53,7 @@ RETAIL_MOST = 40
 # The .toc decides what loads and what ships.
 TOC_TESTS = ["test_load", "test_hygiene", "test_guards"]
 # Files most others are built on: the whole suite is owed before a pull request.
-SHARED = {"PinnoUI.lua", "Look/Media.lua", "Look/Style.lua", "Look/Geometry.lua", "Daylight.lua", "Look/Construct.lua", "Look/Render.lua",
+SHARED = {"PenUltimateUI.lua", "Look/Media.lua", "Look/Style.lua", "Look/Geometry.lua", "Daylight.lua", "Look/Construct.lua", "Look/Render.lua",
           "Look/Panel.lua", "Look/Layout.lua", "Settings/Shell.lua", "Settings/Controls.lua", "Settings/Workspace.lua", "Options.lua",
           # Threat is built on the meter's weights, text colors and row styles.
           "Meter/Meter.lua", "Settings/WorkspaceMeter.lua"}
@@ -172,7 +172,7 @@ def test_files(dirs):
 def shipped():
     """The Lua files the plugin's .toc lists."""
     files = set()
-    for line in text_of(os.path.join(ROOT, "PinnoUI.toc")).splitlines():
+    for line in text_of(os.path.join(ROOT, "PenUltimateUI.toc")).splitlines():
         line = line.split(" [")[0].strip().replace("\\", "/")
         if line.endswith(".lua") and not line.startswith("#"):
             files.add(line)
@@ -303,7 +303,7 @@ def run_checked(cmd, expected, cwd, only_list, game=None):
     if only_list:
         return 0
     sys.stdout.flush()
-    env = dict(os.environ, PINNOUI_GAME=game) if game else None
+    env = dict(os.environ, PENULTIMATEUI_GAME=game) if game else None
     res = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                            errors="replace")
     lines = []
@@ -373,7 +373,7 @@ def report_and_run(files, picked, wide, only_list, cwd, runner="tests/run.lua", 
         return 0
     code = run_checked(cmd, expected, cwd, only_list)
     if retail:
-        print("The same as retail, %d test file(s): PINNOUI_GAME=retail" % len(retail))
+        print("The same as retail, %d test file(s): PENULTIMATEUI_GAME=retail" % len(retail))
         code = run_checked(["luajit", runner, "--par", "--only"] + retail, retail, cwd, only_list, game="retail") or code
     return code
 

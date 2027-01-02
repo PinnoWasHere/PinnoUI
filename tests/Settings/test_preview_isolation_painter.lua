@@ -2,7 +2,7 @@ local U = require("unit_parity")
 local G = require("group_parity")
 local stub = require("stub")
 
--- PinnoUI's painter on every aura button of Daylight UI's is the live rows' (GroupHeader.AuraIcons). A Party or Raid
+-- PenUltimate UI's painter on every aura button of Daylight UI's is the live rows' (GroupHeader.AuraIcons). A Party or Raid
 -- preview adds none.
 
 for _, id in ipairs({ "party", "raid" }) do

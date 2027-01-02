@@ -10,7 +10,7 @@ local PW = require("craftworld")
 local function load(saved)
     local _, ns = stub.LoadPlugin({ module = true, before = function()
         stub.addonMeta.DaylightUI = { Version = "3.4" }
-        _G.DaylightUIDB = saved and { profiles = { Default = { modules = { PinnoUI = { windows = saved } } } } } or nil
+        _G.DaylightUIDB = saved and { profiles = { Default = { modules = { PenUltimateUI = { windows = saved } } } } } or nil
     end })
     stub.RunTimers()
     return ns
@@ -18,9 +18,9 @@ end
 
 local function upgraded(ns, w)
     w.schema = 4
-    local p = { modules = { PinnoUI = { windows = w } } }
+    local p = { modules = { PenUltimateUI = { windows = w } } }
     ns.Windows.Upgrade(p)
-    return p.modules.PinnoUI.windows
+    return p.modules.PenUltimateUI.windows
 end
 
 -- Runs fn with t[name] heard by hear(...).
@@ -48,7 +48,7 @@ T.test("one look review1 A3: the journal's search box takes the shared field, fo
     Q.set(ns, "enabled", true)
     for _, k in ipairs({ "bg", "edge", "lit" }) do T.eq(e[k]:IsShown(), false, "Daylight UI's " .. k .. " hidden") end
     local o = ns.Windows.Field(e)
-    T.truthy(o and o:IsShown(), "PinnoUI's field")
+    T.truthy(o and o:IsShown(), "PenUltimate UI's field")
     o:SetSize(180, 24)                              -- the fake game lays no anchored frame out
     local v = Q.values(ns)
     L.paints(o.well, v.search.color, 1, "background")
@@ -250,7 +250,7 @@ T.test("one look review1 A8: a chip's paint reads and clamps its pick once a ste
     L.frame(30)
     local chip = stub.craft.Window.frame.pages.recipes.list.skill
 
-    -- The reads of fill by PinnoUI: those of a step while the windows are on, less Daylight UI's own.
+    -- The reads of fill by PenUltimate UI: those of a step while the windows are on, less Daylight UI's own.
 
     local function reads()
         local v, n, meta = rawget(chip, "fill"), 0, getmetatable(chip)

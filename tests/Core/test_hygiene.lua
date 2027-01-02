@@ -2,7 +2,7 @@ local stub = require("stub")
 local H = require("pu_harness")
 
 -- Daylight UI's hygiene checks (its tests/Core/test_hygiene.lua, loaded from the
--- checkout), run on PinnoUI's shipped files: no temporary code, no accidental
+-- checkout), run on PenUltimate UI's shipped files: no temporary code, no accidental
 -- globals, US spelling, and the look rules (no hand-built close X, text box, scroll
 -- bar or font file, no game control template or menu, no neutral gray text, no
 -- typed-in text colors, no fixed Daylight colors). Every allow list starts empty, so
@@ -27,9 +27,9 @@ local L = H.daylightChecks("test_hygiene", {
         -- Shipped means what the plugin's .toc lists.
         L.set("shippedTocs", function() return { stub.PLUGIN_TOC } end)
         for _, name in ipairs(ALLOW_LISTS) do H.empty(L.get(name)) end
-        -- PinnoUI's one place for font files (its own fonts, registered for SharedMedia).
+        -- PenUltimate UI's one place for font files (its own fonts, registered for SharedMedia).
         L.get("FONT_FILE_OK")[stub.PLUGIN_DIR .. "Look/Media.lua"] = true
-        -- PinnoUI has its own look (Study 009), so its control kit is the one place that
+        -- PenUltimate UI has its own look (Study 009), so its control kit is the one place that
         -- builds a text box (the embedded numeric field of the approved slider and stepper),
         -- and the workspace's scroll area scrolls by wheel: no 009 scroll bar is approved yet.
         L.get("EDITBOX_OK")[stub.PLUGIN_DIR .. "Settings/Controls.lua"] = true
@@ -37,8 +37,8 @@ local L = H.daylightChecks("test_hygiene", {
             "009 workspace scrolls by wheel; no approved 009 scroll bar yet"
         -- The plugin's own globals.
         L.set("ourName", function(name)
-            return name:find("^PinnoUI") or name:find("^SLASH_PINNOUI")
-                or name:find("^BINDING_[%u_]*PINNOUI")
+            return name:find("^PenUltimateUI") or name:find("^SLASH_PENULTIMATEUI")
+                or name:find("^BINDING_[%u_]*PENULTIMATEUI")
         end)
     end,
 })
@@ -53,10 +53,10 @@ T.test("hygiene: the shipped list is found (the checks above aren't empty)", fun
     end
     T.truthy(#files > 0, "found " .. #files .. " shipped files")
     local dir = stub.PLUGIN_DIR
-    T.truthy(set[dir .. "PinnoUI.lua"], "PinnoUI.lua is in the shipped list")
+    T.truthy(set[dir .. "PenUltimateUI.lua"], "PenUltimateUI.lua is in the shipped list")
 end)
 
-T.test("hygiene: the allow lists hold only what PinnoUI needs, and the own-name rule is the plugin's", function()
+T.test("hygiene: the allow lists hold only what PenUltimate UI needs, and the own-name rule is the plugin's", function()
     local dir = stub.PLUGIN_DIR
     for _, name in ipairs(ALLOW_LISTS) do
         local list = L.get(name)
@@ -70,8 +70,8 @@ T.test("hygiene: the allow lists hold only what PinnoUI needs, and the own-name 
         end
     end
     local ourName = L.get("ourName")
-    T.truthy(ourName("PinnoUIDB"), "PinnoUIDB")
-    T.truthy(ourName("SLASH_PINNOUI1"), "SLASH_PINNOUI1")
+    T.truthy(ourName("PenUltimateUIDB"), "PenUltimateUIDB")
+    T.truthy(ourName("SLASH_PENULTIMATEUI1"), "SLASH_PENULTIMATEUI1")
     T.falsy(ourName("DaylightUIDB"), "Daylight UI's own global")
 end)
 
@@ -101,7 +101,7 @@ T.test("hygiene: the plugin's tests load each shipped file of their game in .toc
     stub.ForgetCompiled()
     assert(fine, problem)
     local dir = stub.PLUGIN_DIR
-    local _, files = stub.ReadToc(stub.PLUGIN_TOC, os.getenv("PINNOUI_GAME") or "forever")
+    local _, files = stub.ReadToc(stub.PLUGIN_TOC, os.getenv("PENULTIMATEUI_GAME") or "forever")
     local want = {}
     for _, f in ipairs(files) do
         if not f:find("^Libs/") then want[#want + 1] = dir .. f end
@@ -243,8 +243,46 @@ end)
 T.test("hygiene: the changelog holds only the toc's version", function()
     local text = read(H.ROOT .. "CHANGELOG.md") or ""
     local heads = {}
-    for v in text:gmatch("%f[^\n%z]# PinnoUI ([^\n]+)") do heads[#heads + 1] = v end
-    local toc = (read(H.ROOT .. "PinnoUI.toc") or ""):match("## Version: ([^\r\n]+)")
+    for v in text:gmatch("%f[^\n%z]# PenUltimate UI ([^\n]+)") do heads[#heads + 1] = v end
+    local toc = (read(H.ROOT .. "PenUltimateUI.toc") or ""):match("## Version: ([^\r\n]+)")
     T.eq(#heads, 1, "one version heading: " .. table.concat(heads, ", "))
     T.eq(heads[1], toc, "the toc's version")
+end)
+
+-- The client shows a question mark where the .toc names no icon.
+T.test("hygiene: the AddOns list has the addon's icon and a description", function()
+    local toc = read(H.ROOT .. "PenUltimateUI.toc") or ""
+    local file = (toc:match("## IconTexture: Interface\\AddOns\\PenUltimateUI\\([^\r\n]+)") or "none"):gsub("\\", "/")
+    local head = (read(H.ROOT .. file) or ""):sub(1, 18)
+    T.eq(#head, 18, "the icon's file: " .. file)
+    local wide, high = head:byte(13) + head:byte(14) * 256, head:byte(15) + head:byte(16) * 256
+    T.eq(wide .. " x " .. high, "64 x 64", "a square the client can load")
+    T.truthy(toc:match("## Notes: %S"), "the description")
+end)
+
+-- What may still hold an earlier name: what players' settings were saved under, the old slash commands, the author and a character.
+local OLD_NAMES = { "PinnoWasHere", "Pinline%d+%a*", "pinline%u%a+", "pinnoName", "pinnoWindow", '"Pinno"', "Pinno the Druid",
+    '"/pinno"', '"/pinnoui"', '"/pinline"' }
+local OLD_HOLDERS = { ["Renamed.lua"] = true }
+
+T.test("hygiene: no shipped file holds the addon's earlier names outside what was saved under them", function()
+    local found = {}
+    for _, path in ipairs(shippedFiles()) do
+        local name, n = path:sub(#stub.PLUGIN_DIR + 1), 0
+        for line in (read(path) .. "\n"):gmatch("(.-)\n") do
+            n = n + 1
+            local listed = name == "Look/Media.lua" and line:find('%["Pin')
+            for _, allowed in ipairs(OLD_NAMES) do line = line:gsub(allowed, "") end
+            local low = line:lower()
+            if not (OLD_HOLDERS[name] or listed) and (low:find("pin[n]o") or low:find("pinline")) then
+                found[#found + 1] = name .. ":" .. n
+            end
+        end
+    end
+    T.eq(table.concat(found, "\n"), "")
+end)
+
+T.test("hygiene: the store page's number and Daylight UI as a requirement go with the zip", function()
+    T.truthy(read(stub.PLUGIN_TOC):find("## X-Curse-Project-ID: 1929578", 1, true))
+    T.truthy(read(stub.PLUGIN_DIR .. ".pkgmeta"):find("required%-dependencies:%s+%- daylightui"))
 end)

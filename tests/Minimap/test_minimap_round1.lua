@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- PinnoUI's minimap, Codex's round-one findings on 6a72f35 (docs/tasks/p1-minimap.yaml
+-- PenUltimate UI's minimap, Codex's round-one findings on 6a72f35 (docs/tasks/p1-minimap.yaml
 -- corrections.round1): a rival's partial batch, the friends button standing down in a fight,
 -- the box shells back as Daylight UI asked, an unreadable slot edge, Daylight UI's map turned
 -- off, the strip clear of a meter docked below the map, and a new text size measured at once.
@@ -25,14 +25,14 @@ end
 
 local function ours(DUI)
     local n = 0
-    for _, path in ipairs(HELD) do if DUI.APIReport.HeldBy("InfoPanel", path) == "PinnoUI" then n = n + 1 end end
+    for _, path in ipairs(HELD) do if DUI.APIReport.HeldBy("InfoPanel", path) == "PenUltimate UI" then n = n + 1 end end
     return n
 end
 
 local function infoNs(DUI) return DUI:GetModule("InfoPanel").ns end
 
--- Daylight UI's data strip on PinnoUI's frame (internal), laid out as a layout in the client.
-local function dataStrip(DUI) return infoNs(DUI).Broker.panels["PinnoUI:minimap"].strip end
+-- Daylight UI's data strip on PenUltimate UI's frame (internal), laid out as a layout in the client.
+local function dataStrip(DUI) return infoNs(DUI).Broker.panels["PenUltimateUI:minimap"].strip end
 
 local function rect(f)
     local p = f.__points and f.__points[1]
@@ -43,7 +43,7 @@ end
 local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6,
     FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
 
--- The frame a click at (x, y) reaches among PinnoUI's two over the slot: the shown, mouse-enabled
+-- The frame a click at (x, y) reaches among PenUltimate UI's two over the slot: the shown, mouse-enabled
 -- one on top (strata, then level), as the client picks it. The fake game has no hit test.
 local function clickedAt(ns, x, y)
     local best, bs, bl
@@ -92,11 +92,11 @@ end
 T.test("minimap round1: a rival holding one path refuses the whole hold, though its value reads as asked", function()
     local DUI, ns = load()
     local rival = ns.API.For("Rival").Override("InfoPanel", "map.size", 250)
-    T.truthy(rival, "fixture: the rival holds map.size at PinnoUI's value")
+    T.truthy(rival, "fixture: the rival holds map.size at PenUltimate UI's value")
     switch(ns, true)
     T.eq(ns.Minimap.State(), "refused")
     T.eq(ns.mod.db.minimap.enabled, false, "the switch reads off")
-    T.eq(ours(DUI), 0, "nothing held by PinnoUI")
+    T.eq(ours(DUI), 0, "nothing held by PenUltimate UI")
     T.eq(DUI.API.GetSetting("InfoPanel", "map.shape"), "square")
     T.eq(DUI.API.GetSetting("InfoPanel", "data.enabled"), true, "the strip given back")
     T.eq(ns.Minimap.Refused().path, "map.size", "the reason names the path")
@@ -113,9 +113,9 @@ T.test("minimap round1: in a fight the friends button stands down when Friends m
             dataStrip(DUI).Layout(true)
         end },
         { "the menu puts Gold in Friends' slot", function(DUI)
-            local p = infoNs(DUI).Broker.panels["PinnoUI:minimap"]
+            local p = infoNs(DUI).Broker.panels["PenUltimateUI:minimap"]
             DUI:GetModule("InfoPanel").db.data.panels = DUI:GetModule("InfoPanel").db.data.panels or {}
-            DUI:GetModule("InfoPanel").db.data.panels["PinnoUI:minimap"] = { slot2 = "gold" }
+            DUI:GetModule("InfoPanel").db.data.panels["PenUltimateUI:minimap"] = { slot2 = "gold" }
             infoNs(DUI).Broker.ApplyPanel(p)
         end },
         { "the player changes a held path", function(DUI)

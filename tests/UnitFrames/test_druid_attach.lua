@@ -2,7 +2,7 @@ local stub = require("stub")
 local L = require("druid_parity")
 local P = require("parity")
 
--- The attached druid bars hang on PinnoUI's Player while it stands in for Daylight UI's (Druid.lua, docs/tasks/p2-druid-attach.yaml), dressed
+-- The attached druid bars hang on PenUltimate UI's Player while it stands in for Daylight UI's (Druid.lua, docs/tasks/p2-druid-attach.yaml), dressed
 -- or not: under its power, cast bar and swing timer, or over it, at its width, scale, layer and fade, and back on Daylight UI's own
 -- frame when it goes.
 
@@ -41,7 +41,7 @@ local function follows(w, what)
 end
 
 for _, dress in ipairs({ true, false }) do
-    T.test("druid attach: under PinnoUI's Player at its width, scale and place, dressing " .. (dress and "on" or "off"), function()
+    T.test("druid attach: under PenUltimate UI's Player at its width, scale and place, dressing " .. (dress and "on" or "off"), function()
         local w = L.load({ dress = dress })
         T.eq(#shown(w), 2, "fixture: a caster's rage and energy")
         local first = follows(w, "at login")
@@ -78,7 +78,7 @@ T.test("druid attach: the Player off gives the stack back to Daylight UI's own f
     on(true)
     follows(w, "on")
     T.falsy(pieces(), "Daylight UI's player no longer fades them")
-    T.eq(w.ns.Player.Production.GuestKids()[1], w.bars.Holder(), "PinnoUI's does")
+    T.eq(w.ns.Player.Production.GuestKids()[1], w.bars.Holder(), "PenUltimate UI's does")
     w.DUI.Movers.SetPieceScale(w.ns.Layout.MoverKey("player"), 1.5)
     w:tick(1)
     on(false)
@@ -109,7 +109,7 @@ T.test("druid attach: over the frame and as form icons, the stack is clear of th
     clean()
 end)
 
-T.test("druid attach: a detached stack stays where the player put it, and fades with PinnoUI's Player", function()
+T.test("druid attach: a detached stack stays where the player put it, and fades with PenUltimate UI's Player", function()
     local w = L.load({ over = { attach = false } })
     w.ns.Daylight.Mover.SetExact(w.ns.Daylight.DruidBars.MOVER, 100, -50)
     w:tick(1)
@@ -157,7 +157,7 @@ T.test("druid attach: a shift in a fight hangs the new rows on the Player at onc
     clean()
 end)
 
--- == Daylight UI's look, hung under PinnoUI's Player ==
+-- == Daylight UI's look, hung under PenUltimate UI's Player ==
 
 -- What is seen of the textures in list, { l, r, t, b } in screen units, the masks of an angled end (m.cutting, Style.lua) taken
 -- off, and how many of those there are.
@@ -260,7 +260,7 @@ local function record(w)
     return P.Pieces(s), table.concat(levels, "; ")
 end
 
-T.test("druid attach: the Player or PinnoUI off gives the hung rows back as Daylight UI drew them, at their levels", function()
+T.test("druid attach: the Player or PenUltimate UI off gives the hung rows back as Daylight UI drew them, at their levels", function()
     local w = L.load({ player = false, dress = false, over = { layout = "over" } })
     w.DUI:Set("UnitFrames", "druid.layout", "under")   -- hung from login, Daylight UI's faint part has no place
     w.DUI:Set("UnitFrames", "player.slantOuter", true)
@@ -289,7 +289,7 @@ T.test("druid attach: the Player or PinnoUI off gives the hung rows back as Dayl
     put(player, true)
     put(dress, true)
     put("enabled", false)
-    back("PinnoUI off")
+    back("PenUltimate UI off")
     clean()
 end)
 

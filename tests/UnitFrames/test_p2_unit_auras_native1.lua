@@ -11,7 +11,7 @@ local TW = require("target_world")
 local function level(f) return f:GetFrameLevel() end
 
 -- An addon's SetParent, as from a plugin file.
-local move = assert(loadstring("local fs, p = ...; fs:SetParent(p)", "@PinnoUI/Look/Render.lua"))
+local move = assert(loadstring("local fs, p = ...; fs:SetParent(p)", "@PenUltimateUI/Look/Render.lua"))
 
 T.test("unit auras native 1: the client refuses a new parent inside its aura buttons, in the build and after", function()
     local c = CreateFrame("AuraContainer", nil, UIParent, "CustomAuraContainerTemplate")

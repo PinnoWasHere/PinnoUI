@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- Find a setting (PinnoUI/Settings/WorkspaceSearch.lua; docs/tasks/p3-settings-search.yaml): typing, the
+-- Find a setting (PenUltimateUI/Settings/WorkspaceSearch.lua; docs/tasks/p3-settings-search.yaml): typing, the
 -- results, the jump and its mark, and who holds the keyboard. That every page's rows are in the index is
 -- test_settings_search_rows.lua.
 
@@ -85,7 +85,7 @@ T.test("search: words are found in any order, by place, tooltip and a like word"
     S.edit:SetText("softness BLOOM target")
     T.eq(where(ns, S.results[1]), "Bloom softness @ Target frame / Appearance / V2 bloom")
     S.edit:SetText("comic look")
-    T.truthy(has(ns, S, "PinnoUI windows @ Windows"), "a page's switch, by its tooltip")
+    T.truthy(has(ns, S, "PenUltimate UI windows @ Windows"), "a page's switch, by its tooltip")
     S.edit:SetText("target width")
     for _, row in ipairs(S.results) do
         T.truthy((row.low .. row.place.low .. (row.desc or "")):find("target", 1, true), where(ns, row))
@@ -172,8 +172,8 @@ end)
 
 T.test("search: a page's own switch is found and marked", function()
     local _, win, S = open()
-    search(S, "pinnoui raid")
-    T.eq(S.results[1].label, "PinnoUI raid")
+    search(S, "penultimate ui raid")
+    T.eq(S.results[1].label, "PenUltimate UI raid")
     key(S, "ENTER")
     T.eq(win.shown, "raid")
     T.eq(S.mark:GetParent(), win.switch.frame)

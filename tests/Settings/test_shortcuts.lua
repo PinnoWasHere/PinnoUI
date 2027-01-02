@@ -1,16 +1,16 @@
 local A = require("all_settings")
 
--- Daylight UI's ways to a piece's settings open PinnoUI's window at them (PinnoUI/Settings/Shortcuts.lua): the Options button in
+-- Daylight UI's ways to a piece's settings open PenUltimate UI's window at them (PenUltimateUI/Settings/Shortcuts.lua): the Options button in
 -- unlock mode, and the options icons in the chat's and a meter's header.
 
--- The pieces with no settings in PinnoUI: Daylight UI's own look of a unit frame, and PinnoUI's window itself.
+-- The pieces with no settings in PenUltimate UI: Daylight UI's own look of a unit frame, and PenUltimate UI's window itself.
 local NONE = { ["unitframes.player"] = 1, ["unitframes.playerPower"] = 1, ["unitframes.playerPortrait"] = 1, ["unitframes.target"] = 1,
     ["unitframes.targetPower"] = 1, ["unitframes.targetThreat"] = 1, ["unitframes.targetPortrait"] = 1, ["unitframes.targettarget"] = 1,
     ["unitframes.pet"] = 1, ["unitframes.pettarget"] = 1, ["unitframes.focus"] = 1, ["unitframes.focusPower"] = 1,
     ["unitframes.focusPortrait"] = 1, ["unitframes.focustarget"] = 1, ["unitframes.focusCastbar"] = 1, ["unitframes.targetCastbar"] = 1,
     ["unitframes.playerCastbar"] = 1, ["unitframes.healermana"] = 1, ["unitframes.swing"] = 1, ["unitframes.swingMain"] = 1,
     ["unitframes.swingOff"] = 1, ["unitframes.swingRanged"] = 1, ["unitframes.arena"] = 1, ["unitframes.raid"] = 1,
-    ["unitframes.raid20"] = 1, ["unitframes.raid40"] = 1, ["unitframes.party"] = 1, ["plugin.PinnoUI.workspace"] = 1,
+    ["unitframes.raid20"] = 1, ["unitframes.raid40"] = 1, ["unitframes.party"] = 1, ["plugin.PenUltimateUI.workspace"] = 1,
     ["unitframes.boss"] = 1, ["unitframes.res.skyriding"] = 1 }
 
 local function world()
@@ -21,7 +21,7 @@ local function world()
     return ns, DUI, shows
 end
 
--- The page and section PinnoUI's window shows, "page/section", or nil while it is closed.
+-- The page and section PenUltimate UI's window shows, "page/section", or nil while it is closed.
 local function at(ns)
     if not ns.Workspace.IsOpen() then return nil end
     local v = ns.Workspace.View()
@@ -41,7 +41,7 @@ T.test("shortcuts: every place is a section there is", function()
     end
     for _, places in ipairs({ ns.Shortcuts.PLACES, ns.Shortcuts.ICONS }) do
         for key, place in pairs(places) do
-            local boss = key:find("^plugin%.PinnoUI%.boss") ~= nil      -- Forever has none, and retail lacks some of the others
+            local boss = key:find("^plugin%.PenUltimateUI%.boss") ~= nil      -- Forever has none, and retail lacks some of the others
             local has = pieces[key] or not (DUI.IS_RETAIL or boss)
             if has and not there[place] then lacks[#lacks + 1] = key .. ": " .. place end
         end
@@ -49,7 +49,7 @@ T.test("shortcuts: every place is a section there is", function()
     T.eq(table.concat(lacks, "\n"), "")
 end)
 
-T.test("shortcuts: the Options button of each piece in unlock mode opens PinnoUI's window at it", function()
+T.test("shortcuts: the Options button of each piece in unlock mode opens PenUltimate UI's window at it", function()
     local ns, DUI, shows = world()
     local M, bad = DUI.Movers, {}
 
@@ -85,7 +85,7 @@ T.test("shortcuts: the Options button of each piece in unlock mode opens PinnoUI
     T.eq(at(ns), nil)
 end)
 
-T.test("shortcuts: the options icons in the headers open PinnoUI's window, those made later too", function()
+T.test("shortcuts: the options icons in the headers open PenUltimate UI's window, those made later too", function()
     local ns, DUI, shows = world()
     local W = DUI.Widgets
     local function press(row)
@@ -108,7 +108,7 @@ T.test("shortcuts: the options icons in the headers open PinnoUI's window, those
     T.eq(shows[1], "Chat.chat")
 end)
 
-T.test("shortcuts: with PinnoUI off they are Daylight UI's own", function()
+T.test("shortcuts: with PenUltimate UI off they are Daylight UI's own", function()
     local ns, DUI, shows = world()
     ns.Daylight.SetOwn("enabled", false)
     local b = DUI.Widgets.IconRowsOf("chat")[1].icons.options

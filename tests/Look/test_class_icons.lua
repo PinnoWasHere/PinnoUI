@@ -2,12 +2,12 @@ local stub = require("stub")
 local PW = require("plates_world")
 require("former_look").Use()
 
--- Daylight UI's class icons while PinnoUI is on (Daylight.HoldClassIcons; docs/tasks/lane-look-classicons.yaml): PinnoUI's
+-- Daylight UI's class icons while PenUltimate UI is on (Daylight.HoldClassIcons; docs/tasks/lane-look-classicons.yaml): PenUltimate UI's
 -- round portraits wherever Daylight UI asks for one, and the class's symbol on a friendly nameplate, with the player's picked
 -- set kept.
 
 local S = stub.Secret
-local ROUND = "Interface\\AddOns\\PinnoUI\\Media\\PortraitIcons\\%s\\%s-round-%d.tga"
+local ROUND = "Interface\\AddOns\\PenUltimateUI\\Media\\PortraitIcons\\%s\\%s-round-%d.tga"
 
 local function settle()
     for _ = 1, 4 do stub.RunTimers() end
@@ -76,7 +76,7 @@ T.test("class icons: a plate's symbol fades in and out", function()
     T.falsy(icon:IsShown())
 end)
 
-T.test("class icons: the Art style leaves the symbols, and PinnoUI's switch gives Daylight UI's icon back whole", function()
+T.test("class icons: the Art style leaves the symbols, and PenUltimate UI's switch gives Daylight UI's icon back whole", function()
     local DUI, ns, p = plates()
     pick(ns, "Halftone")
     symbol(ns, p.classIcon.icon, "PRIEST", 27)
@@ -155,7 +155,7 @@ T.test("class icons: whispers, the meter's rows and the guild's list, each at it
     T.eq(coords(t.portrait:GetTexCoord()), "0 1 0 1")
 end)
 
-T.test("class icons: the bank and alts window and an open spellbook, at once with the Art style and with PinnoUI", function()
+T.test("class icons: the bank and alts window and an open spellbook, at once with the Art style and with PenUltimate UI", function()
     local DUI, ns = stub.LoadPlugin({ module = true, bags = true, before = function()
         require("bagworld").world({})()
         require("bookworld").world({})()
@@ -177,7 +177,7 @@ T.test("class icons: the bank and alts window and an open spellbook, at once wit
     T.eq(coords(Book.frame.portrait:GetTexCoord()), "0 1 0 1")
 end)
 
-T.test("class icons: the rows and the page that pick Daylight UI's say PinnoUI's portraits show, and stay live", function()
+T.test("class icons: the rows and the page that pick Daylight UI's say PenUltimate UI's portraits show, and stay live", function()
     local DUI, ns = stub.LoadPlugin({ module = true, nameplates = true, tooltip = true, chat = true, infopanel = true })
     settle()
     local AT, O = "Unit frames > Portraits > General", DUI.Options
@@ -207,7 +207,7 @@ T.test("class icons: the rows and the page that pick Daylight UI's say PinnoUI's
         switch(ns, false)
         for id, key in pairs(ROWS) do T.falsy(select(2, row(id, key)):find(AT, 1, true), id) end
         for id, key in pairs(SYMBOLS) do T.falsy(select(2, row(id, key)):find("class symbols", 1, true), id) end
-        T.falsy(gallery.desc:find("PinnoUI", 1, true), gallery.desc)
+        T.falsy(gallery.desc:find("PenUltimateUI", 1, true), gallery.desc)
         switch(ns, true)
     end
 end)
@@ -221,7 +221,7 @@ T.test("class icons: every file ships, no smaller than the icon", function()
     for _, c in ipairs(M.PORTRAIT_COLLECTIONS) do
         for _, token in ipairs(M.PORTRAIT_CLASSES) do
             for _, n in ipairs(M.ROUND_ICONS) do
-                local path = M.RoundIcon(c, token, n):gsub("^Interface\\AddOns\\PinnoUI\\", stub.PLUGIN_DIR):gsub("\\", "/")
+                local path = M.RoundIcon(c, token, n):gsub("^Interface\\AddOns\\PenUltimateUI\\", stub.PLUGIN_DIR):gsub("\\", "/")
                 local fh = io.open(path, "rb")
                 T.truthy(fh, path)
                 T.eq(fh:seek("end"), 18 + 4 * n * n, path)
@@ -246,7 +246,7 @@ T.test("class icons: every size of symbol ships, 36 apart from each other, none 
             end
         end
         local side = n <= 19 and 128 or n <= 40 and 256 or 512
-        local fh = io.open((file:gsub("^Interface\\AddOns\\PinnoUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
+        local fh = io.open((file:gsub("^Interface\\AddOns\\PenUltimateUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
         T.truthy(fh, file)
         T.eq(fh:seek("end"), 18 + 4 * side * side + 26, file)
         fh:close()
@@ -270,7 +270,7 @@ T.test("class icons: retail's classes, their specs and Guardian are 17 symbols i
         local side, seen = n <= 19 and 128 or n <= 40 and 256 or 512, {}
         for _, k in ipairs(keys) do
             local file, l, r, t, b = M.ClassSymbol(k[1], n, k[2])
-            T.eq(file, "Interface\\AddOns\\PinnoUI\\Media\\ClassSymbols\\Retail-" .. n .. ".tga")
+            T.eq(file, "Interface\\AddOns\\PenUltimateUI\\Media\\ClassSymbols\\Retail-" .. n .. ".tga")
             T.truthy(l > 0 and t > 0 and r < 1 and b < 1)
             T.eq((r - l) * side, n)
             T.eq((b - t) * side / 2, n)
@@ -335,7 +335,7 @@ T.test("spec icons: a plate shows the class until the spec is known, then eases 
     T.eq(icon:GetAlpha(), 1)
     symbol(ns, q.classIcon.icon, "ROGUE", 27)
     switch(ns, false)
-    T.falsy(icon:GetTexture():find("PinnoUI", 1, true), "Daylight UI's own again")
+    T.falsy(icon:GetTexture():find("PenUltimateUI", 1, true), "Daylight UI's own again")
 end)
 
 T.test("spec icons: each talent tree has its spec, and a tie, a hidden player or another class's spec has none", function()
@@ -409,10 +409,10 @@ T.test("spec icons: your own follows your talents", function()
     T.eq(ns.ClassSpecs.Of("WARRIOR", guid), 73)
 end)
 
-T.test("spec icons: Daylight UI looks specs up for PinnoUI only while it is on", function()
+T.test("spec icons: Daylight UI looks specs up for PenUltimate UI only while it is on", function()
     local asked = {}
     local DUI, ns = plates()
-    DUI.Specs.Use = function(key, on) if key == "PinnoUI" then asked[#asked + 1] = tostring(on) end end
+    DUI.Specs.Use = function(key, on) if key == "PenUltimateUI" then asked[#asked + 1] = tostring(on) end end
     switch(ns, false)
     switch(ns, true)
     T.eq(table.concat(asked, ", "), "false, true")

@@ -166,7 +166,7 @@ function Game.Steps(page, S)
         return true
     end
 
-    -- PinnoUI's pieces on level e. Read only.
+    -- PenUltimate UI's pieces on level e. Read only.
     function row.Of(e) return made[e] end
     return row
 end

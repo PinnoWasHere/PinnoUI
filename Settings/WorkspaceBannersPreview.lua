@@ -36,7 +36,7 @@ end
 local SWITCH = { level = { "QoL", "levelUp" }, rep = { "QoL", "repBanner" }, death = { "QoL", "lastLight" }, pull = { "UnitFrames", "pull.enabled" },
     quest = { "Quests", "progress" }, flight = { "QoL", "flightWelcome" }, timeline = { "general", "bossTimeline.enabled" } }
 
--- Whether banner id shows in the game with PinnoUI's look.
+-- Whether banner id shows in the game with PenUltimate UI's look.
 local function shows(id)
     if id == "head" and Daylight.Setting("QoL", "hideTalkingHead") == true then return false end
     local s = SWITCH[id]

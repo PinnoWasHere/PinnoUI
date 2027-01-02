@@ -3,8 +3,8 @@ local R = require("reach")
 local C = require("controls_world")
 local L = require("parts_lists")
 
--- The insides of every window outside the 14 in the 14 windows' look (PinnoUI/Windows/WindowInsides.lua; docs/tasks/windows-insides.yaml), on
--- Daylight UI's real builders in a fake game. No window here has a name PinnoUI knows.
+-- The insides of every window outside the 14 in the 14 windows' look (PenUltimateUI/Windows/WindowInsides.lua; docs/tasks/windows-insides.yaml), on
+-- Daylight UI's real builders in a fake game. No window here has a name PenUltimate UI knows.
 
 local function load(on)
     local DUI, ns = C.load(on)
@@ -66,7 +66,7 @@ local function dressed(ns, o, what)
     R.near({ o.accent.fill.__gradient[2].r, o.accent.fill.__gradient[2].g, o.accent.fill.__gradient[2].b }, v.fill.pair[2], what .. "bar fill")
 end
 
-T.test("insides: a window PinnoUI has no name for wears the look inside, made before the look or after", function()
+T.test("insides: a window PenUltimate UI has no name for wears the look inside, made before the look or after", function()
     for _, before in ipairs({ true, false }) do
         local DUI, ns = load(not before)
         local o = window(DUI)
@@ -191,14 +191,14 @@ T.test("insides: filled in a fight it is dressed in the fight, for nothing there
     R.noErrors()
 end)
 
-T.test("insides: the 14 windows, Daylight UI's settings, PinnoUI's own frames and the reputation banner are left out", function()
+T.test("insides: the 14 windows, Daylight UI's settings, PenUltimate UI's own frames and the reputation banner are left out", function()
     local DUI, ns = load()
     local rows = {}
     for _, row in ipairs(ns.WindowInsides.LEFT_OUT) do
         rows[row.id] = row
         T.truthy(type(row.why) == "string" and #row.why > 10, row.id .. " says why")
     end
-    for id, name in pairs({ window = "DaylightUIGuild", options = "DaylightUIOptions", own = "PinnoUISomething", banner = "DaylightUIRepBanner" }) do
+    for id, name in pairs({ window = "DaylightUIGuild", options = "DaylightUIOptions", own = "PenUltimateUISomething", banner = "DaylightUIRepBanner" }) do
         local f = _G[name] or CreateFrame("Frame", name, UIParent)
         f:SetSize(300, 200)
         local rule, bar = DUI.Win.Parts.Rule(f), DUI.Widgets.Bar(f)
@@ -230,7 +230,7 @@ T.test("insides: a bar in a color the client hides keeps its fill", function()
     DUI.Widgets.BarFrom(bar, 0.123, 0.2, 0.3)
     _G.issecretvalue = is
     ns.Render.PaintPair = real
-    T.eq(writes, 0, "not painted by PinnoUI")
+    T.eq(writes, 0, "not painted by PenUltimate UI")
     T.eq(bar.track:IsShown(), false, "its track is the look's")
     R.noErrors()
 end)

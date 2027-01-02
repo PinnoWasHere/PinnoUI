@@ -151,7 +151,7 @@ local W = {}
 W.__index = W
 
 -- o.class: the player's class. o.form: a druid's as the game starts ("caster", "cat" or "bear"). o.combo:
--- PinnoUI's combo points on. o.before(w): runs before the frames are made. o.game(): fits the fake game
+-- PenUltimate UI's combo points on. o.before(w): runs before the frames are made. o.game(): fits the fake game
 -- further before the addon loads. o.alone: a world for other frames, the Player and Target off.
 function U.load(o)
     o = o or {}
@@ -160,6 +160,10 @@ function U.load(o)
         undo = Client.Install()
         stub.onReset = stub.onReset or {}
         table.insert(stub.onReset, undo)
+        -- The stub keeps a text's shadow and does not tell it. The client tells it, and AuraPaper puts it back.
+
+        function stub.Widget:GetShadowOffset() return unpack(rawget(self, "__shadowOffset") or { 0, 0 }) end
+        table.insert(stub.onReset, function() stub.Widget.GetShadowOffset = nil end)
         stub.AlphaRule = true
         table.insert(stub.onReset, function() stub.AlphaRule = nil end)
         local own = { name = "Pinno", class = o.class or "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62,
@@ -1053,7 +1057,7 @@ end
 -- Each pair names two lists of states; every state of one is drawn with every state of the other. A
 -- state is { words, function(w, id) }: a page's control set, a Daylight UI setting written, or something
 -- the game does. A page adds its own rows. ids: the frames it is checked on; class: the player's, form: a
--- druid's as the game starts; combo: PinnoUI's combo points on; setup: run while Settings is closed; tab:
+-- druid's as the game starts; combo: PenUltimate UI's combo points on; setup: run while Settings is closed; tab:
 -- the page's tab, opened again after each state; distinct: under that many of the first list's states, the
 -- second list's must each draw a preview of their own.
 
@@ -1170,7 +1174,9 @@ U.PAIRS = {
     { name = "auras below by cast", ids = { "player", "target" }, setup = below,
         { key("arrangement", "row"), key("arrangement", "stack") }, { key("cast.on", true), key("cast.on", false) } },
     { name = "portrait by side", ids = { "player", "target" },
-        { portraits(true), portraits(false) }, { portrait(nil, "Side", "left"), portrait(nil, "Side", "right") } },
+        setup = function(w, id) w.ns.Portrait.Pick(id, nil, "round") end,
+        { portrait(nil, "Side", "left"), portrait(nil, "Side", "right") },
+        { portraits(false), portraits(true), portrait(nil, "Portrait", "eyes"), portrait(nil, "Portrait", "round") } },
     { name = "portrait by fallback", ids = { "player", "target" }, setup = function(w) w.ns.Daylight.SetOwn("portraits.enabled", true) end,
         { portrait("General", "Without class art", "face"), portrait("General", "Without class art", "empty"),
             portrait("General", "Without class art", "hide") },
@@ -1420,8 +1426,8 @@ function U.points()
     check("on their own")
     w.DUI:Set("UnitFrames", "combo.enabled", false)
     check("off in Daylight UI", true)
-    w:put("target", "Combo points", "PinnoUI combo points", false)
-    check("off in PinnoUI", true)
+    w:put("target", "Combo points", "PenUltimate UI combo points", false)
+    check("off in PenUltimate UI", true)
     w, I = world("MAGE")
     check("a mage's")
     return out

@@ -17,7 +17,7 @@ local function switch(parent)
         Daylight.SetOwn(path, v)
         changed()
     end
-    return Controls.Check(parent, { label = "PinnoUI AFK screen", disabled = function() return why() ~= nil end, reason = why,
+    return Controls.Check(parent, { label = "PenUltimate UI AFK screen", disabled = function() return why() ~= nil end, reason = why,
         desc = "Daylight UI's AFK screen as a comic page, with your class's figure behind your name. When it shows, what it says and what ends it "
             .. "stay Daylight UI's. Off gives Daylight UI's look back at once.",
         get = get, set = function(v) set(v == true) end,

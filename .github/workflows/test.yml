@@ -54,10 +54,10 @@ jobs:
           - { game: forever, part: 9 }
           - { game: forever, part: 10 }
     env:
-      PINNOUI_GAME: ${{ matrix.game }}
-      PINNOUI_PROCESSES: "4"
+      PENULTIMATEUI_GAME: ${{ matrix.game }}
+      PENULTIMATEUI_PROCESSES: "4"
       # A hosted runner is slower than a desktop; the per-file CPU limit is for local runs.
-      PINNOUI_FILE_BUDGET: "600"
+      PENULTIMATEUI_FILE_BUDGET: "600"
     steps:
       - uses: actions/checkout@v4
 
@@ -85,7 +85,7 @@ jobs:
       - name: Run the suite
         run: |
           files=$(python3 tools/shares.py --game ${{ matrix.game }} --part ${{ matrix.part }} --of ${{ matrix.game == 'retail' && 11 || 9 }})
-          PINNOUI_CPU_LOG="times-${{ matrix.game }}-${{ matrix.part }}.txt" luajit tests/run.lua --par --only $files
+          PENULTIMATEUI_CPU_LOG="times-${{ matrix.game }}-${{ matrix.part }}.txt" luajit tests/run.lua --par --only $files
 
       # What each file took, for tools/shares.py --learn.
       - uses: actions/upload-artifact@v4

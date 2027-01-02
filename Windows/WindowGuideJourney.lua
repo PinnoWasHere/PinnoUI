@@ -39,7 +39,7 @@ local PICTURE = { left = 0.5, right = 0.95, top = 0.17, bottom = 0.72 }
 
 local steps = Game.Steps(page, AT.steps)
 
-local pane                                          -- PinnoUI's pieces on the page
+local pane                                          -- PenUltimate UI's pieces on the page
 local mate                                          -- and those on the companion's button
 local hidden = {}                                   -- the game's cards out of sight
 local followed, dressed, settling = false, nil, false      -- dressed: the game's row of levels on the page as it is dressed
@@ -351,7 +351,7 @@ local function dress(f, p)
     p:SetupRewardTrack()
 end
 
--- The game's cards of the picked level: PinnoUI's boxes say what is on them.
+-- The game's cards of the picked level: PenUltimate UI's boxes say what is on them.
 local function hideCards(p)
     for r in p.rewardPool:EnumerateActive() do
         if not hidden[r] then

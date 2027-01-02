@@ -1,4 +1,4 @@
--- The player frame's pages in PinnoUI Settings, by player intent (settings contract 7.11):
+-- The player frame's pages in PenUltimate UI Settings, by player intent (settings contract 7.11):
 -- General, Layout, Content, Appearance, Visibility, and the cast bar's and swing timer's own pages
 -- (WorkspacePlayerTiming.lua). Every control is the frame's own setting
 -- (Player.SETTINGS): the preset and Reset to Preset, size and scale with their resets, the text
@@ -97,7 +97,7 @@ local function build(Player, WP)
     local COMBAT = list({ { "sword", "Sword" }, { "text", "COMBAT" } })
     local REGEN = list({ { "off", "Off" }, { "on", "On" } })
     local PREDICT = list({ { "daylight", "Daylight UI's colors" }, { "custom", "Custom colors" } })
-    local PREDICT_V2 = list({ { "custom", "PinnoUI's colors" }, { "daylight", "Daylight UI's colors" } })
+    local PREDICT_V2 = list({ { "custom", "PenUltimate UI's colors" }, { "daylight", "Daylight UI's colors" } })
     -- Daylight UI's wording for the heal looks and the power bar's place (Options.lua v2.8.2).
     local HEAL_LOOKS = list(ns.WorkspacePlayer.HEAL_LOOKS)
     local POWER_AT = list({ { "inside", "Inside the frame" }, { "free", "On its own (unlock to move)" } })
@@ -106,7 +106,7 @@ local function build(Player, WP)
     local GLOW_COLORS = list({ { "border", "Match the border" }, { "accent", "Accent color" }, { "class", "Class color" },
         { "custom", "Custom color" }, { "custom2", "Two custom colors" } })
     -- Daylight UI's wording for its health and power text formats (DaylightUI/Health.lua v2.8.2);
-    -- "Full health / max" is PinnoUI's, Study 027's amount.
+    -- "Full health / max" is PenUltimate UI's, Study 027's amount.
     local HEALTH_TEXTS = list({ { "value", "Health (2.3K)" }, { "full", "Health (2,300)" }, { "percent", "Percent (80)" },
         { "valuemax", "Health / max" }, { "fullmax", "Full health / max" }, { "both", "Health and percent" }, { "fullboth", "Full health and percent" },
         { "percentboth", "Percent and health" }, { "missing", "Missing health" } })
@@ -125,7 +125,7 @@ local function build(Player, WP)
     local FADES = list({ { "never", "Always" }, { "ooc", "Fade out of combat" }, { "combat", "Fade in combat" },
         { "always", "Fade until mouseover" }, { "float", "Only when something changes" } })
 
-    -- Every PinnoUI material and every SharedMedia bar (ledger 1.9bo). The health material keeps
+    -- Every PenUltimate UI material and every SharedMedia bar (ledger 1.9bo). The health material keeps
     -- its curated three first; a missing region or track shows Porcelain as its background field
     -- and a power fill shows the material's fill file.
     local CURATED = { "Porcelain", "SoftRelief", "Flat" }
@@ -1446,7 +1446,7 @@ WP.PLACES.swing = { page = "player", section = "swing", row = "Swing timer" }
 WP.PARTS = Reveal.Unit(Reveal.One(WP.Preview), WP.PLACES)
 
 -- Retail's class resources (UnitFrames Resources.lua): a card for each your class has, and skyriding's charges.
--- Where a row on the frame stands and what it takes its height from are PinnoUI's own.
+-- Where a row on the frame stands and what it takes its height from are PenUltimate UI's own.
 local resources
 if Daylight.Retail() then
     local PLACES = { { "beside", "Beside the power bar" }, { "power", "Under the power bar" },
@@ -1478,7 +1478,7 @@ if Daylight.Retail() then
         return name ~= "height" or own(id, "place") == "above" or own(id, "match") ~= true
     end
 
-    -- Daylight UI has a fade only for a row on its own, and PinnoUI fades one on its frame too.
+    -- Daylight UI has a fade only for a row on its own, and PenUltimate UI fades one on its frame too.
     local function as(row)
         local id, name = part(row)
         if id and (name == "ownFade" or name:find("^fade%.")) and onFrame(id) then
@@ -1501,7 +1501,7 @@ if Daylight.Retail() then
         if why then return { { note = Controls.Note(parent, { text = why }) } } end
         local function on() return (Units.Settings())["res.look"] == true end
         for _, make in ipairs({
-            pages.toggle("PinnoUI's line on class resources", "res.look"),
+            pages.toggle("PenUltimate UI's line on class resources", "res.look"),
             pages.color("Class resource line color", "res.line", on), pages.opacity("Class resource line opacity", "res.lineAlpha", on),
             pages.amount("Class resource line size", "res.lineSize", 0, 6, 1, nil, on),
             pages.color("Class resource light color", "res.light", on), pages.opacity("Class resource light opacity", "res.lightAlpha", on),
@@ -1527,10 +1527,10 @@ local function onRetailWithout(skip, sections)
 end
 
 Workspace.AddModule({
-    id = "player", label = "Player frame", subtitle = "PinnoUI's player frame in place of Daylight UI's",
+    id = "player", label = "Player frame", subtitle = "PenUltimate UI's player frame in place of Daylight UI's",
     enabled = "player.enabled",
-    switch = Workspace.ModuleSwitch("player.enabled", "PinnoUI player frame",
-        "PinnoUI's player frame in place of Daylight UI's. Off gives Daylight UI's back as it was."),
+    switch = Workspace.ModuleSwitch("player.enabled", "PenUltimate UI player frame",
+        "PenUltimate UI's player frame in place of Daylight UI's. Off gives Daylight UI's back as it was."),
     preview = { class = true, states = true, instance = WP.Preview, note = "player",
         parts = WP.PARTS },
     tabs = onRetailWithout("swing", {
@@ -1573,10 +1573,10 @@ local targetTiming = ns.WorkspacePlayerTiming.Build(targetFacade)
 WP.Target.timing = targetTiming
 
 Workspace.AddModule({
-    id = "target", label = "Target frame", subtitle = "PinnoUI's target frame in place of Daylight UI's",
+    id = "target", label = "Target frame", subtitle = "PenUltimate UI's target frame in place of Daylight UI's",
     enabled = "target.enabled",
-    switch = Workspace.ModuleSwitch("target.enabled", "PinnoUI target frame",
-        "PinnoUI's target frame in place of Daylight UI's. Off gives Daylight UI's back as it was."),
+    switch = Workspace.ModuleSwitch("target.enabled", "PenUltimate UI target frame",
+        "PenUltimate UI's target frame in place of Daylight UI's. Off gives Daylight UI's back as it was."),
     preview = { class = true, type = "npc", rank = true, states = true, instance = WP.Target.Preview, note = "frame",
         parts = Reveal.Unit(Reveal.One(WP.Target.Preview), WP.Target.PLACES) },
     tabs = onRetailWithout("combo", {

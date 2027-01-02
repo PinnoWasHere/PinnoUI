@@ -1,8 +1,8 @@
--- PinnoUI's look on Daylight UI's personal display, your health and power under your character (Study 102; Daylight UI's Personal.lua),
+-- PenUltimate UI's look on Daylight UI's personal display, your health and power under your character (Study 102; Daylight UI's Personal.lua),
 -- behind a switch of its own (personal.enabled).
 --
 -- Daylight UI keeps the display and every choice of it: where it stands and follows, its sizes, which bars and texts show, which ends lean,
--- the combo points, the auras and the fading. PinnoUI hides its border, line and empty parts and draws one shell round both bars
+-- the combo points, the auras and the fading. PenUltimate UI hides its border, line and empty parts and draws one shell round both bars
 -- (Render.Stack): the well, an ink border with a seam between the bars, a white line. On each bar it draws the fill in the class's or the
 -- resource's color with its printed dots (Render.PlatePieces), anchored to Daylight UI's own fill, so a secret value never meets
 -- arithmetic. The heals and the shield past the health lean as that fill does (Render.PlateBand). A color picked for a bar in Daylight UI's
@@ -21,7 +21,7 @@ local S, DP = Style.PERSONAL, Daylight.Personal
 local P = {}
 ns.Personal = P
 
-local displays = setmetatable({}, { __mode = "k" }) -- display -> PinnoUI's pieces on it, kept once made
+local displays = setmetatable({}, { __mode = "k" }) -- display -> PenUltimate UI's pieces on it, kept once made
 local on = false
 
 function P.State() return on and "on" or "off" end
@@ -94,13 +94,13 @@ local function spread(body, bar, o, y0, y1)
     return { w = r - l, h = y1 - y0, left = o.left * (y1 - y0), right = o.right * (y1 - y0) }
 end
 
--- The colors of the resource in use, or nil for one PinnoUI has none of and for one the game hides (MaterialPair tests it).
+-- The colors of the resource in use, or nil for one PenUltimate UI has none of and for one the game hides (MaterialPair tests it).
 local function resource()
     local _, token = UnitPowerType("player")
     return Style.MaterialPair("resource", token)
 end
 
--- The class's color all over, or the resource's from the fill's start to its end; nil for a resource PinnoUI has no colors of.
+-- The class's color all over, or the resource's from the fill's start to its end; nil for a resource PenUltimate UI has no colors of.
 local OWN = {
     health = function()
         local c = Style.ClassPair(Player.OwnClass())()[1]
@@ -205,7 +205,7 @@ end
 local PIP_LEAN = 0.5                                -- how far Daylight UI leans a point's ends, across over down
 local NO_LINE = { color = S.line, alpha = 0, size = 0 }
 
--- Each point keeps Daylight UI's fill and its colors, on a well and in an ink border of PinnoUI's.
+-- Each point keeps Daylight UI's fill and its colors, on a well and in an ink border of PenUltimate UI's.
 local function pips(h, cfg)
     local d = displays[h]
     if not d then return end
@@ -231,7 +231,7 @@ local function painted(h, kind)
     if d and cfg then paintBar(h, d, DP.Pieces(h), kind, cfg) end
 end
 
--- Gives display h back: PinnoUI's pieces hidden, Daylight UI's shown. Daylight UI's next layout places and paints its own again.
+-- Gives display h back: PenUltimate UI's pieces hidden, Daylight UI's shown. Daylight UI's next layout places and paints its own again.
 local function undress(h, d)
     local at = DP.Pieces(h)
     Render.StackAway(d.shell.stack)

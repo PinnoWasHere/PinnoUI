@@ -32,8 +32,8 @@ local AT = { pane = 330, line = 4, way = { x = 20, y = 71, high = 28, gap = 10, 
 
 local TABS = { "overviewTab", "lootTab", "bossTab", "modelTab" }
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
-local pane                                          -- the frame of PinnoUI's behind it all: ground, line, banner, shade, rule, tag
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
+local pane                                          -- the frame of PenUltimate UI's behind it all: ground, line, banner, shade, rule, tag
 local followed = false
 
 local function journal() return rawget(_G, "EncounterJournal") end
@@ -44,7 +44,7 @@ local function body() return Media.WindowFile("body") end
 function Boss.Of(r) return made[r] end
 function Boss.Pane() return pane end
 
--- PinnoUI's plate over the game's button b until the page goes, W by H reference px.
+-- PenUltimate UI's plate over the game's button b until the page goes, W by H reference px.
 local function plate(b, W, H)
     made[b] = made[b] or Game.Plate(b, W, H)
     made[b].f:Show()
@@ -183,7 +183,7 @@ local function qualityOf(name)
     for q, c in pairs(ITEM_QUALITY_COLORS) do if hex and c.hex == "|c" .. hex then return q end end
 end
 
-local OWN = { "well", "rim", "sub", "level", "stats" }    -- PinnoUI's own on an item's card
+local OWN = { "well", "rim", "sub", "level", "stats" }    -- PenUltimate UI's own on an item's card
 
 local function item(b)
     b:SetHeight(AT.item.high * U)                   -- the game gives a row its own height as it fills it
@@ -261,7 +261,7 @@ end
 
 -- == Overview and abilities ==
 
--- The game's SimpleHTML h and the text of a section in PinnoUI's face. True the first time, for the game has measured it in its own.
+-- The game's SimpleHTML h and the text of a section in PenUltimate UI's face. True the first time, for the game has measured it in its own.
 local function html(h)
     if made[h] and made[h].on then return false end
     made[h] = { on = true }
@@ -329,7 +329,7 @@ local function sections()
     relaying = false
 end
 
--- The game measures a text as it fills it, so a text in PinnoUI's face for the first time is filled again.
+-- The game measures a text as it fills it, so a text in PenUltimate UI's face for the first time is filled again.
 local function bullets(object, words, hidden)
     if not Boss.on or relaying then return end
     local fresh = html(object.Text)

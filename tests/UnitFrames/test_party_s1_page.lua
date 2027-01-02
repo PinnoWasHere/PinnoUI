@@ -30,7 +30,7 @@ T.test("party S1 page: every drawn layer has an editable control and a reset; Da
         if tostring(c.o.label):lower():find("target outline", 1, true) then return T.falsy(key, "Daylight UI's own switch and color") end
         if not key then
             if theirs(tab, tostring(c.o.label)) then return end
-            T.eq(c.o.label, "PinnoUI party", tab)
+            T.eq(c.o.label, "PenUltimate UI party", tab)
             return
         end
         T.falsy(seen[key], "duplicate control " .. key)
@@ -91,5 +91,19 @@ T.test("party S1 page: opening all tabs is passive, bounds are enforced and the 
     T.isnil(ns.Layout.Peek("player"))
     T.isnil(ns.Layout.Peek("target"))
     T.isnil(ns.Layout.Peek("party").architecture, "no full unit-store defaults")
+    W.Clean()
+end)
+
+T.test("party power size: the bar's height and gap stand on the Power tab, and go back with its Reset section", function()
+    local _, ns = W.Load({ on = false })
+    local where = {}
+    visit(ns, function(c, tab) if c.o.key then where[c.o.key] = tab end end)
+    T.eq(where.stripHeight, "Power")
+    T.eq(where.stripGap, "Power")
+    local keys = {}
+    for _, sec in ipairs((ns.Links.Sections("party", "power"))) do
+        for _, k in ipairs(sec.keys) do keys[k] = true end
+    end
+    T.truthy(keys.stripHeight and keys.stripGap, "Reset section holds both")
     W.Clean()
 end)

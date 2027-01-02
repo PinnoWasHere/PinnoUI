@@ -3,7 +3,7 @@ local R = require("reach")
 local C = require("controls_world")
 local L = require("parts_lists")
 
--- What Codex found in PinnoUI's fields, chips and tabs on every window (docs/tasks/global-controls-step3.yaml, fix1), on Daylight UI's real
+-- What Codex found in PenUltimate UI's fields, chips and tabs on every window (docs/tasks/global-controls-step3.yaml, fix1), on Daylight UI's real
 -- builders in a fake game whose Buttons and Frames have no method of an EditBox.
 
 local room, drawn = C.room, C.drawn
@@ -102,7 +102,7 @@ T.test("fields review 1, 4: Daylight UI's pieces are back though its repaint fai
     t.Paint = c.Paint
     R.set(ns, "otherOn", false)
     for _, k in ipairs({ "base", "bg", "edge", "lit" }) do T.truthy(c[k]:IsShown(), "the chip's " .. k) end
-    T.falsy(ns.WindowControls.Of(c).box.well:IsShown(), "PinnoUI's is gone")
+    T.falsy(ns.WindowControls.Of(c).box.well:IsShown(), "PenUltimate UI's is gone")
     T.eq(t.lineRest:GetHeight(), 2, "the tab line's height")
 end)
 
@@ -175,7 +175,7 @@ T.test("fields review 1, 6: a plugin that claims the windows' tabs keeps them, f
     R.noErrors()
 end)
 
-T.test("fields review 1, 7: what a plugin made before PinnoUI loaded is found", function()
+T.test("fields review 1, 7: what a plugin made before PenUltimate UI loaded is found", function()
     local e, c, t, area, side, slider
     local DUI, ns = load(false, nil, function(DUI)
         local at = CreateFrame("Frame", nil, UIParent)
@@ -225,7 +225,7 @@ T.test("fields review 1, 9: a control that cannot be drawn for want of a size ke
     T.truthy(s.track:IsShown() and s.knob:IsShown() and not ns.WindowControls.On(s), "a secret size: Daylight UI's")
     stub.HeldSecret(s.track, false)
     s.SetOn(true)
-    T.truthy(ns.WindowControls.On(s) and not s.track:IsShown(), "PinnoUI's from its next paint")
+    T.truthy(ns.WindowControls.On(s) and not s.track:IsShown(), "PenUltimate UI's from its next paint")
     R.noErrors()
 end)
 

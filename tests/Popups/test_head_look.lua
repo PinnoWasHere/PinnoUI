@@ -2,7 +2,7 @@ local stub = require("stub")
 local HW = require("headworld")
 require("former_look").Use()
 
--- Retail's talking head in PinnoUI's look (HeadLook.lua), on Daylight UI's own over the game's code.
+-- Retail's talking head in PenUltimate UI's look (HeadLook.lua), on Daylight UI's own over the game's code.
 
 local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 
@@ -31,7 +31,7 @@ local function say(DUI, l)
     noErrors()
 end
 
-T.test("talking head: PinnoUI's bar, tag and voice line stand in for Daylight UI's, which keep their work", function()
+T.test("talking head: PenUltimate UI's bar, tag and voice line stand in for Daylight UI's, which keep their work", function()
     local DUI, ns, Head = load()
     say(DUI, { new = true })
     local f, Look = Head.frame, ns.HeadLook

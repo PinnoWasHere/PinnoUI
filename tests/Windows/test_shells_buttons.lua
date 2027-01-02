@@ -2,7 +2,7 @@ local stub = require("stub")
 local R = require("reach")
 require("former_look").Use()
 
--- A button's box takes the buttons' border size, and the window border's color and opacity (PinnoUI/Windows/Shells.lua; D24).
+-- A button's box takes the buttons' border size, and the window border's color and opacity (PenUltimateUI/Windows/Shells.lua; D24).
 
 local function load()
     local DUI, ns = R.load(function() end)

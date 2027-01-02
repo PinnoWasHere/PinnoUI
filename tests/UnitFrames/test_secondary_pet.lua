@@ -44,7 +44,7 @@ T.test("pet: the switch takes Daylight UI's pet; a secure button; off gives it b
     T.eq(setting(DUI, "pet.enabled"), false, "Daylight UI's is off")
     T.eq(setting(DUI, "focus.enabled"), true, "the focus is not touched")
     local b = inst.Frame().frame
-    T.eq(b:GetName(), "PinnoUIPetFrame")
+    T.eq(b:GetName(), "PenUltimateUIPetFrame")
     T.truthy(b:IsProtected())
     T.eq(b:GetAttribute("unit"), "pet")
     T.eq(b:GetAttribute("*type1"), "target")
@@ -196,8 +196,8 @@ end)
 T.test("pet page: every layer it draws has its color, opacity and size, each changing and resetting", function()
     hunter(3)
     local _, ns = load({ on = "pet", pet = beast() })
-    local labels, swept = W.sweep(ns, "pet", "PinnoUI pet")
-    for _, label in ipairs({ "PinnoUI pet", "Width (px)", "Height (px)", "Scale %", "Border color",
+    local labels, swept = W.sweep(ns, "pet", "PenUltimate UI pet")
+    for _, label in ipairs({ "PenUltimate UI pet", "Width (px)", "Height (px)", "Scale %", "Border color",
         "Border opacity", "Border thickness (px)", "Bloom opacity", "Hatch color", "Hatch opacity (%)",
         "Name color", "Name opacity (%)", "Name size (px)", "Percent color", "Percent size (px)", "Show power",
         "Power height (px)", "Power fill opacity (%)", "Show happiness", "Happiness size (px)", "Unhappy color",

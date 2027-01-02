@@ -1,5 +1,5 @@
 -- "K.O.!" on a beating burst with the boss's name under it, after a dungeon or raid boss dies (Study 100). Its switch, colors and sizes are on
--- the Text banners page. It is PinnoUI's own: Daylight UI has none.
+-- the Text banners page. It is PenUltimate UI's own: Daylight UI has none.
 --
 -- The game's BOSS_KILL tells of it. A name the game hides is left out. The game's own boss banner is out of sight while it says the same, and
 -- comes back for its list of who got what. A level up has the top of the screen first.
@@ -123,7 +123,7 @@ local function leveled(lasts)
     end)
 end
 
--- Whether a boss that dies here is PinnoUI's to show.
+-- Whether a boss that dies here is PenUltimate UI's to show.
 local function here()
     local _, kind = IsInInstance()
     return on and (kind == "party" or kind == "raid")
@@ -148,7 +148,7 @@ local function build()
     view.root:SetPoint("CENTER", UIParent, "CENTER", S.home.x, S.home.y)
     view.root:SetSize(320, 200)
     view.plate:Hide()
-    Layout.Mover(view.root, Boss.KEY, "PinnoUI boss down", S.home)
+    Layout.Mover(view.root, Boss.KEY, "PenUltimate UI boss down", S.home)
     watcher = CreateFrame("Frame")
     watcher:SetScript("OnEvent", function(_, _, _, name)
         if not here() then return end
@@ -200,7 +200,7 @@ function Boss.PaintSample(o)
 end
 
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path == "banners.enabled" or path == "banners.font" or path == "banners.size"
+    if scope == "PenUltimateUI" and type(path) == "string" and (path == "enabled" or path == "banners.enabled" or path == "banners.font" or path == "banners.size"
         or path:find("^banners%.boss")) then
         Boss.Apply()
     end

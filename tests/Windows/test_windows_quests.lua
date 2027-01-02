@@ -23,7 +23,7 @@ end)
 
 -- D13: a profile saved before the quest switches keeps the windows it had.
 T.test("windows quests: an old profile with the windows on keeps the journal and the tracker off; off or fresh takes them", function()
-    local function saved(w) return { profiles = { Default = { modules = { PinnoUI = { windows = w } } } } } end
+    local function saved(w) return { profiles = { Default = { modules = { PenUltimateUI = { windows = w } } } } } end
     local _, ns = Q.load({ saved = saved({ enabled = true, schema = 2, bagsOn = false }) })
     local w = ns.mod.db.windows
     T.eq(w.schema, ns.Windows.SCHEMA, "marked")
@@ -67,7 +67,7 @@ T.test("windows quests: the journal wears 043-A, gives itself back alone, and go
     local z = Q.zone(f)
     T.eq(z.line:IsShown(), false, "the zone's own line hidden")
     local zr = ns.Windows.Overlay(z.line)
-    T.truthy(zr and zr:IsShown(), "PinnoUI's zone rule")
+    T.truthy(zr and zr:IsShown(), "PenUltimate UI's zone rule")
     Q.near(Q.vc(zr), v.section.color, "zone rule in the class color")
     T.near(Q.vc(zr)[4], 0.40, 1e-6, "zone rule 40%")
     T.near(zr:GetHeight(), px(z, 1), 1e-6, "zone rule 1 px")
@@ -75,7 +75,7 @@ T.test("windows quests: the journal wears 043-A, gives itself back alone, and go
     T.eq(e.bg:IsShown(), false, "Daylight UI's search housing hidden")
     local field = ns.Windows.Field(e)
     local sh = field and field.well
-    T.truthy(sh and sh:IsShown(), "PinnoUI's search housing")
+    T.truthy(sh and sh:IsShown(), "PenUltimate UI's search housing")
     Q.near(Q.vc(sh), ns.Palette.Of(ns.Style.Hex("0b0d0f")), "search housing #0b0d0f")
     T.near(Q.vc(sh)[4], 1, 1e-6)
     local tag = Q.row(f, 1).tag
@@ -273,7 +273,7 @@ T.test("windows quests: a reward's rarity edge goes through the public questitem
                 top = top or r
             end
         end
-        T.truthy(top, "PinnoUI's ring")
+        T.truthy(top, "PenUltimate UI's ring")
     end
     Q.set(ns, "otherOn", false)
     for _, b in ipairs(tiles) do T.eq(b.edge:IsShown(), true, "Daylight UI's ring back") end
@@ -295,7 +295,7 @@ T.test("windows quests: the tracker wears 043-B at the list's own size, its head
     local v = Q.values(ns, "tracker")
     T.eq(Tr.box:IsShown(), false, "Daylight UI's box stays hidden")
     local b = ns.Windows.Body(holder)
-    T.truthy(b and b:IsShown(), "PinnoUI's body")
+    T.truthy(b and b:IsShown(), "PenUltimate UI's body")
     T.falsy(b:IsMouseEnabled())
     R.under(b, holder, "the tracker")
     Q.near(Q.vc(b.housing.well), ns.Style.Hex("161819"), "background #161819")
@@ -337,7 +337,7 @@ T.test("windows quests: the tracker wears 043-B at the list's own size, its head
     Q.set(ns, "trackerOn", true)
     T.truthy(b:IsShown(), "on again")
 
-    -- The list grows: the body follows, never a size of PinnoUI's.
+    -- The list grows: the body follows, never a size of PenUltimate UI's.
     local was = b.housing.lastH
     QW.state.quests[#QW.state.quests + 1] = QW.quest(9, "Riverpaw Gnoll Bounty", { zone = "Westfall", objs = {
         { text = "Painted Gnoll Armband: 0/8", have = 0, need = 8 } } })
@@ -368,10 +368,10 @@ T.test("windows quests: a hovered tracker row wears the wash, eased in and out; 
     Q.settle()
     T.falsy(wa:IsShown(), "gone with the mouse")
 
-    -- Daylight UI's box: the player's setting, held under PinnoUI's body and given back as asked.
+    -- Daylight UI's box: the player's setting, held under PenUltimate UI's body and given back as asked.
     DUI:Set("Quests", "box", true)
     Q.settle()
-    T.eq(Tr.box:IsShown(), false, "under PinnoUI's body")
+    T.eq(Tr.box:IsShown(), false, "under PenUltimate UI's body")
     Q.set(ns, "trackerOn", false)
     T.eq(Tr.box:IsShown(), true, "the box the player asked for, back")
     DUI:Set("Quests", "box", false)
@@ -506,7 +506,7 @@ T.test("windows quests: the journal and tracker keep every function", function()
     T.truthy(DaylightUI.DB.Character().journalFolds[name], "a zone folds")
     z:GetScript("OnClick")(z, "LeftButton")
     Q.settle()
-    -- PinnoUI's pieces take no mouse.
+    -- PenUltimate UI's pieces take no mouse.
     for _, p in ipairs({ ns.Windows.Body(f), ns.Windows.Body(qns.Tracker.holder) }) do
         T.falsy(p:IsMouseEnabled(), "a body takes no clicks")
     end

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("plates_world")
 
--- Bosses, rares, casters and enemy players in the colors Daylight UI gives them, on PinnoUI's plates
+-- Bosses, rares, casters and enemy players in the colors Daylight UI gives them, on PenUltimate UI's plates
 -- (docs/tasks/lane-final-holds.yaml).
 
 local function lit(ns, p)

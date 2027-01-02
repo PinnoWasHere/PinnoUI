@@ -1,5 +1,5 @@
 -- Retail's collections window (the game's CollectionsJournal) in the look of Daylight UI's windows, as Study 078 draws it. Shells.lua draws its
--- box and its title's tag and says when it stands in PinnoUI's look (Collections.Stand).
+-- box and its title's tag and says when it stands in PenUltimate UI's look (Collections.Stand).
 --
 -- - Every page: a header strip with the window's tabs in it, and a foot strip. WindowControls.lua draws a tab's plate. A page with no drawing
 --   of its own keeps the game's layout, under the header.
@@ -9,7 +9,7 @@
 --   collected yet is gray under dots.
 --
 -- The game keeps every word, number, icon and click, and its star on a favorite. A toy's button is secure, so nothing is placed in a fight,
--- and none of the game's own functions is called from here: a toy whose number PinnoUI's code wrote could not be used.
+-- and none of the game's own functions is called from here: a toy whose number PenUltimate UI's code wrote could not be used.
 
 local _, ns = ...
 if not ns.ready or not ns.Daylight.Retail() then return end
@@ -40,7 +40,7 @@ Collections.page, Collections.AT = page, AT
 local undo = page.undo
 local on, wanted = false, false
 local font                                          -- the windows' font it was dressed in
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
 local shown                                         -- whether its opening is followed
 local drawn = {}                                    -- the pages with a file of their own, by the name of the game's frame
 local titled                                        -- its title on its tag (Windows.lua), while it has one
@@ -304,7 +304,7 @@ local function settle()
     if not Daylight.Run(dress, f) then away() end
 end
 
--- The window f stands in PinnoUI's look, or no more.
+-- The window f stands in PenUltimate UI's look, or no more.
 function Collections.Stand(_, now)
     wanted = now
     if InCombatLockdown() then return Daylight.AfterCombat(settle, "windowcollections") end
@@ -314,5 +314,5 @@ end
 -- Whether it is dressed now. Read only.
 function Collections.On() return on end
 
--- PinnoUI's pieces on region r. Read only.
+-- PenUltimate UI's pieces on region r. Read only.
 function Collections.Of(r) return made[r] end

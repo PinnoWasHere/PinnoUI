@@ -7,7 +7,7 @@ local VIEWS, SIDES, load, test, fight, slotAt, item, dressed, edgesAt, watchFill
 
 -- The bags in a fight, the rest of test_parts_bags_fight.lua: an untested Daylight UI, the search box, late layouts, the bank and the viewer.
 
-test("on a Daylight UI not tested on, the slots are Daylight UI's and nothing of PinnoUI's touches one in a fight", function()
+test("on a Daylight UI not tested on, the slots are Daylight UI's and nothing of PenUltimate UI's touches one in a fight", function()
     local _, ns = load("list", true, "3.6.0")
     R.set(ns, "enabled", true)
     BW.OpenBags()
@@ -79,7 +79,7 @@ test("a hidden search box and a group moved to the bank keep the slots' look, in
     end
 end)
 
-test("a layout after PinnoUI heard the fight start takes no wash back", function()
+test("a layout after PenUltimate UI heard the fight start takes no wash back", function()
     local _, ns = load("list", true)
     R.set(ns, "enabled", true)
     BW.OpenBags()

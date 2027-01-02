@@ -1,5 +1,5 @@
 -- The Enemy nameplates page's Settings Preview (docs/tasks/p3-preview-surfaces.yaml): Daylight UI's own
--- sample plate (Daylight.Plates.NewSample) wearing PinnoUI's look through the live drawing code
+-- sample plate (Daylight.Plates.NewSample) wearing PenUltimate UI's look through the live drawing code
 -- (Plates.DrawSample, Combo.PlateSample) on fixture mobs. Exact by D17: tests/Parity/test_parity_plates*.lua
 -- compare it with live plates of the same mobs. No live plate, unit or saved setting is touched.
 
@@ -152,7 +152,7 @@ local function pointed(tab)
     return tab.points or WPv.OwnClass() == "ROGUE" or WPv.OwnForm() == "cat"
 end
 
--- The row of points of d as the target's plate. d.seated: PinnoUI seats it, so the next draw needs no layout of Daylight UI's own for it.
+-- The row of points of d as the target's plate. d.seated: PenUltimate UI seats it, so the next draw needs no layout of Daylight UI's own for it.
 local function points(d, target)
     d.seated = false
     local row = target and Daylight.Plates.SampleRow(d)
@@ -166,7 +166,7 @@ local function drawPlate(d, tab)
     u.combo = PP.POINTS
     d.frame:Show()
 
-    -- A slider of PinnoUI's own held (Workspace.HeldKey) changes nothing of Daylight UI's plate.
+    -- A slider of PenUltimate UI's own held (Workspace.HeldKey) changes nothing of Daylight UI's plate.
 
     if d.drawn == target and ns.Workspace.HeldKey() then
         if d.skin then Daylight.Run(Plates.DrawSample, d.skin, u.was) end
@@ -180,7 +180,7 @@ local function drawPlate(d, tab)
     if d.skin then Daylight.Run(Plates.DrawSample, d.skin, u.was) end
     points(d, target)
 
-    -- A row PinnoUI seats no more goes back to Daylight UI's place.
+    -- A row PenUltimate UI seats no more goes back to Daylight UI's place.
 
     if o.seats and not d.seated then return drawPlate(d, tab) end
     return true

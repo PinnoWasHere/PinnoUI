@@ -3,7 +3,7 @@ local R = require("reach")
 local C = require("controls_world")
 local L = require("parts_lists")
 
--- What Codex found in the fix of PinnoUI's fields, chips and tabs (docs/tasks/global-controls-step3.yaml, fix2), on Daylight UI's real builders.
+-- What Codex found in the fix of PenUltimate UI's fields, chips and tabs (docs/tasks/global-controls-step3.yaml, fix2), on Daylight UI's real builders.
 
 local room = C.room
 
@@ -55,7 +55,7 @@ T.test("fields review 2, 1: the Report window's Lines number is a rule, typed in
     R.set(ns, "otherOn", false)
     frames()
     T.truthy(e.bg:IsShown() and e.edge:IsShown(), "off: Daylight UI's box")
-    T.eq(strays(e, { e.bg, e.edge, e.lit }), 0, "off: and nothing of PinnoUI's")
+    T.eq(strays(e, { e.bg, e.edge, e.lit }), 0, "off: and nothing of PenUltimate UI's")
     R.noErrors()
 end)
 

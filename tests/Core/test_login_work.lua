@@ -3,13 +3,13 @@ local H = require("pu_harness")
 local W = require("import_world")
 
 -- What a login costs. The client stops a script that runs too long, and Daylight UI's login handler enables every module in
--- one go. So PinnoUI's part runs in handlers of its own, and taking over a unit frame does not have Daylight UI lay out all
+-- one go. So PenUltimate UI's part runs in handlers of its own, and taking over a unit frame does not have Daylight UI lay out all
 -- of its frames again each time. Counted in millions of Lua instructions, so the speed of the PC does not matter.
 
 local EVERY = 1000
 
 -- Logs in on a saved file. The longest handler and all of them together, how often Daylight UI laid out its unit
--- frames, and PinnoUI's namespace.
+-- frames, and PenUltimate UI's namespace.
 local function login(file)
     local fire = stub.FireEvent
     local longest, all, layouts = 0, 0, 0
@@ -46,13 +46,13 @@ local function login(file)
     return longest * EVERY / 1e6, all * EVERY / 1e6, layouts, ns
 end
 
--- A new player who has been through PinnoUI's own setup.
+-- A new player who has been through PenUltimate UI's own setup.
 local function setUp()
     local file = W.without(function(D)
         D.Installer.Install("DPS/Tank")
         D.Installer.MarkSeen()
     end, {})
-    file.profileData["DPS/Tank"].modules.PinnoUI = { start = 1, setup = "done" }
+    file.profileData["DPS/Tank"].modules.PenUltimateUI = { start = 1, setup = "done" }
     return file
 end
 
@@ -68,19 +68,19 @@ for _, who in ipairs(PLAYERS) do
         for _, part in ipairs({ "player", "target", "party", "raid", "actionbars", "windows" }) do
             T.truthy(ns.IsOn(part .. ".enabled"), part .. " is on")
         end
-        T.eq(ns.Daylight.Holds("raid") and ns.Daylight.Holds("player") or false, not who.asked, "PinnoUI's frames stand in, once the setup is answered")
+        T.eq(ns.Daylight.Holds("raid") and ns.Daylight.Holds("player") or false, not who.asked, "PenUltimate UI's frames stand in, once the setup is answered")
         T.truthy(layouts <= 4, layouts .. " layouts of every unit frame: its own, and one for each step that takes frames")
         T.truthy(longest < 80, "the longest handler: " .. longest)
         T.truthy(all < 230, "all of them: " .. all)
     end)
 end
 
-T.test("login: PinnoUI's parts come up at once when its module starts after the login", function()
+T.test("login: PenUltimate UI's parts come up at once when its module starts after the login", function()
     local file, held = setUp(), nil
     local fire = stub.FireEvent
     stub.FireEvent = function(event, ...)
         if event ~= "PLAYER_LOGIN" then return fire(event, ...) end
-        held = DaylightUI:GetModule("PinnoUI")
+        held = DaylightUI:GetModule("PenUltimateUI")
         local start = held.OnEnable
         held.OnEnable = function() end
         fire(event, ...)

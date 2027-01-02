@@ -1,9 +1,9 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- A profile saved, left and used again gives back exactly what was saved (PinnoUI/Settings/Profiles.lua, D20).
+-- A profile saved, left and used again gives back exactly what was saved (PenUltimateUI/Settings/Profiles.lua, D20).
 
-local PRE = "plugin.PinnoUI."
+local PRE = "plugin.PenUltimateUI."
 local function same(want, got, what) T.eq(table.concat(W.changes(want, got), "\n"), "", what) end
 local function errors() T.eq(table.concat(stub.errors, "\n"), "", "no Lua error") end
 
@@ -137,7 +137,7 @@ T.test("profiles: a secret is never copied, and nothing is saved then", function
     errors()
 end)
 
-T.test("profiles: a switch is whole at the click, and PinnoUI is down until the reload", function()
+T.test("profiles: a switch is whole at the click, and PenUltimate UI is down until the reload", function()
     local DUI, ns = W.fresh()
     ns.Daylight.SetOwn("minimap.textSize", 11)
     ns.Daylight.Mover.SetSpot(PRE .. "player", 40, 50)
@@ -166,15 +166,15 @@ T.test("profiles: a switch is whole at the click, and PinnoUI is down until the 
     T.eq(DUI.DB.Positions()[PRE .. "player"][1], spot[1], "and the places")
     T.eq(db.profiles.saved[db.profiles.active].name, "Raid")
     for _ = 1, 3 do stub.RunTimers() end
-    T.eq(ns.IsOn("enabled"), false, "and PinnoUI stays down")
+    T.eq(ns.IsOn("enabled"), false, "and PenUltimate UI stays down")
     T.eq(ns.Player.Frame().frame:IsShown(), false)
-    T.truthy(tostring(stub.chat[#stub.chat]):find("PinnoUI is off until you reload to switch profiles.", 1, true), "it is said")
+    T.truthy(tostring(stub.chat[#stub.chat]):find("PenUltimate UI is off until you reload to switch profiles.", 1, true), "it is said")
 
-    -- Nothing PinnoUI or the player does before the reload reaches either profile.
+    -- Nothing PenUltimate UI or the player does before the reload reaches either profile.
     ns.Player.Set("w", 77)
-    DUI:Set("PinnoUI", "minimap.textSize", 9)
+    DUI:Set("PenUltimateUI", "minimap.textSize", 9)
     T.eq((ns.Profiles.Create("More")), false)
-    SlashCmdList.PINNOUI("back")
+    SlashCmdList.PENULTIMATEUI("back")
     want.instances.workspace, db.instances.workspace = nil, nil
     local now = W.deep(db)
     now.profiles = nil

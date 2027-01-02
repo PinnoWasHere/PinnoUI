@@ -413,9 +413,9 @@ T.test("fix3 A2: with the plates off a clean skin costs no usability check", fun
     noErrors()
 end)
 
--- == Owner ruling: another painter's health fill or background, PinnoUI steps back ==
+-- == Owner ruling: another painter's health fill or background, PenUltimate UI steps back ==
 
--- Every Daylight UI piece PinnoUI would hold, at the alpha it has now.
+-- Every Daylight UI piece PenUltimate UI would hold, at the alpha it has now.
 local function alphas(p)
     return table.concat({ p.body.holder:GetAlpha(), p.outline:GetAlpha(), p.name:GetAlpha(),
         p.level:GetAlpha(), p.dragon:GetAlpha() }, ",")
@@ -429,7 +429,7 @@ local function healthPainter(part)
 end
 
 for _, part in ipairs({ "healthFill", "healthBack" }) do
-    T.test("health claim: a " .. part .. " painter registered after PinnoUI; PinnoUI steps back, then returns", function()
+    T.test("health claim: a " .. part .. " painter registered after PenUltimate UI; PenUltimate UI steps back, then returns", function()
         local _, ns = W.load()
         local p = W.show("nameplate1", W.mob("Shared", { classification = "elite" }))
         local s = skin(ns, p)
@@ -456,7 +456,7 @@ for _, part in ipairs({ "healthFill", "healthBack" }) do
         noErrors()
     end)
 
-    T.test("health claim: a " .. part .. " painter registered before PinnoUI; nothing is drawn or written", function()
+    T.test("health claim: a " .. part .. " painter registered before PenUltimate UI; nothing is drawn or written", function()
         local _, ns = W.load({ on = false })
         local h = healthPainter(part)
         stub.RunTimers()

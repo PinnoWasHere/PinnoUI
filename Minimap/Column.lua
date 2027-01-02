@@ -1,4 +1,4 @@
--- The joined window (Study 075): PinnoUI's minimap, its data texts, Daylight UI's quest list and the damage meter as one window as
+-- The joined window (Study 075): PenUltimate UI's minimap, its data texts, Daylight UI's quest list and the damage meter as one window as
 -- wide as the map and one height in all. Its parts share that height: one that grows takes it from the others (Column.Plan).
 --
 -- The meter lies at the bottom at its own height, and the list has what is left above it ("anchor"), or it slides down from under
@@ -168,18 +168,18 @@ local lay, slideStep, newLines, applySlide, joinMeter, paintBack, drawerFoot
 local function build(holder)
     if not parts then
         parts = {}
-        parts.log = housed("PinnoUIJoinedLog", holder, "log")
-        parts.back = housed("PinnoUIJoinedShadow", UIParent, "back")
-        parts.upper = housed("PinnoUIJoinedUpper", UIParent, "upper")
-        parts.lower = housed("PinnoUIJoinedLower", UIParent, "lower")
+        parts.log = housed("PenUltimateUIJoinedLog", holder, "log")
+        parts.back = housed("PenUltimateUIJoinedShadow", UIParent, "back")
+        parts.upper = housed("PenUltimateUIJoinedUpper", UIParent, "upper")
+        parts.lower = housed("PenUltimateUIJoinedLower", UIParent, "lower")
         for _, key in ipairs({ "back", "upper", "lower" }) do parts[key]:SetFrameStrata("BACKGROUND") end
-        local clip = CreateFrame("Frame", "PinnoUIJoinedDrawer", UIParent)
+        local clip = CreateFrame("Frame", "PenUltimateUIJoinedDrawer", UIParent)
         clip:SetFrameStrata("MEDIUM")
         clip:SetClipsChildren(true)
         clip:EnableMouse(false)
         clip:Hide()
         parts.clip = clip
-        local tab = CreateFrame("Button", "PinnoUIJoinedTab", UIParent)
+        local tab = CreateFrame("Button", "PenUltimateUIJoinedTab", UIParent)
         tab:SetFrameStrata("HIGH")                     -- over the sizing lines, which end at its place
         tab:SetFrameLevel(40)
         tab:SetScript("OnClick", function() Column.Toggle() end)

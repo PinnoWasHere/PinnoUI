@@ -31,7 +31,7 @@ local function members(h)
 end
 
 local function header(h)
-    if not h:GetName():find("^PinnoUIRaid") then return P.Header(h) end
+    if not h:GetName():find("^PenUltimateUIRaid") then return P.Header(h) end
     h:Hide()
     local function update()
         if not h:IsVisible() then return end

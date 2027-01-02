@@ -1,7 +1,7 @@
 -- The first-time setup's window (Study 093): a cover, four short questions with an answer already picked, and a last page. What an answer
 -- changes is Answers.lua's; what the pages are built from is Board.lua's.
 --
--- It opens once by itself, a second after a login that is new to PinnoUI, and from /pui setup. Nothing is saved before Finish. "See it on my
+-- It opens once by itself, a second after a login that is new to PenUltimate UI, and from /puui setup. Nothing is saved before Finish. "See it on my
 -- screen" folds the window into a strip with two tabs that switch the real screen between now and the picks. A fight puts window and strip
 -- aside and they come back after it, so no answer is ever put on the screen in a fight.
 --
@@ -78,7 +78,7 @@ local function quick()
         local who = not Answers.Has(e.id) and Answers.Theirs(e)
         if who and #out < 3 then out[#out + 1] = who .. " keeps " .. KEEPS[e.id] end
     end
-    for _, more in ipairs({ "PinnoUI's own style", "Change anything later in /pui" }) do
+    for _, more in ipairs({ "PenUltimate UI's own style", "Change anything later in /puui" }) do
         if #out < 3 then out[#out + 1] = more end
     end
     return out
@@ -92,9 +92,9 @@ PAGES.cover = {
         picture(art, "frames", { option = "eyes" }, 0.86)
         local over = B.Frame(f, 0, 0, W, H)
         over:SetFrameLevel(f:GetFrameLevel() + 60)
-        B.Text(over, "Welcome,", 24, 47, { size = 44, face = "title", outline = "THICKOUTLINE" })
-        B.Text(over, hero() .. "!", 22, 96, { size = 56, face = "title", outline = "THICKOUTLINE", color = C.gold })
-        local note = "This is how PinnoUI looks. Nothing on your screen has changed yet."
+        B.Text(over, "Welcome,", 24, 65, { size = 44, face = "title", outline = "THICKOUTLINE" })
+        B.Text(over, hero() .. "!", 22, 114, { size = 56, face = "title", outline = "THICKOUTLINE", color = C.gold })
+        local note = "This is how PenUltimate UI looks. Nothing on your screen has changed yet."
         local size = B.Text(over, note, 0, 0, { size = 17 })
         local wide = B.Wide(size) + 34
         size:Hide()
@@ -132,7 +132,7 @@ PAGES.cover = {
     end,
     foot = function(f)
         B.Button(f, 14, 12, 120, "Not now", false, function() Setup.Close() end)
-        B.Text(f, "Keeps everything as it is. Type /pui setup to come back.", 150, 28.5, { size = 17, color = P.muted })
+        B.Text(f, "Keeps everything as it is. Type /puui setup to come back.", 150, 28.5, { size = 17, color = P.muted })
     end,
 }
 
@@ -287,7 +287,7 @@ local function tilesPane(f, topic)
     if topic.id ~= "face" then return end
     local x, y = 2 * (tw + PANE.g) + 4, th + PANE.g
     B.Text(f, "Want more?", x, y + 26, { size = 21, face = "title", color = C.gold })
-    B.Text(f, "Size, side, tint and every other setting wait in /pui.", x, y + 48, { size = 17, w = tw - 10 })
+    B.Text(f, "Size, side, tint and every other setting wait in /puui.", x, y + 48, { size = 17, w = tw - 10 })
 end
 
 -- What a topic's row says: its pick, with that of the topic that goes with it when it is another than the preset's.
@@ -415,7 +415,7 @@ PAGES.style = {
 
 -- == Places ==
 
--- Where a thing is: PinnoUI's own mover once it was moved, else the Daylight UI one its frame takes the place of.
+-- Where a thing is: PenUltimate UI's own mover once it was moved, else the Daylight UI one its frame takes the place of.
 local function mySpot(key, mine)
     local x, y
     if mine then x, y = Daylight.Mover.Saved(mine) end
@@ -443,7 +443,7 @@ PAGES.places = {
         f.cards = {}
         for i, c in ipairs({
             { "mine", "Where I have them", "Your frames stay put. Only the look changes.", "No reload.", mySpot, UIParent:GetWidth(), UIParent:GetHeight() },
-            { "ours", "PinnoUI's layout", "Your frames together in the middle, low and close to the fight.",
+            { "ours", "PenUltimate UI's layout", "Your frames together in the middle, low and close to the fight.",
                 "Saved as a new profile, so yours stays. Needs one reload.", packSpot, wide, tall } }) do
             local function choose()
                 Answers.SetPlaces(c[1])
@@ -468,7 +468,7 @@ PAGES.places = {
                 card.Set(on)
             end
         end
-        B.Plate(f, g + 4, H - 66, 96, 29, "/pui unlock", { color = C.paper, ink = C.ink })
+        B.Plate(f, g + 4, H - 66, 96, 29, "/puui unlock", { color = C.paper, ink = C.ink })
         B.Text(f, "moves any frame later, whichever you pick.", g + 114, H - 51.5)
     end,
     refresh = function(f) for _, draw in ipairs(f.cards) do draw() end end,
@@ -502,7 +502,7 @@ PAGES.done = {
         end
         local z = 312
         B.Text(f, "Later on", x - 14, z, { size = 22, face = "title" })
-        for i, l in ipairs({ { "/pui", "every setting" }, { "/pui setup", "this setup again" }, { "/pui unlock", "move your frames" } }) do
+        for i, l in ipairs({ { "/puui", "every setting" }, { "/puui setup", "this setup again" }, { "/puui unlock", "move your frames" } }) do
             local lx, y = x - 14 - i * 3, z + 28 + (i - 1) * 46
             B.Plate(f, lx, y, 112, 32, l[1], { color = C.paper, ink = C.ink, size = 18 })
             B.Text(f, l[2], lx + 128, y + 16)
@@ -567,7 +567,7 @@ end
 
 local function build(plan)
     local s = B.Measure()
-    local f = CreateFrame("Frame", "PinnoUISetup", UIParent)
+    local f = CreateFrame("Frame", "PenUltimateUISetup", UIParent)
     f:Hide()
     f:SetFrameStrata("DIALOG")
     f:SetToplevel(true)
@@ -587,7 +587,7 @@ local function build(plan)
     local head = CreateFrame("Frame", nil, f)
     head:SetAllPoints(f)
     head:SetFrameLevel(f:GetFrameLevel() + 2)
-    Sheet.HeadPaint(Sheet.Head(head), f.w, f.h, s)
+    Sheet.HeadPaint(Sheet.Head(head, 80), f.w, f.h, s)
     Sheet.FootPaint(Sheet.Foot(head), f.w, f.h, s)
     local grip = B.Frame(f, 0, 0, B.W, P.head)
     grip:SetFrameLevel(head:GetFrameLevel() + 1)
@@ -712,7 +712,7 @@ local function present(plan, id)
 end
 
 -- Opens the setup at the page the profile is at: the cover, the first question after Daylight UI's own guide, or the last page once the
--- reload onto PinnoUI's places is behind. A fight puts it off.
+-- reload onto PenUltimate UI's places is behind. A fight puts it off.
 function Setup.Open()
     if Daylight.StoodDown() or Setup.IsOpen() or strip and Passage.Shown(strip.frame) then return end
     if InCombatLockdown() then
@@ -736,10 +736,10 @@ function Setup.Close()
     show(false)
     if finished then return end
     Answers.Leave()
-    ns.Say("Nothing has changed. Type `/pui setup` to come back.")
+    ns.Say("Nothing has changed. Type `/puui setup` to come back.")
 end
 
--- Saves the answers. PinnoUI's own places come with the reload Daylight UI asks for, and the last page after it.
+-- Saves the answers. PenUltimate UI's own places come with the reload Daylight UI asks for, and the last page after it.
 function Setup.Finish()
     if InCombatLockdown() then return end
     local was = ns.Palette.Chosen()
@@ -757,12 +757,12 @@ end
 
 -- == On the real screen ==
 
-local TAB = { now = { 240, 150, "Now" }, ours = { 398, 190, "With PinnoUI" } }
+local TAB = { now = { 240, 150, "Now" }, ours = { 398, 190, "With PenUltimate UI" } }
 local BAR = { w = 1010, h = 70 }
 
 local function buildStrip()
     local s = win.s
-    local f = CreateFrame("Frame", "PinnoUISetupStrip", UIParent)
+    local f = CreateFrame("Frame", "PenUltimateUISetupStrip", UIParent)
     f:Hide()
     f:SetFrameStrata("DIALOG")
     f:EnableMouse(true)
@@ -776,8 +776,8 @@ local function buildStrip()
     local art = CreateFrame("Frame", nil, f)
     art:SetAllPoints(f)
     local logo = Render.Logo(art)
-    Render.SizeLogo(logo, art, B.Px(42))
-    logo:SetPoint("LEFT", f, "LEFT", Geometry.Px(f, B.Px(17)), 0)
+    Render.SizeLogo(logo, art, B.Px(60))
+    logo:SetPoint("LEFT", f, "LEFT", Geometry.Px(f, B.Px(43)), 0)
     for id, t in pairs(TAB) do
         local b, key = B.Plate(f, t[1], 16, t[2], 38, t[3], { color = P.plate, size = 21, kind = "Button" }), {}
         local function paint()
@@ -870,7 +870,7 @@ end)
 
 -- == By itself ==
 
--- After a login that is new to PinnoUI, once Daylight UI's own guide is closed.
+-- After a login that is new to PenUltimate UI, once Daylight UI's own guide is closed.
 local function due()
     local state = Answers.State()
     if not state or state == "done" or Setup.IsOpen() or Daylight.StoodDown() then return end

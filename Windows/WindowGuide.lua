@@ -1,5 +1,5 @@
 -- Retail's adventure guide (the game's EncounterJournal) in the look of Daylight UI's windows, as Study 078 draws it. Shells.lua draws its box and
--- its title's tag and says when it stands in PinnoUI's look (Guide.Stand).
+-- its title's tag and says when it stands in PenUltimate UI's look (Guide.Stand).
 --
 -- - Every page: a header strip with the window's tabs in it, and the open page's name on the title's tag. WindowControls.lua draws a tab's plate.
 -- - Its parts with a file of their own come in through Guide.Add. A page with no drawing keeps the game's layout, under the header.
@@ -35,7 +35,7 @@ Guide.page, Guide.AT = page, AT
 local undo, place = page.undo, page.Place
 local on, wanted, followed = false, false, false
 local font                                          -- the windows' font it was dressed in
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
 local parts = {}                                    -- the parts of the window, in the order they came in
 local titled                                        -- its title on its tag (Windows.lua), while it has one
 local List = {}                                     -- Dungeons and Raids
@@ -49,7 +49,7 @@ local function journal() return rawget(_G, "EncounterJournal") end
 
 function Guide.On() return on end
 
--- PinnoUI's pieces on region r. Read only.
+-- PenUltimate UI's pieces on region r. Read only.
 function Guide.Of(r) return made[r] end
 
 -- == The title ==
@@ -271,7 +271,7 @@ local function settle()
     if not Daylight.Run(dress, f) then away() end
 end
 
--- The window f stands in PinnoUI's look, or no more.
+-- The window f stands in PenUltimate UI's look, or no more.
 function Guide.Stand(_, now)
     wanted = now
     if InCombatLockdown() then return Daylight.AfterCombat(settle, "windowguide") end

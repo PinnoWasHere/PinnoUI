@@ -1,8 +1,8 @@
--- PinnoUI's minimap (Study 035 C, Detached Instrument; docs/tasks/p1-minimap.yaml): Daylight
+-- PenUltimate UI's minimap (Study 035 C, Detached Instrument; docs/tasks/p1-minimap.yaml): Daylight
 -- UI's own map and data texts, drawn as a square map with a separate four-slot strip under it.
 -- It ships off behind its own switch (minimap.enabled).
 --
--- While the switch is on PinnoUI holds three plain info panel settings through one me.Override
+-- While the switch is on PenUltimate UI holds three plain info panel settings through one me.Override
 -- (the page's map size, 250 in Daylight UI's units by default, a square map, the built-in data
 -- strip off) and no look setting. With Daylight UI's quest list there and its own switch on
 -- (minimap.questList), it also holds Quests matchMap off and the list's width, so the list's box
@@ -21,7 +21,7 @@
 -- Friends in combat: Daylight UI opens the social window only through a secure button it lays
 -- over the slot on hover, out of combat (DataTexts.lua 1118-1138, Windows/Cast.lua 153), and the
 -- friends text has no click of its own. At a fight's start, while the game still allows it,
--- PinnoUI lays its own secure button over the friends slot with the same /click, and takes it
+-- PenUltimate UI lays its own secure button over the friends slot with the same /click, and takes it
 -- away when the fight ends.
 
 local _, ns = ...
@@ -32,7 +32,7 @@ local Daylight, Style, Render, Geometry, Media, Construct = ns.Daylight, ns.Styl
 local MM = {}
 ns.Minimap = MM
 
-MM.PANEL = "minimap"                                  -- Daylight UI saves it as PinnoUI:minimap
+MM.PANEL = "minimap"                                  -- Daylight UI saves it as PenUltimateUI:minimap
 MM.SLOTS = { "gold", "friends", "guild", "played" }
 MM.SPEC = { count = #MM.SLOTS, slots = MM.SLOTS, labels = true, textSize = 10 }
 MM.MAP_SIZE = 250                                     -- Daylight UI units (owner, 2026-12-16)
@@ -113,7 +113,7 @@ end
 -- The map is a child of the info panel, so it moves and scales only with the panel's mover.
 -- X and Y are the mover's CENTER offset from the screen's center in UIParent units, the same
 -- numbers Daylight UI's unlock editor shows. Scale is the mover's piece scale, the value its
--- unlock handle's wheel sets. Daylight UI saves both; PinnoUI keeps no copy.
+-- unlock handle's wheel sets. Daylight UI saves both; PenUltimate UI keeps no copy.
 
 MM.MOVER = "infopanel"
 
@@ -259,9 +259,9 @@ local paintFrames
 -- size change paints it again at the new size.
 local function build()
     if frames.strip then return end
-    frame("ring", "PinnoUIMinimapBorder"):EnableMouse(false)
-    frame("shade", "PinnoUIMinimapShadow"):EnableMouse(false)
-    frame("strip", "PinnoUIMinimapStrip")
+    frame("ring", "PenUltimateUIMinimapBorder"):EnableMouse(false)
+    frame("shade", "PenUltimateUIMinimapShadow"):EnableMouse(false)
+    frame("strip", "PenUltimateUIMinimapStrip")
     for _, key in ipairs({ "ring", "shade", "strip" }) do
         frames[key]:HookScript("OnSizeChanged", function() if styling then paintFrames() end end)
     end
@@ -353,7 +353,7 @@ function MM.JoinedShadow(alpha)
 end
 
 -- How the quest list's box lies on the map: left and right, the px it reaches past the map's sides, so the outsides of the two borders
--- are in line; box, whether PinnoUI draws a box on the list, which it does with Daylight UI's off too.
+-- are in line; box, whether PenUltimate UI draws a box on the list, which it does with Daylight UI's off too.
 local function questReach()
     if MM.Joined() then return { left = 0, right = 0, box = true, hold = ns.Column.QuestHold() } end
     local own = ns.Windows.TrackerBorder()
@@ -1063,7 +1063,7 @@ end
 local function keeper()
     if frames.keeper then return frames.keeper end
     if InCombatLockdown() then return nil end
-    local b = CreateFrame("Button", "PinnoUIMinimapFriends", UIParent, "SecureActionButtonTemplate")
+    local b = CreateFrame("Button", "PenUltimateUIMinimapFriends", UIParent, "SecureActionButtonTemplate")
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetAttribute("useOnKeyDown", false)
     b:SetAttribute("type1", "macro")
@@ -1339,7 +1339,7 @@ ns.Links.Section("minimap", "stripBorder", { "stripBorderColor", "stripBorderCus
 ns.Links.Section("minimap", "stripShadow", { "stripShadowColor", "stripShadowAlpha", "stripShadowSize" })
 
 -- The minimap settings' schema, stored as minimap.schema. 1: the settings Global appearance has are
--- PinnoUI's to default (Links.Settle). 2: the text's color and size too. 3: the strip's shadow and the
+-- PenUltimate UI's to default (Links.Settle). 2: the text's color and size too. 3: the strip's shadow and the
 -- buttons' color are apart from the map's shadow and the strip's text, and start as those were. Run at each Apply and before a
 -- page writes a setting.
 MM.SCHEMA = 3
@@ -1361,7 +1361,7 @@ function MM.Migrate(t)
     rawset(t, "schema", MM.SCHEMA)
 end
 
--- Holds and draws while PinnoUI and the switch are on; gives everything back otherwise. Waits
+-- Holds and draws while PenUltimate UI and the switch are on; gives everything back otherwise. Waits
 -- for the end of a fight.
 function MM.Apply()
     MM.Migrate()

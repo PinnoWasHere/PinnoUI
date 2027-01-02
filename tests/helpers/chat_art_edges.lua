@@ -1,4 +1,4 @@
--- How far PinnoUI's window, its typing slot and Daylight UI's own pieces reach past the
+-- How far PenUltimate UI's window, its typing slot and Daylight UI's own pieces reach past the
 -- screen with the chat's mover docked at a screen edge, for border thickness T (General's).
 -- Shared by test_chat_art_round1, test_chat_edge and the same measure run on main.
 
@@ -41,7 +41,7 @@ end
 -- The lines and their spot at the size the client lays them out from their anchors. The fake
 -- game keeps a frame's SetSize over its anchors, so chat_art_world's 400 x 180 stands for the
 -- lines' spot, which the client lays out TAB_ROOM (24 units) shorter than the chat's height.
--- The client also lays out Daylight UI's tab strip, so PinnoUI reads the rail's room from
+-- The client also lays out Daylight UI's tab strip, so PenUltimate UI reads the rail's room from
 -- its clip as in the game (ChatPanel.Room), not the safe room it falls back to.
 local function clientSize(ns)
     local a = rect(ns.ChatPanel.Instance().area or ns.Daylight.Chat.Lines())
@@ -49,7 +49,7 @@ local function clientSize(ns)
     W.Size(ns, a.r - a.l, a.t - a.b)
 end
 
--- How far Daylight UI's holder and lines and PinnoUI's window and typing slot reach past the
+-- How far Daylight UI's holder and lines and PenUltimate UI's window and typing slot reach past the
 -- screen now, and their rects.
 function M.Past(ns)
     local S = rect(UIParent)
@@ -63,7 +63,7 @@ end
 
 -- opts: client (the client's laid-out lines, above), at ("CENTER" for a centre anchor),
 -- scale (UIParent's scale), pad (the rail's padding round the lines), look ("tonal"), fight
--- (PinnoUI's chat switched on in a fight, measured before it ends).
+-- (PenUltimate UI's chat switched on in a fight, measured before it ends).
 function M.Measure(T_, edge, opts)
     opts = opts or {}
     local DUI, ns, CH = W.World({ on = not opts.fight, before = function(D)
@@ -78,7 +78,7 @@ function M.Measure(T_, edge, opts)
         D.Movers.Apply("chat")
 
         -- A centre anchor docks the holder as Daylight UI's own chat sizes it, before
-        -- PinnoUI's chat is on.
+        -- PenUltimate UI's chat is on.
 
         if opts.at == "CENTER" then
             stub.RunTimers()
@@ -94,7 +94,7 @@ function M.Measure(T_, edge, opts)
     stub.RunTimers()
     if opts.fight then
         W.EnterFight()
-        DUI:Set("PinnoUI", "chat.enabled", true)
+        DUI:Set("PenUltimateUI", "chat.enabled", true)
         stub.RunTimers()
         if opts.client then clientSize(ns) end
         local out = M.Past(ns)

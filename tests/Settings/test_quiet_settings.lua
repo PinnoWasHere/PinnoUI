@@ -9,10 +9,10 @@ local QUIET = { "sounds", "soundKinds.clicks", "windowMotion", "portraitFlare", 
 
 local function settle() for _ = 1, 4 do stub.RunTimers() end end
 
--- Counts who hears of a General setting: Daylight UI's own painting, its modules, another addon three ways, and PinnoUI.
+-- Counts who hears of a General setting: Daylight UI's own painting, its modules, another addon three ways, and PenUltimate UI.
 local function world()
     local DUI, ns = F.login()
-    ns.mod.db.enabled = true        -- a new player has PinnoUI off until its setup is answered
+    ns.mod.db.enabled = true        -- a new player has PenUltimate UI off until its setup is answered
     local n = { core = 0, module = 0, on = 0, api = 0, theirs = 0, ours = 0 }
     local function count(key) return function() n[key] = n[key] + 1 end end
     DUI.On("RepaintCore", count("core"))
@@ -39,7 +39,7 @@ local function eq(n, core, others, ours, words)
     T.eq(n.on, others, words .. ": another addon's DUI.On")
     T.eq(n.api, others, words .. ": another plugin's On")
     T.eq(n.theirs, others, words .. ": another plugin's module")
-    T.eq(n.ours, ours, words .. ": PinnoUI")
+    T.eq(n.ours, ours, words .. ": PenUltimate UI")
 end
 
 T.test("a General setting that draws nothing is saved without painting everything, and other addons are told once", function()
@@ -68,7 +68,7 @@ T.test("every other General setting paints everything as Daylight UI does", func
     end
 end)
 
-T.test("with PinnoUI off Daylight UI paints everything for each of them", function()
+T.test("with PenUltimate UI off Daylight UI paints everything for each of them", function()
     local _, ns, set = world()
     ns.mod.db.enabled = false
     eq(set("sounds", false), 1, 1, 1, "sounds")

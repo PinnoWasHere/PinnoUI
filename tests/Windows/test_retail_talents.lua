@@ -5,7 +5,7 @@ local BW = require("bookworld")
 local L = require("parts_lists")
 require("former_look").Use()
 
--- Retail's talent trees in PinnoUI's look: a choice between two talents, and the rank of a talent of one point.
+-- Retail's talent trees in PenUltimate UI's look: a choice between two talents, and the rank of a talent of one point.
 
 local function open()
     local world = TW.world({ blank = true })
@@ -79,6 +79,26 @@ T.test("retail talents: a talent of one point shows no rank until it is bought",
         T.eq(b.badge:IsShown(), not one or b.node.bought > 0, b.node.name)
     end)
     T.truthy(seen[true] and seen[false], "fixture: talents of one point and of more")
+end)
+
+T.test("retail talents: a rank has room on its plate at its widest, however wide its letters are", function()
+    local was = stub.measure
+    for _, per in ipairs({ 4, 9 }) do
+        stub.measure = function(fs) return #(fs.__text or "") * per end
+        local _, ns, page = open()
+        local S, C = ns.Style.TALENT.plate, ns.Style.COMIC
+        each(page, function(b)
+            stub.book.Talents.PaintTile(b)
+            local o = ns.Windows.Kit.Trees.Tile(b)
+            local unit = ns.Geometry.Px(b, 1)
+            local words = #(b.node.max == 1 and "0" or "0/" .. b.node.max) * per / unit
+            local clear = (o.PW - words - o.PH * C.button.lean) / 2 - S.line * o.k
+            T.truthy(clear >= S.room * o.k - 1e-6, b.node.name .. ": clear of both ends, " .. clear)
+            T.near(b.badge:GetWidth() / unit, o.PW, 0.01, "the badge is as wide")
+        end)
+    end
+    stub.measure = was
+    T.eq(#stub.errors, 0, tostring(stub.errors[1]))
 end)
 
 T.test("retail talents: a straight link has no pieces for a bend, and shows nothing of Daylight UI's", function()

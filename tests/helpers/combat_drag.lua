@@ -38,7 +38,7 @@ local PAGES = {
 -- copy, the review's w = 175); the live frame on, its store filled.
 local STATES = { "none", "saved", "live" }
 
--- PinnoUI after login; the Target page opened and closed first, as the review did.
+-- PenUltimate UI after login; the Target page opened and closed first, as the review did.
 local function load(m, inst, state)
     local DUI, ns = stub.LoadPlugin({ module = true, before = function()
         stub.SetUnits({ player = player() })

@@ -15,11 +15,11 @@ local B = Workspace.Binder({
 local SIZES = {}
 for _, n in ipairs(Raid.SIZES) do SIZES[#SIZES + 1] = { n, "Raid " .. n } end
 
--- Why PinnoUI's raid is not up, or nil while it is. /dui test then shows no PinnoUI samples.
+-- Why PenUltimate UI's raid is not up, or nil while it is. /dui test then shows no PenUltimate UI samples.
 local function stopped()
     local why = Raid.Why()
     if type(why) ~= "string" then return nil end
-    return "PinnoUI’s raid is not showing, so /dui test shows none of its samples. " .. why
+    return "PenUltimate UI’s raid is not showing, so /dui test shows none of its samples. " .. why
 end
 
 -- Which size every row on the page edits. /dui test shows that size.
@@ -89,10 +89,10 @@ local function resetSize(parent)
     return c
 end
 
--- The picked size back to its first spot. /pui unlock has a handle for each size.
+-- The picked size back to its first spot. /puui unlock has a handle for each size.
 local function resetPosition(parent)
     return Controls.Action(parent, { label = "Reset position", alignBelowLabel = true,
-        desc = "Puts the size being edited back on its first spot. The other sizes stay. /pui unlock has a handle for each size.",
+        desc = "Puts the size being edited back on its first spot. The other sizes stay. /puui unlock has a handle for each size.",
         disabled = function() return not Raid.CanPlace(Raid.Editing()) end,
         run = function()
             Raid.ResetPosition(Raid.Editing())
@@ -100,7 +100,7 @@ local function resetPosition(parent)
         end })
 end
 
--- Daylight UI's own switch for raid goes with PinnoUI's, from this click alone
+-- Daylight UI's own switch for raid goes with PenUltimate UI's, from this click alone
 -- (Daylight.SyncNativeSwitch; see WorkspaceSecondary.lua's WS.Switch for the full reasoning).
 local function switch(parent)
     local function on() return ns.IsOn("raid.enabled") end
@@ -111,7 +111,7 @@ local function switch(parent)
         if not v then ns.Daylight.SyncNativeSwitch("raid", false) end
         Workspace.Refresh()
     end
-    return Controls.Check(parent, { label = "PinnoUI raid", get = on, set = set,
+    return Controls.Check(parent, { label = "PenUltimate UI raid", get = on, set = set,
         reset = { isDefault = function() return not on() end, run = function() set(false) end } })
 end
 
@@ -222,7 +222,7 @@ local general = B.rows({
     { field("direction", "Layout"), field("growV", "Grow vertically"), field("growH", "Grow horizontally") },
     "Tile size (changes wait for combat to end)",
     { field("width", "Width"), field("height", "Height"), field("bevel", "Right angle cut") },
-    { field("stripHeight", "Power height"), field("spacing", "Member spacing"), field("groupSpacing", "Group spacing") },
+    { field("spacing", "Member spacing"), field("groupSpacing", "Group spacing") },
 })
 
 local body = B.rows({
@@ -315,7 +315,7 @@ auras[#auras + 1] = { field("cc.x", "X offset"), field("cc.y", "Y offset") }
 auras[#auras + 1] = { note = "Set count to zero to hide a row. Lists follow Daylight UI’s raid settings." }
 auras[#auras + 1] = "Icon look"
 auras[#auras + 1] = { note = "Debuff edges keep the game's dispel colors." }
-auras[#auras + 1] = { field("auraLook.on", "PinnoUI icon look"), field("auraLook.style", "Icon look", function() return not B.store()["auraLook.on"] end) }
+auras[#auras + 1] = { field("auraLook.on", "PenUltimate UI icon look"), field("auraLook.style", "Icon look", function() return not B.store()["auraLook.on"] end) }
 auras[#auras + 1] = "Paper tags"
 auras[#auras + 1] = { note = "Sizes are shares of the icon, so they follow its size. An icon inside the tile shows its time over its foot." }
 auras[#auras + 1] = { field("auraPaper.color", "Tag color", notPaper), field("auraPaper.alpha", "Tag opacity", notPaper), field("auraPaper.tag", "Tag height", notPaper) }
@@ -357,6 +357,7 @@ local dispel = B.rows({
 })
 
 local power = B.rows({
+    "Power bar (changes wait for combat to end)", { field("stripHeight", "Power height") },
     "Remaining power", gradient("strip.fill"),
     { field("strip.fill.alpha", "Fill opacity"), field("strip.fill.texture", "Power bar texture") },
     "Missing power", layer("strip.well", "Well"),
@@ -376,7 +377,7 @@ end
 body, edges, text, states, dispel, power = sized(body), sized(edges), sized(text), sized(states), sized(dispel),
     sized(power)
 
-local SUBTITLE = 'Raid 10, Raid 20 and Raid 40 keep their own settings and place. PinnoUI’s raid also shows in a '
+local SUBTITLE = 'Raid 10, Raid 20 and Raid 40 keep their own settings and place. PenUltimate UI’s raid also shows in a '
     .. 'party with Daylight UI’s “Show raid frames in party”.'
 
 -- Daylight UI's cards of the size the page edits: each size has a page of its own there, as Raid 10's while it follows that.

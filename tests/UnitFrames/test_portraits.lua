@@ -41,7 +41,7 @@ local function boxOf(inst)
     return p and p.Box()
 end
 
-T.test("portraits: ship off; the switch is PinnoUI's own and nothing is drawn while it is off", function()
+T.test("portraits: ship off; the switch is PenUltimate UI's own and nothing is drawn while it is off", function()
     local _, ns = load({ portraits = false })
     T.eq(ns.mod.db.portraits.enabled, false, "the module's default")
     local box = boxOf(ns.Player.Production)
@@ -223,7 +223,7 @@ T.test("portraits: each layer's controls on the page change the drawing and rese
     local labels, swept = {}, 0
     ns.Workspace.Open("portraits")
     local win = ns.Workspace.Window()
-    labels["PinnoUI portraits"] = "header"
+    labels["PenUltimate UI portraits"] = "header"
     for _, b in ipairs(T.sections(win)) do
         b:GetScript("OnClick")(b)
         for _, row in ipairs(win.page.rows) do
@@ -231,7 +231,7 @@ T.test("portraits: each layer's controls on the page change the drawing and rese
                 local o = c and c.o
                 if o and o.label then
                     labels[o.label] = b.text:GetText()
-                    if o.get and o.set and o.reset and o.label ~= "PinnoUI portraits" and o.label ~= "Portrait"
+                    if o.get and o.set and o.reset and o.label ~= "PenUltimate UI portraits" and o.label ~= "Portrait"
                         and not (type(o.disabled) == "function" and o.disabled()) then
                         T.truthy(o.reset.isDefault(), "at its default: " .. o.label)
                         local v = o.get()
@@ -253,7 +253,7 @@ T.test("portraits: each layer's controls on the page change the drawing and rese
         end
     end
     ns.Workspace.Close()
-    for _, label in ipairs({ "PinnoUI portraits", "Art style", "Without class art", "Shape", "Bevel size (px)",
+    for _, label in ipairs({ "PenUltimate UI portraits", "Art style", "Without class art", "Shape", "Bevel size (px)",
         "Mirror on the left", "Housing color", "Housing opacity (%)", "Edge color", "Edge opacity (%)",
         "Edge thickness (px)", "Portrait", "Portrait layer", "Size (px)", "Gap (px)", "Artwork opacity (%)", "Portrait X",
         "Portrait Y", "Side", "Height", "Show on the PvP frames", "Show on party members", "Artwork tint" }) do

@@ -60,7 +60,7 @@ T.test("windows reach: the NPC window keeps its function: a reward pick and the 
     T.deq(NW.Calls("GetQuestReward"), { { 2 } }, "the turn-in sent the picked reward")
     R.noErrors()
 
-    -- Every button and row on the window takes clicks as Daylight UI made it: PinnoUI's body is
+    -- Every button and row on the window takes clicks as Daylight UI made it: PenUltimate UI's body is
     -- under the content and takes none.
 
     local b = ns.Windows.Body(f)
@@ -191,7 +191,7 @@ T.test("windows reach: a shell waiting for a fight's end, then its window switch
     shell:Hide()
     shell:Show()
     T.eq(shell:IsShown(), true, "and Daylight UI's own show is not undone")
-    T.truthy(ns.Windows.Body(f) == nil or not ns.Windows.Body(f):IsShown(), "no PinnoUI body")
+    T.truthy(ns.Windows.Body(f) == nil or not ns.Windows.Body(f):IsShown(), "no PenUltimate UI body")
     T.eq(ns.Windows.Pending(), 0)
     R.noErrors()
 end)

@@ -171,7 +171,7 @@ T.test("target extras: the tag is clear of the rail, the amount, the flag, the l
     clean()
 end)
 
-T.test("target extras: on its own the tag stands on a mover of PinnoUI's and shows with the frame", function()
+T.test("target extras: on its own the tag stands on a mover of PenUltimate UI's and shows with the frame", function()
     local _, ns = W.load({ target = W.mob() })
     local I = ns.Player.Target
     local f, tag = I.Frame(), I.signals.Tag()
@@ -277,7 +277,7 @@ T.test("target extras: Daylight UI's switches and colors, and its watch on your 
     local DUI, ns = W.load({ target = W.mob(), on = false })
     local seen, want = {}, DUI.Dots.Want
     DUI.Dots.Want = function(who, on)
-        if who == "pinnoui" then seen[#seen + 1] = tostring(on) end
+        if who == "puui" then seen[#seen + 1] = tostring(on) end
         return want(who, on)
     end
     ns.mod.db.target.enabled = true

@@ -110,13 +110,15 @@ function Board.Plate(host, x, y, w, h, text, o)
     return f
 end
 
--- A page's name on its gold tag in the panel's corner, with what to do beside it.
+local TITLE = 200      -- the room the logo takes
+
+-- A page's name on its gold tag beside the logo, with what to do beside it.
 function Board.Title(f, title, words)
     local size = Board.Text(f, title, 0, 0, { size = 25, face = "title" })
     local w = Board.Wide(size) + 46
     size:Hide()
-    Board.Plate(f, 0, 0, w, 42, title, { color = C.gold, ink = C.ink, size = 25, shape = "corner" })
-    Board.Text(f, words, w + 14, 21)
+    Board.Plate(f, TITLE, 0, w, 42, title, { color = C.gold, ink = C.ink, size = 25, shape = "corner" })
+    Board.Text(f, words, TITLE + w + 14, 21)
 end
 
 -- A check mark in a box size px on host at x, y, in color c.

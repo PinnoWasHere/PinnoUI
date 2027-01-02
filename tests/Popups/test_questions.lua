@@ -2,8 +2,8 @@ local stub = require("stub")
 local Q = require("quests_world")
 local R = require("reach")
 
--- The question box and the game's own popups grow out of the button that asked and go back as one piece (PinnoUI/Popups/Questions.lua and
--- Passage.Whole, Study 085), only while the other windows wear PinnoUI's look and motion is on.
+-- The question box and the game's own popups grow out of the button that asked and go back as one piece (PenUltimateUI/Popups/Questions.lua and
+-- Passage.Whole, Study 085), only while the other windows wear PenUltimate UI's look and motion is on.
 
 local function world(motion, before)
     stub.timeAnimations = true

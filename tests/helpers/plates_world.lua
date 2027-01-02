@@ -1,7 +1,7 @@
 local stub = require("stub")
 
 -- The enemy nameplates' test world (docs/tasks/p2-plates.yaml): Daylight UI with its Nameplates
--- module and PinnoUI on top. The game's plates are plain frames handed out by unit; units come
+-- module and PenUltimate UI on top. The game's plates are plain frames handed out by unit; units come
 -- from stub.units. o.on turns the plates on (default on); o.units adds units before the load;
 -- o.scale sets the UI scale (default 0.64); o.module loads Daylight UI's unit frames too.
 
@@ -218,7 +218,7 @@ function W.target(unit)
 end
 
 -- Every region of a Daylight UI plate, as one comparable string: shown, alpha, text and its
--- color, a texture's vertex color, file and points. PinnoUI's own regions (made by its files)
+-- color, a texture's vertex color, file and points. PenUltimate UI's own regions (made by its files)
 -- are left out, so the snapshot says what Daylight UI's plate shows.
 local function regionsOf(frame, out, seen, mine)
     if seen[frame] then return end
@@ -259,8 +259,8 @@ local function describe(r)
     return table.concat(parts, ",")
 end
 
--- The PinnoUI regions on plate p (its skin's), to leave out of a snapshot.
--- The textures PinnoUI hangs on Daylight UI's health bar (Render.PlatePieces).
+-- The PenUltimate UI regions on plate p (its skin's), to leave out of a snapshot.
+-- The textures PenUltimate UI hangs on Daylight UI's health bar (Render.PlatePieces).
 W.TEX = { "well", "face", "tap", "veil", "hatch", "ghost" }
 
 function W.Mine(ns, p)

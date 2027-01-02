@@ -69,7 +69,7 @@ T.test("nameplate stack: normal, elite, casting and target plates have one box, 
     noErrors()
 end)
 
-T.test("nameplate stack: Daylight UI's own box is back with the plates off, and stays on plates PinnoUI does not draw", function()
+T.test("nameplate stack: Daylight UI's own box is back with the plates off, and stays on plates PenUltimate UI does not draw", function()
     local _, ns = load()
     local p = W.show("nameplate1", W.mob())
     T.truthy((box(p)) < p.stackH)
@@ -102,7 +102,7 @@ T.test("nameplate stack: a game plate used again for another unit gets that unit
     noErrors()
 end)
 
-T.test("nameplate stack: PinnoUI leaves Daylight UI's choice to stack or overlap alone", function()
+T.test("nameplate stack: PenUltimate UI leaves Daylight UI's choice to stack or overlap alone", function()
     local set = {}
     local DUI = load({ before = function()
         _G.Enum.NamePlateStackType = _G.Enum.NamePlateStackType or { Enemy = 0, Friendly = 1 }

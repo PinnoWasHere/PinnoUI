@@ -1,5 +1,5 @@
 -- The Tooltips page: the switch, and Daylight UI's own rows for what a tooltip says and where it stands. A tooltip's border and background
--- are Global appearance's (D42). The switch is PinnoUI's own setting through Daylight.SetOwn. Opening the page writes nothing.
+-- are Global appearance's (D42). The switch is PenUltimate UI's own setting through Daylight.SetOwn. Opening the page writes nothing.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -17,11 +17,11 @@ end
 local function switch(parent)
     local default = ns.DEFAULTS.tooltips.enabled
     local function why() return ns.Compat.Why("tooltips") end
-    return Controls.Check(parent, { label = "PinnoUI tooltip border", disabled = function() return why() ~= nil end, reason = why,
-        desc = "Daylight UI's tooltips take the thin border PinnoUI's windows wear: the Rich cards, Simple "
+    return Controls.Check(parent, { label = "PenUltimate UI tooltip border", disabled = function() return why() ~= nil end, reason = why,
+        desc = "Daylight UI's tooltips take the thin border PenUltimate UI's windows wear: the Rich cards, Simple "
             .. "and Very simple tooltips, compare tooltips and the fight's pill. Only the border changes, "
             .. "and the background reaches out to it; the corners, shadow, text, rows, bars and light stay "
-            .. "Daylight UI's. Its color and size are set in Global appearance. Needs PinnoUI windows on. Off gives Daylight UI's border back.",
+            .. "Daylight UI's. Its color and size are set in Global appearance. Needs PenUltimate UI windows on. Off gives Daylight UI's border back.",
         get = on, set = function(v) set(v == true) end,
         reset = { isDefault = function() return on() == default end, run = function() set(default) end } })
 end

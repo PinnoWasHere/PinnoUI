@@ -51,7 +51,7 @@ local function line(page, name)
     for _, l in ipairs(lines(page)) do if l.name:GetText() == name then return l end end
 end
 
--- PinnoUI's shown textures on tile b at a layer and sublevel.
+-- PenUltimate UI's shown textures on tile b at a layer and sublevel.
 local function own(b, layer, sub)
     local out = {}
     for _, t in ipairs({ b:GetRegions() }) do
@@ -243,7 +243,7 @@ T.test("parts shop: the last sale's line takes the hover wash", function()
     frame(30)
     T.eq(l.hi:IsShown(), false, "Daylight UI's wash held")
     local s = ns.Windows.StandIn(l.hi)
-    T.truthy(s and s:IsShown(), "PinnoUI's wash")
+    T.truthy(s and s:IsShown(), "PenUltimate UI's wash")
     paints(s, R.classColor(ns), 0.12, "hover")
     if GameTooltip then GameTooltip:Hide() end
     R.noErrors()
@@ -310,7 +310,7 @@ T.test("parts shop: a profession trainer's skill bar takes the track and the cla
     T.eq(bar:GetHeight(), h, "the height kept")
     T.eq(bar.track:IsShown(), false, "Daylight UI's track hidden")
     local track = ns.Windows.StandIn(bar.track)
-    T.truthy(track and track:IsShown(), "PinnoUI's track")
+    T.truthy(track and track:IsShown(), "PenUltimate UI's track")
     paints(track, ns.Style.Hex("777980"), 0.30, "track")
     local class = select(2, UnitClass("player"))
     local pair = ns.Style.WindowValues(function() end, class).fill.pair
@@ -440,7 +440,7 @@ T.test("parts shop: an Auction House window's tile, line and tabs wear the look 
     T.eq(l.pickEdge:GetWidth(), P.PICK_EDGE, "off: its line edge")
     R.set(ns, "otherOn", true)
     frame(5)
-    for _, b in ipairs(f.tabs) do T.near(b.lineRest:GetHeight(), ns.Geometry.Px(b, 3), 1e-6, "its tab line is PinnoUI's") end
+    for _, b in ipairs(f.tabs) do T.near(b.lineRest:GetHeight(), ns.Geometry.Px(b, 3), 1e-6, "its tab line is PenUltimate UI's") end
     R.noErrors()
 end)
 

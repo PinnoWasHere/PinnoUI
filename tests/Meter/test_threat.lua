@@ -1,8 +1,8 @@
 local stub = require("stub")
 require("former_look").Sizes()
 
--- The production threat window (PinnoUI/Meter/Threat.lua) and its workspace pages
--- (PinnoUI/Settings/WorkspaceThreat.lua): hold and release of Daylight UI's threat window, rows in
+-- The production threat window (PenUltimateUI/Meter/Threat.lua) and its workspace pages
+-- (PenUltimateUI/Settings/WorkspaceThreat.lua): hold and release of Daylight UI's threat window, rows in
 -- Daylight UI's order, secret rows drawn as given, the 2 px pull line, show rules, settings.
 
 local PLAIN = {
@@ -49,7 +49,7 @@ local function load(o)
     DUI.Set = function(_, scope, path, value)
         fx.writes[#fx.writes + 1] = scope .. ":" .. path .. "=" .. tostring(value)
         if scope == "InfoPanel" and not (o.stuck and path == "threat.enabled") then fx.settings[path] = value end
-        if scope == "PinnoUI" and path == "threat.enabled" then ns.mod.db.threat.enabled = value; ns.Threat.Apply() end
+        if scope == "PenUltimateUI" and path == "threat.enabled" then ns.mod.db.threat.enabled = value; ns.Threat.Apply() end
         if scope == "InfoPanel" then DUI.Fire("SettingChanged", scope, path, value) end
         return true
     end
@@ -58,14 +58,14 @@ end
 
 local function wrote(fx, s) return table.concat(fx.writes, ","):find(s, 1, true) ~= nil end
 
-T.test("threat: PinnoUI's window comes up first, then Daylight UI's is held off; off gives it back", function()
+T.test("threat: PenUltimate UI's window comes up first, then Daylight UI's is held off; off gives it back", function()
     local ns, fx = load()
     ns.Threat.Apply()
     local p = ns.Threat.Panel()
-    T.truthy(p and p.frame:IsShown(), "PinnoUI's threat window shows")
+    T.truthy(p and p.frame:IsShown(), "PenUltimate UI's threat window shows")
     T.truthy(wrote(fx, "InfoPanel:threat.enabled=false"), "held by Daylight UI's own switch at threat.*")
     T.truthy(ns.DUI.APIReport.StoodIn("threat"), "through Daylight UI's threat stand-in")
-    T.isnil(ns.Threat.Instance().store.meterPrior, "PinnoUI saves no hold of its own")
+    T.isnil(ns.Threat.Instance().store.meterPrior, "PenUltimate UI saves no hold of its own")
     ns.mod.db.threat.enabled = false
     ns.Threat.Apply()
     T.falsy(p.frame:IsShown())
@@ -76,12 +76,12 @@ T.test("threat: a threat window the player had off stays off and nothing is held
     local ns, fx = load()
     fx.settings["threat.enabled"] = false
     ns.Threat.Apply()
-    T.falsy(ns.Threat.Panel() and ns.Threat.Panel().frame:IsShown(), "no PinnoUI window")
+    T.falsy(ns.Threat.Panel() and ns.Threat.Panel().frame:IsShown(), "no PenUltimate UI window")
     T.falsy(ns.DUI.APIReport.StoodIn("threat"))
     T.eq(#fx.writes, 0, "nothing turned on or off")
 end)
 
-T.test("threat: a stand-in that does not switch Daylight UI's window off shows no PinnoUI window", function()
+T.test("threat: a stand-in that does not switch Daylight UI's window off shows no PenUltimate UI window", function()
     local ns, fx = load({ stuck = true })
     ns.Threat.Apply()
     T.falsy(ns.Threat.Panel() and ns.Threat.Panel().frame:IsShown(), "no duplicate")
@@ -89,13 +89,13 @@ T.test("threat: a stand-in that does not switch Daylight UI's window off shows n
     T.eq(fx.settings["threat.enabled"], true)
 end)
 
-T.test("threat: Daylight UI's window switched back on hides PinnoUI's until the module's next start", function()
+T.test("threat: Daylight UI's window switched back on hides PenUltimate UI's until the module's next start", function()
     local ns, fx = load()
     ns.Threat.Apply()
     local p = ns.Threat.Panel()
     ns.DUI:Set("InfoPanel", "threat.enabled", true)
     stub.RunTimers()
-    T.falsy(p.frame:IsShown(), "PinnoUI's yields")
+    T.falsy(p.frame:IsShown(), "PenUltimate UI's yields")
     T.falsy(ns.DUI.APIReport.StoodIn("threat"))
     stub.FireEvent("PLAYER_TARGET_CHANGED")
     stub.RunTimers()
@@ -122,7 +122,7 @@ T.test("threat: a hold an earlier build saved is written back before the window 
     T.eq(fx.settings["threat.enabled"], true, "logout puts the player's value back")
 end)
 
-T.test("threat: PinnoUI's Enabled off gives the window back at once; its mover handle goes with it", function()
+T.test("threat: PenUltimate UI's Enabled off gives the window back at once; its mover handle goes with it", function()
     local ns, fx = load()
     ns.Threat.Apply()
     local key = ns.Layout.MoverKey(ns.Threat.KEY)
@@ -208,7 +208,7 @@ T.test("threat: secret rows are drawn as given, as percent of 100, with no pull 
     T.falsy(inst.pull.jk.pull and inst.pull.jk.pull:IsShown(), "no pull line on secret values")
 end)
 
-T.test("threat: Daylight UI's rule decides when it shows; hidden by PinnoUI's switch; always in unlock", function()
+T.test("threat: Daylight UI's rule decides when it shows; hidden by PenUltimate UI's switch; always in unlock", function()
     local ns, fx = load()
     ns.Threat.Apply()
     local p = ns.Threat.Panel()
@@ -557,19 +557,19 @@ T.test("threat: a new window counts five rows, asks for five and draws five of s
     T.eq(p.h, rowsHeight(ns, p.o, 5), "exactly five rows, no spare room")
     T.eq(fx.collected, 5, "asks Daylight UI for five")
     T.eq(shownNames(p), "Kaladin,Shallan,Pinno,Jasnah,Lift")
-    T.eq(st.w, ns.Threat.DEFAULTS.w, "PinnoUI's width")
+    T.eq(st.w, ns.Threat.DEFAULTS.w, "PenUltimate UI's width")
     T.isnil(rawget(st, "inherited"), "nothing taken from Daylight UI's window")
 end)
 
-T.test("threat: Daylight UI's threat window at one or two rows does not size PinnoUI's", function()
+T.test("threat: Daylight UI's threat window at one or two rows does not size PenUltimate UI's", function()
     for _, n in ipairs({ 1, 2 }) do
         local ns, fx = load({ list = SIX })
         fx.settings["threat.rows"], fx.settings["threat.width"] = n, 90
         ns.Threat.Apply()
         local p = ns.Threat.Panel()
         T.eq(ns.Panel.RowsThatFit(p), 5, n .. " rows in Daylight UI: five here")
-        T.eq(ns.Threat.Instance().store.rows, 5, n .. ": PinnoUI's own count")
-        T.eq(ns.Threat.Instance().store.w, ns.Threat.DEFAULTS.w, n .. ": width is PinnoUI's")
+        T.eq(ns.Threat.Instance().store.rows, 5, n .. ": PenUltimate UI's own count")
+        T.eq(ns.Threat.Instance().store.w, ns.Threat.DEFAULTS.w, n .. ": width is PenUltimate UI's")
     end
 end)
 
@@ -787,7 +787,7 @@ T.test("threat text: the header font reaches the title and your percent; the con
 end)
 
 -- Another plugin's one-shot SettingChanged callback switches Daylight UI's piece back on while
--- PinnoUI's stand-in is being taken (its first take yields).
+-- PenUltimate UI's stand-in is being taken (its first take yields).
 local function backOnDuringTake(DUI, ns, scope, path)
     local other = ns.API.For("OtherPlugin")
     local h
@@ -800,7 +800,7 @@ local function backOnDuringTake(DUI, ns, scope, path)
     end)
 end
 
--- PinnoUI on Daylight UI's real info panel.
+-- PenUltimate UI on Daylight UI's real info panel.
 local function onInfoPanel()
     local DUI, ns = stub.LoadPlugin({ module = true, infopanel = true })
     return DUI, ns

@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- Find a setting (PinnoUI/Settings/WorkspaceSearch.lua) while its answers are being read: a pending Enter, a row
+-- Find a setting (PenUltimateUI/Settings/WorkspaceSearch.lua) while its answers are being read: a pending Enter, a row
 -- that changes, a window out of sight, long frames and a list that moves under the pointer
 -- (docs/tasks/p3-settings-search.yaml, fix1).
 

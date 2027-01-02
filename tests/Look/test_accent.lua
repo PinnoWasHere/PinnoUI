@@ -1,7 +1,7 @@
 local stub = require("stub")
 local PW = require("profiles_world")
 
--- Daylight UI's accent while PinnoUI is on (Daylight.HoldAccent; docs/tasks/lane-final-accent.yaml): the player's class
+-- Daylight UI's accent while PenUltimate UI is on (Daylight.HoldAccent; docs/tasks/lane-final-accent.yaml): the player's class
 -- color wherever Daylight UI paints it, with the player's own pick kept.
 
 local WORLDS = { "charworld", "questworld", "bagworld", "npcworld", "craftworld", "bookworld", "guildworld", "socialworld",
@@ -63,7 +63,7 @@ local function found(into, seen)
     local f = EnumerateFrames()
     while f do
 
-        -- PinnoUI holds some of Daylight UI's pieces on a hidden frame of its own (holds): nothing draws them.
+        -- PenUltimate UI holds some of Daylight UI's pieces on a hidden frame of its own (holds): nothing draws them.
 
         for _, r in ipairs(rawget(f, "holds") and not f:IsShown() and {} or { f:GetRegions() }) do
             local ok, is = pcall(wears, r)
@@ -74,7 +74,7 @@ local function found(into, seen)
     return into
 end
 
--- Daylight UI and PinnoUI with everything on. Loaded with the pick, as a saved one is.
+-- Daylight UI and PenUltimate UI with everything on. Loaded with the pick, as a saved one is.
 local function world(token, pick)
     local DUI, ns = stub.LoadPlugin({ module = true, actionbars = true, buffs = true, skins = true, bags = true, nameplates = true,
         tooltip = true, procs = true, qol = true, chat = true, infopanel = true, quests = true, before = function()
@@ -169,7 +169,7 @@ local function drill(token, pick)
     T.eq(count(), 1, "one repaint as it comes")
     none(token .. ", " .. pick .. ", on again", true)
 
-    -- What PinnoUI's own bars hide waits for its paint until it shows again.
+    -- What PenUltimate UI's own bars hide waits for its paint until it shows again.
 
     ns.Daylight.SetOwn("minimap.enabled", false)
     ns.Daylight.SetOwn("xp.enabled", false)
@@ -197,7 +197,7 @@ local function same(got, want, what)
     for i = 1, 3 do T.truthy(type(got[i]) == "number" and math.abs(got[i] - want[i]) < 0.001, what .. ", part " .. i .. ": " .. tostring(got[i])) end
 end
 
-T.test("accent: every way Daylight UI asks for it answers PinnoUI's own accent, for the class there is", function()
+T.test("accent: every way Daylight UI asks for it answers PenUltimate UI's own accent, for the class there is", function()
     local DUI, ns = light()
     local S = DUI.Style
     for token in pairs(CLASSES) do
@@ -214,7 +214,7 @@ T.test("accent: every way Daylight UI asks for it answers PinnoUI's own accent, 
     end
 end)
 
-T.test("accent: Daylight UI's words in it read on PinnoUI's grounds, and its lines keep the class color", function()
+T.test("accent: Daylight UI's words in it read on PenUltimate UI's grounds, and its lines keep the class color", function()
     local DUI, ns = light()
     local S, N = DUI.Style, ns.Style
     ns.Daylight.SetOwn("enabled", false)
@@ -296,10 +296,10 @@ T.test("accent: a switch in a fight repaints once, after it", function()
     T.eq(count(), 1, "after it")
     ns.Daylight.SetOwn("windows.enabled", true)
     settle()
-    T.eq(count(), 0, "another switch of PinnoUI's repaints nothing")
+    T.eq(count(), 0, "another switch of PenUltimate UI's repaints nothing")
 end)
 
-T.test("accent: a Daylight UI without one of the functions keeps its own accent whole, and PinnoUI says so", function()
+T.test("accent: a Daylight UI without one of the functions keeps its own accent whole, and PenUltimate UI says so", function()
     local said
     local DUI, ns = stub.LoadPlugin({ module = true, login = false, after = function(DUI) DUI.Style.SplashAt = nil end })
     class("MAGE")
@@ -328,7 +328,7 @@ local function rows(DUI)
     return out
 end
 
-T.test("accent: Daylight UI's rows for it are gray and say why, and are its own again with PinnoUI off", function()
+T.test("accent: Daylight UI's rows for it are gray and say why, and are its own again with PenUltimate UI off", function()
     local DUI, ns = PW.fresh({ tooltip = true })
     settle()
     DUI:Set("general", "accent", "classGradient")
@@ -337,13 +337,13 @@ T.test("accent: Daylight UI's rows for it are gray and say why, and are its own 
     T.truthy(#list > 20, "fixture: rows " .. #list)
     for _, r in ipairs(list) do
         T.eq(r[2], "gray", r[1])
-        T.truthy(r[3]:find("PinnoUI", 1, true), r[1] .. " says why: " .. r[3])
+        T.truthy(r[3]:find("PenUltimate UI", 1, true), r[1] .. " says why: " .. r[3])
     end
     ns.Daylight.SetOwn("enabled", false)
     settle()
     local live = {}
     for _, r in ipairs(rows(DUI)) do
-        T.falsy(r[3]:find("While PinnoUI", 1, true), r[1])
+        T.falsy(r[3]:find("While PenUltimate UI", 1, true), r[1])
         live[r[1]] = r[2]
     end
     T.eq(live["appearance accent"], "live")

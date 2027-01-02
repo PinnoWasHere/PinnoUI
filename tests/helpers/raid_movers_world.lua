@@ -4,7 +4,7 @@ local stub = require("stub")
 local W = require("raid_world")
 local clip = require("chat_clip")
 
-local PRE = "plugin.PinnoUI."
+local PRE = "plugin.PenUltimateUI."
 local OLD = PRE .. "raid"
 local KEYS = { [10] = PRE .. "raid10", [20] = PRE .. "raid20", [40] = PRE .. "raid40" }
 local DAYLIGHT = { "unitframes.raid", "unitframes.raid20", "unitframes.raid40" }

@@ -5,7 +5,7 @@
 -- - One quest: its words, goals and rewards, over a strip with the game's three buttons.
 -- - Events: what is on now, then what comes on a line of time. Map Legend: the game's symbols in two rows.
 --
--- The game keeps every frame, click, menu and tooltip. Its own drawing is at opacity 0, and PinnoUI's lies over it on frames of its own, each
+-- The game keeps every frame, click, menu and tooltip. Its own drawing is at opacity 0, and PenUltimate UI's lies over it on frames of its own, each
 -- piece hung from the game's row. Nothing here writes a field or sets a script on the game's frames, which would block the map in a fight:
 -- the game's functions are only followed, and what the pointer is on is read each frame while the map is open.
 
@@ -88,7 +88,7 @@ local function face(r, size)
     Render.Face(r, font("body"), size * U)
 end
 
--- == A leaf: PinnoUI's pieces over one row of the game's ==
+-- == A leaf: PenUltimate UI's pieces over one row of the game's ==
 --
 -- A leaf is painted whole each time. Its pieces are kept by name and used again; one not named in a painting is hidden after it.
 
@@ -300,7 +300,7 @@ local function rest(f, n)
     end
 end
 
--- The game's scroll bar b, drawn anew: PinnoUI's track and handle on the game's.
+-- The game's scroll bar b, drawn anew: PenUltimate UI's track and handle on the game's.
 local function scrollbar(f, b)
     local track = type(b) == "table" and b.Track
     local thumb = type(track) == "table" and track.Thumb
@@ -1000,7 +1000,7 @@ local function page(l, v, id)
     return y
 end
 
--- The three buttons on the strip: PinnoUI's own fill for what gives a quest up and for the main one.
+-- The three buttons on the strip: PenUltimate UI's own fill for what gives a quest up and for the main one.
 local FOOT = { "AbandonButton", "ShareButton", "TrackButton" }
 
 local function footButton(l, v, b, i)
@@ -1346,7 +1346,7 @@ local function lay()
     end
 end
 
--- PinnoUI's drawing and the game's own change places in one step: in a fade the two would lie over each other.
+-- PenUltimate UI's drawing and the game's own change places in one step: in a fade the two would lie over each other.
 local function showGround(shown)
     for _, f in ipairs({ ground, ground.pane, ground.tags, ground.tabs, ground.pages }) do f:SetShown(shown) end
 end
@@ -1491,7 +1491,7 @@ function Map.Sync()
     for _, key in ipairs({ "strip", "quests", "quest", "events", "legend" }) do due[key] = true end
 end
 
--- Whether the map wears PinnoUI's look now, and page's view ("quests", "quest", "events", "legend"). Read only.
+-- Whether the map wears PenUltimate UI's look now, and page's view ("quests", "quest", "events", "legend"). Read only.
 function Map.On() return on end
 function Map.Page() return shownPage end
 function Map.View(name) return pages[name] and pages[name].view end

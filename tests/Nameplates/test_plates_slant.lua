@@ -57,7 +57,7 @@ T.test("slant: Daylight UI has room for the two masks of its own on a fill cut t
     local own = { s.bar:CreateMaskTexture(), s.bar:CreateMaskTexture() }
     for _, mk in ipairs(own) do s.fill:AddMaskTexture(mk) end
     ns.Plates.Repaint()
-    T.eq(s.fill:GetNumMaskTextures(), 2, "none of PinnoUI's beside two")
+    T.eq(s.fill:GetNumMaskTextures(), 2, "none of PenUltimate UI's beside two")
     s.fill:RemoveMaskTexture(own[2])
     ns.Plates.Repaint()
     T.truthy(wears(s.fill, s.tex.tails[1]), "beside the moving end's, the end the fill starts from")
@@ -67,7 +67,7 @@ T.test("slant: Daylight UI has room for the two masks of its own on a fill cut t
     noErrors()
 end)
 
-T.test("slant: the shade of damage over time is PinnoUI's while the look is on, and leans with the printed end", function()
+T.test("slant: the shade of damage over time is PenUltimate UI's while the look is on, and leans with the printed end", function()
     local DUI, ns = W.load()
     local p = W.show("nameplate1", W.mob())
     local s = skin(ns, p)
@@ -153,7 +153,7 @@ T.test("slant: a preview whose full size overflows is not grown to it again at e
     noErrors()
 end)
 
-T.test("slant: heals on their way and a shield are PinnoUI's bands, leaning with the printed end, in Daylight UI's colors", function()
+T.test("slant: heals on their way and a shield are PenUltimate UI's bands, leaning with the printed end, in Daylight UI's colors", function()
     local DUI, ns = W.load()
     local p = W.show("nameplate1", W.mob())
     local s = skin(ns, p)

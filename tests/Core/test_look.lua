@@ -78,7 +78,7 @@ local BANNED = {
     { "Interface\\\\", "names a file path (use Media)" },
     { "TextColor%s*%([^\n]-ClassColor%s*%(","colors text with a bar's class color (use Style.ClassTextColor)" },
     { "TextColor%s*%([^,\n]+,%s*Style%.Accent%s*%(", "colors text with the bare accent (use Style.AccentWords)" },
-    { "[\"']Pinline%d", "names a Pinno face (use a role in Style.TYPE)" },
+    { "[\"']Pinline%d", "names a Comic Page face (use a role in Style.TYPE)" },
     { "Render%.Single%s*%(", "draws a line of copies round a text (use Burst.Letters)", id = "textLine" },
     { "CreateFontString%s*%(", "makes a font string (use Render)", id = "fontString" },
     { "SetTextColor%s*%(", "colors text (use Render.TextColor)", id = "textColor" },

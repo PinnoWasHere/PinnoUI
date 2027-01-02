@@ -25,7 +25,7 @@ return {
         ["Look/Burst.lua|Render.Single(t)"] = "Burst.Letters itself, the one line of copies",
     },
     hexString = {
-        ["PinnoUI.lua|color = \"d5b47c\","] =
-            "the plugin's list color is read at registration, and PinnoUI.lua loads before Style.lua in the toc",
+        ["PenUltimateUI.lua|color = \"d5b47c\","] =
+            "the plugin's list color is read at registration, and PenUltimateUI.lua loads before Style.lua in the toc",
     },
 }

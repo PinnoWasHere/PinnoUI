@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("chat_art_world")
 
--- Corrections, round one, on Daylight UI's chat art under PinnoUI's chat
+-- Corrections, round one, on Daylight UI's chat art under PenUltimate UI's chat
 -- (docs/tasks/p1-chat-art-hide.yaml, corrections), on Daylight UI's real chat module.
 
 local function shellOf(ns, f) return f and ns.DUI.Style.GetShell(f) end
@@ -11,7 +11,7 @@ local function state(ns) return ns.ChatPanel.State and ns.ChatPanel.State() or n
 
 -- == Logout (finding 1) ==
 
--- Nothing PinnoUI draws survives a logout. What it must guarantee: no setting written,
+-- Nothing PenUltimate UI draws survives a logout. What it must guarantee: no setting written,
 -- Daylight UI releases the two scalar holds, and the next login takes the art again cleanly.
 
 T.test("chat art r1: logout writes no setting, Daylight UI releases both holds, the next login takes the art again", function()
@@ -30,10 +30,10 @@ T.test("chat art r1: logout writes no setting, Daylight UI releases both holds, 
     end
     local was = copy(mod.db)
     W.On(DUI)
-    T.eq(DUI.APIReport.HeldBy("Chat", "panelShown"), "PinnoUI", "on: panelShown held")
-    T.eq(DUI.APIReport.HeldBy("Chat", "boxInputAt"), "PinnoUI", "on: the input position held")
+    T.eq(DUI.APIReport.HeldBy("Chat", "panelShown"), "PenUltimate UI", "on: panelShown held")
+    T.eq(DUI.APIReport.HeldBy("Chat", "boxInputAt"), "PenUltimate UI", "on: the input position held")
 
-    -- The logout, with no call into PinnoUI.
+    -- The logout, with no call into PenUltimate UI.
 
     -- Daylight UI puts each held value back and drops its saved record (API.lua 2867-2872,
     -- 3014-3016); its in-memory list is left as it is, since nothing runs after.
@@ -61,11 +61,11 @@ T.test("chat art r1: logout writes no setting, Daylight UI releases both holds, 
     -- The next login on that saved profile.
 
     local DUI2, ns2 = W.World({ saved = saved })
-    T.truthy(ns2.ChatPanel.Instance() and ns2.ChatPanel.Panel().frame:IsShown(), "reload: PinnoUI draws the chat")
+    T.truthy(ns2.ChatPanel.Instance() and ns2.ChatPanel.Panel().frame:IsShown(), "reload: PenUltimate UI draws the chat")
     T.truthy(W.HiddenAll(ns2), "reload: the shells hidden")
     T.eq(W.Drawn(stub.chatModule.Box.main.topLine), 0, "reload: the top line clear")
-    T.eq(DUI2.APIReport.HeldBy("Chat", "panelShown"), "PinnoUI", "reload: panelShown held again")
-    T.eq(DUI2.APIReport.HeldBy("Chat", "boxInputAt"), "PinnoUI", "reload: the input position held again")
+    T.eq(DUI2.APIReport.HeldBy("Chat", "panelShown"), "PenUltimate UI", "reload: panelShown held again")
+    T.eq(DUI2.APIReport.HeldBy("Chat", "boxInputAt"), "PenUltimate UI", "reload: the input position held again")
     W.Off(DUI2, ns2)
     T.eq(DUI2:Get("Chat", "panelShown"), false, "the player's background setting back")
     T.eq(DUI2:Get("Chat", "boxInputAt"), "top", "the player's input position back")
@@ -76,7 +76,7 @@ end)
 
 T.test("chat art r1: a typing box made while on is clear as it is made and on every pass, whatever its channel", function()
     local DUI, ns, CH = W.World()
-    T.truthy(ns.ChatPanel.FieldOn(), "PinnoUI's field holds the typing box")
+    T.truthy(ns.ChatPanel.FieldOn(), "PenUltimate UI's field holds the typing box")
     local cf = W.NewWindow(3)
     local repaints = ns.ChatPanel.cleared
     CH.Chat.Pass()
@@ -121,7 +121,7 @@ end)
 -- == The paint handle ended from outside (finding 4) ==
 
 local function standingDown(DUI, ns, CH, what)
-    T.falsy(ns.ChatPanel.Panel().frame:IsShown(), what .. ": PinnoUI's window gone")
+    T.falsy(ns.ChatPanel.Panel().frame:IsShown(), what .. ": PenUltimate UI's window gone")
     T.truthy(W.ShownAll(ns), what .. ": every shell shown as found")
     T.eq(W.Drawn(CH.Box.main.topLine), 0.9, what .. ": the accent line Daylight UI's")
     T.eq(W.Parts(ns).rule:GetAlpha(), 1, what .. ": the rule back")
@@ -177,11 +177,11 @@ end)
 
 -- == Classic (finding 8) ==
 
-T.test("chat art r1: Daylight UI's Classic chat stands PinnoUI's chat down; the Daylight style takes it again", function()
+T.test("chat art r1: Daylight UI's Classic chat stands PenUltimate UI's chat down; the Daylight style takes it again", function()
     local DUI, ns, CH = W.World()
     DUI:Set("Chat", "style", "classic")
     stub.RunTimers()
-    T.falsy(ns.ChatPanel.Wants(), "PinnoUI does not draw the chat")
+    T.falsy(ns.ChatPanel.Wants(), "PenUltimate UI does not draw the chat")
     standingDown(DUI, ns, CH, "classic")
     T.eq(state(ns), "classic", "standing down on Classic")
     DUI:Set("Chat", "style", "daylight")
@@ -218,7 +218,7 @@ T.test("chat art r1: a refused panelShown hold stands the chat down whole; it is
     local other = DUI.API.For("OtherBack").Override("Chat", "panelShown", false)
     T.truthy(other, "another plugin holds the background")
     W.On(DUI)
-    T.falsy(ns.ChatPanel.Panel() and ns.ChatPanel.Panel().frame:IsShown(), "PinnoUI's window not shown")
+    T.falsy(ns.ChatPanel.Panel() and ns.ChatPanel.Panel().frame:IsShown(), "PenUltimate UI's window not shown")
     T.truthy(W.ShownAll(ns), "Daylight UI's art stays as found")
     T.falsy(DUI.APIReport.Owned("chat", "panel"), "no claim")
     T.isnil(DUI.APIReport.HeldBy("Chat", "boxInputAt"), "no input hold")
@@ -262,11 +262,11 @@ end)
 
 -- == Screen edges (finding 10) ==
 
--- Daylight UI's lines stay on the screen at every dock. PinnoUI's window never reaches
+-- Daylight UI's lines stay on the screen at every dock. PenUltimate UI's window never reaches
 -- further past an edge at T 8 than at T 0, the held state before this change; what reaches
 -- past at T 0 is older and recorded in the task file's follow-ups with these numbers.
 
-T.test("chat art r1: docked at a screen edge, T 8 takes PinnoUI's window no further past the screen than T 0", function()
+T.test("chat art r1: docked at a screen edge, T 8 takes PenUltimate UI's window no further past the screen than T 0", function()
     local E = require("chat_art_edges")
     local lines = {}
     for _, edge in ipairs({ "bottom", "right", "top", "left" }) do

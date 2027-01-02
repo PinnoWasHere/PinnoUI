@@ -65,7 +65,7 @@ local function turnIn()
     return DaylightUINpc
 end
 
--- PinnoUI's textures on region r at draw layer and sublevel, shown.
+-- PenUltimate UI's textures on region r at draw layer and sublevel, shown.
 local function own(r, layer, sub)
     local out = {}
     for _, t in ipairs({ r:GetRegions() }) do
@@ -77,7 +77,7 @@ local function own(r, layer, sub)
     return out
 end
 
--- The housing PinnoUI drew on tile b: { well, tint, edges, ring } read back from its layers.
+-- The housing PenUltimate UI drew on tile b: { well, tint, edges, ring } read back from its layers.
 local function housing(b)
     local h = { edges = {}, ring = {} }
     for _, t in ipairs({ b:GetRegions() }) do
@@ -123,7 +123,7 @@ local function anyShown(list)
     return false
 end
 
--- PinnoUI's housing on a footer button.
+-- PenUltimate UI's housing on a footer button.
 local function buttonHousing(b)
     for _, c in ipairs({ b:GetChildren() }) do
         if rawget(c, "tint") then return c end
@@ -146,7 +146,7 @@ T.test("parts npc: the reward page wears 043-D: sections, tiles, rarity, footer 
     for _, s in ipairs(secs) do
         T.eq(s.line:IsShown(), false, "Daylight UI's section line hidden")
         local o = ns.Windows.Overlay(s.line)
-        T.truthy(o and o:IsShown(), "PinnoUI's section rule")
+        T.truthy(o and o:IsShown(), "PenUltimate UI's section rule")
         R.near(R.vc(o), accent, "section rule in the class color")
         T.near(R.vc(o)[4], 0.40, 1e-6, "section rule 40%")
         T.near(o:GetHeight(), ns.Geometry.Px(s, 1), 1e-6, "section rule 1 px")
@@ -175,7 +175,7 @@ T.test("parts npc: the reward page wears 043-D: sections, tiles, rarity, footer 
     local foot = page.foot
     T.eq(foot.frame.line:IsShown(), false, "Daylight UI's footer line hidden")
     local fr = ns.Windows.Overlay(foot.frame.line)
-    T.truthy(fr and fr:IsShown(), "PinnoUI's footer rule")
+    T.truthy(fr and fr:IsShown(), "PenUltimate UI's footer rule")
     T.near(R.vc(fr)[4], 0.30, 1e-6, "footer rule 30%")
     local shown = 0
     for _, b in ipairs(foot.buttons) do
@@ -253,7 +253,7 @@ T.test("parts npc: a pick then another: the wash travels on Daylight UI's own wa
     R.noErrors()
 end)
 
-T.test("parts npc: a tile's hover is read from Daylight UI's own writes; no script of PinnoUI's on a tile", function()
+T.test("parts npc: a tile's hover is read from Daylight UI's own writes; no script of PenUltimate UI's on a tile", function()
     local _, ns = loadNpc()
     local f = turnIn()
     local b = tiles(talk())[3]
@@ -338,7 +338,7 @@ end)
 -- With the JIT off, Daylight UI's own refill and pick of the reward page cost 36000 and 17900
 -- instructions; dressed, 80000 and 44600 (measured 2026-12-21). A pick dresses the whole page
 -- again after the footer's paint, as a fill does. On retail a pick costs 47100 (2026-12-30).
-local REFILL_BUDGET, PICK_BUDGET = 88000, os.getenv("PINNOUI_GAME") == "retail" and 48100 or 47000
+local REFILL_BUDGET, PICK_BUDGET = 88000, os.getenv("PENULTIMATEUI_GAME") == "retail" and 48100 or 47000
 
 T.test("parts npc: a talk page fill dresses within its budget", function()
     local _, ns = loadNpc()
@@ -379,7 +379,7 @@ T.test("parts npc: gossip rows take the hover wash, accept and progress take the
     frame(30)
     T.eq(r.hi:IsShown(), false, "Daylight UI's wash held hidden")
     local s = ns.Windows.StandIn(r.hi)
-    T.truthy(s and s:IsShown(), "PinnoUI's hover wash")
+    T.truthy(s and s:IsShown(), "PenUltimate UI's hover wash")
     R.near(R.vc(s), R.classColor(ns), "in the class color")
     T.near(R.vc(s)[4], 0.12, 1e-6, "hover 12%")
     r:GetScript("OnLeave")(r)
@@ -453,7 +453,7 @@ T.test("parts npc: the NPC switch off gives every talk part back as found; on dr
         T.eq(b.bg:IsShown(), true, "Daylight UI's tile background back")
         T.eq(b.edge:IsShown(), true, "Daylight UI's ring back")
         local h = housing(b)
-        T.falsy(h.well:IsShown() or anyShown(h.edges) or anyShown(h.ring) or h.tint:IsShown(), "no PinnoUI piece")
+        T.falsy(h.well:IsShown() or anyShown(h.edges) or anyShown(h.ring) or h.tint:IsShown(), "no PenUltimate UI piece")
     end
     T.eq(ns.Windows.Pending(), 0)
     R.set(ns, "otherOn", true)
@@ -570,7 +570,7 @@ T.test("parts npc: a quest's tag beside its row and under its title takes the tr
         local shell = DaylightUI.Style.GetShell(tag)
         T.falsy(shell:IsShown(), what .. ": Daylight UI's box hidden")
         local fill = own(tag, "BACKGROUND", -7)[1]
-        T.truthy(fill, what .. ": PinnoUI's fill")
+        T.truthy(fill, what .. ": PenUltimate UI's fill")
         R.near(R.vc(fill), ns.Style.Hex("6a9de5"), what .. ": blue")
         T.near(R.vc(fill)[4], 0.30, 1e-6, what .. ": 30%")
         local cut = DaylightUI.Widgets.TAG_SLANT
@@ -593,7 +593,7 @@ T.test("parts npc: a quest's tag beside its row and under its title takes the tr
     R.near({ tag.text:GetTextColor() }, ink, "the word keeps its color")
     R.set(ns, "otherOn", false)
     T.truthy(shell:IsShown(), "off: Daylight UI's box")
-    T.falsy(fill:IsShown(), "off: PinnoUI's gone")
+    T.falsy(fill:IsShown(), "off: PenUltimate UI's gone")
     R.set(ns, "otherOn", true)
     R.set(ns, "trackerTagColor", nil)
     R.set(ns, "trackerTagAlpha", nil)

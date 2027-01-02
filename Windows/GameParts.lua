@@ -70,7 +70,7 @@ end
 
 -- == A reward on a bar ==
 
--- PinnoUI's reward over the game's frame r by A, in reference px: side and inset, its picture's size and what is cut off it, line, the one it
+-- PenUltimate UI's reward over the game's frame r by A, in reference px: side and inset, its picture's size and what is cut off it, line, the one it
 -- hangs on, and tag, where that starts from the picture's middle and its words' size. On(page) shows it until the page goes, and Say(icon, got,
 -- word, now) gives it its picture, gold once it is got, and what is on its tag (nil: none). now: with no fade.
 function Game.Prize(r, A)

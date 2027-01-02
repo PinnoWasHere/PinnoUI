@@ -8,7 +8,7 @@ local function player(class)
         mana = 300, maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440, UI scale 0.64, Player and Target listed. o.class picks
+-- PenUltimate UI after login at 5120 x 1440, UI scale 0.64, Player and Target listed. o.class picks
 -- the player's class; o.before runs before the addon loads.
 local function load(o)
     o = o or {}
@@ -129,7 +129,7 @@ T.test("review1 keys: a menu opened outside Settings takes no Settings keys; Esc
     end
     T.eq(#picked, 0, "no key chose in the external menu")
     T.truthy(ns.Controls.PopupShown(), "the menu is still open")
-    T.isnil(_G.PinnoUIDropdownList.lit, "no row lit by a key")
+    T.isnil(_G.PenUltimateUIDropdownList.lit, "no row lit by a key")
     down(sp.keys, "ESCAPE")
     T.falsy(ns.Controls.PopupShown(), "Escape closes it")
     T.truthy(ns.Workspace.IsOpen(), "and Settings stays")
@@ -253,7 +253,7 @@ T.test("review1 hinge: the wheel under a still pointer lights the row now under 
     local b = bound("f1")
     local c = make(ns, parent, "Dropdown", { label = "Font", get = b.get, set = b.set, choices = function() return many end })
     c.hit:GetScript("OnClick")(c.hit)
-    local l = _G.PinnoUIDropdownList
+    local l = _G.PenUltimateUIDropdownList
     T.eq(l.offset, 0)
     stub.MouseEnter(l.buttons[1])
     T.eq(l.lit, 1, "the hovered row is lit")
@@ -312,7 +312,7 @@ T.test("review1 seal rows: exactly the rows plan 2.4 names are Seals", function(
         "threat / Appearance / Border color",
         "chat / Appearance / Border color",
     }
-    if os.getenv("PINNOUI_GAME") == "retail" then want[#want + 1] = "boss / Health / Chromatic colors" end
+    if os.getenv("PENULTIMATEUI_GAME") == "retail" then want[#want + 1] = "boss / Health / Chromatic colors" end
     table.sort(want)
     T.deq(got, want, "Seal rows")
 end)
@@ -397,7 +397,7 @@ T.test("review1 menu: a narrow header menu widens to its longest label, and a ro
     local label = "Reset every fight"
     ns.Controls.Menu(anchor, { x = 4, y = 20, w = 140, s = s, font = "general",
         choices = function() return { { "yes", label }, { "no", "Cancel" } } end, set = function() end })
-    local l = _G.PinnoUIDropdownList
+    local l = _G.PenUltimateUIDropdownList
     local K = function(name) return ns.Layout.Px(ns.Style.KIT[name], s) end
     local textX, pad = K("gap"), K("gap")
     local fs = l.buttons[1].text
@@ -473,7 +473,7 @@ T.test("review1 fault: the shared list survives a SetClipsChildren error on its 
         local create = CreateFrame
         _G.CreateFrame = function(kind, name, ...)
             local f = create(kind, name, ...)
-            if name == "PinnoUIDropdownList" then f.SetClipsChildren = function() error("clip fault") end end
+            if name == "PenUltimateUIDropdownList" then f.SetClipsChildren = function() error("clip fault") end end
             return f
         end
     end })
@@ -486,7 +486,7 @@ T.test("review1 fault: the shared list survives a SetClipsChildren error on its 
     ns.Controls.ClosePopup()
     local ok2 = pcall(c.hit:GetScript("OnClick"), c.hit)
     T.truthy(ok2, "a later open works")
-    local l = _G.PinnoUIDropdownList
+    local l = _G.PenUltimateUIDropdownList
     l.buttons[2]:GetScript("OnClick")(l.buttons[2])
     T.eq(b.v, "custom", "and picks")
 end)
@@ -504,7 +504,7 @@ T.test("review1 hinge: Home and End open a closed list, lit on the picked row (0
         T.eq(ns.Controls.Focused(), c)
         T.truthy(key(ns, k), k .. " is used")
         T.truthy(ns.Controls.PopupShown(), k .. " opens the list")
-        T.eq(_G.PinnoUIDropdownList.lit, 2, k .. ": lit on the picked row")
+        T.eq(_G.PenUltimateUIDropdownList.lit, 2, k .. ": lit on the picked row")
         T.eq(b.sets, 0, k .. ": nothing chosen")
         ns.Controls.ClosePopup()
     end

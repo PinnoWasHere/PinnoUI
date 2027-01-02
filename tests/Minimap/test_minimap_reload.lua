@@ -90,10 +90,10 @@ T.test("minimap reload: switching off gives the list the player's own size at on
     T.eq(DUI:Get("InfoPanel", "map.size"), 320)
     local drawn, asked = list()
     near(drawn, asked, "the list matches the player's map")
-    near(drawn, own, "as wide as before PinnoUI held it")
+    near(drawn, own, "as wide as before PenUltimate UI held it")
 end)
 
-T.test("minimap reload: all three paths are PinnoUI's, and a rival on the size refuses the hold", function()
+T.test("minimap reload: all three paths are PenUltimate UI's, and a rival on the size refuses the hold", function()
     local DUI, ns = load()
     on(ns, 300)
     for _, path in ipairs(HELD) do

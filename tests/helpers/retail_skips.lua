@@ -1,7 +1,7 @@
 -- What only Forever has, and the tests of it. Run as retail, run.lua skips them. The rest of each file still runs.
 -- A name ending in * covers every test that starts with it.
 return {
-    { why = "the swing timer is Forever only", -- PinnoUI: PlayerSwing.Supported, the game has no C_SwingTimer
+    { why = "the swing timer is Forever only", -- PenUltimate UI: PlayerSwing.Supported, the game has no C_SwingTimer
       tests = {
           test_bug_preview_swing = { "*" },
           test_player_swing = { "*" },
@@ -13,7 +13,7 @@ return {
           test_player_apply = { "player hardening: a swing lane that fails to build leaves nothing registered, and disable stays clean" },
           test_bar_textures = { "bar textures: the joined swing timer" },
           test_fades = {
-              "fades: every area of PinnoUI's goes with the campfire but the player's cast bar",
+              "fades: every area of PenUltimate UI's goes with the campfire but the player's cast bar",
               "fades: the cast bar and swing timer follow the personal display, and stand still while unlocked",
               "fades: only a bar that stands on its own follows the display, and only when asked",
           },
@@ -100,7 +100,7 @@ return {
           },
           test_parity_plates = { "parity: nameplates, Combo points, a mage's tab draws what a rogue's does" },
           test_shared_media = {
-              "shared media: a PinnoUI page showing a texture setting of Daylight UI's offers ours over their files and writes Daylight UI's",
+              "shared media: a PenUltimate UI page showing a texture setting of Daylight UI's offers ours over their files and writes Daylight UI's",
           },
       } },
     { why = "the druid's form bars are Forever only", -- Daylight UI: DaylightUI_UnitFrames/DruidBars.lua
@@ -113,11 +113,11 @@ return {
               "druid bars: under, over, pills, detached, reversed and grown up are all dressed",
               "druid bars: secret Energy in a fight is dressed with no math on a secret",
               "druid bars: settings repaint; Custom edge and colors reach the rows",
-              "druid bars: with PinnoUI's Player off, the page's Look section writes each druidBars key, repaints and resets",
+              "druid bars: with PenUltimate UI's Player off, the page's Look section writes each druidBars key, repaints and resets",
               "druid bars: Daylight UI's bars off, or another class, leaves nothing to dress",
               "druid bars: the Player's nested mana stands down while Daylight UI's mana row shows",
-              "druid bars: the nested mana follows the mana row with PinnoUI's dressing on too",
-              "druid bars: the nested mana follows Daylight UI's own layout, with no event of PinnoUI's",
+              "druid bars: the nested mana follows the mana row with PenUltimate UI's dressing on too",
+              "druid bars: the nested mana follows Daylight UI's own layout, with no event of PenUltimate UI's",
               "druid bars: in a fight a shift into a form with the mana row shows no nested mana",
               "druid bars: without Daylight UI's ShowsMana the nested mana works as before",
               "druid bars: Daylight UI's many-color pieces hide under the face and come back on release",
@@ -130,12 +130,12 @@ return {
               "druid bars: many colors that cannot be taken off leave the row Daylight UI's",
           },
           test_druid_attach = {
-              "druid attach: under PinnoUI's Player at its width, scale and place, dressing on",
-              "druid attach: under PinnoUI's Player at its width, scale and place, dressing off",
+              "druid attach: under PenUltimate UI's Player at its width, scale and place, dressing on",
+              "druid attach: under PenUltimate UI's Player at its width, scale and place, dressing off",
               "druid attach: the Player off gives the stack back to Daylight UI's own frame; on again takes it",
               "druid attach: a shift in a fight hangs the new rows on the Player at once",
               "druid attach: undressed, hung rows are whole with square ends at every slant, lean, paint, size and fill direction",
-              "druid attach: the Player or PinnoUI off gives the hung rows back as Daylight UI drew them, at their levels",
+              "druid attach: the Player or PenUltimate UI off gives the hung rows back as Daylight UI drew them, at their levels",
               "druid attach: the dressing off while hung on the Player leaves the rows whole, one level over their holder",
           },
           test_bar_textures = {
@@ -179,7 +179,7 @@ return {
               "parity: totems, every control, Timers",
           },
       } },
-    { why = "last names are Forever only", -- PinnoUI: Daylight.StyleName
+    { why = "last names are Forever only", -- PenUltimate UI: Daylight.StyleName
       tests = {
           test_unit_names = {
               "names: the player and the target carry their last names",
@@ -193,7 +193,7 @@ return {
               "names: a preview's sample takes the Name style, a creature's name too",
           },
       } },
-    { why = "Daylight UI's arena frames stay on retail", -- PinnoUI: Carriers.STAYS
+    { why = "Daylight UI's arena frames stay on retail", -- PenUltimate UI: Carriers.STAYS
       tests = {
           test_carriers = { "*" },
           test_hidden_class = {
@@ -223,11 +223,11 @@ return {
               "windows: a piece that refuses to go back is tried again; the rest goes back and the paint stops",
               "windows: Daylight UI's palette changes keep hidden pieces hidden; off gives back its colors of now",
               "windows: textured bars: the track's texture and the fill's shading follow the opacities and go back",
-              "windows: a Character scale change measures PinnoUI's pieces again",
+              "windows: a Character scale change measures PenUltimate UI's pieces again",
               "windows: a secret alpha above Daylight UI's pieces is never kept or compared: that piece is left alone",
               "windows: the hooks starting on an open page leave a peer's title alone and fill the page only",
               "windows: each piece goes back with only its own internals; a missing one elsewhere holds nothing",
-              "windows: PinnoUI's own piece that refuses to hide is tried again",
+              "windows: PenUltimate UI's own piece that refuses to hide is tried again",
               "windows: work left after the timed tries is taken up at the next fight's end",
               "windows: another addon's MOD bar texture is hidden at a fill opacity of 0 and stays hidden",
               "windows: a first page fill that fails is tried again until the open page is dressed",
@@ -236,11 +236,11 @@ return {
               "windows: off gives every MOD shading the state Daylight UI's own repaint gives it",
               "windows: selecting rows and giving them back draws no list and paints no bar beyond Daylight UI's own",
               "windows: off, the recorders and watchers keep nothing and Daylight UI's refreshes cost them nothing",
-              "windows: Daylight UI's MOD pass reads nothing of PinnoUI's; a row selection makes no color objects",
+              "windows: Daylight UI's MOD pass reads nothing of PenUltimate UI's; a row selection makes no color objects",
               "windows: a palette change while dressed and a lost check leave the track following the palette",
               "windows: a check lost while a retry waits, or before the body's size changes, gives everything back",
               "windows: a selected row goes back with Colors.Line or List.PaintBar gone",
-              "windows: PinnoUI's body or pane fill refusing its first IsShown off is still hidden",
+              "windows: PenUltimate UI's body or pane fill refusing its first IsShown off is still hidden",
               "windows: a pane fill or tab width that silently refuses to go back is tried until it is seen back",
               "windows: a gradient refused while a lost check gives the page back is drawn on the next try",
               "windows: a refused gradient watch is tried again, so a lost check draws the gradient back",
@@ -255,7 +255,7 @@ return {
               "windows: the Pet page's footer is in the title font, each word as wide as its own",
               "windows review4: the hunter's Pet XP bar takes the track and fill layers, and goes back as its page paints it",
               "windows review4: the Pet XP fill goes back as Widgets.BarAccent draws it, with Gradient bars off too",
-              "windows review4: a secret error inside PinnoUI's own write leaves its counters unwound",
+              "windows review4: a secret error inside PenUltimate UI's own write leaves its counters unwound",
               "windows review4: at a checked version the window dressing never calls DUI.SafeReturn",
               "windows review4: off without DUI.SafeReturn or the Character namespace leaves no hook registered",
               "windows review4: a replaced slot or bar hook is retired, and on again hears Daylight UI's paints",
@@ -274,7 +274,7 @@ return {
       tests = {
           test_windows_quests_tracker = { "instances: fold on entering, back on leaving" },
       } },
-    { why = "the tracker's heading in its box's corner is Forever only", -- PinnoUI: Style.TRACKER.corner
+    { why = "the tracker's heading in its box's corner is Forever only", -- PenUltimate UI: Style.TRACKER.corner
       tests = {
           test_windows_tracker_preview = {
               "tracker: the heading's words stand on its block over Daylight UI's own, at any size",
@@ -291,7 +291,7 @@ return {
       tests = {
           test_cooldown_keys = { "cooldown keys: a weapon's enchant says which hand" },
       } },
-    { why = "retail's game says which spec a player has", -- PinnoUI: Daylight.GameSpec
+    { why = "retail's game says which spec a player has", -- PenUltimate UI: Daylight.GameSpec
       tests = {
           test_class_icons = { "spec icons: your own follows your talents" },
       } },
@@ -302,14 +302,14 @@ return {
     { why = "damage over time still to come is drawn on Forever only", -- Daylight UI: Dots.lua
       tests = {
           test_plates_slant = {
-              "slant: the shade of damage over time is PinnoUI's while the look is on, and leans with the printed end",
+              "slant: the shade of damage over time is PenUltimate UI's while the look is on, and leans with the printed end",
           },
           test_target_extras = {
               "target extras: Daylight UI's switches and colors, and its watch on your casts only while wanted",
               "target extras: the section holds every setting the signals draw from, once, and its preview shows each",
           },
       } },
-    { why = "boss frames are retail only; the test's own fake game is built as Forever", -- PinnoUI: Boss.lua
+    { why = "boss frames are retail only; the test's own fake game is built as Forever", -- PenUltimate UI: Boss.lua
       tests = {
           test_boss = { "boss: Forever has no boss units, so the module never builds" },
       } },

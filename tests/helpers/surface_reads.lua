@@ -39,14 +39,14 @@ end
 local COMMON = {
     ["general:accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
     ["general:shellStyle"] = { "a second shell style", "another plugin brings one; there is one to pick" },
-    ["PinnoUI:enabled"] = { "the live surface", "off, nothing of PinnoUI's is drawn, and the page says so" },
-    ["PinnoUI:instances"] = { "a setting", "the table of PinnoUI's frames, each of whose settings is read by its own name" },
-    ["PinnoUI:instances.general"] = { "a setting", "the table of the general look, each of whose settings is read by its own name" },
-    ["PinnoUI:instances.general.text.name"] = { "a setting", "Global appearance's; the state with names that follow tries it" },
-    ["PinnoUI:instances.general.font"] = { "a setting", "Global appearance's, whose own page sets it" },
-    ["PinnoUI:instances.general.unit.healthWell"] = { "a setting", "Global appearance's, whose own page sets it" },
-    ["PinnoUI:instances.general.text.color"] = { "a setting", "Global appearance's; the state with names that follow tries it" },
-    ["PinnoUI:instances.general.schema"] = { "a setting", "the version its store was saved with, which nobody picks" },
+    ["PenUltimateUI:enabled"] = { "the live surface", "off, nothing of PenUltimate UI's is drawn, and the page says so" },
+    ["PenUltimateUI:instances"] = { "a setting", "the table of PenUltimate UI's frames, each of whose settings is read by its own name" },
+    ["PenUltimateUI:instances.general"] = { "a setting", "the table of the general look, each of whose settings is read by its own name" },
+    ["PenUltimateUI:instances.general.text.name"] = { "a setting", "Global appearance's; the state with names that follow tries it" },
+    ["PenUltimateUI:instances.general.font"] = { "a setting", "Global appearance's, whose own page sets it" },
+    ["PenUltimateUI:instances.general.unit.healthWell"] = { "a setting", "Global appearance's, whose own page sets it" },
+    ["PenUltimateUI:instances.general.text.color"] = { "a setting", "Global appearance's; the state with names that follow tries it" },
+    ["PenUltimateUI:instances.general.schema"] = { "a setting", "the version its store was saved with, which nobody picks" },
 }
 
 -- What retail's code reads besides.
@@ -96,7 +96,7 @@ end
 R.buffs = {
     name = "buffs", files_as = "buffs", shares = 1,
     load = function() return require("buffs_parity").load({ module = true }) end, id = "buffs", tab = "General", tabs = { "General" },
-    files = { "DaylightUI_Buffs", "PinnoUI[/\\]Buffs[/\\]Buffs%.lua" }, apart = { "^Buffs:%a+%.([%w ]+)" },
+    files = { "DaylightUI_Buffs", "PenUltimateUI[/\\]Buffs[/\\]Buffs%.lua" }, apart = { "^Buffs:%a+%.([%w ]+)" },
     alone = { { "^Buffs:settings%.reminder%.", "the reminder icons are a row of their own" }, { "^Buffs:settings%.%a*%.?attach", "where a bar stands" },
         { "^UnitFrames:", "an aura list, swept with the setting that picks it" }, { "^Buffs:settings%.hideBlizzardFrames$", "whether the game's own bars go" },
         { "^Buffs:settings%.newGlow$", "motion" }, { "^Buffs:settings%.expiring$", "motion" } },
@@ -104,7 +104,7 @@ R.buffs = {
         ["Buffs:categories"] = { "a setting", "the table of the categories, each of whose settings is swept" },
         ["Buffs:settings.reminder.items.flask"] = { "a setting", "retail's reminder: it has no row and no flask on Forever" },
         ["Buffs:settings.reminder.items.rune"] = { "a setting", "retail's reminder: it has no row and no rune on Forever" },
-        ["PinnoUI:buffs.enabled"] = { "PinnoUI's paint", "the page's own switch: off, the preview is dimmed and draws what on would" },
+        ["PenUltimateUI:buffs.enabled"] = { "PenUltimate UI's paint", "the page's own switch: off, the preview is dimmed and draws what on would" },
     }),
     setters = setters({
         category("color", { { 0.1, 0.9, 0.9 } }, function(C, id, v) C.SetColor(id, v) end),
@@ -171,8 +171,8 @@ R.buffs = {
 R.bars = {
     name = "action bars", files_as = "bars", shares = 3,
     load = function() return require("bars_parity").load() end, id = "actionbars", tab = "Look", tabs = { "Look" },
-    files = { "DaylightUI_ActionBars", "PinnoUI[/\\]ActionBars[/\\]ActionBars%.lua" },
-    sometimes = { ["PinnoUI:instances.workspace.w"] = true, ["PinnoUI:instances.workspace.h"] = true },
+    files = { "DaylightUI_ActionBars", "PenUltimateUI[/\\]ActionBars[/\\]ActionBars%.lua" },
+    sometimes = { ["PenUltimateUI:instances.workspace.w"] = true, ["PenUltimateUI:instances.workspace.h"] = true },
     alone = { { "^ActionBars:bars%.[^m]", "another bar" }, { "^ActionBars:barLooks%.", "a bar's own look, swept with the shared one under it" },
         { "^ActionBars:bars%.main%.paging", "which actions the bar holds" }, { "^ActionBars:bars%.main%.autoPage$", "which actions the bar holds" },
         { "^ActionBars:bars%.main%.prowlBar$", "which actions the bar holds" }, { "^ActionBars:bars%.main%.fade", "how the bar fades in play" },
@@ -184,10 +184,10 @@ R.bars = {
     excused = excused({
         ["ActionBars:checkEmptyBars"] = { "an old profile's empty bars", "a note of bars 5 to 8, dropped as soon as the game sends their actions" },
         ["ActionBars:hideBags"] = OLD, ["ActionBars:hideMicro"] = OLD, ["ActionBars:cdmLayout"] = OLD,
-        ["PinnoUI:instances.workspace.w"] = { "a setting", "the settings window's own width" },
-        ["PinnoUI:instances.workspace.h"] = { "a setting", "the settings window's own height" },
-        ["PinnoUI:actionbars.enabled"] = { "the held look", "the page's own switch: off, the preview is dimmed and draws what on would" },
-        ["PinnoUI:meter.enabled"] = { "PinnoUI's meter", "a window of its own, on its own page" },
+        ["PenUltimateUI:instances.workspace.w"] = { "a setting", "the settings window's own width" },
+        ["PenUltimateUI:instances.workspace.h"] = { "a setting", "the settings window's own height" },
+        ["PenUltimateUI:actionbars.enabled"] = { "the held look", "the page's own switch: off, the preview is dimmed and draws what on would" },
+        ["PenUltimateUI:meter.enabled"] = { "PenUltimate UI's meter", "a window of its own, on its own page" },
     }),
     setters = setters({
         { "^ActionBars:bars%.%w+%.corner$", { "topleft", "topright", "bottomleft", "bottomright" } },
@@ -220,7 +220,7 @@ R.bars = {
 
 -- == Minimap ==
 
-local THREAT = { "PinnoUI's threat window", "a window of its own, on its own page" }
+local THREAT = { "PenUltimate UI's threat window", "a window of its own, on its own page" }
 
 -- A choice of data text name's own menu, which draws the text again.
 local function picked(key, name, values)
@@ -237,7 +237,7 @@ local XPBAR = { "the experience bar", "the data bar asks whether it stands on it
 R.minimap = {
     name = "minimap", files_as = "minimap", shares = 2,
     load = function() return require("minimap_parity").load() end, id = "minimap", tab = "General", tabs = { "General", { "datatexts", "Texts" } },
-    files = { "DaylightUI_InfoPanel", "PinnoUI[/\\]Minimap[/\\]Minimap%.lua" },
+    files = { "DaylightUI_InfoPanel", "PenUltimateUI[/\\]Minimap[/\\]Minimap%.lua" },
     alone = { { "^InfoPanel:meters?%d?%.windows", "another meter window" }, { "^InfoPanel:xp%.", "the XP bar" }, { "^InfoPanel:rep%.", "the reputation bar" },
         { "^InfoPanel:threat%.", "the threat meter" }, { "^InfoPanel:databar%.", "the bar along the screen's edge" }, { "^InfoPanel:report%.", "the meter's report" },
         { "^InfoPanel:data%.panels%.", "the texts picked for a strip" }, { "^InfoPanel:orbs%.", "the experience orbs" }, { "^InfoPanel:breakdownWin%.", "another window" },
@@ -246,38 +246,38 @@ R.minimap = {
 
     -- Read only while the meter is on, which one share alone sweeps.
 
-    sometimes = { ["PinnoUI:threat.enabled"] = true, ["PinnoUI:instances.threat.dock"] = true, ["PinnoUI:instances.threat.dockTo"] = true,
-        ["PinnoUI:instances.threat.dockW"] = true, ["PinnoUI:instances.threat.shown"] = true, ["PinnoUI:instances.threat.w"] = true },
+    sometimes = { ["PenUltimateUI:threat.enabled"] = true, ["PenUltimateUI:instances.threat.dock"] = true, ["PenUltimateUI:instances.threat.dockTo"] = true,
+        ["PenUltimateUI:instances.threat.dockW"] = true, ["PenUltimateUI:instances.threat.shown"] = true, ["PenUltimateUI:instances.threat.w"] = true },
     excused = excused({
         ["InfoPanel:map.enabled"] = { "the live map", "without Daylight UI's map there is none to dress, and the page says so" },
         ["InfoPanel:data.panels"] = { "a setting", "the table of the plugins' strips, each of whose slots is swept" },
-        ["InfoPanel:data.panels.PinnoUI:minimap"] = { "a setting", "the table of the strip's slots, each of which is swept" },
+        ["InfoPanel:data.panels.PenUltimateUI:minimap"] = { "a setting", "the table of the strip's slots, each of which is swept" },
         ["InfoPanel:meter2"] = OLD, ["InfoPanel:xp.customLo"] = OLD, ["InfoPanel:xp.customHi"] = OLD,
         ["InfoPanel:xp.shell.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
         ["InfoPanel:rep.shell.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
         ["general:frameLocks"] = { "a setting", "the table of the locked movers, each of which is swept" },
-        ["PinnoUI:minimap.globalFollow"] = { "the marks of settings that follow Global appearance", "the source tags write them (test_global_links_panels.lua)" },
-        ["PinnoUI:databar.dropAlpha"] = DATABAR, ["PinnoUI:databar.dropColor"] = DATABAR, ["PinnoUI:databar.dropSize"] = DATABAR,
-        ["PinnoUI:databar.iconSource"] = DATABAR, ["PinnoUI:databar.inkColor"] = DATABAR, ["PinnoUI:databar.inkSize"] = DATABAR,
-        ["PinnoUI:databar.lean"] = DATABAR, ["PinnoUI:databar.look"] = DATABAR, ["PinnoUI:databar.rimColor"] = DATABAR,
-        ["PinnoUI:databar.rimSize"] = DATABAR, ["PinnoUI:databar.stripAlpha"] = DATABAR, ["PinnoUI:databar.stripColor"] = DATABAR,
-        ["PinnoUI:databar.textColor"] = DATABAR, ["PinnoUI:databar.textFace"] = DATABAR, ["PinnoUI:databar.textSource"] = DATABAR,
-        ["PinnoUI:instances.xp.adopted"] = XPBAR, ["PinnoUI:instances.xp.h"] = XPBAR, ["PinnoUI:instances.xp.look"] = XPBAR,
-        ["PinnoUI:instances.xp.schema"] = XPBAR, ["PinnoUI:instances.xp.w"] = XPBAR,
-        ["PinnoUI:minimap.schema"] = { "the mark of the settings' build", "read at a load alone" },
-        ["PinnoUI:minimap.enabled"] = { "PinnoUI's border and strip", "the page's own switch: off, the preview is dimmed and draws what on would" },
-        ["PinnoUI:threat.enabled"] = THREAT, ["PinnoUI:instances.threat.dock"] = THREAT, ["PinnoUI:instances.threat.dockTo"] = THREAT,
-        ["PinnoUI:instances.threat.dockW"] = THREAT, ["PinnoUI:instances.threat.rowStyle"] = THREAT,
-        ["PinnoUI:instances.threat.shown"] = THREAT, ["PinnoUI:instances.threat.w"] = THREAT,
+        ["PenUltimateUI:minimap.globalFollow"] = { "the marks of settings that follow Global appearance", "the source tags write them (test_global_links_panels.lua)" },
+        ["PenUltimateUI:databar.dropAlpha"] = DATABAR, ["PenUltimateUI:databar.dropColor"] = DATABAR, ["PenUltimateUI:databar.dropSize"] = DATABAR,
+        ["PenUltimateUI:databar.iconSource"] = DATABAR, ["PenUltimateUI:databar.inkColor"] = DATABAR, ["PenUltimateUI:databar.inkSize"] = DATABAR,
+        ["PenUltimateUI:databar.lean"] = DATABAR, ["PenUltimateUI:databar.look"] = DATABAR, ["PenUltimateUI:databar.rimColor"] = DATABAR,
+        ["PenUltimateUI:databar.rimSize"] = DATABAR, ["PenUltimateUI:databar.stripAlpha"] = DATABAR, ["PenUltimateUI:databar.stripColor"] = DATABAR,
+        ["PenUltimateUI:databar.textColor"] = DATABAR, ["PenUltimateUI:databar.textFace"] = DATABAR, ["PenUltimateUI:databar.textSource"] = DATABAR,
+        ["PenUltimateUI:instances.xp.adopted"] = XPBAR, ["PenUltimateUI:instances.xp.h"] = XPBAR, ["PenUltimateUI:instances.xp.look"] = XPBAR,
+        ["PenUltimateUI:instances.xp.schema"] = XPBAR, ["PenUltimateUI:instances.xp.w"] = XPBAR,
+        ["PenUltimateUI:minimap.schema"] = { "the mark of the settings' build", "read at a load alone" },
+        ["PenUltimateUI:minimap.enabled"] = { "PenUltimate UI's border and strip", "the page's own switch: off, the preview is dimmed and draws what on would" },
+        ["PenUltimateUI:threat.enabled"] = THREAT, ["PenUltimateUI:instances.threat.dock"] = THREAT, ["PenUltimateUI:instances.threat.dockTo"] = THREAT,
+        ["PenUltimateUI:instances.threat.dockW"] = THREAT, ["PenUltimateUI:instances.threat.rowStyle"] = THREAT,
+        ["PenUltimateUI:instances.threat.shown"] = THREAT, ["PenUltimateUI:instances.threat.w"] = THREAT,
         ["InfoPanel:map.frameStyle.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
         ["InfoPanel:threat.frameStyle.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
         ["InfoPanel:frameStyle.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
     }),
     setters = setters({
-        { "^InfoPanel:data%.panels%.PinnoUI:minimap%.slot2$", function() return stub.infopanel.DataTexts.ORDER end, function(w, _, v)
+        { "^InfoPanel:data%.panels%.PenUltimateUI:minimap%.slot2$", function() return stub.infopanel.DataTexts.ORDER end, function(w, _, v)
             w:pick(2, v or w.ns.Minimap.SPEC.slots[2])
         end },
-        { "^InfoPanel:data%.panels%.PinnoUI:minimap%.slot%d$", { "gold", "professions" }, function(w, path, v)
+        { "^InfoPanel:data%.panels%.PenUltimateUI:minimap%.slot%d$", { "gold", "professions" }, function(w, path, v)
             local i = tonumber(path:match("%d$"))
             w:pick(i, v or w.ns.Minimap.SPEC.slots[i])
         end },
@@ -340,18 +340,18 @@ for _, style in ipairs({ "rich", "simple", "verysimple" }) do
     R[style] = {
         name = "tooltips, " .. style, files_as = "tips_" .. style, shares = 1,
         load = function() return require("tooltips_parity").load(style) end, id = "tooltips", tab = "General", tabs = { "General" },
-        files = { "DaylightUI_Tooltip", "PinnoUI[/\\]Tooltips[/\\]Tooltips%.lua" },
+        files = { "DaylightUI_Tooltip", "PenUltimateUI[/\\]Tooltips[/\\]Tooltips%.lua" },
         alone = { { "^Tooltip:anchor", "where a tooltip stands" }, { "^Tooltip:padCorner$", "where a tooltip stands" }, { "^Tooltip:hideInCombat$", "when a tooltip shows" },
             { "^Tooltip:healthBar$", "a unit's bar; this is an item" }, { "^Tooltip:barHeight$", "a unit's bar; this is an item" },
             { "^Tooltip:layout%.[^i]", "another thing's card" }, { "^Tooltip:pieces%.[^i]", "another thing's card" } },
         excused = excused({
             ["Tooltip:mobBar"] = OLD, ["Tooltip:addonLines"] = OLD,
             ["Tooltip:frameStyle.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
-            ["PinnoUI:tooltips.borderSource"] = SHARED, ["PinnoUI:tooltips.borderColor"] = SHARED, ["PinnoUI:tooltips.borderAlpha"] = SHARED,
-            ["PinnoUI:tooltips.borderSize"] = SHARED,
-            ["PinnoUI:tooltips.schema"] = { "a setting", "the number of the saved settings' own form" },
-            ["PinnoUI:tooltips.enabled"] = { "PinnoUI's border", "the page's own switch: off, the preview is dimmed and draws what on would" },
-            ["PinnoUI:windows.enabled"] = { "PinnoUI's border", "the switch of all its windows: off, the page says so" },
+            ["PenUltimateUI:tooltips.borderSource"] = SHARED, ["PenUltimateUI:tooltips.borderColor"] = SHARED, ["PenUltimateUI:tooltips.borderAlpha"] = SHARED,
+            ["PenUltimateUI:tooltips.borderSize"] = SHARED,
+            ["PenUltimateUI:tooltips.schema"] = { "a setting", "the number of the saved settings' own form" },
+            ["PenUltimateUI:tooltips.enabled"] = { "PenUltimate UI's border", "the page's own switch: off, the preview is dimmed and draws what on would" },
+            ["PenUltimateUI:windows.enabled"] = { "PenUltimate UI's border", "the switch of all its windows: off, the page says so" },
         }),
         setters = setters({ { "^Tooltip:layout%.item$", { "stats|numbers,effects|foot", "foot,quote|numbers|stats,effects" } },
             { "^Tooltip:layout%.%l+$", { "effects|foot" } } }),
@@ -385,7 +385,7 @@ local AURAS = { "auraAlpha", "auraColor", "auraCount", "auraCountColor", "auraDr
     "auraLook", "auraNone", "auraRim", "auraTag", "auraText", "ccBeside" }
 
 local plates = {
-    id = "plates", files = { "DaylightUI_Nameplates", "PinnoUI[/\\]Nameplates[/\\]Plates%.lua", "PinnoUI[/\\]UnitFrames[/\\]Combo%.lua" },
+    id = "plates", files = { "DaylightUI_Nameplates", "PenUltimateUI[/\\]Nameplates[/\\]Plates%.lua", "PenUltimateUI[/\\]UnitFrames[/\\]Combo%.lua" },
     tabs = { "General", "Body", "Rail", "Combo points" },
     apart = { "^Nameplates:media%.(%w+)" },
     alone = {
@@ -404,15 +404,15 @@ local plates = {
         { "^Nameplates:hoverLight$", "the light under the pointer" }, { "^Nameplates:media%.font$", "each text has a font of its own" },
     },
     same = function(path)
-        local key = path:match("^PinnoUI:plates%.(%w+)$")
-        return { path, key and "PinnoUI:plates.target." .. key, key and "PinnoUI:plates.other." .. key }
+        local key = path:match("^PenUltimateUI:plates%.(%w+)$")
+        return { path, key and "PenUltimateUI:plates.target." .. key, key and "PenUltimateUI:plates.other." .. key }
     end,
     sometimes = { ["UnitFrames:combo.pair"] = true, ["Nameplates:frameStyle.accentPair"] = true },    -- Daylight UI 3.1 asks these in some states alone
     excused = excused({
-        ["PinnoUI:plates.enabled"] = { "PinnoUI's look", "the page's own switch: off, the preview is dimmed and draws what on would" },
-        ["PinnoUI:combo.enabled"] = { "the points on the target's frame", "their own page's switch" },
-        ["PinnoUI:plates.target"] = { "a setting", "the table of the target's set, each of whose settings is swept" },
-        ["PinnoUI:plates.other"] = { "a setting", "the table of the others' set, each of whose settings is swept" },
+        ["PenUltimateUI:plates.enabled"] = { "PenUltimate UI's look", "the page's own switch: off, the preview is dimmed and draws what on would" },
+        ["PenUltimateUI:combo.enabled"] = { "the points on the target's frame", "their own page's switch" },
+        ["PenUltimateUI:plates.target"] = { "a setting", "the table of the target's set, each of whose settings is swept" },
+        ["PenUltimateUI:plates.other"] = { "a setting", "the table of the others' set, each of whose settings is swept" },
         ["Nameplates:frameStyle.accentPair"] = { "an accent pair of its own", "nothing sets one: the installer's sample cards alone carry it, in a look of theirs" },
         ["UnitFrames:combo.pair"] = { "a setting", "no setting of the points: Daylight UI's painter asks it of retail's other rows" },
     }), setters = setters({
@@ -467,10 +467,10 @@ local function platePage(o)
     for path, e in pairs(plates.excused) do why[path] = e end
     for _, key in ipairs(AURAS) do
         local paper = { "a debuff's paper", "an aura; the mobs carry none" }
-        why["PinnoUI:plates." .. key] = paper
-        if o.set then why["PinnoUI:plates." .. o.set .. "." .. key] = paper end
+        why["PenUltimateUI:plates." .. key] = paper
+        if o.set then why["PenUltimateUI:plates." .. o.set .. "." .. key] = paper end
     end
-    why["PinnoUI:plates." .. (o.set or "target") .. ".globalFollow"] = { "a setting", "the marks of Use global; the state with names that follow is them" }
+    why["PenUltimateUI:plates." .. (o.set or "target") .. ".globalFollow"] = { "a setting", "the marks of Use global; the state with names that follow is them" }
     p.excused = excused(why)
     p.load = function() return require("plates_parity").load({ class = "ROGUE", module = true, points = true }) end
     return p

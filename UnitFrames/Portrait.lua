@@ -1,4 +1,4 @@
--- PinnoUI's class portraits (Study 058-C-R2, the owner's selection JSON; docs/tasks/p3-portraits.yaml):
+-- PenUltimate UI's class portraits (Study 058-C-R2, the owner's selection JSON; docs/tasks/p3-portraits.yaml):
 -- a square of class art in a housing beside the Player, the Target, each Party member and each PvP frame, as a
 -- part of the unit factory (Player.New's D.parts). Each draws three layers on its own frame:
 -- the housing's well, the art over it, and the edge stroke centered on the outline, with an outer line. It is
@@ -20,8 +20,8 @@
 -- A Player or a Target has one picture: its portrait, when on, stands in for the eye art (Eyes.lua), and both pages pick it
 -- with Portrait.Picture and Portrait.Pick.
 --
--- Settings are PinnoUI's own (portraits.* in Options.lua), shipped off. Every portrait draws
--- from one snapshot of them and of PinnoUI's own switch, taken by Portrait.Apply out of
+-- Settings are PenUltimate UI's own (portraits.* in Options.lua), shipped off. Every portrait draws
+-- from one snapshot of them and of PenUltimate UI's own switch, taken by Portrait.Apply out of
 -- combat, so a change made in a fight reaches placement and drawing together once it ends. The
 -- portrait takes no mouse input. A secure button of its own covers its place (P.Clicks).
 --
@@ -82,7 +82,7 @@ function Portrait.Get(key)
 end
 
 -- The settings the portraits draw from: taken whole by Portrait.Take, read through S. master is
--- PinnoUI's own switch, so turning it off in a fight waits with the frames' layout too. A take
+-- PenUltimate UI's own switch, so turning it off in a fight waits with the frames' layout too. A take
 -- that raised keeps the last whole snapshot and marks it stale, so the next refresh takes it
 -- again (P.Refresh).
 local snap, stale
@@ -118,7 +118,7 @@ local function S(key)
     return snap[key]
 end
 
--- Whether unit's portraits draw at all: PinnoUI, the portraits switch and the unit's own.
+-- Whether unit's portraits draw at all: PenUltimate UI, the portraits switch and the unit's own.
 function Portrait.On(unit)
     return S("master") == true and S("enabled") == true and DRAWS[unit] == true and S(unit) == true
 end

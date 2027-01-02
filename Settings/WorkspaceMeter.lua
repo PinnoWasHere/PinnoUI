@@ -1,5 +1,5 @@
 -- The meter's pages in the workspace, grouped by player intent (settings contract 7.11):
--- Windows, Layout, Content, Appearance, Visibility, and the details window's. Every control is a PinnoUI setting the
+-- Windows, Layout, Content, Appearance, Visibility, and the details window's. Every control is a PenUltimate UI setting the
 -- owner placed or a sizing, scale, construction or opacity option of the production standard;
 -- each applies at once to the selected window and to the live specimen, the real meter renderer
 -- on fixture rows.
@@ -99,11 +99,11 @@ local function moverKey() return Layout.MoverKey("meter." .. WM.selected) end
 -- == Pages ==
 
 -- The module's switch, in the header and on its first page. Daylight UI's own switch for the
--- main meter window goes with PinnoUI's, from this click alone (Daylight.SyncNativeSwitch; see
+-- main meter window goes with PenUltimate UI's, from this click alone (Daylight.SyncNativeSwitch; see
 -- WorkspaceSecondary.lua's WS.Switch for the full reasoning). Another window the player adds
 -- gets its own native switch when it is made (Meter.lua), not here.
 local function switch(parent)
-    return Controls.Check(parent, { label = "PinnoUI meter",
+    return Controls.Check(parent, { label = "PenUltimate UI meter",
         get = function() return ns.IsOn("meter.enabled") end,
         set = function(v)
             v = v == true
@@ -112,7 +112,7 @@ local function switch(parent)
             if not v then Daylight.SyncNativeSwitch("meter:main", false) end
             changed()
         end,
-        reset = Workspace.DaylightReset("PinnoUI", "meter.enabled") })
+        reset = Workspace.DaylightReset("PenUltimateUI", "meter.enabled") })
 end
 
 -- The name of the window picked() gives, for the player's own windows. off() rests it.
@@ -257,7 +257,7 @@ local content = rows({
     { dropdown("Numbers", "numbers", NUMBERS), check("Rank numbers", "rank"), check("Total", "showTotal") },
     { check("Per second", "showRate"), check("Share", "showShare"), check("Always show me", "showMe") },
     "Class icons",
-    { note = "The pictures are PinnoUI's class portraits. Their Art style is under Unit frames, Portraits." },
+    { note = "The pictures are PenUltimate UI's class portraits. Their Art style is under Unit frames, Portraits." },
     { Workspace.Consumed("InfoPanel", windowSetting("icons"), { label = "Bar icons", kind = "dropdown" }) },
     { slider("Icon size", "icon.size", 30, 150, 5, 100, "Its share of the row's height."), slider("Icon gap", "icon.gap", 0, 20),
         slider("Icon opacity", "icon.alpha", 0, 100, 5, 100) },
@@ -446,8 +446,8 @@ local function strip() return st().headerStyle == "totals" end
 
 local appearance = rows(joined({
     -- Settings contract 7.11.3 (ledger 1.9af, 1.9ah): the rows' text as one familiar set, then
-    -- PinnoUI's own header and Personal Readout texts. No per-element settings. Fonts offer
-    -- PinnoUI's General font first; the name colors are Daylight UI's own settings.
+    -- PenUltimate UI's own header and Personal Readout texts. No per-element settings. Fonts offer
+    -- PenUltimate UI's General font first; the name colors are Daylight UI's own settings.
     "Fonts",
     { dropdown("Row font", "font", FONTS), dropdown("Numbers font", "numberFont", NUMBER_FONTS),
         dropdown("Text outline", "outline", function() return Style.OUTLINES end) },
@@ -775,7 +775,7 @@ local function picked(page)
 end
 
 Workspace.AddModule({
-    id = "meters", label = "Damage meters", subtitle = "PinnoUI meter windows on Daylight UI's data",
+    id = "meters", label = "Damage meters", subtitle = "PenUltimate UI meter windows on Daylight UI's data",
     enabled = "meter.enabled", switch = switch, preview = { note = "native", parts = WM.Parts("meters", WM.Specimen) },
     tabs = {
         { id = "windows", label = "Windows", rows = Theirs.Rows(windows, { { METERS, "All meters" } }), specimen = drawSpecimen, specimenHeight = specimenHeight },

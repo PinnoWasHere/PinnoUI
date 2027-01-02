@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("tooltip_world")
 
--- A plain tooltip's name in comic letters over one line in the tooltip's color (PinnoUI/Tooltips/TipTitle.lua; Study 094, A).
+-- A plain tooltip's name in comic letters over one line in the tooltip's color (PenUltimateUI/Tooltips/TipTitle.lua; Study 094, A).
 
 local Item, Spell, Unit = 0, 1, 2
 

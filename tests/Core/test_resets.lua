@@ -1,13 +1,13 @@
 local stub = require("stub")
 
--- Individual reset marks in PinnoUI Settings (ledger 1.9ai item 3, settings contract 5.8):
+-- Individual reset marks in PenUltimate UI Settings (ledger 1.9ai item 3, settings contract 5.8):
 -- an arrow beside each resettable setting, shown only while it is off its default. A
--- PinnoUI key loses its stored value (or takes its registered default back); a Daylight UI
+-- PenUltimate UI key loses its stored value (or takes its registered default back); a Daylight UI
 -- key goes back through public me.ResetSetting and nothing else is written; a font returns to
 -- its registered default. Each reset touches its own setting and redraws at once.
 
--- PinnoUI on Daylight UI with its Info Panel and chat, as the game loads them, with Daylight
--- UI's damage meter switched on (fixture setup, not a PinnoUI write).
+-- PenUltimate UI on Daylight UI with its Info Panel and chat, as the game loads them, with Daylight
+-- UI's damage meter switched on (fixture setup, not a PenUltimate UI write).
 local function load()
     local DUI, ns = stub.LoadPlugin({ module = true, infopanel = true, chat = true })
     DUI:Set("InfoPanel", "meter.enabled", true)
@@ -149,7 +149,7 @@ T.test("reset mark: a Daylight UI setting resets through me.ResetSetting and not
     T.eq(ns.API.IsDefault("InfoPanel", "meter.nameColorBy"), true, "Daylight UI's default again")
     T.eq(c.o.get(), ns.API.GetDefault("InfoPanel", "meter.nameColorBy"), "the control shows it")
     T.falsy(shown(c), "hidden again")
-    T.deq(plain(store), before, "no PinnoUI setting moved")
+    T.deq(plain(store), before, "no PenUltimate UI setting moved")
     if ns.me.Off then ns.me.Off(h) end
     ns.me.SetSetting, ns.me.ResetSetting, ns.me.Override = set, reset, override
     ns.Workspace.Close()
@@ -188,7 +188,7 @@ T.test("reset mark: a component font resets to its registered default, General",
     ns.Workspace.Close()
 end)
 
-T.test("reset mark: the arrow is drawn through Render in PinnoUI's colors with Daylight UI's tooltip", function()
+T.test("reset mark: the arrow is drawn through Render in PenUltimate UI's colors with Daylight UI's tooltip", function()
     local ns = load()
     local c = control(ns, "chat", 2, "Line spacing")
     ns.Controls.Set(c, 9)
@@ -229,8 +229,8 @@ end)
 
 T.test("reset mark: a module switch resets through Daylight UI's plugin row", function()
     local ns, DUI = load()
-    local c = control(ns, "threat", 1, "PinnoUI threat")
-    local default = ns.API.GetDefault("PinnoUI", "threat.enabled")
+    local c = control(ns, "threat", 1, "PenUltimate UI threat")
+    local default = ns.API.GetDefault("PenUltimateUI", "threat.enabled")
     ns.Controls.Set(c, not default)
     T.truthy(shown(c))
     click(c)

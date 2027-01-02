@@ -2,7 +2,7 @@ local stub = require("stub")
 local H = require("pu_harness")
 
 -- Daylight UI's guard checks (its tests/Core/test_guards.lua, loaded from the checkout),
--- run on PinnoUI's shipped files: patterns that broke the game before, each
+-- run on PenUltimate UI's shipped files: patterns that broke the game before, each
 -- named after its bug, with reviewed exceptions in tests/helpers/guards_allow.lua. Its two
 -- checks of Daylight UI's own module layout are left out.
 
@@ -38,7 +38,7 @@ T.test("guards: the shipped list is found (the checks above aren't empty)", func
     end
     T.truthy(#files > 0, "found " .. #files .. " shipped files")
     local dir = stub.PLUGIN_DIR
-    T.truthy(set[dir .. "PinnoUI.lua"], "PinnoUI.lua is in the shipped list")
+    T.truthy(set[dir .. "PenUltimateUI.lua"], "PenUltimateUI.lua is in the shipped list")
 end)
 
 -- A line each rule must catch. A rule Daylight UI adds at a re-pin needs a line here.
@@ -48,8 +48,8 @@ local SAMPLES = {
     ["quest-marker-show"] = "poiButton:Show()",
     ["open-chat"] = 'ChatFrame_OpenChat("/w ")',
     ["confirm-delete-item"] = "C_Item.ConfirmDeleteItem()",
-    ["static-popup"] = 'StaticPopupDialogs["PINNOUI_X"] = {}',
-    ["special-frames"] = 'tinsert(UISpecialFrames, "PinnoUIWindow")',
+    ["static-popup"] = 'StaticPopupDialogs["PENULTIMATEUI_X"] = {}',
+    ["special-frames"] = 'tinsert(UISpecialFrames, "PenUltimateUIWindow")',
     ["tooltip-hook"] = "TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, fn)",
     ["class-icon-art"] = "icon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[token]))",
     ["mouseisover"] = "if MouseIsOver(f) then",
@@ -68,6 +68,6 @@ end)
 
 T.test("guards: the plugin's own frames may set scripts by name, game frames may not", function()
     local allow = require("guards_allow").setscript
-    T.truthy(allow["PinnoUI.lua|PinnoUIMover"], "a PinnoUI name")
-    T.falsy(allow["PinnoUI.lua|PlayerFrame"], "a game frame's name")
+    T.truthy(allow["PenUltimateUI.lua|PenUltimateUIMover"], "a PenUltimate UI name")
+    T.falsy(allow["PenUltimateUI.lua|PlayerFrame"], "a game frame's name")
 end)

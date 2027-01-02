@@ -1,19 +1,19 @@
--- PinnoUI's side of the test harness.
+-- PenUltimate UI's side of the test harness.
 --
 -- The fake game is Daylight UI's own (tests/stub.lua and its helpers), loaded at run
 -- time from a Daylight UI checkout at the tag in tests/pin.lua. None of its code is
 -- copied here. This file finds the checkout, loads its harness modules, and fits the
--- fake game to PinnoUI by wrapping its functions and swapping its locals
+-- fake game to PenUltimate UI by wrapping its functions and swapping its locals
 -- through the debug library. Each local it reaches for is asserted by name, so a
 -- re-pin that renames one fails with the name.
 
 local H = {}
 
 -- Paths. PU_ROOT is the addon folder as seen from the working folder: "" in the public
--- repo, "PinnoUI/" when the private project runs the suite. PU_EXTRA_TESTS adds
+-- repo, "PenUltimateUI/" when the private project runs the suite. PU_EXTRA_TESTS adds
 -- a second test folder (the private project's own tests).
 
-H.ROOT = rawget(_G, "PU_ROOT") or os.getenv("PINNOUI_ROOT") or ""
+H.ROOT = rawget(_G, "PU_ROOT") or os.getenv("PENULTIMATEUI_ROOT") or ""
 H.TESTS = H.ROOT .. "tests/"
 H.EXTRA_TESTS = rawget(_G, "PU_EXTRA_TESTS")
 H.PIN = assert(loadfile(H.TESTS .. "pin.lua"))()
@@ -220,11 +220,11 @@ local function fitRestrictions()
     end
 end
 
--- PINNOUI_GAME=retail runs any test on Daylight UI's fake retail game, with a character of the
--- class PINNOUI_CLASS names (a warrior without it, which the shared tests assume), unless the test asks for a game itself. A test
+-- PENULTIMATEUI_GAME=retail runs any test on Daylight UI's fake retail game, with a character of the
+-- class PENULTIMATEUI_CLASS names (a warrior without it, which the shared tests assume), unless the test asks for a game itself. A test
 -- that loads with retail = "<class>" gets the same for that load. The
 -- game's retail code comes from Daylight UI's tools/fetch_blizzard.py --game retail.
-local GAME, CLASS = os.getenv("PINNOUI_GAME"), os.getenv("PINNOUI_CLASS")
+local GAME, CLASS = os.getenv("PENULTIMATEUI_GAME"), os.getenv("PENULTIMATEUI_CLASS")
 
 -- The most a class resource counted in points holds, by its power type. The fake game answers with the unit's own
 -- power there (a mage's mana, 10000), and Daylight UI builds one frame for each point.
@@ -333,7 +333,7 @@ local function fitReset()
     end
 end
 
--- == PinnoUI on top of Daylight UI ==
+-- == PenUltimate UI on top of Daylight UI ==
 
 -- The name a .toc gives each game, in "[AllowLoadGameType standard]" after a file only that game loads.
 local GAME_TYPES = { camelot = "forever", standard = "retail" }
@@ -365,7 +365,7 @@ local function holder(region)
 end
 
 -- The parts a new player starts with that a test switches on for itself: without opts.asShipped they start off and the setup
--- guide has no PinnoUI page (Preset.lua), so a test loads and measures only what it is about.
+-- guide has no PenUltimate UI page (Preset.lua), so a test loads and measures only what it is about.
 local PARTS = { "actionbars", "arena", "buffs", "focus", "minimap", "party", "pet", "plates", "player", "raid", "target",
     "targettarget", "tooltips", "totems", "windows" }
 
@@ -380,9 +380,9 @@ local function partsOff(DUI, addon)
     return function() DUI.RegisterModule = register end
 end
 
--- Daylight UI (opts as stub.Load), then PinnoUI from its .toc the way the
+-- Daylight UI (opts as stub.Load), then PenUltimate UI from its .toc the way the
 -- client loads it: after Daylight UI, before login, Libs/ left out. opts.everyFile loads the
--- other game's files too. Returns DUI, PinnoUI's namespace and UF.
+-- other game's files too. Returns DUI, PenUltimate UI's namespace and UF.
 local function loadPlugin(opts)
     opts = opts or {}
     local toc = stub.PLUGIN_TOC
@@ -424,7 +424,7 @@ local function loadPlugin(opts)
     return DUI, ns, UF
 end
 
--- Is a chunk source ("@path" or a path) one of the files PinnoUI's .toc lists?
+-- Is a chunk source ("@path" or a path) one of the files PenUltimate UI's .toc lists?
 local pluginFiles = {}
 function H.IsPluginFile(source)
     local toc = stub.PLUGIN_TOC
@@ -437,7 +437,7 @@ function H.IsPluginFile(source)
         pluginFiles[toc] = set
     end
     local path = tostring(source):gsub("^@", ""):gsub("\\", "/"):gsub("^%./", "")
-    return set[path] == true or H.ROOT == "" and path:sub(1, 8) == "PinnoUI/" and set[path:sub(9)] == true
+    return set[path] == true or H.ROOT == "" and path:sub(1, 8) == "PenUltimateUI/" and set[path:sub(9)] == true
 end
 
 -- Each OnUpdate script's source, looked up once.
@@ -515,9 +515,9 @@ function H.PluginDriverCount()
     return n
 end
 
--- PinnoUI's own animation templates, from the .xml lines of its .toc (Motion.xml). This
+-- PenUltimate UI's own animation templates, from the .xml lines of its .toc (Motion.xml). This
 -- client makes a TextureCoordTranslation only from XML, and Daylight UI's stub learns only
--- Daylight UI's XML, so the fake learns PinnoUI's the same way: a group made from one of
+-- Daylight UI's XML, so the fake learns PenUltimate UI's the same way: a group made from one of
 -- them gets its looping and its TextureCoordTranslation, aimed at the region it was made on.
 -- The .toc reader above stays Lua-only, so the load-order checks are unchanged.
 local templatesOf = {}
@@ -795,7 +795,7 @@ end
 -- The client refuses a secret argument from tainted code to a method its docs mark
 -- SecretArguments AllowedWhenUntainted or NotAllowed. The fake game's own guard never fires for
 -- addon code, because it asks fromAddon(1) about its own frame. This guard asks about the
--- caller and refuses PinnoUI's code only; the fake game, Blizzard's code and Daylight UI pass.
+-- caller and refuses PenUltimate UI's code only; the fake game, Blizzard's code and Daylight UI pass.
 --
 -- Most names refuse on every widget type (stub.refusesSecrets, from Daylight UI's
 -- tests/widget_api.lua). A few refuse on some types and accept on others (Slider:SetValue
@@ -870,10 +870,10 @@ local function fitSecretArgs()
     local function ours(source)
         if H.IsPluginFile(source) then return true end
         local path = tostring(source):gsub("\\", "/")
-        return path:find("PinnoUI_Dev/", 1, true) ~= nil and not path:find("PinnoUI_Dev/tests/", 1, true)
+        return path:find("PenUltimateUI_Dev/", 1, true) ~= nil and not path:find("PenUltimateUI_Dev/tests/", 1, true)
     end
 
-    -- Raises the client's error when the guard's caller is PinnoUI's code.
+    -- Raises the client's error when the guard's caller is PenUltimate UI's code.
     local function refuse(k, i)
         local level, info = 3, debug.getinfo(3, "Sl")
         while info and info.what == "C" do
@@ -987,13 +987,13 @@ local function fitAnchorCount()
 end
 
 -- With the addon folder as the working folder, its files still load under the name
--- "PinnoUI/<file>": the tests tell PinnoUI's code from the rest by that name.
+-- "PenUltimateUI/<file>": the tests tell PenUltimate UI's code from the rest by that name.
 local function nameChunks()
     if H.ROOT ~= "" then return end
     local real = loadfile
     _G.loadfile = function(path, ...)
         if type(path) ~= "string" or path:find("^tests/") or not H.IsPluginFile(path) then return real(path, ...) end
-        return load(H.read(path), "@PinnoUI/" .. path)
+        return load(H.read(path), "@PenUltimateUI/" .. path)
     end
 end
 
@@ -1023,7 +1023,7 @@ function H.loadStub()
 
     stub.Holder = holder
     stub.DUI_ROOT = H.DUI_ROOT
-    stub.PLUGIN_TOC = (os.getenv("PINNOUI_TOC") or (H.ROOT .. "PinnoUI.toc")):gsub("\\", "/")
+    stub.PLUGIN_TOC = (os.getenv("PENULTIMATEUI_TOC") or (H.ROOT .. "PenUltimateUI.toc")):gsub("\\", "/")
     -- The addon folder as seen from the working folder: "" when the suite runs inside it.
     stub.PLUGIN_DIR = stub.PLUGIN_TOC:match("^(.*/)") or ""
     stub.ReadToc = readToc
@@ -1057,7 +1057,7 @@ end
 --   rename    { [old name] = new name }
 --   env       globals the file sees in place of the real ones
 --   fit(L)    called with H.locals of every check before they run, to point the
---             file's lists and helpers at PinnoUI
+--             file's lists and helpers at PenUltimate UI
 -- Returns the locals, so the caller's own checks can use the file's helpers.
 function H.daylightChecks(name, spec)
     spec = spec or {}

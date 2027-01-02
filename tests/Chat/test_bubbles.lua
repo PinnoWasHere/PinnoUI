@@ -359,7 +359,7 @@ T.test("speech bubble: with the windows' boxes off Daylight UI's is back whole, 
     ns.Daylight.SetOwn("windows.otherOn", false)
     stub.RunTimers()
     T.truthy(f.band:IsShown() and f.tail:IsShown() and f.text:GetAlpha() == 1, "its words, line and tail")
-    T.falsy(o.fill.parts[1]:IsShown() or o.lines[1].on or o.shade.on or o.words:GetText() ~= "" or tag(o), "PinnoUI's away")
+    T.falsy(o.fill.parts[1]:IsShown() or o.lines[1].on or o.shade.on or o.words:GetText() ~= "" or tag(o), "PenUltimate UI's away")
     R.near({ f.text:GetTextColor() }, { 1, 0.25, 0.25 }, "the game's color")
     local size = select(2, f.text:GetFont())
     T.eq(size, DUI:Get("Chat", "bubbleSize"), "Daylight UI's size")

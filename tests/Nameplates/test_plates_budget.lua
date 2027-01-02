@@ -47,7 +47,7 @@ local function buildingLines()
     return out
 end
 
--- Lines of PinnoUI's Lua, the same on every PC. Measured 2026-12-16 on the redesign fix pass
+-- Lines of PenUltimate UI's Lua, the same on every PC. Measured 2026-12-16 on the redesign fix pass
 -- (each draw first asks every region it calls IsForbidden): cold build over 24 plates 381193;
 -- 24 plates arriving 2248152 (Daylight UI paints a new plate four times as it fills it in, and
 -- the rail's housings are built on the first paints); 24 target switches 2463093 to 2610183 by
@@ -72,7 +72,7 @@ end
 -- 40 a frame (2026-12-31): 3240504.
 local BUDGET = { cold = 464500, arrive = 3400000, target = 3150000, threat = 121400 }
 
--- A rogue has Daylight UI's nameplate combo row; with PinnoUI's look on it off, the budgets
+-- A rogue has Daylight UI's nameplate combo row; with PenUltimate UI's look on it off, the budgets
 -- are the same.
 
 for _, class in ipairs({ "MAGE", "ROGUE" }) do

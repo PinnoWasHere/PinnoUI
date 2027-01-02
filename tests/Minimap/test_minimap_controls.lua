@@ -2,7 +2,7 @@ local stub = require("stub")
 require("former_look").Use()
 
 -- The Minimap page's size, scale and place (docs/tasks/p1-minimap.yaml corrections, owner ask
--- 2026-12-16): the held map size, Daylight UI's info panel scale and spot, and PinnoUI's border,
+-- 2026-12-16): the held map size, Daylight UI's info panel scale and spot, and PenUltimate UI's border,
 -- shadow and strip on the map's drawn rect at every panel and master scale. The fake game lays
 -- nothing out: each test sizes our frames and centers the panel as the client's layout would.
 
@@ -178,7 +178,7 @@ T.test("minimap controls: Map size re-holds the one hold at the new size, live",
     stub.RunTimers()
     T.eq(DUI.API.GetSetting("InfoPanel", "map.size"), 300, "held at the new size")
     T.eq(_G.Minimap:GetWidth(), 300, "Daylight UI drew it")
-    T.eq(DUI.APIReport.HeldBy("InfoPanel", "map.size"), "PinnoUI")
+    T.eq(DUI.APIReport.HeldBy("InfoPanel", "map.size"), "PenUltimate UI")
     T.eq(holders(DUI), 3, "the same three paths held")
     T.eq(holdRecords(), 3, "one hold: three records, no second")
     T.eq(ns.Minimap.State(), "on")

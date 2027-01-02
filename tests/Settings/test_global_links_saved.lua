@@ -4,7 +4,7 @@ local W = require("profiles_world")
 -- What the minimap, the tooltips and the windows had saved before Global appearance reached them
 -- (docs/tasks/global-links-panels.yaml; plan 3.6): Daylight UI then kept their linked settings' defaults, so it
 -- dropped a value equal to its default, and the channels of a color equal to its default's, at each logout. A
--- copy made between two logouts, as PinnoUI's profiles are, holds every default. No value of the player's that still
+-- copy made between two logouts, as PenUltimate UI's profiles are, holds every default. No value of the player's that still
 -- has a control changes or goes, through a load, a logout, a profile switch, a look, a way back and an import. The windows' and the
 -- tooltips' own colors and borders have none (D42): they follow Global appearance.
 
@@ -88,7 +88,7 @@ local function setGlobal(ns, g, v)
     ns.Links.Changed(g)
 end
 
-local function settings(db) return select(2, next(db.profileData)).modules.PinnoUI end
+local function settings(db) return select(2, next(db.profileData)).modules.PenUltimateUI end
 
 -- A session on what that build left at its logout.
 local function old()
@@ -151,7 +151,7 @@ T.test("saved panels: Use global on a calibrated setting is saved", function()
     clean()
 end)
 
--- PinnoUI's profile "Old", saved by that build: its copy holds every default and has that build's marks.
+-- PenUltimate UI's profile "Old", saved by that build: its copy holds every default and has that build's marks.
 local function withProfile(kind)
     local DUI, ns, want, set, held = old()
     ns.Profiles.Copy(W.id(ns, "Default"), "Old")
@@ -210,8 +210,8 @@ T.test("saved panels: a Daylight UI profile the last build shared imports as it 
         W.codec()
         local shared = DUI.Profiles.Snapshot()
         local saved = stripped(ns)
-        for _, id in ipairs(IDS) do shared.modules.PinnoUI[id] = saved[id] end
-        shared.modules.PinnoUI.comic = nil
+        for _, id in ipairs(IDS) do shared.modules.PenUltimateUI[id] = saved[id] end
+        shared.modules.PenUltimateUI.comic = nil
         for _, id in ipairs(IDS) do for k in pairs(ns.Links.MAP[id]) do ns.Daylight.SetOwn(id .. "." .. k, nil) end end
         shared = DUI.Profiles.Decode(DUI.Profiles.Encode(shared))
         local take = {}
@@ -235,7 +235,7 @@ end)
 T.test("saved panels: a secret in a saved color goes unread with the setting, and one in the windows' opacity stays", function()
     local _, ns = W.fresh()
     local t = { schema = 5, bodyColor = { stub.Secret(0.5), 0.1, 0.1 }, shadowAlpha = stub.Secret(0.3), bodyAlpha = stub.Secret(0.3) }
-    ns.Windows.Upgrade({ modules = { PinnoUI = { windows = t } } })
+    ns.Windows.Upgrade({ modules = { PenUltimateUI = { windows = t } } })
     T.isnil(t.bodyColor)
     T.eq(rawequal(t.shadowAlpha, nil), true)
     T.eq(issecretvalue(t.bodyAlpha), true)

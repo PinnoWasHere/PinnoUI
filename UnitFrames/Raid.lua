@@ -652,7 +652,7 @@ local headers = {}
 local spots, fitted = {}, {}
 -- The handles start on one place, so each name takes its own line.
 local LABEL_ROW = { [10] = 14, [20] = 0, [40] = -14 }
-local function label(n) return "PinnoUI raid " .. n end
+local function label(n) return "PenUltimate UI raid " .. n end
 local attribute = ns.GroupHeader.Attribute
 
 local function memberUnit(unit)
@@ -671,7 +671,7 @@ Player.UNITS.raid.groupAuras = cues
 -- Daylight UI's raid takes a party only where its party frames step aside for it
 -- (UnitFrames Party.lua hides for Raid.InParty). Its own party reads the raid switch
 -- the stand-in turned off, so it stays up. Ours takes the party only while Daylight
--- UI's party is off: stood in for by PinnoUI's Party, which steps aside, or off.
+-- UI's party is off: stood in for by PenUltimate UI's Party, which steps aside, or off.
 local function inParty()
     local v = Daylight.Setting("UnitFrames", "raid.showInParty")
     local party = Daylight.Setting("UnitFrames", "party.enabled")
@@ -687,7 +687,7 @@ function Raid.StoodIn() return group.StoodIn() end
 function Raid.Pending() return group.Pending() end
 function Raid.Why() return group.Why() end
 function Raid.Layout() return layout end
--- Whether PinnoUI's raid is up and also shows in a party.
+-- Whether PenUltimate UI's raid is up and also shows in a party.
 function Raid.Running() return group.running == true and group.driving == IN_GROUP end
 
 local function build(i, b, art, unit)
@@ -701,14 +701,14 @@ end
 -- Builds what is missing. A failed build resumes at the first missing header on the next apply.
 local function create()
     if not holder then
-        local frame = CreateFrame("Frame", "PinnoUIRaidHolder", UIParent)
+        local frame = CreateFrame("Frame", "PenUltimateUIRaidHolder", UIParent)
         local w = Geometry.SizePx(UIParent)
         local home = { x = w and -Geometry.Px(UIParent, w * 0.3) or -400, y = 160 }
         frame:SetPoint("CENTER", UIParent, "CENTER", home.x, home.y)
         frame:SetSize(GROUPS * (RA.tile.w + RA.groupSpacing) / REF, PER * (RA.tile.h + RA.spacing) / REF)
         -- Cooldown groups attach to a mover's frame by its key, so the shared mover stays on the
         -- holder, suspended: it places nothing and has no handle.
-        Layout.Mover(frame, "raid", "PinnoUI raid", home)
+        Layout.Mover(frame, "raid", "PenUltimate UI raid", home)
         Layout.Active("raid", false)
         -- The smallest comes last, so its handle lies on top of the larger ones.
         for i = #Raid.SIZES, 1, -1 do
@@ -722,7 +722,7 @@ local function create()
         holder = frame
     end
     for i = #headers + 1, GROUPS do
-        local h = CreateFrame("Frame", "PinnoUIRaidGroup" .. i .. "Header", holder, "SecureGroupHeaderTemplate")
+        local h = CreateFrame("Frame", "PenUltimateUIRaidGroup" .. i .. "Header", holder, "SecureGroupHeaderTemplate")
         h:Hide()
         h:SetAttribute("template", "SecureUnitButtonTemplate, PingableUnitFrameTemplate")
         h:SetAttribute("showPlayer", true)
@@ -827,7 +827,7 @@ local function lastGroup()
     return last
 end
 
--- PinnoUI's raid while it runs, for the pets beside it (Daylight.GroupPets.Raid). edge is a frame over the groups its
+-- PenUltimate UI's raid while it runs, for the pets beside it (Daylight.GroupPets.Raid). edge is a frame over the groups its
 -- size can have and any with someone in it, as the holder has room for every group shown. FitEdge sizes it, out of combat only.
 local beside = {}
 function Raid.Beside()
@@ -1113,9 +1113,9 @@ local function changed()
 end
 
 group = ns.GroupHeader.New({
-    key = "raid", piece = "raid", switch = "raid.enabled", label = "PinnoUI raid",
+    key = "raid", piece = "raid", switch = "raid.enabled", label = "PenUltimate UI raid",
     reasons = {
-        master = "PinnoUI is turned off (Enabled, on PinnoUI's page in Daylight UI's options).",
+        master = "PenUltimate UI is turned off (Enabled, on PenUltimate UI's page in Daylight UI's options).",
         off = "The raid is off.",
         refused = "Daylight UI's raid is off or another owner controls it.",
         slots = "The raid headers could not prepare all forty buttons.",

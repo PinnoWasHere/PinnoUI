@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- PinnoUI with every module on beside Daylight UI, reloads on the settings as the game saves them, and a
+-- PenUltimate UI with every module on beside Daylight UI, reloads on the settings as the game saves them, and a
 -- change to every setting (docs/tasks/p3-settings-profiles.yaml).
 
 local W = {}
@@ -51,7 +51,7 @@ end
 W.MODULES = { "meter", "threat", "chat", "xp", "party", "raid", "minimap", "buffs", "totems", "plates", "combo", "actionbars",
     "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "portraits", "windows", "tooltips", "druidBars" }
 
--- The addon loaded on saved settings. o.before(DUI) runs with Daylight UI's settings there and PinnoUI not
+-- The addon loaded on saved settings. o.before(DUI) runs with Daylight UI's settings there and PenUltimate UI not
 -- up yet; o.screen is { w, h, scale }; o.tooltip loads Daylight UI's Tooltip module too.
 function W.load(saved, o)
     o = o or {}
@@ -93,7 +93,7 @@ end
 
 function W.reload(DUI, o) return W.load(W.logout(DUI), o) end
 
--- Everything a profile may hold, as it stands: PinnoUI's settings but the profiles, and its frames' places
+-- Everything a profile may hold, as it stands: PenUltimate UI's settings but the profiles, and its frames' places
 -- scales, corners, groups and locks.
 function W.state(DUI, ns)
     local out = deep(ns.mod.db)
@@ -102,7 +102,7 @@ function W.state(DUI, ns)
     out.places, out.scales, out.corners, out.groups, out.locks = {}, {}, {}, {}, {}
     for name, t in pairs({ places = DUI.DB.Positions(), scales = general.frameScales, corners = general.frameAnchors,
         groups = general.frameGroups, locks = general.frameLocks }) do
-        for k, v in pairs(t) do if k:find("^plugin%.PinnoUI%.") then out[name][k] = deep(v) end end
+        for k, v in pairs(t) do if k:find("^plugin%.PenUltimateUI%.") then out[name][k] = deep(v) end end
     end
     return out
 end
@@ -111,11 +111,11 @@ end
 function W.daylight(DUI)
     local out = deep(_G.DaylightUIDB)
     for _, p in pairs(out.profileData) do
-        p.modules.PinnoUI = nil
-        for k in pairs(p.positions or {}) do if k:find("^plugin%.PinnoUI%.") then p.positions[k] = nil end end
+        p.modules.PenUltimateUI = nil
+        for k in pairs(p.positions or {}) do if k:find("^plugin%.PenUltimateUI%.") then p.positions[k] = nil end end
         for _, name in ipairs({ "frameScales", "frameAnchors", "frameGroups", "frameLocks" }) do
             local t = p.general and p.general[name]
-            for k in pairs(t or {}) do if k:find("^plugin%.PinnoUI%.") then t[k] = nil end end
+            for k in pairs(t or {}) do if k:find("^plugin%.PenUltimateUI%.") then t[k] = nil end end
             if t and not next(t) then p.general[name] = nil end
         end
         if p.positions and not next(p.positions) then p.positions = nil end
@@ -219,7 +219,7 @@ function W.id(ns, name)
     error("no profile " .. tostring(name), 2)
 end
 
--- PinnoUI's saved settings, also while it is down.
+-- PenUltimate UI's saved settings, also while it is down.
 function W.db(ns) return ns.Daylight.Import.module and ns.Daylight.Import.module.db or ns.mod.db end
 
 -- This character's record in Daylight UI's settings, where what the last switch replaced is kept.

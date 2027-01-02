@@ -4,7 +4,7 @@ local clip = require("chat_clip")
 require("former_look").Use()
 
 -- Nothing of Daylight UI's shows in a dressed tooltip's border (docs/tasks/tooltip-white-edge.yaml), at the owner's
--- settings: a heavy 4 px border sweeping along an accent of five colors, PinnoUI's ring 2 px. Sampled along each edge
+-- settings: a heavy 4 px border sweeping along an accent of five colors, PenUltimate UI's ring 2 px. Sampled along each edge
 -- of every tooltip shell: the ring is the topmost piece over its own width, and between it and Daylight UI's background
 -- only a background and the card's banner draw.
 

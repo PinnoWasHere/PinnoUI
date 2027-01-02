@@ -1,6 +1,6 @@
 -- Healer Mana (docs/tasks, owner approval 2026-12-29): a small stack of up to HM.MAX rows, one
 -- per healer in the group, standing in for Daylight UI's own healer mana list while its switch is
--- on (Daylight.Take "healermana"). Each row is a single mana bar built from PinnoUI's own small-row
+-- on (Daylight.Take "healermana"). Each row is a single mana bar built from PenUltimate UI's own small-row
 -- look (Look/Panel.lua's row list, the same reusable "name left, value right, leaning end" shape
 -- TargetTarget's Secondary "B" recipe draws), with a low-mana overlay that fades in by a curve.
 --
@@ -312,7 +312,7 @@ end
 
 -- == Position ==
 --
--- PinnoUI's own mover. Until the player moves it, the list stands where Daylight UI's does: its saved spot, else the
+-- PenUltimate UI's own mover. Until the player moves it, the list stands where Daylight UI's does: its saved spot, else the
 -- one it starts at, 24 in from the screen's left and 170 under its middle.
 
 HM.DAYLIGHT_MOVER = "unitframes.healermana"
@@ -330,16 +330,16 @@ end
 local watching
 
 local function build()
-    local host = CreateFrame("Frame", "PinnoUIHealerMana", UIParent)
+    local host = CreateFrame("Frame", "PenUltimateUIHealerMana", UIParent)
     local at = home()
     host:SetPoint("CENTER", UIParent, "CENTER", at.x, at.y)
     host:SetSize(HM.DEFAULTS.width, HM.ROOM * HM.DEFAULTS.height)
     live = { host = host, list = Panel.List(host, { material = "Flat", rowFade = true }) }
-    Layout.Mover(host, HM.KEY, "PinnoUI healer mana", home)
+    Layout.Mover(host, HM.KEY, "PenUltimate UI healer mana", home)
 
     -- The fade is the rows' frame's, so it never meets the box's own coming and going.
 
-    Daylight.RegisterFade({ key = HM.KEY, scope = "PinnoUI", path = "instances." .. HM.KEY .. ".fade", float = false,
+    Daylight.RegisterFade({ key = HM.KEY, scope = "PenUltimateUI", path = "instances." .. HM.KEY .. ".fade", float = false,
         frames = function() return Daylight.Holds(HM.KEY) and host:IsShown() and { live.list.frame } or {} end }, "UnitFrames.healermana")
 end
 
@@ -360,7 +360,7 @@ function HM.Prepare()
     Layout.Active(HM.KEY, false)
 end
 
--- Shows PinnoUI's rows while the stand-in is held; off gives Daylight UI's list back at once. No
+-- Shows PenUltimate UI's rows while the stand-in is held; off gives Daylight UI's list back at once. No
 -- row shows when Daylight UI's healer mana was off, not taken, or the player took it back.
 function HM.Apply()
     if not ns.IsOn("enabled") or not ns.IsOn("healerMana.enabled") then

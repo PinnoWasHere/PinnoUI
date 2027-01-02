@@ -1,9 +1,9 @@
--- PinnoUI with every module on beside every Daylight UI module that has a mover, for tests/Settings/test_unlock*.lua.
+-- PenUltimate UI with every module on beside every Daylight UI module that has a mover, for tests/Settings/test_unlock*.lua.
 local stub = require("stub")
 local P = require("party_world")
 local MODULES = require("profiles_world").MODULES
 
-local W = { MINE = "plugin.PinnoUI." }
+local W = { MINE = "plugin.PenUltimateUI." }
 
 -- The game's frames Daylight UI has movers for, which the fake game leaves out.
 local GAME = { "LossOfControlFrame", "LootFrame", "GroupLootContainer", "AlertFrame", "UIErrorsFrame", "MirrorTimerContainer",
@@ -13,7 +13,7 @@ function W.Run()
     for _ = 1, 3 do stub.RunTimers() end
 end
 
--- o.off: PinnoUI's modules stay as they ship. o.class: a rogue by default, who has combo points.
+-- o.off: PenUltimate UI's modules stay as they ship. o.class: a rogue by default, who has combo points.
 function W.Load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, infopanel = true, chat = true, nameplates = true, buffs = true, actionbars = true,
@@ -40,7 +40,7 @@ function W.Load(o)
     end
     W.Run()
 
-    -- Off and on: PinnoUI leaves a piece the player switched on in Daylight UI alone until then.
+    -- Off and on: PenUltimate UI leaves a piece the player switched on in Daylight UI alone until then.
 
     for _, m in ipairs(MODULES) do ns.Daylight.SetOwn(m .. ".enabled", false) end
     if not o.off then for _, m in ipairs(MODULES) do ns.Daylight.SetOwn(m .. ".enabled", true) end end

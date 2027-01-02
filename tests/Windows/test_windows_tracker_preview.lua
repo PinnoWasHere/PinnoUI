@@ -137,7 +137,7 @@ end
 T.test("tracker preview: every text is the live one's size at any tracker scale, General scale and text scale", function()
     for _, o in ipairs({ {}, { scale = 1.5 }, { set = { { "general", "fontScale", 1.25 } } }, { scale = 0.8, set = { { "general", "scale", 1.2 } } },
         { set = { { "Quests", "sizes.header", 16 } } } }) do
-        o.own = { enabled = true }                      -- the heading's size is PinnoUI's, so its look is on
+        o.own = { enabled = true }                      -- the heading's size is PenUltimate UI's, so its look is on
         beside(o, function(_, ns, qns, live, sample)
             local row, header = Q.trackerRow(qns.Tracker, 3), Q.header(qns.Tracker)
             local card = qns.Details.card

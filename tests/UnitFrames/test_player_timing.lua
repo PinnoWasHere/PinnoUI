@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The player's cast bar (PinnoUI/UnitFrames/PlayerTiming.lua, docs/tasks/player-timing.md T1) on the real
+-- The player's cast bar (PenUltimateUI/UnitFrames/PlayerTiming.lua, docs/tasks/player-timing.md T1) on the real
 -- pinned Daylight UI: the stand-in follows the player module switch; the attached bar's
 -- rectangles at 0.64 and 0.5333 (timing-power 4.1, 4.2); the client's timer drives the fill and
 -- every piece on it; secret values reach only setters; the reveal, the interrupt hold, the
@@ -72,7 +72,7 @@ end)
 
 T.test("timing cast: the player module's switch takes the cast bar and gives it back", function()
     local DUI, ns = load()
-    T.truthy(DUI.APIReport.StoodIn("playerCastbar"), "PinnoUI stands in for the cast bar")
+    T.truthy(DUI.APIReport.StoodIn("playerCastbar"), "PenUltimate UI stands in for the cast bar")
     T.eq(setting(DUI, "playerCastbar.enabled"), false, "Daylight UI's cast bar is off")
     T.truthy(cast(ns).Taken())
     ns.mod.db.player.enabled = false
@@ -81,7 +81,7 @@ T.test("timing cast: the player module's switch takes the cast bar and gives it 
     T.eq(setting(DUI, "playerCastbar.enabled"), true, "Daylight UI's bar returns")
 end)
 
-T.test("timing cast: PinnoUI's Enabled off gives the cast bar back", function()
+T.test("timing cast: PenUltimate UI's Enabled off gives the cast bar back", function()
     local DUI, ns = load()
     ns.mod.db.enabled = false
     ns.Player.Apply()
@@ -363,7 +363,7 @@ T.test("timing A3: cast and swing adopt every customized fade row, false and zer
         DUI:Set("UnitFrames", path .. ".fade.delay", 0)
         DUI:Set("UnitFrames", path .. ".fade.mouseover", false)
     end
-    T.truthy(ns.PlayerTiming.FadeDefaults().delay ~= 0, "the zero below is not PinnoUI's default")
+    T.truthy(ns.PlayerTiming.FadeDefaults().delay ~= 0, "the zero below is not PenUltimate UI's default")
     local function raw(v, seen)
         if type(v) ~= "table" then return v end
         seen = seen or {}
@@ -427,7 +427,7 @@ T.test("timing cast: a Daylight UI bar above or between the frames is adopted be
     T.isnil(rawget(s, "cast.at"), "below, the default")
 end)
 
-T.test("timing cast: Reset to Preset and the element resets touch only PinnoUI's keys", function()
+T.test("timing cast: Reset to Preset and the element resets touch only PenUltimate UI's keys", function()
     local DUI, ns = load()
     ns.Player.Set("castFill.alpha", 0.4)
     ns.Player.Set("cast.height", 30)
@@ -477,7 +477,7 @@ T.test("timing cast: opt-out stops every timer and listener and gives the bar ba
 end)
 
 -- Another plugin's one-shot SettingChanged callback switches Daylight UI's piece back on while
--- PinnoUI's stand-in is being taken (its first take yields).
+-- PenUltimate UI's stand-in is being taken (its first take yields).
 local function backOnDuringTake(DUI, ns, scope, path)
     local other = ns.API.For("OtherPlugin")
     local h

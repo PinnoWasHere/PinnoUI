@@ -41,7 +41,7 @@ end
 
 local function click(b, button) b:GetScript("OnClick")(b, button or "LeftButton") end
 
--- A roster row in the picked look: the wash, and PinnoUI's edge riding it.
+-- A roster row in the picked look: the wash, and PenUltimate UI's edge riding it.
 local function picked(ns, b, what)
     local accent = R.classColor(ns)
     L.paints(b.pick, accent, 0.21, what .. ": wash")

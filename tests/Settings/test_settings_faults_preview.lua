@@ -5,7 +5,7 @@ local sweep, controls = S.sweep, S.controls
 
 -- What a player found wrong in the previews of version 14, looked for on every page and section of this game.
 
-T.test("faults: each page of a window shows that window, and enemy nameplates show PinnoUI's", function()
+T.test("faults: each page of a window shows that window, and enemy nameplates show PenUltimate UI's", function()
     local ns = A.load()
     local seen, WP, plates = {}, ns.WindowPreview, ns.WorkspacePlatePreview
     local shared = { [WP.Window] = "windows bags" }              -- the bags are the Windows page's sample
@@ -15,7 +15,7 @@ T.test("faults: each page of a window shows that window, and enemy nameplates sh
             if who and who ~= id then T.truthy(shared[tab.specimen] and shared[tab.specimen]:find(id, 1, true), id .. " / " .. label .. " shows the sample of " .. who) end
             seen[tab.specimen] = who or id
         elseif id == "plates" and tab.id ~= "friendly" then
-            T.eq(tab.specimen, plates.Draw[tab.id], label .. ": PinnoUI's own plate")
+            T.eq(tab.specimen, plates.Draw[tab.id], label .. ": PenUltimate UI's own plate")
             for _, d in ipairs(plates.View(tab.id).plates) do T.truthy(d.skin and d.skin.on, label .. ": in its look") end
         end
     end)
@@ -51,7 +51,7 @@ T.test("faults: a change shows in the preview in the same frame", function()
     T.eq(table.concat(late, "\n"), "", "drawn later")
 end)
 
-T.test("faults: a color preset shows in the preview before the rest of PinnoUI is drawn", function()
+T.test("faults: a color preset shows in the preview before the rest of PenUltimate UI is drawn", function()
     local ns = A.load()
     ns.Workspace.Open("general")
     for i, label in ipairs(ns.Workspace.TabLabels("general")) do if label == "Colors" then ns.Workspace.SelectTab(i) end end

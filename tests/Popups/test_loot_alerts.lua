@@ -2,7 +2,7 @@ local stub = require("stub")
 local Q = require("quests_world")
 local R = require("reach")
 
--- The game's "You received" alerts (PinnoUI/Popups/LootAlerts.lua): both lines start at one distance from the icon, about its middle.
+-- The game's "You received" alerts (PenUltimateUI/Popups/LootAlerts.lua): both lines start at one distance from the icon, about its middle.
 
 local LOOT, MONEY = {}, {}
 

@@ -1,4 +1,4 @@
--- PinnoUI's pet (Study 042-A C Quiet Chromatic; docs/tasks/p2-secondary.yaml): the unit factory
+-- PenUltimate UI's pet (Study 042-A C Quiet Chromatic; docs/tasks/p2-secondary.yaml): the unit factory
 -- on unit "pet", standing in for Daylight UI's pet frame while its switch is on. It draws the
 -- 148 x 24 square body in a graphite edge with the fill's hatch, the name and the percent inside
 -- it (ns.Secondary), the power lane under it, and a hunter pet's happiness beside it. No cast
@@ -171,7 +171,7 @@ function Happiness.New(I, o)
     return P
 end
 
--- Daylight UI's pet shows its mood by default; its own choices win while PinnoUI's store holds
+-- Daylight UI's pet shows its mood by default; its own choices win while PenUltimate UI's store holds
 -- none (Secondary.Follow).
 local defaults = Secondary.Defaults("C", SIZE.w, SIZE.h, { power = true })
 defaults["happiness.on"] = true
@@ -179,8 +179,8 @@ local computed, follows = Secondary.Follow("pet", defaults, { ["happiness.on"] =
 
 -- The pet is friendly: its pair is its reaction's, as Daylight UI colors it (UF.UnitColor).
 Player.UNITS.pet = Player.Describe({
-    name = "pet", unit = "pet", player = false, key = "pet", label = "PinnoUI pet",
-    frameName = "PinnoUIPetFrame", powerName = "PinnoUIPetPowerBar", powerLabel = "PinnoUI pet power bar",
+    name = "pet", unit = "pet", player = false, key = "pet", label = "PenUltimate UI pet",
+    frameName = "PenUltimateUIPetFrame", powerName = "PenUltimateUIPetPowerBar", powerLabel = "PenUltimate UI pet power bar",
     piece = "pet", enabled = "pet.enabled", noun = "pet", swapOn = { UNIT_PET = "player" },
     watch = true, mirror = false, ownAmount = true, textV2 = Secondary.TEXT,
     daylightMover = "unitframes.pet", material = Secondary.Material, parts = { Happiness },

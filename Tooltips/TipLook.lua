@@ -389,7 +389,7 @@ local function tilesAsTags(p, tiles)
         end
     end
     hookedPanel.Tags(p, list)
-    p.items[p.count].pinnoFacts = true
+    p.items[p.count].puuiFacts = true
 end
 
 -- == A boss, and a level the game hides ==
@@ -541,7 +541,7 @@ function Look.Draw(p, size)
     for n = 1, p.count do
         local it = p.items[n]
         local swaps = p.kind == "compare" and it.kind == "tags"
-        for at, t in ipairs(tagsOf(it)) do chip(t, at == 1 and it == item, it.pinnoFacts, swaps) end
+        for at, t in ipairs(tagsOf(it)) do chip(t, at == 1 and it == item, it.puuiFacts, swaps) end
         if it.kind == "rule" then
             Render.Paint(it.tex, C.ink, 1)
             it.tex:SetHeight(T.rule * Geometry.Px(p, 1))

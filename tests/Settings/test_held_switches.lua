@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- What Daylight UI writes and copies while PinnoUI holds its switches (docs/tasks/lane-final-holds.yaml): its tour,
+-- What Daylight UI writes and copies while PenUltimate UI holds its switches (docs/tasks/lane-final-holds.yaml): its tour,
 -- and a copy or an export of the profile in use.
 
 local PIECES = { ["meter:main"] = { "InfoPanel", "meter" }, threat = { "InfoPanel", "threat" }, xpbar = { "InfoPanel", "xp" } }
@@ -36,7 +36,7 @@ end
 
 local function arrow(DUI) return DUI:GetModule("InfoPanel").ns.Panel.arrow:IsShown() end
 
-T.test("tour: skipped at any stop, everything PinnoUI holds is still held, now and after a reload", function()
+T.test("tour: skipped at any stop, everything PenUltimate UI holds is still held, now and after a reload", function()
     local DUI, ns = world()
     local before = held(ns)
     T.truthy(before:find("meter:main", 1, true) and before:find("threat", 1, true) and before:find("player", 1, true), before)
@@ -45,7 +45,7 @@ T.test("tour: skipped at any stop, everything PinnoUI holds is still held, now a
         settle()
         T.eq(DUI.Tour.StepId(), "meter")
         T.truthy(meterShown(ns), "the meter is there to look at")
-        T.eq(DUI.Tour.List()[1].part(), ns.Meter.Panel("main").frame, "PinnoUI's window is lit")
+        T.eq(DUI.Tour.List()[1].part(), ns.Meter.Panel("main").frame, "PenUltimate UI's window is lit")
         for _ = 2, stop do
             DUI.Tour.Next()
             settle()
@@ -110,5 +110,5 @@ T.test("holds: a copy and an export of the profile in use have the player's own 
     local DUI2, again = W.reload(DUI)
     settle()
     T.eq(DUI2.DB.ActiveName(), name)
-    T.eq(held(again), before, "PinnoUI draws the same pieces on the copy")
+    T.eq(held(again), before, "PenUltimate UI draws the same pieces on the copy")
 end)

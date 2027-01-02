@@ -1,11 +1,11 @@
 local stub = require("stub")
 local H = require("pu_harness")
 
--- Daylight UI's own quest checks, run with PinnoUI loaded and every quest surface dressed
+-- Daylight UI's own quest checks, run with PenUltimate UI loaded and every quest surface dressed
 -- (docs/tasks/p3-quests.yaml, "native function identical"). Each of Daylight UI's loads becomes a
--- PinnoUI load on the pinned Daylight UI version (tests/pin.lua) with the windows on, so the
+-- PenUltimate UI load on the pinned Daylight UI version (tests/pin.lua) with the windows on, so the
 -- clicks, folding, sorting, searching, the footer's actions, the tracker's clicks and drag and the
--- card run under PinnoUI's dressing and must answer as Daylight UI's own tests expect.
+-- card run under PenUltimate UI's dressing and must answer as Daylight UI's own tests expect.
 --
 -- stub.Load is swapped only while one of these checks runs, and put back after it, so a later
 -- file in the same process loads as it always does.
@@ -94,7 +94,7 @@ local function names(name)
 end
 
 -- Runs Daylight UI's tests/<name>.lua dressed. keep(title) picks the checks to run; skip lists
--- checks left out with the reason each is (a look PinnoUI changes on purpose).
+-- checks left out with the reason each is (a look PenUltimate UI changes on purpose).
 function N.run(name, keep, skip)
     local left = {}
     for _, title in ipairs(names(name)) do

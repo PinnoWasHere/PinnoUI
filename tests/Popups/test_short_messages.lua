@@ -1,7 +1,7 @@
 local stub = require("stub")
 local PW = require("plates_world")
 
--- The short messages of Daylight UI's combat text in PinnoUI's letters (ShortMessages.lua), as "Maelstrom Ready!" on a Shaman.
+-- The short messages of Daylight UI's combat text in PenUltimate UI's letters (ShortMessages.lua), as "Maelstrom Ready!" on a Shaman.
 
 local said                          -- what the game reports next: { words, amount }
 
@@ -159,7 +159,7 @@ for _, off in ipairs({ "notes", "enabled" }) do
         T.truthy(file ~= letters(ns), "its own font")
         T.eq(outline, DUI:Get("general", "sct.outline"))
         ns.Daylight.SetOwn("combattext." .. off, true)
-        T.eq((face(say(stage, "SPELL_CAST", "Maelstrom Ready!").fs)), letters(ns), "and PinnoUI's again")
+        T.eq((face(say(stage, "SPELL_CAST", "Maelstrom Ready!").fs)), letters(ns), "and PenUltimate UI's again")
         clean()
     end)
 end

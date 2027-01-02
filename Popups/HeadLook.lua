@@ -400,7 +400,7 @@ end
 if not ROW then return end
 
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path == "banners.enabled" or path == "banners.font" or path == "banners.words"
+    if scope == "PenUltimateUI" and type(path) == "string" and (path == "enabled" or path == "banners.enabled" or path == "banners.font" or path == "banners.words"
         or path == "banners.size" or path:find("^banners%.head")) then
         Look.Apply()
     end

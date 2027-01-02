@@ -282,9 +282,9 @@ function Motion.Of(b) return byButton[b] end
 
 -- == A close button's X ==
 --
--- PinnoUI's close X (Render.Cross) stands in for the X Daylight UI puts on a button: on a tag in the corner of the window it closes, or, for
+-- PenUltimate UI's close X (Render.Cross) stands in for the X Daylight UI puts on a button: on a tag in the corner of the window it closes, or, for
 -- the small one in a list or a field, bare in its place. The colors and opacity Daylight UI goes on giving its own say whether the pointer
--- is on the button and whether it is pressed, so no script of PinnoUI's sits on one of the game's.
+-- is on the button and whether it is pressed, so no script of PenUltimate UI's sits on one of the game's.
 
 local crosses = setmetatable({}, WEAK)              -- Daylight UI's X -> its record
 local within = setmetatable({}, WEAK)               -- a frame -> the records of the Xs in it
@@ -304,7 +304,7 @@ local function litBy(rest, r, g, b)
     return math.abs(r - rest[1]) + math.abs(g - rest[2]) + math.abs(b - rest[3]) > 0.004
 end
 
--- The box PinnoUI draws on frame f and its border's px, or nil.
+-- The box PenUltimate UI draws on frame f and its border's px, or nil.
 local function boxOf(f)
     local box, edge = ns.Windows.Kit.Corner(f)
     if not box then box, edge = ns.Shells.Corner(f) end
@@ -411,7 +411,7 @@ local function settle()
     for m in pairs(now) do guard(dressCross, m) end
 end
 
--- PinnoUI drew or took off its box on frame f: the Xs in it follow.
+-- PenUltimate UI drew or took off its box on frame f: the Xs in it follow.
 function Motion.Boxed(f)
     if not within[f] then return end
     for m in pairs(within[f]) do
@@ -437,7 +437,7 @@ local function aim(m, key, to)
     if m.on then drawCross(m) end
 end
 
--- Puts PinnoUI's close X over x, Daylight UI's on button b, from here on while asks() holds.
+-- Puts PenUltimate UI's close X over x, Daylight UI's on button b, from here on while asks() holds.
 function Motion.Cross(b, x, asks)
     local rest = { x:GetVertexColor() }
     if crosses[x] or not plain(unpack(rest, 1, 3)) then return end
@@ -459,5 +459,5 @@ function Motion.Crosses()
     for _, m in pairs(crosses) do guard(dressCross, m) end
 end
 
--- Read only: PinnoUI's close X over Daylight UI's x { on, heat, press, o, box: the window whose corner its tag is in }, or nil.
+-- Read only: PenUltimate UI's close X over Daylight UI's x { on, heat, press, o, box: the window whose corner its tag is in }, or nil.
 function Motion.CrossOf(x) return crosses[x] end

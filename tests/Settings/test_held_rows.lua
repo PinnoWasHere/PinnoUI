@@ -1,9 +1,9 @@
 local stub = require("stub")
 local W = require("profiles_world")
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
 
--- The rows of Daylight UI's options while PinnoUI draws what they rule (PinnoUI/Settings/HeldRows.lua): gray where they do
--- nothing, with words that name where PinnoUI has the same setting, and as Daylight UI has them where they work.
+-- The rows of Daylight UI's options while PenUltimate UI draws what they rule (PenUltimateUI/Settings/HeldRows.lua): gray where they do
+-- nothing, with words that name where PenUltimate UI has the same setting, and as Daylight UI has them where they work.
 
 local function settle()
     for _ = 1, 6 do stub.RunTimers() end
@@ -32,7 +32,7 @@ local function row(DUI, id, key)
     error(id .. " has no row " .. key)
 end
 
--- Each key of list reads state, and its tooltip has words (or none of PinnoUI's when nil).
+-- Each key of list reads state, and its tooltip has words (or none of PenUltimate UI's when nil).
 local function all(DUI, id, state, words, list)
     for key in list:gmatch("%S+") do
         local got, tip = row(DUI, id, key)
@@ -40,7 +40,7 @@ local function all(DUI, id, state, words, list)
         if words then
             T.truthy(tip:find(words, 1, true), key .. " says where: " .. tip)
         else
-            T.falsy(tip:find("/pui", 1, true), key .. " has Daylight UI's words alone: " .. tip)
+            T.falsy(tip:find("/puui", 1, true), key .. " has Daylight UI's words alone: " .. tip)
         end
     end
 end
@@ -50,7 +50,7 @@ local METER_GONE = "win.rowHeight win.rowGap win.textSize win.rank win.showTotal
 local METER_LIVE = "win.mode win.session win.header win.classText win.nameColorBy win.nameColor meters.sameFight"
     .. " meters.backToCurrent meter.onJoin meter.onInstance"
 
-T.test("held rows: the Meters page, for PinnoUI's meter and its threat window", function()
+T.test("held rows: the Meters page, for PenUltimate UI's meter and its threat window", function()
     local DUI, ns = world()
     local METERS = "InfoPanel.meter"
     T.truthy(ns.Daylight.Holds("meter:main") and ns.Daylight.Holds("threat"))
@@ -58,7 +58,7 @@ T.test("held rows: the Meters page, for PinnoUI's meter and its threat window", 
     all(DUI, METERS, "live", nil, METER_LIVE)
     all(DUI, METERS, "live", "class symbols", "win.icons")
     all(DUI, METERS, "live", "for reports", "meter.numbers")
-    all(DUI, METERS, "gray", "/pui unlock", "meter.detached map.meterSide")
+    all(DUI, METERS, "gray", "/puui unlock", "meter.detached map.meterSide")
     all(DUI, METERS, "gray", "Info & Chat > Threat > Visibility", "threat.fade.mode")
 
     -- The width sizes the chat too, while the chat matches the info panel.
@@ -138,7 +138,7 @@ T.test("held rows: the buff bars' texts, and their border under the paper tags",
     all(DUI, "Buffs.buffs", "live", nil, TEXT .. " settings.borderPx")
 end)
 
-T.test("held rows: the boxes, the loot feed, the flight timer and the zone title in PinnoUI's look", function()
+T.test("held rows: the boxes, the loot feed, the flight timer and the zone title in PenUltimate UI's look", function()
     local w = require("banner_world").load()
     local DUI, ns = w.DUI, w.ns
     ns.Daylight.SetOwn("windows.enabled", true)
@@ -172,7 +172,7 @@ T.test("held rows: the boxes, the loot feed, the flight timer and the zone title
     all(DUI, "QoL.zone", "live", nil, ZONE)
 end)
 
-T.test("held rows: the data texts' page, while PinnoUI's minimap has the strip", function()
+T.test("held rows: the data texts' page, while PenUltimate UI's minimap has the strip", function()
     local w = require("minimap_parity").load()
     local DUI, ns = w.DUI, w.ns
     local DATA, AT = "InfoPanel.data", "Info & Chat > Data texts > Texts"
@@ -219,14 +219,14 @@ T.test("held rows: the Chat page", function()
     DUI:Set("Chat", "sideAlphaOwn", true)
     all(DUI, "Chat.chat", "gray", "Info & Chat > Chat > Appearance", "sideAlphaOwn sideAlpha")
 
-    -- Without PinnoUI's windows the whispers have Daylight UI's look, so its rows rule them.
+    -- Without PenUltimate UI's windows the whispers have Daylight UI's look, so its rows rule them.
 
     ns.Daylight.SetOwn("windows.enabled", false)
     settle()
     all(DUI, "Chat.chat", "live", nil, "frameStyle.glowPart frameStyle.borderColor")
 end)
 
-T.test("held rows: the Tooltips page, while PinnoUI draws the border", function()
+T.test("held rows: the Tooltips page, while PenUltimate UI draws the border", function()
     local w = require("tooltips_parity").load("rich")
     local DUI, ns = w.DUI, w.ns
     DUI:Set("Tooltip", "frameStyle.global", false)
@@ -240,7 +240,7 @@ T.test("held rows: the Tooltips page, while PinnoUI draws the border", function(
     all(DUI, "Tooltip.tooltip", "live", nil, "classBorder qualityBorder cardLight frameStyle.heavyBorder frameStyle.borderAlpha frameStyle.borderColor")
 end)
 
-T.test("held rows: the Minimap page's box, which PinnoUI's minimap hides", function()
+T.test("held rows: the Minimap page's box, which PenUltimate UI's minimap hides", function()
     local w = require("minimap_parity").load()
     local DUI, ns = w.DUI, w.ns
     DUI:Set("InfoPanel", "map.frameStyle.global", false)
@@ -252,7 +252,7 @@ T.test("held rows: the Minimap page's box, which PinnoUI's minimap hides", funct
     all(DUI, "InfoPanel.map", "live", nil, BOX)
 end)
 
-T.test("held rows: the speech bubbles' rows, while PinnoUI draws the bubbles", function()
+T.test("held rows: the speech bubbles' rows, while PenUltimate UI draws the bubbles", function()
     local DUI, ns = world()
     all(DUI, "Chat.chat", "gray", "Info & Chat > Chat > Speech bubbles", "bubbleBand bubbleColor bubbleAlpha bubbleCut")
     all(DUI, "Chat.chat", "live", nil, "bubbles bubbleSize")
@@ -272,7 +272,7 @@ T.test("held rows: the Nameplates pages", function()
     all(DUI, "Nameplates.target", "live", "Combat > Enemy nameplates > General", "targetStyle")
     all(DUI, BARS, "live", nil, "bossBar rareBar casterBar questBar enemyPlayerBar percent reverseFill")
 
-    -- What PinnoUI's settings give back to Daylight UI.
+    -- What PenUltimate UI's settings give back to Daylight UI.
 
     ns.Daylight.SetOwn("plates.other", { crest = false, faceAlpha = 0 })
     ns.Daylight.SetOwn("plates.target", { targetOutline = true })
@@ -280,7 +280,7 @@ T.test("held rows: the Nameplates pages", function()
     all(DUI, "Nameplates.target", "live", nil, "targetStyle")
 end)
 
-T.test("held rows: with PinnoUI off every row is as Daylight UI has it", function()
+T.test("held rows: with PenUltimate UI off every row is as Daylight UI has it", function()
     local DUI, ns = world()
     ns.Daylight.SetOwn("enabled", false)
     settle()
@@ -294,7 +294,7 @@ T.test("held rows: with PinnoUI off every row is as Daylight UI has it", functio
     T.eq(row(DUI, "InfoPanel.xp", "xp.gameBar"), "live")
 end)
 
-T.test("held rows: every place the words name is a page and a section of PinnoUI's settings", function()
+T.test("held rows: every place the words name is a page and a section of PenUltimate UI's settings", function()
     local DUI, ns = world()
     local places = {}
     for _, group in ipairs(ns.WorkspaceSpine.GROUPS) do
@@ -311,7 +311,7 @@ T.test("held rows: every place the words name is a page and a section of PinnoUI
             DUI:GetModule("InfoPanel").ns.MeterOptions.Pick(pick)
             for _, group in ipairs(page and page.groups or {}) do    -- AccentRows names pages of modules not loaded here
                 for _, item in ipairs(group.items) do
-                    local where = (DUI.Options.Desc(page, item) or ""):match("in /pui: (.-)%.%f[%s%z]")
+                    local where = (DUI.Options.Desc(page, item) or ""):match("in /puui: (.-)%.%f[%s%z]")
                     if where then
                         seen = seen + 1
                         for place in (where .. ", "):gmatch("(.-), ") do T.truthy(places[place], tostring(item.key) .. ": " .. place) end

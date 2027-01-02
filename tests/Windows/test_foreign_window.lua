@@ -1,6 +1,6 @@
 local F = require("first_login")
 
--- PinnoUI does nothing for the pieces of a window another addon makes: a large one would run out of the client's time.
+-- PenUltimate UI does nothing for the pieces of a window another addon makes: a large one would run out of the client's time.
 
 local function ours(run)
     local n, first = 0, nil
@@ -8,7 +8,7 @@ local function ours(run)
     debug.sethook(function()
         local at = debug.getinfo(2, "S")
         local file = at and at.source:gsub("\\", "/")
-        if file and file:find("PinnoUI/", 1, true) and not file:find("/tests/", 1, true) then
+        if file and file:find("PenUltimateUI/", 1, true) and not file:find("/tests/", 1, true) then
             n, first = n + 1, first or file .. ":" .. at.linedefined
         end
     end, "c")
@@ -42,9 +42,9 @@ local function window()
     w:Show()
 end
 
-T.test("another addon's large window is built and shown without any of PinnoUI's code", function()
+T.test("another addon's large window is built and shown without any of PenUltimate UI's code", function()
     local _, ns = F.login()
-    T.truthy(ours(function() ns.Layout.PxPerUnit() end) > 0, "fixture: PinnoUI's code is seen")
+    T.truthy(ours(function() ns.Layout.PxPerUnit() end) > 0, "fixture: PenUltimate UI's code is seen")
     local n, first = ours(window)
-    T.eq(n, 0, "PinnoUI ran " .. tostring(first))
+    T.eq(n, 0, "PenUltimate UI ran " .. tostring(first))
 end)

@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("boss_world")
 local Forever = require("target_world")
 
--- PinnoUI's boss frames (PinnoUI/UnitFrames/Boss.lua), retail only, on Daylight UI's real unit
+-- PenUltimate UI's boss frames (PenUltimateUI/UnitFrames/Boss.lua), retail only, on Daylight UI's real unit
 -- frames in a fake game.
 
 local function inst(ns, i)
@@ -17,7 +17,7 @@ T.test("boss: Forever has no boss units, so the module never builds", function()
     local _, ns = Forever.load({ on = false })
     T.isnil(ns.Player.UNITS.boss, "no description on Forever")
     T.isnil(ns.Boss, "the module did not run")
-    T.isnil(_G.PinnoUIBossFrame1)
+    T.isnil(_G.PenUltimateUIBossFrame1)
 end)
 
 T.test("boss: on by default on retail, takes Daylight UI's five, off gives them back", function()
@@ -30,7 +30,7 @@ T.test("boss: on by default on retail, takes Daylight UI's five, off gives them 
     ns.Daylight.SetOwn("boss.enabled", false)
     stub.UnitWatch()
     T.eq(DUI.API.GetSetting("UnitFrames", "boss.enabled"), true, "the player's switch is back")
-    for i = 1, 5 do T.falsy(W.button(i):IsShown(), "PinnoUI's " .. i .. " is gone") end
+    for i = 1, 5 do T.falsy(W.button(i):IsShown(), "PenUltimate UI's " .. i .. " is gone") end
     noErrors()
 end)
 
@@ -94,7 +94,7 @@ T.test("boss: an interrupted cast renders as the existing cut visual", function(
     local one = inst(ns, 1)
     local c = one.cast
     local u = stub.units.boss1
-    -- The fault line is off (alpha 0) in PinnoUI's own look everywhere; turn it on to see the cut.
+    -- The fault line is off (alpha 0) in PenUltimate UI's own look everywhere; turn it on to see the cut.
     ns.Player.Boss.Set("castFault.alpha", 1)
     stub.EnterCombat()
     u.cast = { name = "Frostbolt", spellID = 116, duration = stub.Duration(3) }
@@ -124,7 +124,7 @@ end)
 
 -- A tester on retail with Daylight UI sent a picture of a boss frame that looked like Daylight
 -- UI's own (a cogwheel-looking portrait badge and a plain layout), not Study 078's drawing. The
--- most likely cause: PinnoUI's stand-in cannot be taken while the fight is on (Daylight UI's own
+-- most likely cause: PenUltimate UI's stand-in cannot be taken while the fight is on (Daylight UI's own
 -- switch is a protected setting), so a reload or a first login that lands mid-pull leaves
 -- Daylight UI's own boss frame up for that whole fight. This proves the mechanism and its
 -- recovery: nothing is taken in the fight, and the real frame comes up once it ends.
@@ -140,7 +140,7 @@ T.test("boss: on for the first time mid-fight (a reload during a pull) waits; no
     stub.FireEvent("PLAYER_REGEN_ENABLED")
     T.eq(DUI.API.GetSetting("UnitFrames", "boss.enabled"), false, "taken at the fight's end")
     T.truthy(ns.Player.Boss.StoodIn())
-    T.truthy(W.button(1):IsShown(), "PinnoUI's own boss frame takes over from the next pull on")
+    T.truthy(W.button(1):IsShown(), "PenUltimate UI's own boss frame takes over from the next pull on")
     T.deq(stub.errors or {}, {}, "no error")
 end)
 
@@ -152,7 +152,7 @@ end)
 T.test("boss: Daylight UI's own switch coming back on (a login race, or the profile itself) is corrected when a boss turns up", function()
     local DUI, ns = W.load({ units = 1 })
     T.truthy(ns.Player.Boss.StoodIn())
-    -- Something put Daylight UI's own switch back on without touching PinnoUI's own hold: the
+    -- Something put Daylight UI's own switch back on without touching PenUltimate UI's own hold: the
     -- login race this fix guards against, or the tester's profile simply having it on.
     DUI:GetModule("UnitFrames").db.boss.enabled = true
     T.eq(DUI.API.GetSetting("UnitFrames", "boss.enabled"), true, "set up: Daylight UI's own switch is back on")

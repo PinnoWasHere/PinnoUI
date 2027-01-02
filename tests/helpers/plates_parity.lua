@@ -4,7 +4,7 @@ local S = require("surface_parity")
 
 -- The Enemy nameplates page's preview against live plates of the same mobs (D17). The mobs come from
 -- the preview's own table (WorkspacePlatePreview.MOBS): each is a game unit with a nameplate, and the
--- live plate Daylight UI and PinnoUI draw for it is compared with the sample.
+-- live plate Daylight UI and PenUltimate UI draw for it is compared with the sample.
 
 local L = S.class()
 S.Plates = L
@@ -15,7 +15,7 @@ L.KNOWN = {
     { name = "the ghost's motion", said = "a still ghost",
         why = "its wait, drain and fade are motion; both sides are compared while it holds" },
     { name = "a cast, auras, a raid mark or whom the mob is after", said = "no cast, auras or marks",
-        why = "Daylight UI draws them; PinnoUI changes none, and the fixture mobs have none" },
+        why = "Daylight UI draws them; PenUltimate UI changes none, and the fixture mobs have none" },
     { name = "the other plates with nothing targeted", said = "others as beside a target",
         why = "Daylight UI's settings for the others apply only then; the live ones are compared while a fourth mob is the target" },
 }
@@ -32,7 +32,7 @@ local ELSEWHERE = "nameplate4"
 L.HARD = { trivial = { 0, 58 }, easy = { 1, 58 }, fair = { 2, 58 }, difficult = { 3, 58 }, impossible = { 4, 58 }, skull = { 4, -1 } }
 local UNITS = { elite = "nameplate1", threat = "nameplate2", quest = "nameplate3" }
 
--- o.class: the player's class. o.points: PinnoUI's look on the plate's combo points. o.module: Daylight
+-- o.class: the player's class. o.points: PenUltimate UI's look on the plate's combo points. o.module: Daylight
 -- UI's unit frames too, which own the points' colors.
 function L.load(o)
     o = o or {}

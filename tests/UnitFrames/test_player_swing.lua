@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The player's swing timer (PinnoUI/UnitFrames/PlayerSwing.lua, docs/tasks/player-timing.md T2) on the real
+-- The player's swing timer (PenUltimateUI/UnitFrames/PlayerSwing.lua, docs/tasks/player-timing.md T2) on the real
 -- pinned Daylight UI: the stand-in follows the player module switch; main hand and off hand side
 -- by side, (W - 4) / 2 each, ranged on its own full-width row below (owner 2026-12-11); the
 -- client's PLAYER_SWING clocks with the plain fallback for a secret duration; grace and the late
@@ -414,7 +414,7 @@ T.test("timing swing: a cast starting while the group unfolds restarts neither r
     T.eq(l.start, start, "the swing's clock kept")
 end)
 
-T.test("timing swing: opt-out and PinnoUI's Enabled off stop the reveal's driver mid-way", function()
+T.test("timing swing: opt-out and PenUltimate UI's Enabled off stop the reveal's driver mid-way", function()
     for _, off in ipairs({ function(ns) ns.mod.db.player.enabled = false end, function(ns) ns.mod.db.enabled = false end }) do
         local _, ns = load()
         local S = swing(ns)
@@ -558,7 +558,7 @@ T.test("timing swing: opt-out stops every lane, the range poll and the range che
 end)
 
 -- Another plugin's one-shot SettingChanged callback switches Daylight UI's piece back on while
--- PinnoUI's stand-in is being taken (its first take yields).
+-- PenUltimate UI's stand-in is being taken (its first take yields).
 local function backOnDuringTake(DUI, ns, scope, path)
     local other = ns.API.For("OtherPlugin")
     local h

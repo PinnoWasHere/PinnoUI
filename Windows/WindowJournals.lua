@@ -7,7 +7,7 @@
 -- - Foot: the mount equipment, the game's flight style button, Random favorite and Mount.
 -- - Beside the window's title: how many you have.
 --
--- The game keeps every word, picture, model and click. A list lays out its rows itself: only their height and distance are PinnoUI's.
+-- The game keeps every word, picture, model and click. A list lays out its rows itself: only their height and distance are PenUltimate UI's.
 
 local _, ns = ...
 local Collections = ns.WindowCollections
@@ -28,9 +28,9 @@ local AT = { left = 352, line = 4, dots = 300,
     info = { x = 382, y = 77, icon = 58, lean = 0.2, text = 462, name = 98, source = 118, pad = 28 },
     foot = { mid = 30, gear = { 20, 42, 34 }, words = 74, wordsEnd = 340, flight = { 372, 32 }, flightWide = 116, random = { 544, 206, 32 }, mount = { 154, 126 } } }
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
 
--- What a page with such a list lays it out with (WindowWardrobe.lua). Of: PinnoUI's pieces on region r. Read only.
+-- What a page with such a list lays it out with (WindowWardrobe.lua). Of: PenUltimate UI's pieces on region r. Read only.
 local Journals = { Of = function(r) return made[r] end, AT = AT }
 Collections.Journals = Journals
 
@@ -139,7 +139,7 @@ local function dressRow(b, gone, from)
     place(name, nil, nil, "LEFT", b, "LEFT", o.from * U, 0)
 end
 
--- The Skins' own light and picked fill on a row PinnoUI has dressed.
+-- The Skins' own light and picked fill on a row PenUltimate UI has dressed.
 Daylight.Controls.GameRows(function(b, theirs)
     local o = made[b]
     if not (o and o.on and theirs) or o.skin == theirs then return end

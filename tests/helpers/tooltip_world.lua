@@ -140,7 +140,7 @@ function W.update(tip)
     if f then f(tip, 0.02) end
 end
 
--- Loads Daylight UI with its Tooltip module and PinnoUI. style: the saved tooltip look
+-- Loads Daylight UI with its Tooltip module and PenUltimate UI. style: the saved tooltip look
 -- ("rich", "simple", "verysimple"; nil: a new profile, Rich). o.version: Daylight UI's version;
 -- o.before: more of the world.
 function W.load(style, o)
@@ -159,13 +159,13 @@ function W.load(style, o)
     return DUI, ns, stub.tooltip
 end
 
--- PinnoUI's own pieces on shell s (Daylight.Tooltips.Own), or nil.
+-- PenUltimate UI's own pieces on shell s (Daylight.Tooltips.Own), or nil.
 function W.own(s)
     local T = W.ns and W.ns.Daylight and W.ns.Daylight.Tooltips
     return T and T.Own(s) or nil
 end
 
--- PinnoUI's ring pieces on shell s (edges, corners, the cut's line) and skirt pieces, as
+-- PenUltimate UI's ring pieces on shell s (edges, corners, the cut's line) and skirt pieces, as
 -- name -> region, and every region and mask of its own as a set.
 function W.ownPieces(s)
     local o = W.own(s)
@@ -219,9 +219,9 @@ end
 
 local function visible(t) return t:IsShown() and t:GetAlpha() > 0 end
 
--- Shell s's border as drawn, Daylight UI's outline and PinnoUI's ring together: n pieces
+-- Shell s's border as drawn, Daylight UI's outline and PenUltimate UI's ring together: n pieces
 -- showing at alpha over 0, the first's color, their strongest and weakest alpha, whether all are
--- one color and alpha, the band's strongest alpha, and ring: how many of them are PinnoUI's.
+-- one color and alpha, the band's strongest alpha, and ring: how many of them are PenUltimate UI's.
 -- matches(c, a): the border in color c at alpha a and the band clear.
 function W.edge(s)
     local outline, band = W.pieces(s)
@@ -256,7 +256,7 @@ function W.edge(s)
     return e
 end
 
--- Every border piece's color and shown state on shell s, and each of PinnoUI's pieces that
+-- Every border piece's color and shown state on shell s, and each of PenUltimate UI's pieces that
 -- shows: name -> text.
 function W.colors(s)
     local out = {}
@@ -301,9 +301,9 @@ end
 -- state, alpha, anchors, texture asset, layer, blend, mask count, text), and every color but those
 -- of a shell's border pieces. A heavy band's lit line (the band's own top light, which goes with
 -- the band) counts as a color. skip: frames left out.
--- PinnoUI's own pieces and masks are left out, so mask counts are of Daylight UI's. So is the light along
+-- PenUltimate UI's own pieces and masks are left out, so mask counts are of Daylight UI's. So is the light along
 -- the top, which goes with the border (W.light, test_tooltips_white_edge.lua). A plain tooltip's first line is out of sight while
--- PinnoUI writes its words (test_tip_title.lua): it is read as shown.
+-- PenUltimate UI writes its words (test_tip_title.lua): it is read as shown.
 function W.look(f, skip)
     skip = skip or {}
     local border, mine = {}, {}
@@ -372,7 +372,7 @@ function W.look(f, skip)
     return out
 end
 
--- Counts calls PinnoUI's own files make into Daylight UI's internals the tooltips' border could
+-- Counts calls PenUltimate UI's own files make into Daylight UI's internals the tooltips' border could
 -- reach: Style, Pixel, ShellGlow, SafeReturn, SafeCall and the Tooltip module's tables. stop() puts
 -- them back.
 function W.spyInternals(DUI)
@@ -439,7 +439,7 @@ function W.page(ns)
 end
 
 -- Lua instructions f runs, every VM instruction counted with the JIT off: all of them, and those in
--- PinnoUI's own files. PU_PROFILE prints PinnoUI's busiest functions.
+-- PenUltimate UI's own files. PU_PROFILE prints PenUltimate UI's busiest functions.
 function W.cost(f)
     local H = require("pu_harness")
     local hasJit = type(jit) == "table"

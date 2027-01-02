@@ -1,8 +1,8 @@
--- PinnoUI's damage and healing meters: one 009 panel per Daylight UI meter window, all
+-- PenUltimate UI's damage and healing meters: one 009 panel per Daylight UI meter window, all
 -- drawn by the same code. Daylight UI keeps counting (rows, modes, fights, breakdowns) and
--- runs the fade engine; PinnoUI owns the window's look, size, content and the settings the
--- owner placed with PinnoUI (docs/specs/meter-parity.md, settings sitting round 1), each
--- stored per window with PinnoUI's defaults.
+-- runs the fade engine; PenUltimate UI owns the window's look, size, content and the settings the
+-- owner placed with PenUltimate UI (docs/specs/meter-parity.md, settings sitting round 1), each
+-- stored per window with PenUltimate UI's defaults.
 --
 -- Amounts and names can be secret in a fight: they go to the bars and font strings only,
 -- never compared.
@@ -20,10 +20,10 @@ Meter.TICK = 0.25         -- seconds between reads in a fight, as Daylight UI dr
 Meter.RESET = "__reset"   -- the menu key that clears every fight (asks first)
 Meter.REPORT = "__report" -- the menu key that opens the report
 
--- PinnoUI's own settings for one window. Sizes are px at local scale 1; panel lengths are
+-- PenUltimate UI's own settings for one window. Sizes are px at local scale 1; panel lengths are
 -- the approved 009 values, and the window size and rows are copied once from the Daylight UI
 -- window on first use. Row content and visibility start as the approved 009 meter shows them
--- (owner: PinnoUI defaults, not Daylight UI's). Opacities and reach are 0-1 multipliers.
+-- (owner: PenUltimate UI defaults, not Daylight UI's). Opacities and reach are 0-1 multipliers.
 -- The meter's row styles: Full Chromatic is the curated one (Study 038 A, D10; the comic
 -- look's row 26, gap 4, text 16, value 15, flat fill), Thin Track keeps its 22 and 2 with the
 -- latest track 5, Full Row its 18 and 2; both keep name 11, value 10 (meter contract 4.3, C2)
@@ -967,7 +967,7 @@ Meter.Bounds = bounds
 
 local function build(inst)
     local st = inst.store
-    local p = Panel.New({ name = "PinnoUIMeter_" .. inst.id, title = "", preset = Construct.PANEL.preset, w = st.w, h = st.h,
+    local p = Panel.New({ name = "PenUltimateUIMeter_" .. inst.id, title = "", preset = Construct.PANEL.preset, w = st.w, h = st.h,
         noDrag = true })
     inst.p = p
     local f = p.frame
@@ -993,7 +993,7 @@ local function build(inst)
         Meter.Draw(inst)
     end)
 
-    Layout.Mover(f, "meter." .. inst.id, "PinnoUI meter", st.home)
+    Layout.Mover(f, "meter." .. inst.id, "PenUltimate UI meter", st.home)
     inst.grip = Layout.Grip(f, {
         mover = "meter." .. inst.id,
         bounds = function() return bounds(inst) end,
@@ -1010,10 +1010,10 @@ local function build(inst)
     Meter.Fade(inst)
 end
 
--- The window's fade: PinnoUI's own fade settings (instances.<key>.fade), run by Daylight
+-- The window's fade: PenUltimate UI's own fade settings (instances.<key>.fade), run by Daylight
 -- UI's fade engine.
 function Meter.Fade(inst)
-    Daylight.RegisterFade({ key = Meter.Key(inst.id), scope = "PinnoUI", path = "instances." .. Meter.Key(inst.id) .. ".fade",
+    Daylight.RegisterFade({ key = Meter.Key(inst.id), scope = "PenUltimateUI", path = "instances." .. Meter.Key(inst.id) .. ".fade",
         frames = function() return live and inst.p and inst.p.frame:IsShown() and { inst.p.frame } or {} end }, "InfoPanel.meter")
 end
 
@@ -1308,7 +1308,7 @@ local function listen()
                 or e == "DAMAGE_METER_RESET" then
                 Meter.Refresh()
             elseif e == "PLAYER_ENTERING_WORLD" then
-                -- Daylight UI's windows may come up after PinnoUI's module: take them now.
+                -- Daylight UI's windows may come up after PenUltimate UI's module: take them now.
                 Meter.Apply()
             else
                 updateShown()
@@ -1352,7 +1352,7 @@ local function unlisten()
     handles = nil
 end
 
--- Whether PinnoUI owns the meters now: PinnoUI on, its meter module on, the source
+-- Whether PenUltimate UI owns the meters now: PenUltimate UI on, its meter module on, the source
 -- reachable.
 function Meter.Wanted()
     return ns.ModuleOn("meter") and Daylight.Available("meter")
@@ -1373,8 +1373,8 @@ local function migrate()
     end
 end
 
--- The Daylight UI meter windows PinnoUI may draw: every "meter" kind window the player has
--- on, and those PinnoUI holds. A window whose earlier hold is unresolved stays Daylight UI's.
+-- The Daylight UI meter windows PenUltimate UI may draw: every "meter" kind window the player has
+-- on, and those PenUltimate UI holds. A window whose earlier hold is unresolved stays Daylight UI's.
 local function windowIds()
     local ids = {}
     local list = ns.mod and type(ns.mod.db.instances) == "table" and ns.mod.db.instances or {}
@@ -1389,7 +1389,7 @@ local function windowIds()
     return ids
 end
 
--- A window PinnoUI does not hold: hidden, unwatched, no mover handle.
+-- A window PenUltimate UI does not hold: hidden, unwatched, no mover handle.
 local function rest(inst)
     inst.held = false
     ns.MeterDetails.MeterGone(inst.id)
@@ -1405,7 +1405,7 @@ end
 local retired = {}        -- by id: a removed window's frame and mover, kept for reuse
 
 -- Takes the meters or gives them back, as the settings say. A window shows only while
--- PinnoUI stands in for Daylight UI's (Daylight.Take "meter:<id>").
+-- PenUltimate UI stands in for Daylight UI's (Daylight.Take "meter:<id>").
 function Meter.Apply()
     if busy then return end
     busy = true
@@ -1413,7 +1413,7 @@ function Meter.Apply()
     busy = false
     if not Meter.Wanted() then return Meter.Off() end
     busy = true
-    -- A window Daylight UI removed: its PinnoUI window and settings go too. Only while the
+    -- A window Daylight UI removed: its PenUltimate UI window and settings go too. Only while the
     -- list is readable (it always holds main), so a window list not up yet removes nothing.
     local known = {}
     for _, w in ipairs(Daylight.Meter.Windows()) do known[w.id] = true end
@@ -1452,7 +1452,7 @@ function Meter.Apply()
     changed()
 end
 
--- Drops the PinnoUI window for a Daylight UI window that no longer exists. Its frame and
+-- Drops the PenUltimate UI window for a Daylight UI window that no longer exists. Its frame and
 -- mover are kept, unused, for the same id coming back (a mover key registers once).
 function Meter.Forget(id, inst)
     ns.MeterDetails.MeterGone(id)
@@ -1483,13 +1483,13 @@ function Meter.Off()
         rest(inst)
     end
 
-    -- A window that yielded before PinnoUI built it has no instance; its yield ends too.
+    -- A window that yielded before PenUltimate UI built it has no instance; its yield ends too.
 
     for _, id in ipairs(windowIds()) do Daylight.Give("meter:" .. id) end
     busy = false
 end
 
--- The close button and the options button: a window hides, the meter stays PinnoUI's.
+-- The close button and the options button: a window hides, the meter stays PenUltimate UI's.
 -- While the meters are off the choice is only stored.
 function Meter.SetShown(id, on)
     local store = Meter.Edit(id)
@@ -1522,7 +1522,7 @@ function Meter.ResetPart(id, part)
     if instances[id] and Meter.Wanted() then Meter.Layout(instances[id]) end
 end
 
--- Sets one of a window's PinnoUI settings (px at scale 1, a font key) and redraws. While the
+-- Sets one of a window's PenUltimate UI settings (px at scale 1, a font key) and redraws. While the
 -- meters are off the value is only stored, for the next Apply. False when it cannot be stored.
 function Meter.Set(id, key, value)
     local store = Meter.Edit(id)
@@ -1582,7 +1582,7 @@ function Meter.Join(id, join)
     Meter.Layout(inst)
 end
 
--- Whether window id has a place on the screen: PinnoUI's, and not closed by the player.
+-- Whether window id has a place on the screen: PenUltimate UI's, and not closed by the player.
 function Meter.Open(id)
     local inst = instances[id]
     return inst ~= nil and inst.p ~= nil and inst.held == true and Meter.Wanted() and inst.store.shown ~= false
@@ -1597,7 +1597,7 @@ function Meter.Keep(id)
     return Panel.Top(p) + p.o.rowHeight + p.o.pad + (p.o.foot or 0) - (p.o.reserve or 0)
 end
 
--- The ids of every window PinnoUI has made, held or not.
+-- The ids of every window PenUltimate UI has made, held or not.
 function Meter.Ids()
     local ids = {}
     for id in pairs(instances) do ids[#ids + 1] = id end

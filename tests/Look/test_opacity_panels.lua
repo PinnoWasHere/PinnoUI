@@ -45,7 +45,7 @@ test("chat", function()
     return O.world(DUI, ns)
 end, { "chat" }, {
     { "^Visibility / ", "Daylight UI's own setting" },
-    { "^Appearance / Borders and background / ", "with PinnoUI's windows off, the whispers' beside the chat, and none is open here" },
+    { "^Appearance / Borders and background / ", "with PenUltimate UI's windows off, the whispers' beside the chat, and none is open here" },
     { "^Appearance / Opacity / Overall", "all of the chat's", all = true }, { "^Appearance / Opacity / Accents", "all its accents'", all = true },
     { "^Appearance / Opacity / Supporting", "the older look's tints, each the alpha that gives its color", 0.117 },
     { "^Appearance / Typing field / Highlight tint", "how much of the highlight is in the ground's color; no layer of its own" },

@@ -1,4 +1,4 @@
--- PinnoUI's player frame, standing in for Daylight UI's (Daylight.Take "player"): one secure
+-- PenUltimate UI's player frame, standing in for Daylight UI's (Daylight.Take "player"): one secure
 -- unit button that targets on a left click, opens the unit menu on a right click and carries
 -- the player's click-cast bindings, drawing the approved player construction
 -- (docs/contracts/unit.md 4.1 to 4.5, timing-power.md 4.5): the health body with its missing
@@ -163,7 +163,7 @@ prop(A, "tint", "tint.source", "class", { "class", "neutral", "custom" })
 prop(A, "tint", "tint.custom", P.cream, COLOR)
 prop(A, "tint", "tint.alpha", U0.quiet, SHARE)
 
--- The missing region (4.1 layer 1) and its texture: flat, a PinnoUI material or a SharedMedia
+-- The missing region (4.1 layer 1) and its texture: flat, a PenUltimate UI material or a SharedMedia
 -- bar texture (ledger 1.9bo).
 prop(A, "missing", "missing.color", P.missing, COLOR)
 prop(A, "missing", "missing.alpha", U0.missingAlpha, SHARE)
@@ -234,7 +234,7 @@ Player.TEXT.power = Player.TEXT.powerText
 -- over its top and 10 px in. The amount and the percent sit on the bar (Study 068): the amount 29 px
 -- in from its end, the percent ending 15 px from the other, its baseline 12.5 px below the middle.
 -- The class label's baseline is 1 px above the name's (HTML 1751). The power text sits on the
--- power strip as Study 030 sets its percent (PinlineUI-Study030-A-Power.html power()): 9.5 px,
+-- power strip as Study 030 sets its percent (its power()): 9.5 px,
 -- its end 6 px in from the strip's right end, its baseline 10.4 px down the 14 px strip (3.4
 -- below the middle). The other texts keep Porcelain's places.
 Player.TEXT_V2 = {
@@ -613,7 +613,7 @@ Player.FOLLOW.computed["health.source"] = function(t)
     return Player.DEFAULTS["health.source"]
 end
 
--- The predictions' source, colors and opacities: untouched, V2 draws PinnoUI's own
+-- The predictions' source, colors and opacities: untouched, V2 draws PenUltimate UI's own
 -- (Style.PREDICTION_V2) and Porcelain keeps its defaults. Porcelain's overshield takes the
 -- instance's absorb color until it is set.
 local function copy(v)
@@ -1089,11 +1089,11 @@ local STATE_WORD = { offline = "OFFLINE", ghost = "GHOST", dead = "DEAD" }
 Player.DRAWS = { "cast", "swing", "cost", "regen", "druidMana", "resting", "combat", "pvpTimer" }
 
 Player.SELF = {
-    name = "player", unit = Player.UNIT, player = true, key = Player.KEY, label = "PinnoUI player frame",
+    name = "player", unit = Player.UNIT, player = true, key = Player.KEY, label = "PenUltimate UI player frame",
     defaults = Player.DEFAULTS, settings = Player.SETTINGS, kind = Player.KIND, group = Player.GROUP,
     follow = Player.FOLLOW, unitEvents = Player.UNIT_EVENTS, events = Player.EVENTS,
     piece = "player", enabled = "player.enabled", powerMover = Player.POWER_MOVER,
-    frameName = "PinnoUIPlayerFrame", powerName = "PinnoUIPlayerPowerBar", powerLabel = "PinnoUI player power bar",
+    frameName = "PenUltimateUIPlayerFrame", powerName = "PenUltimateUIPlayerPowerBar", powerLabel = "PenUltimate UI player power bar",
     -- Daylight UI has no swing timer on retail (Swing.lua Supported).
     draws = { cast = true, swing = not Daylight.Retail(), cost = true, regen = true, druidMana = true, resting = true, combat = true,
         pvpTimer = true },
@@ -1249,13 +1249,13 @@ do
 end
 
 Player.UNITS.target = Player.Describe({
-    name = "target", unit = "target", player = false, key = "target", label = "PinnoUI target frame",
-    frameName = "PinnoUITargetFrame", powerName = "PinnoUITargetPowerBar", powerLabel = "PinnoUI target power bar",
+    name = "target", unit = "target", player = false, key = "target", label = "PenUltimate UI target frame",
+    frameName = "PenUltimateUITargetFrame", powerName = "PenUltimateUITargetPowerBar", powerLabel = "PenUltimate UI target power bar",
     piece = "target", enabled = "target.enabled", swap = "PLAYER_TARGET_CHANGED", noun = "target frame",
     watch = true, mirror = true, ownAmount = true, rank = true, range = true, textV2 = Player.TARGET_TEXT_V2,
     daylightMover = "unitframes.target", daylightHome = { x = 200, bottom = 240 },
-    castPiece = "targetCastbar", castName = "PinnoUITargetCastBar", castMover = "target.cast",
-    castLabel = "PinnoUI target cast bar", castTest = "Target cast bar", auraNames = false, auraRules = "target",
+    castPiece = "targetCastbar", castName = "PenUltimateUITargetCastBar", castMover = "target.cast",
+    castLabel = "PenUltimate UI target cast bar", castTest = "Target cast bar", auraNames = false, auraRules = "target",
     draws = { swing = false, cost = false, regen = false, druidMana = false, resting = false, combat = false,
         pvpTimer = false },
     unitEvents = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",
@@ -1553,7 +1553,7 @@ function Player.DaylightHealth()
     return h
 end
 
--- The piece scale first adoption found on Daylight UI's player frame, until PinnoUI's mover
+-- The piece scale first adoption found on Daylight UI's player frame, until PenUltimate UI's mover
 -- takes it (the production instance's adoptScale).
 local scaleToAdopt
 
@@ -1579,7 +1579,7 @@ Player.AdoptOpen = open
 -- First adoption (ledger 1.9aq (a), 1.9au item 4): the player's customized Daylight UI sizes, once,
 -- for new store s into the table into (Player.AdoptInto; s when not given), from public reads only;
 -- a row on its default keeps the approved construction. The spot goes on the store: Daylight UI's
--- saved mover spot, else its default. The piece scale goes on PinnoUI's mover when the frame
+-- saved mover spot, else its default. The piece scale goes on PenUltimate UI's mover when the frame
 -- first starts this session, only when adoption writes the store. Daylight UI is never written.
 function Player.Inherit(s, into)
     into = into or s
@@ -1613,7 +1613,7 @@ end
 -- goes on the store, in Daylight UI's own order (Movers.Apply): its saved mover spot, else its
 -- entry in Movers.DEFAULTS, else the default its module registered (D.daylightHome: x, and
 -- bottom from the screen's bottom). Returns the piece scale of that frame when it is not 1, for
--- PinnoUI's mover to take at the frame's first start. Daylight UI is never written. D.firstSpot(s) answers the spot itself,
+-- PenUltimate UI's mover to take at the frame's first start. Daylight UI is never written. D.firstSpot(s) answers the spot itself,
 -- for frames whose holder is another size than Daylight UI's.
 function Player.InheritSpot(s, D)
     -- A unit placed beside another frame (D.near) takes its spot from that frame's.
@@ -2460,7 +2460,7 @@ end
 -- A unit frame instance. o: unit (the unit it draws, "player" when nil), description (the
 -- unit's description; Player.UNITS[unit] when nil), key (the store id and mover key), store (a
 -- function returning the raw store; nil reads Layout.Store(key) with first adoption), standIn
--- (takes the description's Daylight UI piece, production only), mover (a PinnoUI mover),
+-- (takes the description's Daylight UI piece, production only), mover (a PenUltimate UI mover),
 -- secure (a secure unit button; otherwise a plain frame), events (unit events), fixture (game
 -- reads replaced by these values, the Settings Preview), sample (the cast bar draws the sample
 -- cast, the Settings Preview), auras (the aura rows: true for the unit's own, or a set of its own
@@ -2497,7 +2497,7 @@ function Player.New(o)
     -- The frame's name in its reasons: the description's for a stand-in, else the player frame's.
     local noun = o.standIn and D.noun or "player frame"
 
-    -- The piece scale first use found on Daylight UI's frame, until PinnoUI's mover takes it.
+    -- The piece scale first use found on Daylight UI's frame, until PenUltimate UI's mover takes it.
     local spotScale
 
     -- { frame, health, power, view, text, grip, events, origin, px, list, colors, powerColors,
@@ -3668,7 +3668,7 @@ function Player.New(o)
 
     -- == Ghost bars (S1; ledger 1.9av, 1.9az item 3) ==
     --
-    -- PinnoUI's code matching Daylight UI's ghost (UnitFrames.lua v2.8.2 UF.GhostOn, UF.GhostRange,
+    -- PenUltimate UI's code matching Daylight UI's ghost (UnitFrames.lua v2.8.2 UF.GhostOn, UF.GhostRange,
     -- UF.GhostFollow, UF.GhostHit, UF.GhostTrack, UF.GhostToken): a hidden helper bar keeps the
     -- value from before a drop, and the part just lost shows past the fill until a wait ends; then
     -- the client glides the helper down, or the ghost fades. Only a game value event starts a
@@ -3678,7 +3678,7 @@ function Player.New(o)
     -- bar.ghost. A ghost on a material (g.own) is the material's: its helper is the material's
     -- ghost bar, set through Render.MaterialGhost, its texture and dots live in the clip past
     -- the fill, it has no lift, and its color and opacity are the material's, never overridden.
-    -- The health's switch, wait and style are PinnoUI's own keys (ghost.on, ghost.delay,
+    -- The health's switch, wait and style are PenUltimate UI's own keys (ghost.on, ghost.delay,
     -- ghost.style); Daylight UI's colors.ghost* are not read. The power ghost and Porcelain's
     -- follow Daylight UI's colors.ghost, colors.ghostDelay and colors.ghostDrain.
 
@@ -6087,7 +6087,7 @@ function Player.New(o)
     -- == Detached power (pre-flight (j)) ==
     --
     -- The power bar, its track, cost and regeneration, nested mana and value text move onto a
-    -- holder of their own: not secure, on its own PinnoUI mover (Units.lua v2.8.2
+    -- holder of their own: not secure, on its own PenUltimate UI mover (Units.lua v2.8.2
     -- POWER_MOVERS, PowerBar.lua PB.Create as behavior). Moving them waits for the fight's end with
     -- the frame's layout.
 
@@ -6106,7 +6106,7 @@ function Player.New(o)
         if o.mover then
             local home = store().powerHome
             h:SetPoint("CENTER", UIParent, "CENTER", home.x, home.y)
-            Layout.Mover(h, powerMover, D.powerLabel or "PinnoUI power bar", home)
+            Layout.Mover(h, powerMover, D.powerLabel or "PenUltimate UI power bar", home)
         end
         return h
     end
@@ -6701,7 +6701,7 @@ function Player.New(o)
 
             local home = st.home
             if D.near then home = function() return store().home end end
-            f.joined = Layout.Mover(moved, I.key, D.label or "PinnoUI frame", home)
+            f.joined = Layout.Mover(moved, I.key, D.label or "PenUltimate UI frame", home)
                 or not (D.near or D.ownMover)
         end
         if f.grip or not f.joined then return end
@@ -6772,7 +6772,7 @@ function Player.New(o)
     end
     I.FadeMana = fadeMana
 
-    -- Daylight UI's area for the frame PinnoUI's stands in for. A scene or a flight that hushes it hushes the frame.
+    -- Daylight UI's area for the frame PenUltimate UI's stands in for. A scene or a flight that hushes it hushes the frame.
     local area = "UnitFrames." .. (D.piece or I.key)
 
     -- The wake: a health change, a mana change, or mana short (ns.FadeWake). In "float" a health
@@ -7151,7 +7151,7 @@ function Player.New(o)
         local on = f.running == true and not secret(set) and set == true
         if f.rangeWhole == on then return end
         f.rangeWhole = on
-        for _, frame in ipairs({ f.frame, f.powerHolder }) do Daylight.FadeWhole(frame, "pinnoui:range", on) end
+        for _, frame in ipairs({ f.frame, f.powerHolder }) do Daylight.FadeWhole(frame, "puui:range", on) end
     end
     local function rangeDriver()
         if not D.range or (D.member and fx) or (fx and o.sealed) then return end
@@ -7310,7 +7310,7 @@ function Player.New(o)
         if f.fadeOn or not o.fade then return end
         local list, mine = {}, {}
         local base = "instances." .. I.key
-        local frameFade = Daylight.RegisterFade({ key = I.key, scope = "PinnoUI", path = base .. ".fade",
+        local frameFade = Daylight.RegisterFade({ key = I.key, scope = "PenUltimateUI", path = base .. ".fade",
             frames = function()
                 local n = 0
                 local function add(frame) n = n + 1; list[n] = frame end
@@ -7327,7 +7327,7 @@ function Player.New(o)
                 return list
             end,
             paint = function(frame, a) I.FadePaint(frame, a) end, whole = true, wake = function() return I.FadeWake() end }, area)
-        local powerFade = Daylight.RegisterFade({ key = powerMover, scope = "PinnoUI", path = base .. ".powerFade",
+        local powerFade = Daylight.RegisterFade({ key = powerMover, scope = "PenUltimateUI", path = base .. ".powerFade",
             frames = function()
                 local h = f.powerHolder
                 mine[1] = (h and h:IsShown() and I.OwnFade()) and h or nil
@@ -7428,7 +7428,7 @@ function Player.New(o)
         for _, h in ipairs(hs or {}) do Daylight.Release(h) end
     end
 
-    -- The piece scale Daylight UI's player frame had, once, on PinnoUI's mover (first adoption).
+    -- The piece scale Daylight UI's player frame had, once, on PenUltimate UI's mover (first adoption).
     local function adoptScale()
         local v
         if o.spot then
@@ -7665,7 +7665,7 @@ function Player.New(o)
     local piece = o.standIn and type(D.piece) == "string" and D.piece or nil
     local applying = false
 
-    -- Gives Daylight UI's frame back while PinnoUI holds it. A frame the player switched back
+    -- Gives Daylight UI's frame back while PenUltimate UI holds it. A frame the player switched back
     -- on is already theirs, and its yield stays so no later pass of this Apply takes it again.
     local function giveBack()
         if piece and Daylight.Holds(piece) then Daylight.Give(piece) end
@@ -7684,7 +7684,7 @@ function Player.New(o)
             return stop()
         end
         if not ns.IsOn("enabled") or not ns.IsOn(D.enabled) then
-            why = not ns.IsOn("enabled") and "PinnoUI is turned off (Enabled)" or "the " .. noun .. " is off"
+            why = not ns.IsOn("enabled") and "PenUltimate UI is turned off (Enabled)" or "the " .. noun .. " is off"
             Daylight.Give(piece)
             return stop()
         end
@@ -7710,7 +7710,7 @@ function Player.New(o)
                 if type(by) == "string" and by ~= "" then
                     why = by .. " keeps Daylight UI's " .. noun .. " switched on"
                 else
-                    why = "Daylight UI's " .. noun .. " stayed on when PinnoUI asked for it"
+                    why = "Daylight UI's " .. noun .. " stayed on when PenUltimate UI asked for it"
                 end
             else
                 why = "Daylight UI's " .. noun .. " is off"
@@ -7747,7 +7747,7 @@ function Player.New(o)
         stop()
     end
 
-    -- Shows PinnoUI's frame while the stand-in is held and its bindings are registered; off
+    -- Shows PenUltimate UI's frame while the stand-in is held and its bindings are registered; off
     -- gives Daylight UI's frame back. No frame shows when Daylight UI's was off, was not taken,
     -- the player turned it back on, or click casting was refused. In a fight everything waits
     -- for its end. A call made while one is under way is noted and runs once that one ends, so
@@ -7948,7 +7948,7 @@ function Player.New(o)
     -- The independent resets of docs/product.md 7.4: "position", "size" (width, health, gap and
     -- power), "scale", "appearance" (Reset to Preset: every appearance key follows the chosen
     -- preset again; ledger 1.9bj), an element group's name (that element's appearance), "preset"
-    -- (the preset choice) and "component" (all of PinnoUI's customization, the preset
+    -- (the preset choice) and "component" (all of PenUltimate UI's customization, the preset
     -- included). None touches a Daylight UI value. Scale and position need the frame's mover.
     function I.ResetPart(part)
         changed()

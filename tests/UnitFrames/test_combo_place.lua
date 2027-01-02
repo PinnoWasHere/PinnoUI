@@ -3,7 +3,7 @@ local W = require("target_world")
 local U = require("unit_parity")
 require("former_look").Use()
 
--- The combo row's place and level on PinnoUI's frames (docs/tasks/bug-combo-under-power.yaml): where
+-- The combo row's place and level on PenUltimate UI's frames (docs/tasks/bug-combo-under-power.yaml): where
 -- the player put it on every target and on none, and over the power bar where they meet.
 
 -- The settings the fault was reported with: a row lifted 16 toward the frame.
@@ -24,8 +24,8 @@ local function mob(o)
     return m
 end
 
--- PinnoUI at login with the row on. o.target: the unit targeted then, or none. o.combo: Daylight UI's
--- combo settings over OFFSETS. o.castOff: Daylight UI's target cast bar is off. o.own: PinnoUI's modules
+-- PenUltimate UI at login with the row on. o.target: the unit targeted then, or none. o.combo: Daylight UI's
+-- combo settings over OFFSETS. o.castOff: Daylight UI's target cast bar is off. o.own: PenUltimate UI's modules
 -- turned on. o.client: a frame takes its children to its level (U.client). o.saved: a reload on these saved settings.
 local function load(o)
     o = o or {}
@@ -324,9 +324,9 @@ T.test("combo level: a row on its own follows the layer picked for it, a reset i
     T.eq(holder:GetFrameStrata(), "LOW", "taken with the layer picked")
     u.Layers.Reset("target", "combo")
     stub.RunTimers()
-    T.eq(holder:GetFrameStrata(), "LOW", "reset: with PinnoUI's own target frame, under the map")
+    T.eq(holder:GetFrameStrata(), "LOW", "reset: with PenUltimate UI's own target frame, under the map")
     pick("HIGH")
-    T.eq(holder:GetFrameStrata(), "HIGH", "picked while PinnoUI has the row")
+    T.eq(holder:GetFrameStrata(), "HIGH", "picked while PenUltimate UI has the row")
     ns.Daylight.SetOwn("target.enabled", false)
     stub.RunTimers()
     T.eq(holder:GetFrameStrata(), "HIGH", "given back")
@@ -437,7 +437,7 @@ T.test("combo friendly: the settings preview shows the points with a friend targ
     noErrors()
 end)
 
-T.test("combo friendly: with PinnoUI's look off the row is Daylight UI's own", function()
+T.test("combo friendly: with PenUltimate UI's look off the row is Daylight UI's own", function()
     for _, module in ipairs({ "target", "combo" }) do
         local DUI, ns = at("target", FRIEND)
         stub.EnterCombat()

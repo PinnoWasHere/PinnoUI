@@ -18,8 +18,8 @@ local B = P.B
 -- Reset position waits for a fight's end and rests while the mover is locked (or its lock cannot be read).
 local function fixed() return P.missing() or InCombatLockdown() or WS.Locked(inst) end
 
-local SWITCH = { "arena.enabled", "PinnoUI PvP frames",
-    "PinnoUI's frames for a battleground's flag and orb carriers in place of Daylight UI's. Off gives Daylight UI's back as they were." }
+local SWITCH = { "arena.enabled", "PenUltimate UI PvP frames",
+    "PenUltimate UI's frames for a battleground's flag and orb carriers in place of Daylight UI's. Off gives Daylight UI's back as they were." }
 if Carriers.STAYS then
     SWITCH[3] = "No effect on retail: Daylight UI's arena frames stay, with their trinkets, diminishing returns, casts and auras."
 end
@@ -127,7 +127,7 @@ end
 Workspace.AddModule({
     id = "arena", label = "PvP frames",
     enabled = SWITCH[1], switch = WS.Switch(P, SWITCH[1], SWITCH[2], SWITCH[3]),
-    subtitle = "PinnoUI's flag and orb carriers in place of Daylight UI's",
+    subtitle = "PenUltimate UI's flag and orb carriers in place of Daylight UI's",
     preview = { class = true, states = true, instance = subject, parts = parts },
     tabs = {
         { id = "general", label = "General", rows = general, specimen = draw, build = build },

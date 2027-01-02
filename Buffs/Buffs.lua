@@ -1,4 +1,4 @@
--- PinnoUI's standalone buff and debuff bars (Paper tags, Study 071 B, or Study 041-A B Semantic Housing;
+-- PenUltimate UI's standalone buff and debuff bars (Paper tags, Study 071 B, or Study 041-A B Semantic Housing;
 -- docs/tasks/p2-buffs.yaml): Daylight UI's own bars beside the minimap, dressed through the public
 -- me.Paint("aura"). It ships off behind its own switch (buffs.enabled).
 --
@@ -14,13 +14,13 @@
 --
 -- The sweep is a child frame, so it draws over every region of the button, the icon and texts
 -- alike, and the client refuses those texts a new parent. A button with a sweep gets a text layer
--- of PinnoUI's over it, with its own timer and stacks the client writes into (see "The text
+-- of PenUltimate UI's over it, with its own timer and stacks the client writes into (see "The text
 -- layer"). The badge stays on the button.
 -- Text sizes are logical units in the button's own scale (11 and 12 px at the 1440p/0.64
 -- reference); the drop's spread and offset are physical px, structural weights like the edge.
 --
 -- The client locks its aura buttons under restrictions. Daylight UI holds every paint until they
--- lift; PinnoUI's own restore waits in PlayerAuras.After the same way. A button made under one is
+-- lift; PenUltimate UI's own restore waits in PlayerAuras.After the same way. A button made under one is
 -- dressed as it is made, the only time the client allows it, and a weapon enchant's plain button
 -- each time it is laid out (Daylight.Buffs.OnLocked).
 
@@ -114,7 +114,7 @@ end
 -- == The text layer: the timer and stacks over the sweep ==
 --
 -- A plain frame on the button, a level over its cooldown (Render.AuraLift), holds a timer and
--- stacks of PinnoUI's. The client is told to write into them: SetDurationText with Daylight
+-- stacks of PenUltimate UI's. The client is told to write into them: SetDurationText with Daylight
 -- UI's own formatter and warm curve, and SetApplicationCount, as Daylight UI's CdmAuras.lua
 -- 497-510 stands its stacks over a sweep. Daylight UI's own texts stay where it made them, at
 -- alpha 0, and take the client's writing back on off. The cooldown's level never changes.
@@ -347,7 +347,7 @@ local function paint(btn, parts, info)
     if on and B.IsBar(info) and type(parts) == "table" then dress(btn, parts, info, painted) end
 end
 
--- A button made while the game locks them is dressed as it is made. A /reload in a raid makes them all so, before PinnoUI's settings are up.
+-- A button made while the game locks them is dressed as it is made. A /reload in a raid makes them all so, before PenUltimate UI's settings are up.
 Daylight.Buffs.OnLocked(function(btn, parts, info)
     if not B.IsBar(info) then return end
     ns.Early(function() if wanted() then dress(btn, parts, info, painted) end end)
@@ -361,10 +361,10 @@ function B.PaintSample(btn, parts, info) dress(btn, parts, info, samples) end
 -- The paper look's parts on the sample btn, or nil. Read only.
 function B.SamplePaper(btn) return samples[btn] and samples[btn].paper end
 
--- == Restore: PinnoUI's own pieces back as Daylight UI made them ==
+-- == Restore: PenUltimate UI's own pieces back as Daylight UI made them ==
 --
 -- Daylight UI's repaint after API.Off resets the fonts, sizes and the edge. The drop, the text
--- layer, the sweep, the shade's alpha and the stacks' color are PinnoUI's alone, so they go
+-- layer, the sweep, the shade's alpha and the stacks' color are PenUltimate UI's alone, so they go
 -- back here.
 
 local function restoreOne(btn, rec)

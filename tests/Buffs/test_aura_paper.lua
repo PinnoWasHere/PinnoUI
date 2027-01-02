@@ -1,6 +1,6 @@
 local W = require("player_world")
 
--- The Paper tags look of the aura rows (Study 071 B; PinnoUI/Buffs/AuraPaper.lua) on the Player's and the group's icons.
+-- The Paper tags look of the aura rows (Study 071 B; PenUltimateUI/Buffs/AuraPaper.lua) on the Player's and the group's icons.
 
 local function rows(ns) return ns.PlayerAuras.Set() end
 

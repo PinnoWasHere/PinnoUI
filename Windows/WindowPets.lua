@@ -30,12 +30,12 @@ local AT = { x = 378, wide = 514, head = 36, rule = 3, name = 92, words = 104, p
 
 local LOCKED = 0.4                                  -- an ability's opacity while the pet's level is too low for it
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
 
 local Pets = {}
 Collections.Add("PetJournal", Pets)
 
--- PinnoUI's pieces on region r. Read only.
+-- PenUltimate UI's pieces on region r. Read only.
 function Pets.Of(r) return made[r] end
 Collections.Pets = Pets
 
@@ -187,7 +187,7 @@ local function noModel(scene)
     end
 end
 
--- Quiet words of PinnoUI's own on frame host.
+-- Quiet words of PenUltimate UI's own on frame host.
 local function word(host, key)
     local o = made[host] or {}
     made[host] = o

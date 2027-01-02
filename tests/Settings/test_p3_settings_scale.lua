@@ -10,7 +10,7 @@ local function player()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login on a w x h screen at UI scale o.scale (0.64 on 5120 x 1440), the Player
+-- PenUltimate UI after login on a w x h screen at UI scale o.scale (0.64 on 5120 x 1440), the Player
 -- and Target listed. o.measure, when given, is the text measure (stub.PixelMeasure) from the start;
 -- without it the stub's own. The stub is shared by every later test file, so a test that measures
 -- puts it back with unmeasured().
@@ -89,7 +89,7 @@ T.test("scale escape: Escape closes Settings with the spine not engaged; the gam
     T.falsy(sp.keys:IsKeyboardEnabled(), "the spine takes no keys")
     T.truthy(gameEscape(), "the game's Escape finds the stand-in, so ToggleGameMenu stops there")
     T.falsy(ns.Workspace.IsOpen(), "Settings closed")
-    T.falsy(gameEscape(), "a second Escape finds nothing of PinnoUI's: the game menu as usual")
+    T.falsy(gameEscape(), "a second Escape finds nothing of PenUltimate UI's: the game menu as usual")
 end)
 
 T.test("scale escape: Escape closes Settings with the spine engaged; the key does not reach the game", function()
@@ -154,7 +154,7 @@ T.test("scale escape: in a fight the keys stay the game's; Escape closes the lis
     T.falsy(ns.Controls.PopupShown(), "the list closed first")
     T.truthy(ns.Workspace.IsOpen(), "the window stays")
     T.truthy(win.esc:IsShown(), "its stand-in is back on the list")
-    T.truthy(gameEscape(), "a second Escape is PinnoUI's again: no game menu")
+    T.truthy(gameEscape(), "a second Escape is PenUltimate UI's again: no game menu")
     T.falsy(ns.Workspace.IsOpen(), "Settings closed in the fight")
     stub.LeaveCombat()
     T.falsy(sp.keys:IsKeyboardEnabled(), "nothing to take keys for after the fight")
@@ -189,7 +189,7 @@ T.test("scale: the tokens: Daylight UI's options sizes at 1.2 px per unit, and t
     T.eq(S.name.text .. "/" .. S.group.text .. "/" .. S.note.text .. "/" .. S.tabs.text, "23/16/15/17", "the name, its group, its line and the sections (Study 091 A)")
     T.eq(K.control, 32, "a field and a list row: the comic page's, Study 091")
     T.truthy(S.logo.high >= at(Nav.WORDMARK), "the logo is no smaller than Daylight UI's wordmark")
-    T.truthy(S.logo.high <= S.head - S.edge, "and stands inside the head")
+    T.truthy(S.logo.y + S.logo.high <= S.head + S.gutter + S.line + ns.Workspace.SPINE.top, "and ends over the first row of the page list")
 end)
 
 -- Every Render.Font size the window draws while laid out, by font string.
@@ -272,7 +272,7 @@ T.test("scale: at the smallest window nothing clips, at UI scales 0.64, 0.5333 a
         for _, g in ipairs(S.Shown(sp.items)) do
             local rows = S.Rows(sp.items, g.id, s)
             local last = rows[#rows]
-            T.truthy(P(W.SPINE.pad) + last.y + last.h <= pl.rail.h, label .. ": " .. g.label .. " open stays inside its panel")
+            T.truthy(P(W.SPINE.top) + last.y + last.h <= pl.rail.h, label .. ": " .. g.label .. " open stays inside its panel")
         end
 
         -- The panels one under the other inside the window, the tags and the switch across the splash.

@@ -8,7 +8,7 @@ local M = {}
 function M.use()
     local secure, W, keep = issecurevariable, stub.Widget, {}
     _G.issecurevariable = function(t, k)
-        if t == _G and type(k) == "string" and (k:find("^DaylightUI") or k:find("^PinnoUI")) then return false, "DaylightUI" end
+        if t == _G and type(k) == "string" and (k:find("^DaylightUI") or k:find("^PenUltimateUI")) then return false, "DaylightUI" end
         return secure(t, k)
     end
     for i, name in ipairs({ "GetLeft", "GetRight", "GetTop", "GetBottom" }) do

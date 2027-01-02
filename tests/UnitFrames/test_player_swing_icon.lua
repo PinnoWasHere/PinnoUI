@@ -5,7 +5,7 @@ local stub = require("stub")
 -- width, at its own anchor, size and offsets. Its default sits just outside the housing on the
 -- frame's leading side, mirrored with the frame. The housing never gives up room to it.
 
--- PinnoUI at 5120 x 1440 and UI scale 0.64: 1.2 px a unit, 1 px a reference px.
+-- PenUltimate UI at 5120 x 1440 and UI scale 0.64: 1.2 px a unit, 1 px a reference px.
 local function load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, before = function()

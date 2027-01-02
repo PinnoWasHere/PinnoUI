@@ -74,7 +74,7 @@ local function npcTiles() return tilesIn(_G.DaylightUINpcScene, tilesIn(_G.Dayli
 
 local PAGES = { DETAIL = 4, PROGRESS = 1, COMPLETE = 4 }
 
--- The NPC window's tiles on each quest page wear PinnoUI's ring.
+-- The NPC window's tiles on each quest page wear PenUltimate UI's ring.
 local function npcPagesDressed(DUI, ns, what)
     for mode, n in pairs(PAGES) do
         local q = NW.Candles({ rewards = { { name = "Pouch", quality = 1 } } })
@@ -83,7 +83,7 @@ local function npcPagesDressed(DUI, ns, what)
         local tiles = npcTiles()
         T.eq(#tiles, n, what .. " " .. mode .. ": fixture: tiles")
         for i, b in ipairs(tiles) do
-            T.eq(b.edge:IsShown(), false, what .. " " .. mode .. " tile " .. i .. ": PinnoUI's ring")
+            T.eq(b.edge:IsShown(), false, what .. " " .. mode .. " tile " .. i .. ": PenUltimate UI's ring")
         end
         NW.Escape()
         Q.settle()
@@ -91,7 +91,7 @@ local function npcPagesDressed(DUI, ns, what)
 end
 
 for _, look in ipairs({ "window", "immersive" }) do
-    T.test("quests review2 1: journal off at login: the NPC's " .. look .. " tiles wear PinnoUI's rings", function()
+    T.test("quests review2 1: journal off at login: the NPC's " .. look .. " tiles wear PenUltimate UI's rings", function()
         local saved = journalOffDB()
         local DUI, ns = npcLoad({ saved = saved })
         T.isnil(ns.Daylight.Windows.Quests.Journal(), "fixture: no journal built")
@@ -102,7 +102,7 @@ for _, look in ipairs({ "window", "immersive" }) do
         R.noErrors()
     end)
 
-    T.test("quests review2 1: no map panel: the NPC's " .. look .. " tiles wear PinnoUI's rings", function()
+    T.test("quests review2 1: no map panel: the NPC's " .. look .. " tiles wear PenUltimate UI's rings", function()
         local DUI, ns = npcLoad({ map = false })
         T.isnil(ns.Daylight.Windows.Quests.Journal(), "fixture: no journal built")
         DUI:Set("Npc", "look", look)
@@ -112,7 +112,7 @@ for _, look in ipairs({ "window", "immersive" }) do
     end)
 end
 
--- A tile PinnoUI dressed on the journal's page that leaves it is given back at the next redraw
+-- A tile PenUltimate UI dressed on the journal's page that leaves it is given back at the next redraw
 -- and at the next item update, never dressed from the cache.
 T.test("quests review2 1: a cached journal tile that left the page is given back, not redrawn", function()
     local _, ns, qns = Q.load({ version = "3.4" })
@@ -191,7 +191,7 @@ end
 -- == 3. A surface switched on during Daylight UI's hover ease ==
 
 -- The wash's alpha at each frame after the gesture: Daylight UI's own (the windows off), and
--- PinnoUI's with the surface's switch turned on one frame into the ease.
+-- PenUltimate UI's with the surface's switch turned on one frame into the ease.
 local function midTween(surface, exit)
     local out = {}
     for _, dressed in ipairs({ false, true }) do
@@ -251,7 +251,7 @@ end
 
 -- == 4. A pooled tracker frame taken by a quest-offer popup ==
 
-T.test("quests review2 4: a tracker row's frame reused by a quest-offer popup drops PinnoUI's dressing", function()
+T.test("quests review2 4: a tracker row's frame reused by a quest-offer popup drops PenUltimate UI's dressing", function()
     local DUI, ns = stub.LoadPlugin({ module = true, quests = true, before = function()
         stub.addonMeta.DaylightUI = { Version = "3.4" }
         QW.world({ quests = Q.QUESTS, zone = "Elwynn Forest", map = true, titles = { [77] = "The Defias Brotherhood" } })()
@@ -276,7 +276,7 @@ T.test("quests review2 4: a tracker row's frame reused by a quest-offer popup dr
     Q.settle()
     T.eq(pop.hi:IsShown(), true, "Daylight UI's own wash on the popup")
     T.near(pop.hi:GetAlpha(), DUI.Win.Parts.HI[4], 1e-6, "at Daylight UI's own top")
-    T.falsy(s and s:IsShown(), "no PinnoUI wash over it")
+    T.falsy(s and s:IsShown(), "no PenUltimate UI wash over it")
     Q.set(ns, "hoverAlpha", 0)
     T.eq(pop.hi:IsShown(), true, "a tracker hover setting leaves it")
     pop:GetScript("OnLeave")(pop)
@@ -288,10 +288,10 @@ end)
 
 -- == 5. The footer's 043-C states ==
 
--- PinnoUI's housing under footer button b.
+-- PenUltimate UI's housing under footer button b.
 local function housing(b)
     for _, c in ipairs({ b:GetChildren() }) do if rawget(c, "tint") and rawget(c, "edges") then return c end end
-    error("no PinnoUI housing on the button")
+    error("no PenUltimate UI housing on the button")
 end
 
 local function edgeIs(o, k, rgb, a, what)
@@ -356,8 +356,8 @@ end)
 
 -- == 6. The card's shell, held by reference ==
 
--- Whether PinnoUI's Windows.lua is on the stack (its calls run through PinnoUI's guard).
-local function fromWindows() return debug.traceback():find("PinnoUI[/\\]Windows[/\\]Windows%.lua") ~= nil end
+-- Whether PenUltimate UI's Windows.lua is on the stack (its calls run through PenUltimate UI's guard).
+local function fromWindows() return debug.traceback():find("PenUltimateUI[/\\]Windows[/\\]Windows%.lua") ~= nil end
 
 local function openCard(qns)
     qns.Clicks.Do("details", Q.trackerRow(qns.Tracker, 1).block.quest)
@@ -382,7 +382,7 @@ T.test("quests review2 6: the card's accessor lost after dressing gives the held
     local card = openCard(qns)
     local shell = DaylightUI.Style.GetShell(card)
     T.eq(shell:IsShown(), false, "fixture: dressed, the shell held hidden")
-    T.truthy(ns.Windows.Body(card):IsShown(), "fixture: PinnoUI's body")
+    T.truthy(ns.Windows.Body(card):IsShown(), "fixture: PenUltimate UI's body")
     local rules = cardRules(card)
     local get = DaylightUI.Style.GetShell
     DaylightUI.Style.GetShell = nil
@@ -390,8 +390,8 @@ T.test("quests review2 6: the card's accessor lost after dressing gives the held
     card = openCard(qns)
     T.truthy(card:IsShown(), "fixture: the card shown again")
     T.eq(shell:IsShown(), true, "Daylight UI's shell given back")
-    T.falsy(ns.Windows.Body(card):IsShown(), "no PinnoUI body")
-    T.truthy(cardRules(card) < rules or rules == 0, "no PinnoUI rules")
+    T.falsy(ns.Windows.Body(card):IsShown(), "no PenUltimate UI body")
+    T.truthy(cardRules(card) < rules or rules == 0, "no PenUltimate UI rules")
     Q.set(ns, "trackerBodyAlpha", 0.6)
     T.eq(shell:IsShown(), true, "a card setting leaves the shell shown")
     T.falsy(ns.Windows.Body(card):IsShown(), "and draws no body")
@@ -418,12 +418,12 @@ T.test("quests review2 6: a shell whose Hide refuses keeps it, with no body over
     T.truthy(refused > 0, "fixture: refused")
     local b = ns.Windows.Body(card)
     T.eq(shell:IsShown(), true, "the shell kept while it refuses")
-    T.falsy(b and b:IsShown(), "no PinnoUI body over it")
+    T.falsy(b and b:IsShown(), "no PenUltimate UI body over it")
     refusing = false
     stub.FireEvent("PLAYER_EQUIPMENT_CHANGED")
     Q.settle()
     T.eq(shell:IsShown(), false, "tried again: hidden")
-    T.truthy(ns.Windows.Body(card):IsShown(), "and PinnoUI's body over it")
+    T.truthy(ns.Windows.Body(card):IsShown(), "and PenUltimate UI's body over it")
     T.eq(ns.Windows.Pending(), 0)
     wipe(stub.errors)
 end)
@@ -439,7 +439,7 @@ T.test("quests review2 7: a header rule's color refused once inside a tracker pa
     T.near(Q.vc(h.rule)[4], 0.75, 1e-6, "fixture: 75%")
     local refused = 0
     h.rule.SetVertexColor = function(self, ...)
-        if refused == 0 and debug.getinfo(2, "S").source:find("PinnoUI[/\\]Look[/\\]Render%.lua") then
+        if refused == 0 and debug.getinfo(2, "S").source:find("PenUltimateUI[/\\]Look[/\\]Render%.lua") then
             refused = 1
             error("refused")
         end
@@ -522,12 +522,12 @@ T.test("quests review2 8: without Motion.Tween the row washes are Daylight UI's"
     row:GetScript("OnEnter")(row)
     Q.settle()
     local s = ns.Windows.StandIn(row.hi)
-    T.truthy(s and s:IsShown(), "fixture: PinnoUI's wash")
+    T.truthy(s and s:IsShown(), "fixture: PenUltimate UI's wash")
     local tween = DaylightUI.Motion.Tween
     DaylightUI.Motion.Tween = nil
     R.set(ns, "hoverAlpha", 0.2)
     T.eq(row.hi:IsShown(), true, "Daylight UI's wash shows")
-    T.falsy(s:IsShown(), "PinnoUI's wash gone")
+    T.falsy(s:IsShown(), "PenUltimate UI's wash gone")
     T.eq(ns.Windows.Pending(), 0)
     DaylightUI.Motion.Tween = tween
     R.noErrors()

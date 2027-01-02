@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- Every switch turns PinnoUI off until the reload, and Daylight UI lays its buff bars out again on the next frame.
+-- Every switch turns PenUltimate UI off until the reload, and Daylight UI lays its buff bars out again on the next frame.
 T.test("profiles: Daylight UI's buff bars lay out in its own rows after every switch, and with the tags' room after the reload", function()
     local DUI, ns = W.fresh()
     local function rows(what, tagged)

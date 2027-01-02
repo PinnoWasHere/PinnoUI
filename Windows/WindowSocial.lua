@@ -77,7 +77,7 @@ local function card(piece, route, only)
 end
 
 -- The member card has no background of Daylight UI's, so its ground is a new texture of its own.
-local grounds = setmetatable({}, WEAK)              -- frame -> PinnoUI's ground on it
+local grounds = setmetatable({}, WEAK)              -- frame -> PenUltimate UI's ground on it
 
 local function ground(f, route, only)
     if not wants(only, "card") then return end
@@ -118,7 +118,7 @@ end
 -- These windows' own rows (the roster's, a friend's, a request's, a raid member's) have a Stack line's
 -- hover wash, and most its pick wash and edge, but keep the picked state elsewhere. Each is handed to
 -- the line builder (Kit.Line) as a record of those pieces. A roster row has no edge of its own, so
--- PinnoUI's rides its wash, made at the row's first pick.
+-- PenUltimate UI's rides its wash, made at the row's first pick.
 
 local records = setmetatable({}, WEAK)              -- row -> its record
 
@@ -476,7 +476,7 @@ K.Add("social", {
         sacard = hearCard("Allies", "sacard", "sallies") },
 })
 
--- PinnoUI's ground on the member card, a value tile's housing and a row's own pick edge, or nil. Read only.
+-- PenUltimate UI's ground on the member card, a value tile's housing and a row's own pick edge, or nil. Read only.
 function ns.Windows.Ground(f) return grounds[f] end
 function ns.Windows.Plate(b) return plates[b] end
 function ns.Windows.RowEdge(b) return records[b] and records[b].made end

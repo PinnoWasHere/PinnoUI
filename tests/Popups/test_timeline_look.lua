@@ -2,7 +2,7 @@ local stub = require("stub")
 local BW = require("bossworld")
 require("former_look").Use()
 
--- Retail's boss timeline in PinnoUI's look (TimelineLook.lua), on Daylight UI's own over a fake fight.
+-- Retail's boss timeline in PenUltimate UI's look (TimelineLook.lua), on Daylight UI's own over a fake fight.
 
 local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 
@@ -35,7 +35,7 @@ end
 
 local function markOf(ns, v, id) return ns.TimelineLook.Of(v).marks[v.entries[id]] end
 
-T.test("boss timeline: PinnoUI's track and icons stand in for Daylight UI's, with hidden names in a fight", function()
+T.test("boss timeline: PenUltimate UI's track and icons stand in for Daylight UI's, with hidden names in a fight", function()
     local DUI, ns, v = load()
     T.truthy(ns.TimelineLook.On())
     BW.Fight(true)

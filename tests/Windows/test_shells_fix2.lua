@@ -4,7 +4,7 @@ local W = require("tooltip_world")
 require("former_look").Use()
 
 -- The second review's findings on the look for every box (docs/tasks/global-shell.yaml, fix2), by number, on Daylight UI's own painters. One
--- rule: Daylight UI's resting border, its plain hairline and its accent take PinnoUI's color, any other color stays as Daylight UI set it.
+-- rule: Daylight UI's resting border, its plain hairline and its accent take PenUltimate UI's color, any other color stays as Daylight UI set it.
 
 local function load(opts, before)
     local o = { module = true, before = function()

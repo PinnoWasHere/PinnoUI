@@ -1,4 +1,4 @@
--- PinnoUI's chat on Daylight UI's real chat module, for the chat art tests
+-- PenUltimate UI's chat on Daylight UI's real chat module, for the chat art tests
 -- (docs/tasks/p1-chat-art-hide.yaml): the main window, one undocked window (ChatFrame2) and a
 -- second panel.
 
@@ -17,9 +17,9 @@ local function frames()
 end
 M.Frames = frames
 
--- o.before(DUI) sets the player's profile before PinnoUI's chat is switched on; o.on false
+-- o.before(DUI) sets the player's profile before PenUltimate UI's chat is switched on; o.on false
 -- leaves it off; o.saved loads a saved DaylightUIDB, as a reload does; o.loaded(DUI, ns) runs
--- once both are loaded, before the login and PinnoUI's first chat run.
+-- once both are loaded, before the login and PenUltimate UI's first chat run.
 function M.World(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, login = false, before = function()
@@ -28,12 +28,12 @@ function M.World(o)
     end })
     if o.loaded then o.loaded(DUI, ns) end
     stub.FireEvent("PLAYER_LOGIN")
-    if not o.saved then DUI:Set("PinnoUI", "chat.enabled", false) end
+    if not o.saved then DUI:Set("PenUltimateUI", "chat.enabled", false) end
     stub.RunTimers()
     if o.before then o.before(DUI) end
     stub.RunTimers()
     if o.on ~= false and not o.saved then
-        DUI:Set("PinnoUI", "chat.enabled", true)
+        DUI:Set("PenUltimateUI", "chat.enabled", true)
         stub.RunTimers()
     end
     M.Size(ns, 400, 180)
@@ -78,12 +78,12 @@ end
 function M.Drawn(t) return t:GetAlpha() * select(4, t:GetVertexColor()) end
 
 function M.Off(DUI, ns)
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     stub.RunTimers()
 end
 
 function M.On(DUI)
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.RunTimers()
 end
 
@@ -118,7 +118,7 @@ function M.Fight(fn)
     if #errors > 0 then error("protected calls in the fight: " .. table.concat(errors, "; "), 2) end
 end
 
--- One of Daylight UI's passes over the chat windows and one PinnoUI follow, 0.25 s on.
+-- One of Daylight UI's passes over the chat windows and one PenUltimate UI follow, 0.25 s on.
 function M.Pass(CH)
     stub.Advance(0.25)
     CH.Chat.Pass()
@@ -128,7 +128,7 @@ end
 
 -- == What the player sees ==
 
--- The game's main typing box and where it is aimed: PinnoUI's field slot, or Daylight UI's.
+-- The game's main typing box and where it is aimed: PenUltimate UI's field slot, or Daylight UI's.
 function M.EditBoxOn(ns)
     local eb = _G.ChatFrame1EditBox
     local f = ns.ChatField.Frames()
@@ -136,13 +136,13 @@ function M.EditBoxOn(ns)
     return f ~= nil and rel == f.slot, rel
 end
 
--- Whether PinnoUI's field shows.
+-- Whether PenUltimate UI's field shows.
 function M.FieldShown(ns)
     local f = ns.ChatField.Frames()
     return f ~= nil and f.holder:IsShown() == true
 end
 
--- Whether PinnoUI's icons hold any of Daylight UI's.
+-- Whether PenUltimate UI's icons hold any of Daylight UI's.
 function M.IconsHeld(ns)
     for _, side in ipairs({ false, true }) do
         local pane = ns.ChatIcons.Pane(side)

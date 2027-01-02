@@ -404,7 +404,7 @@ T.test("setup pages: the Comic page sample has a place before its frame is drawn
     ns.ActionBars.PaintSample = real
 end)
 
-T.test("setup pages: with Daylight UI's action bars off, each look is drawn by PinnoUI's own code, and the page says why", function()
+T.test("setup pages: with Daylight UI's action bars off, each look is drawn by PenUltimate UI's own code, and the page says why", function()
     for _, off in ipairs({ false, true }) do
         local DUI, ns = F.login(F.daylightOnly())
         stub.units.player = { name = "Pinno", class = "WARLOCK", isPlayer = true }

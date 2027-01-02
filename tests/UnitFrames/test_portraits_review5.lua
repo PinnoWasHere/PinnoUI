@@ -348,7 +348,7 @@ end)
 -- Medium. The module switches are read through ns.IsOn, so a secret module table is never
 -- indexed, and buffs.swipe keeps reading a missing value as on.
 
-T.test("portraits review5 switches: secret module tables read as off, and re-enabling PinnoUI starts Player", function()
+T.test("portraits review5 switches: secret module tables read as off, and re-enabling PenUltimate UI starts Player", function()
     local _, ns = load({ portraits = false })
     local db = ns.mod.db
     local saved = {}

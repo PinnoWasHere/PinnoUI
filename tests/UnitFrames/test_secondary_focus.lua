@@ -35,7 +35,7 @@ T.test("focus: the switch takes Daylight UI's focus; a secure button that target
     T.eq(setting(DUI, "target.enabled"), true, "the target frame is not touched")
     T.eq(setting(DUI, "targettarget.enabled"), true)
     local b = inst.Frame().frame
-    T.eq(b:GetName(), "PinnoUIFocusFrame")
+    T.eq(b:GetName(), "PenUltimateUIFocusFrame")
     T.truthy(b:IsProtected())
     T.eq(b:GetAttribute("unit"), "focus")
     T.eq(b:GetAttribute("*type1"), "target")
@@ -204,8 +204,8 @@ end)
 
 T.test("focus page: every layer it draws has its color, opacity and size, each changing and resetting", function()
     local _, ns = load({ on = "focus", focus = mob() })
-    local labels, swept = W.sweep(ns, "focus", "PinnoUI focus")
-    for _, label in ipairs({ "PinnoUI focus", "Width (px)", "Height (px)", "Scale %",
+    local labels, swept = W.sweep(ns, "focus", "PenUltimate UI focus")
+    for _, label in ipairs({ "PenUltimate UI focus", "Width (px)", "Height (px)", "Scale %",
         "Border color", "Border opacity", "Border thickness (px)", "Bloom opacity", "Shadow opacity",
         "Health background color", "Hatch color", "Hatch opacity (%)", "Hatch spacing (px)", "Name rail",
         "Rail background color", "Rail border opacity (%)", "Rail border thickness (px)", "Rail name color",

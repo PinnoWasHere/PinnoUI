@@ -3,7 +3,7 @@ local W = require("tooltip_world")
 local S = require("surface_parity")
 local A = require("angled")
 
--- The Tooltips page's preview against a live tooltip in PinnoUI's border (D17). The live plain tooltip is
+-- The Tooltips page's preview against a live tooltip in PenUltimate UI's border (D17). The live plain tooltip is
 -- the game's GameTooltip, filled with an item's lines as the game writes them, which Daylight UI then changes; the
 -- client's part, placing the lines and sizing the box to them, is played here (client). A Rich card is Daylight
 -- UI's whole. The live one stands on a whole px of the screen, where its tags round as the preview's do.
@@ -77,7 +77,7 @@ local function client(tip)
 end
 
 -- style: "rich", "simple" or "verysimple".
--- The stub keeps a text's shadow and does not tell it. The client tells it, and PinnoUI asks (Render.TextColor).
+-- The stub keeps a text's shadow and does not tell it. The client tells it, and PenUltimate UI asks (Render.TextColor).
 local function tellShadows()
     local Widget = stub.Widget
     function Widget:GetShadowOffset() return unpack(rawget(self, "__shadowOffset") or { 0, 0 }) end

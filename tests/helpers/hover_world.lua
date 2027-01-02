@@ -18,7 +18,7 @@ end
 
 local function quiet() stub.RunTimers() end
 
--- parts: { bags = true, tooltips = true }, PinnoUI's modules on. view: "grid", "categories" (Shelf), "list".
+-- parts: { bags = true, tooltips = true }, PenUltimate UI's modules on. view: "grid", "categories" (Shelf), "list".
 function HW.load(view, parts)
     local DUI, ns = stub.LoadPlugin({ module = true, bags = true, tooltip = true, before = function()
         stub.addonMeta.DaylightUI = { Version = "3.4" }
@@ -123,7 +123,7 @@ local function whose(src)
     return w
 end
 
--- The Lua instructions f runs, by whose file they are in ("ours": PinnoUI's, "daylight", "game": the
+-- The Lua instructions f runs, by whose file they are in ("ours": PenUltimate UI's, "daylight", "game": the
 -- fake game's), and ours by function.
 function HW.cost(f)
     local out, by = { ours = 0, daylight = 0, game = 0 }, {}

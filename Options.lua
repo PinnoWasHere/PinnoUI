@@ -1,4 +1,4 @@
--- PinnoUI's module: its settings, its options page, and repainting when they change.
+-- PenUltimate UI's module: its settings, its options page, and repainting when they change.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -19,28 +19,28 @@ local function copy(c) return { c[1], c[2], c[3] } end
 
 local DEFAULTS = {
     enabled = true,
-    -- The meter module: on means PinnoUI draws Daylight UI's meter windows. Each window's
+    -- The meter module: on means PenUltimate UI draws Daylight UI's meter windows. Each window's
     -- own settings live in instances["meter.<id>"] (Layout.Store).
     meter = { enabled = true },
-    -- The threat module: on means PinnoUI draws Daylight UI's threat window
+    -- The threat module: on means PenUltimate UI draws Daylight UI's threat window
     -- (instances.threat, Threat.lua).
     threat = { enabled = true },
-    -- The chat module: on means PinnoUI dresses Daylight UI's chat (instances.chat, ChatPanel.lua).
+    -- The chat module: on means PenUltimate UI dresses Daylight UI's chat (instances.chat, ChatPanel.lua).
     chat = { enabled = true },
-    -- The experience bar: on means PinnoUI's bar stands in for Daylight UI's (XPBar.lua).
+    -- The experience bar: on means PenUltimate UI's bar stands in for Daylight UI's (XPBar.lua).
     xp = { enabled = true },
     -- The action button border: on means Daylight UI's action bar look is held at a flat
     -- edge (ActionBars.lua). border is "ink", "graphite", "class" or "custom" (borderCustom),
     -- borderSize whole px. style is the bars' own look (Study 071): "lean" (Leaning keys), "page" (Comic page), "cut" (Cut corners)
     -- or "plain", that border with a paper tag. lineColor and lineSize (px) are the white line round a key or a page, inkSize the ink inside
     -- a key's line, litColor the line of a spell that lights up, tagText the key on its tag; tagColor, unset, is gold, and paper on a plain button.
-    -- pageColor and pageAlpha are the comic page's ground; the color, unset, is the blue of a raised strip in PinnoUI's windows.
+    -- pageColor and pageAlpha are the comic page's ground; the color, unset, is the blue of a raised strip in PenUltimate UI's windows.
     -- cdm draws the Cooldown Manager's icons in the same shape (CooldownKeys.lua): buffColor the line while a buff runs, tabColor, tabText
     -- and tabSize (a share of the icon) the tab with its time, buffSweep the sweep under it, raySize (times the drawn size), rayAlpha and
     -- rayTime (ms) a lit spell's rays, flashColor, flashAlpha and flashTime (ms) the light of one that is ready, leftColor and leftSize
     -- (px) the line that runs out with a strike's time.
     -- panelColor ({ r, g, b }) and panelAlpha (0-1) hold the bar panel's fill once set; unset,
-    -- the player's own Daylight UI fill stands. panelBorder draws PinnoUI's border round each
+    -- the player's own Daylight UI fill stands. panelBorder draws PenUltimate UI's border round each
     -- panel: panelBorderColor "ink", "graphite", "class" or "custom" (panelBorderCustom), its opacity
     -- (0-1) and size (px).
     actionbars = { enabled = true, style = "lean", lineColor = copy(Style.COMIC.white), lineSize = 2, inkSize = 2, pageAlpha = 1,
@@ -50,35 +50,35 @@ local DEFAULTS = {
         cdm = true, buffColor = copy(Style.COMIC.gold), tabColor = copy(Style.COMIC.paper), tabText = copy(Style.COMIC.ink), tabSize = 0.36,
         buffSweep = false, raySize = 1, rayAlpha = 1, rayTime = 500, flashColor = copy(Style.COMIC.white), flashAlpha = 0.6, flashTime = 300,
         leftColor = copy(Style.COMIC.gold), leftSize = 4 },
-    -- The player frame: on means PinnoUI's frame stands in for Daylight UI's (Player.lua). It
-    -- has no row here; its switch is in the Player frame page's header in PinnoUI's settings (D15 Q4).
+    -- The player frame: on means PenUltimate UI's frame stands in for Daylight UI's (Player.lua). It
+    -- has no row here; its switch is in the Player frame page's header in PenUltimate UI's settings (D15 Q4).
     player = { enabled = true },
-    -- The target frame: on means PinnoUI's target frame stands in for Daylight UI's (Player.lua,
+    -- The target frame: on means PenUltimate UI's target frame stands in for Daylight UI's (Player.lua,
     -- docs/tasks/p1-target.yaml). Its switch is in the Target frame page's header.
     target = { enabled = true },
-    -- The target of target: on means PinnoUI's stands in for Daylight UI's (TargetTarget.lua,
+    -- The target of target: on means PenUltimate UI's stands in for Daylight UI's (TargetTarget.lua,
     -- docs/tasks/p1-tot.yaml). Its page owns the switch.
     targettarget = { enabled = true },
-    -- The focus: on means PinnoUI's stands in for Daylight UI's (Focus.lua,
+    -- The focus: on means PenUltimate UI's stands in for Daylight UI's (Focus.lua,
     -- docs/tasks/p2-secondary.yaml). Its page owns the switch.
     focus = { enabled = true },
-    -- The focus's target: on means PinnoUI's stands in for Daylight UI's Focus Target (FocusTarget.lua,
+    -- The focus's target: on means PenUltimate UI's stands in for Daylight UI's Focus Target (FocusTarget.lua,
     -- docs/tasks/lane-look-focustarget.yaml). On by default (owner, 2026-12-31), at its existing
     -- default spot (32 px right of the focus frame, FocusTarget.lua's GAP). A profile that never
     -- set focustarget.enabled picks this up; an explicit earlier off stays off. Its page owns the
     -- switch.
     focustarget = { enabled = true },
-    -- Healer Mana: on means PinnoUI's rows stand in for Daylight UI's healer mana list
+    -- Healer Mana: on means PenUltimate UI's rows stand in for Daylight UI's healer mana list
     -- (HealerMana.lua). Its page owns the switch, and its other settings are in instances.healermana (Layout.Store).
     -- On where Daylight UI has its list on, retail alone. A profile from before keeps it off with its group frames off (Former.Bring).
     healerMana = { enabled = ns.Daylight.Retail() },
-    -- The pet: on means PinnoUI's stands in for Daylight UI's (Pet.lua,
+    -- The pet: on means PenUltimate UI's stands in for Daylight UI's (Pet.lua,
     -- docs/tasks/p2-secondary.yaml). Its page owns the switch.
     pet = { enabled = true },
-    -- The flag and orb carriers: on means PinnoUI's stand in for Daylight UI's PvP frames (Carriers.lua,
+    -- The flag and orb carriers: on means PenUltimate UI's stand in for Daylight UI's PvP frames (Carriers.lua,
     -- docs/tasks/lane-look-pvp.yaml). Their page owns the switch.
     arena = { enabled = true },
-    -- The boss frames (Study 078, retail only): on means PinnoUI's five stand in for Daylight UI's
+    -- The boss frames (Study 078, retail only): on means PenUltimate UI's five stand in for Daylight UI's
     -- (Boss.lua). On by default (owner, 2026-12-31): a profile that never set boss.enabled picks
     -- this up through the ordinary defaults merge; an explicit off from before stays off. Its
     -- page owns the switch.
@@ -124,7 +124,7 @@ local DEFAULTS = {
         castLook = "comic", castDotsColor = Style.CAST.dots.color, castDots = Style.CAST.dots.alpha,
         castBurstColor = Style.CAST.burst.color, castBurst = Style.CAST.burst.alpha, castBurstSize = PL.cast.burst,
     },
-    -- The minimap (Study 035, Minimap.lua): on means PinnoUI holds Daylight UI's map size,
+    -- The minimap (Study 035, Minimap.lua): on means PenUltimate UI holds Daylight UI's map size,
     -- square shape and built-in data strip off, and draws the map's border and its own strip.
     -- questList holds Daylight UI's quest list as wide as the drawn map while the minimap is on. size is in
     -- Daylight UI's units. Look defaults come from Style.MINIMAP. Colors are { r, g, b }, alphas 0-1, sizes, gap and height physical px. A
@@ -143,7 +143,7 @@ local DEFAULTS = {
         textColor = copy(MINIMAP.text), textAlpha = 1, textSize = 16, textFont = MINIMAP.font,
         stripShadowColor = copy(MINIMAP.shadow), stripShadowAlpha = Style.COMIC.drop.alpha, stripShadowSize = 0,
         gap = 10, height = 24, buttonColor = copy(MINIMAP.text), mailSize = 30, mailColor = copy(MINIMAP.mail), mailAlpha = 1 },
-    -- The standalone buff and debuff bars (Study 041-A B; Buffs.lua): on means PinnoUI paints
+    -- The standalone buff and debuff bars (Study 041-A B; Buffs.lua): on means PenUltimate UI paints
     -- Daylight UI's bars through me.Paint("aura"). Look defaults come from
     -- Style.BUFFS. Colors are { r, g, b }, alphas 0-1. timeSize and stacksSize are logical units
     -- in the buttons' scale; shadowSpread and shadowDrop are physical px. edgeSource is "category"
@@ -158,7 +158,7 @@ local DEFAULTS = {
         swipe = true, swipeColor = copy(BUFFS.swipe), swipeAlpha = BUFFS.swipeAlpha, shadeAlpha = BUFFS.shade,
         font = BUFFS.font, outline = BUFFS.outline, timeSize = BUFFS.timeSize,
         stacksSize = BUFFS.stacksSize, stacksColor = copy(BUFFS.stacks), stacksAlpha = 1 },
-    -- The totem timers (Totems.lua): on means PinnoUI draws them on layers of its own. look "paper"
+    -- The totem timers (Totems.lua): on means PenUltimate UI draws them on layers of its own. look "paper"
     -- (Study 082 A, as the buffs' tags) draws the paper values, sizes in shares of the icon, and
     -- "graphite" (Study 042-B B) the rest, a housing round Daylight UI's timers. Its defaults come from
     -- Style.TOTEMS. Colors are { r, g, b }, alphas 0-1, sizes physical px. Each element's
@@ -172,7 +172,7 @@ local DEFAULTS = {
         glowAlpha = TOTEMS.glowAlpha, glowSize = TOTEMS.glowSize,
         shadowColor = copy(TOTEMS.shadow), shadowAlpha = TOTEMS.shadowAlpha, shadowSpread = TOTEMS.shadowSpread,
         shadowDrop = TOTEMS.shadowDrop },
-    -- Daylight UI's druid form bars (Study 042-B A; DruidBars.lua): on means PinnoUI dresses
+    -- Daylight UI's druid form bars (Study 042-B A; DruidBars.lua): on means PenUltimate UI dresses
     -- each row after Daylight UI lays it out. On by default (owner, 2026-12-31): it repaints
     -- Daylight UI's own rows in place, so there is no position of its own to collide with
     -- anything. A profile that never set druidBars.enabled picks this up; an explicit earlier
@@ -191,7 +191,7 @@ local DEFAULTS = {
         manaStart = copy(DRUID.pairs.mana[1]), manaEnd = copy(DRUID.pairs.mana[2]),
         rageStart = copy(DRUID.pairs.rage[1]), rageEnd = copy(DRUID.pairs.rage[2]),
         energyStart = copy(DRUID.pairs.energy[1]), energyEnd = copy(DRUID.pairs.energy[2]) },
-    -- Daylight UI's personal display (Study 102; Personal.lua): on means PinnoUI draws it. Its place, sizes, texts and which bars show stay
+    -- Daylight UI's personal display (Study 102; Personal.lua): on means PenUltimate UI draws it. Its place, sizes, texts and which bars show stay
     -- Daylight UI's settings. Look defaults come from Style.PERSONAL.
     personal = { enabled = true, wellColor = copy(PERSONAL.well), wellAlpha = PERSONAL.wellAlpha,
         edgeColor = copy(PERSONAL.edge), edgeAlpha = PERSONAL.edgeAlpha, edgeSize = PERSONAL.edgeSize,
@@ -200,12 +200,12 @@ local DEFAULTS = {
         shineColor = copy(PERSONAL.shine), shineAlpha = PERSONAL.shineAlpha, shineSize = PERSONAL.shineSize,
         slashColor = copy(PERSONAL.slash), slashAlpha = PERSONAL.slashAlpha, slashSize = PERSONAL.slashSize,
         fadeAlpha = PERSONAL.fadeAlpha, fadeWidth = PERSONAL.fadeWidth },
-    -- Combo points on PinnoUI's Target (Study 042-B C; Combo.lua): Daylight UI's own row laid out
+    -- Combo points on PenUltimate UI's Target (Study 042-B C; Combo.lua): Daylight UI's own row laid out
     -- on the Target and dressed in C's look. It ships on (D28), with the Target; the Target page's
     -- Combo points tab owns the switch. Look defaults come from Style.COMBO. Colors are { r, g, b }, alphas 0-1; edge,
     -- glow and drop sizes and the hatch's spacing (hatchPitch) physical px; track a part of the
     -- pip's inside. glowSource is "pigment" (Daylight UI's combo color) or "custom" (glowColor).
-    -- Daylight UI's nameplate row wears the look on every plate PinnoUI draws. It has values of its
+    -- Daylight UI's nameplate row wears the look on every plate PenUltimate UI draws. It has values of its
     -- own, the plate* keys from Style.COMBO_PLATE: plateWidth is its share of the width of the bar's
     -- bottom border, and plateX and plateY move it from its seat under it, in physical px. No number is
     -- drawn (owner, 2026-12-18): saved label, labelColor, labelAlpha, labelSize, font and outline
@@ -251,7 +251,7 @@ local DEFAULTS = {
         partyX = 0, partyY = 0,
         arena = true, arenaSide = "right", arenaAlign = "center", arenaSize = PORTRAIT.size,
         arenaGap = PORTRAIT.gap, arenaAlpha = PORTRAIT.alpha, arenaTint = copy(PORTRAIT.tint), arenaX = 0, arenaY = 0 },
-    -- The Chromatic window (Study 044-045 B; Windows.lua): on means PinnoUI dresses the Daylight UI
+    -- The Chromatic window (Study 044-045 B; Windows.lua): on means PenUltimate UI dresses the Daylight UI
     -- windows Style.WINDOW.hosts names. One shared look (D18), which follows Global
     -- appearance but for its opacity (D42). Style.WindowSettings names the settings.
     windows = (function()
@@ -267,14 +267,14 @@ local DEFAULTS = {
         return { enabled = true, borderSource = w.borderSource, borderColor = w.borderColor,
             borderAlpha = w.borderAlpha, borderSize = w.borderSize }
     end)(),
-    -- Daylight UI's text banners (Banners.lua, D21): on means they take PinnoUI's cards, font and colors. On, as the owner
+    -- Daylight UI's text banners (Banners.lua, D21): on means they take PenUltimate UI's cards, font and colors. On, as the owner
     -- asked. Style.BannerDefaults names the settings.
     banners = Style.BannerDefaults(),
     -- The line of Daylight UI's data bar (DataBar.lua, D22). Style.DataBarDefaults names the settings.
     databar = Style.DataBarDefaults(),
     -- Daylight UI's AFK screen (AfkLook.lua): on means it is drawn as a comic page.
     afk = { enabled = true },
-    -- The combat text (CombatText.lua): on means PinnoUI writes your hits, what you take and your healing. Style.CombatTextDefaults names
+    -- The combat text (CombatText.lua): on means PenUltimate UI writes your hits, what you take and your healing. Style.CombatTextDefaults names
     -- the settings.
     combattext = Style.CombatTextDefaults(),
     -- The speech bubbles (Shells.lua, Bubble.lua), drawn with the windows' other boxes. Style.BubbleDefaults names the settings.
@@ -296,35 +296,35 @@ DEFAULTS = own(DEFAULTS)
 ns.DEFAULTS = DEFAULTS
 
 local groups = {
-    { label = "PinnoUI", items = {
+    { label = "PenUltimate UI", items = {
         { type = "toggle", key = "enabled", label = "Enabled",
-          desc = "Draws PinnoUI's look. Off gives you Daylight UI's own look back at once." },
-        { type = "toggle", key = "meter.enabled", label = "PinnoUI meter",
-          desc = "PinnoUI's damage meter in place of Daylight UI's. Off brings Daylight UI's meter back as it was." },
-        { type = "toggle", key = "threat.enabled", label = "PinnoUI threat",
-          desc = "PinnoUI's threat window in place of Daylight UI's. Off brings Daylight UI's threat window back as it was." },
-        { type = "toggle", key = "chat.enabled", label = "PinnoUI chat",
-          desc = "PinnoUI's panel and text on Daylight UI's chat. Off gives Daylight UI's chat look back as it was." },
-        { type = "toggle", key = "xp.enabled", label = "PinnoUI experience bar",
-          desc = "PinnoUI's experience bar in place of Daylight UI's. Off brings Daylight UI's back as it was." },
-        { type = "toggle", key = "actionbars.enabled", label = "PinnoUI action bar border",
+          desc = "Draws PenUltimate UI's look. Off gives you Daylight UI's own look back at once." },
+        { type = "toggle", key = "meter.enabled", label = "PenUltimate UI meter",
+          desc = "PenUltimate UI's damage meter in place of Daylight UI's. Off brings Daylight UI's meter back as it was." },
+        { type = "toggle", key = "threat.enabled", label = "PenUltimate UI threat",
+          desc = "PenUltimate UI's threat window in place of Daylight UI's. Off brings Daylight UI's threat window back as it was." },
+        { type = "toggle", key = "chat.enabled", label = "PenUltimate UI chat",
+          desc = "PenUltimate UI's panel and text on Daylight UI's chat. Off gives Daylight UI's chat look back as it was." },
+        { type = "toggle", key = "xp.enabled", label = "PenUltimate UI experience bar",
+          desc = "PenUltimate UI's experience bar in place of Daylight UI's. Off brings Daylight UI's back as it was." },
+        { type = "toggle", key = "actionbars.enabled", label = "PenUltimate UI action bar border",
           desc = "A flat black ink border on Daylight UI's action buttons. Off, or changing the border in Daylight UI, gives your own values back." },
-        { type = "toggle", key = "minimap.enabled", label = "PinnoUI minimap",
+        { type = "toggle", key = "minimap.enabled", label = "PenUltimate UI minimap",
           desc = "Daylight UI's minimap as a square with a thick black ink border, and its data texts on a strip below it. Off gives Daylight UI's map back as it was." },
-        { type = "button", label = "Open PinnoUI settings",
-          desc = "PinnoUI's own settings window: meters, their layout, rows, look and visibility.",
+        { type = "button", label = "Open PenUltimate UI settings",
+          desc = "PenUltimate UI's own settings window: meters, their layout, rows, look and visibility.",
           func = function() ns.Workspace.Open() end },
     } },
 }
 
-local pages = { { id = "main", label = "PinnoUI",
-    desc = "PinnoUI on Daylight UI's frames.", groups = groups } }
+local pages = { { id = "main", label = "PenUltimate UI",
+    desc = "PenUltimate UI on Daylight UI's frames.", groups = groups } }
 
 local function holdClassIcons()
     ns.Daylight.HoldClassIcons(Frames.On() and ns.Portrait.Get("collection") or nil)
 end
 
--- Brings the saved settings up to date and the colors to them. A player new to PinnoUI is greeted first: Bring marks the settings as seen.
+-- Brings the saved settings up to date and the colors to them. A player new to PenUltimate UI is greeted first: Bring marks the settings as seen.
 local function settle()
     if ns.mod then ns.Answers.Greet(ns.mod.db) end
     ns.Former.Bring(ns.mod and ns.mod.db)
@@ -347,7 +347,7 @@ function ns.Early(work)
     ns.mod = nil
 end
 
--- Every module takes its pieces or gives them back, as the switches say now, step by step. The portraits take PinnoUI's
+-- Every module takes its pieces or gives them back, as the switches say now, step by step. The portraits take PenUltimate UI's
 -- switch into their snapshot out of combat, with the frames' layout.
 local STEPS = {
     function()
@@ -430,9 +430,9 @@ for i, step in ipairs(STEPS) do
     end)
 end
 
-DUI:RegisterModule("PinnoUI", {
-    plugin = "PinnoUI",
-    label = "PinnoUI",
+DUI:RegisterModule("PenUltimateUI", {
+    plugin = "PenUltimateUI",
+    label = "PenUltimate UI",
     defaults = ns.Links.Registered(DEFAULTS),
     options = { pages = pages },
     OnEnable = function(mod)
@@ -445,7 +445,7 @@ DUI:RegisterModule("PinnoUI", {
         if passed then ns.ApplyAll() else due = true end
         ns.Setup.Start()
     end,
-    -- Turning PinnoUI on or off needs a full refresh. A component switch affects only
+    -- Turning PenUltimate UI on or off needs a full refresh. A component switch affects only
     -- that component.
     OnSettingChanged = function(_, path)
         -- A switch decides which pages Settings lists; an open window takes the new list now.

@@ -3,7 +3,7 @@ local W = require("chat_art_world")
 local E = require("chat_art_edges")
 
 -- Codex's round one on the chat at a screen edge (docs/tasks/chat-edge.yaml,
--- corrections.round1). The holder and PinnoUI's window are kept on the screen as the client
+-- corrections.round1). The holder and PenUltimate UI's window are kept on the screen as the client
 -- keeps a clamped frame (chat_clip.Clamp).
 
 local SIDES = { "bottom", "right", "top", "left" }
@@ -15,14 +15,14 @@ local function inside(m, what)
     for _, side in ipairs(SIDES) do
         T.eq(m.holder[side], 0, what .. ": Daylight UI's holder inside the " .. side)
         T.eq(m.lines[side], 0, what .. ": Daylight UI's lines inside the " .. side)
-        T.truthy(m.window[side] < 1e-6, what .. ": PinnoUI's window inside the " .. side .. ", " .. m.window[side] .. " past")
+        T.truthy(m.window[side] < 1e-6, what .. ": PenUltimate UI's window inside the " .. side .. ", " .. m.window[side] .. " past")
         if m.slot then
             T.truthy(m.slot[side] < 1e-6, what .. ": the typing slot inside the " .. side .. ", " .. m.slot[side] .. " past")
         end
     end
 end
 
--- Where PinnoUI places its window before the client's clamp moves it.
+-- Where PenUltimate UI places its window before the client's clamp moves it.
 local function unclamped(ns)
     local win = ns.ChatPanel.Panel()
     local frames = { win.frame, win.rail and win.rail.frame }
@@ -42,7 +42,7 @@ T.test("chat edge r1: switched on in a fight, the window stays on the screen and
         for _, t in ipairs({ 0, 8 }) do
             local m, DUI, ns = E.Measure(t, "bottom", { client = true, fight = true, scale = scale })
             local what = ("bottom T %d at %.3f px a unit"):format(t, ns.Layout.PxPerUnit())
-            T.eq(ns.ChatPanel.State(), "taken", what .. ": PinnoUI draws the chat in the fight")
+            T.eq(ns.ChatPanel.State(), "taken", what .. ": PenUltimate UI draws the chat in the fight")
             inside(m, what .. ", in the fight")
             T.eq(ns.ChatPanel.Panel().geo.strip, 0, what .. ": no strip under the lines in the fight")
             T.truthy(m.rects.window.b >= m.rects.holder.b - 1e-6, what .. ": the window ends inside the holder in the fight")
@@ -50,7 +50,7 @@ T.test("chat edge r1: switched on in a fight, the window stays on the screen and
             T.eq(#errors, 0, what .. ": no protected change in the fight: " .. table.concat(errors, "; "))
             stub.RunTimers()
             T.eq(DUI:Get("Chat", "boxInputAt"), "below", what .. ": held Under the panel after the fight")
-            T.truthy(W.EditBoxOn(ns), what .. ": the typing box on PinnoUI's field after the fight")
+            T.truthy(W.EditBoxOn(ns), what .. ": the typing box on PenUltimate UI's field after the fight")
             local after = E.Past(ns)
             inside(after, what .. ", after the fight")
             T.truthy(ns.ChatPanel.Panel().geo.strip > 0, what .. ": the strip under the lines after the fight")

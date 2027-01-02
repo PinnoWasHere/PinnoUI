@@ -489,7 +489,7 @@ function UP.Combo(I, at, classOf, form, beside, friend, always)
     I.points = G
 
     -- Three facts of the live row: whether combo points are on, whether the row is laid on this frame, where
-    -- it keeps its room, and whether it shows there. The player frame takes it only while PinnoUI's
+    -- it keeps its room, and whether it shows there. The player frame takes it only while PenUltimate UI's
     -- Target is on (Combo.Wanted). A druid's is laid in every form and shows in cat form. None shows on a target you
     -- cannot attack.
 

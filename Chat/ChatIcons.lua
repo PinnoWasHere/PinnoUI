@@ -1,8 +1,8 @@
 -- The chat's header icons on the rail look (DECISIONS D10; chat contract 4.2): Daylight UI's
--- icons leave its rows "chat" and "chatside" through public me.HideIcon (API 1.28), and PinnoUI
+-- icons leave its rows "chat" and "chatside" through public me.HideIcon (API 1.28), and PenUltimate UI
 -- draws a Precision Line icon (Controls.Icon) for each one Daylight UI would show, at the right
 -- end of the row, doing what Daylight UI's did through public API.ChatAction and
--- me.ChatMenuButton. The icons sit on PinnoUI's own frames above Daylight UI's tab strip, so
+-- me.ChatMenuButton. The icons sit on PenUltimate UI's own frames above Daylight UI's tab strip, so
 -- nothing clips them and the strip takes none of their clicks. The tabs end before them
 -- (ChatIcons.Stop). An icon with no approved glyph or no public route stays Daylight UI's, and
 -- so does one another plugin already hides.
@@ -29,7 +29,7 @@ ChatIcons.ORDER = {
     chatside = { "copy", "lock", "options" },
 }
 
--- The icons PinnoUI draws on each row. The headset (voice) has no approved glyph.
+-- The icons PenUltimate UI draws on each row. The headset (voice) has no approved glyph.
 ChatIcons.OURS = {
     chat = { whispers = true, menu = true, copy = true, lock = true, options = true },
     chatside = { copy = true, lock = true, options = true },
@@ -95,7 +95,7 @@ local panes = {
     [false] = { holds = {}, refused = {}, icons = {} },
     [true] = { holds = {}, refused = {}, icons = {} },
 }
-local menu              -- the game's chat menu button over PinnoUI's menu icon
+local menu              -- the game's chat menu button over PenUltimate UI's menu icon
 local whispers          -- ChatWhispersChanged
 
 local function store()
@@ -115,7 +115,7 @@ local function size() return store()["icons.size"] end
 
 local function refreshSoon() ns.ChatPanel.Request() end
 
--- Another plugin let go of an icon PinnoUI was refused: one more hide, at the chat's next run.
+-- Another plugin let go of an icon PenUltimate UI was refused: one more hide, at the chat's next run.
 local function back(row, key)
     for side, name in pairs(ChatIcons.ROW) do
         if name == row and panes[side].refused[key] then
@@ -125,9 +125,9 @@ local function back(row, key)
     end
 end
 
--- Hides each of Daylight UI's icons PinnoUI draws on a panel's row, once. Daylight UI prints a
+-- Hides each of Daylight UI's icons PenUltimate UI draws on a panel's row, once. Daylight UI prints a
 -- conflict line each time it refuses, so a refused icon is asked again only when its holder
--- lets go, PinnoUI's chat is switched off and on, or the UI reloads. Never on a timer.
+-- lets go, PenUltimate UI's chat is switched off and on, or the UI reloads. Never on a timer.
 local function hold(side)
     local pane, row = panes[side], ChatIcons.ROW[side]
     for _, key in ipairs(ChatIcons.ORDER[row]) do
@@ -175,7 +175,7 @@ end
 
 -- == Drawing ==
 
--- The unread whisper count on the whispers icon, in PinnoUI's unread count font, size, color
+-- The unread whisper count on the whispers icon, in PenUltimate UI's unread count font, size, color
 -- and opacity, at its top right as Daylight UI places its own (DaylightUI_Chat/Box.lua:1414-1418).
 local function count(c, st, s)
     if not c.count then
@@ -226,7 +226,7 @@ local function claimMenu(pane)
     return false
 end
 
--- The keys PinnoUI draws on a panel now, in Daylight UI's order, and whether Daylight UI
+-- The keys PenUltimate UI draws on a panel now, in Daylight UI's order, and whether Daylight UI
 -- still shows any icon on that row.
 local function drawnKeys(side)
     local pane, row = panes[side], ChatIcons.ROW[side]
@@ -294,7 +294,7 @@ local function lay(side, st, may)
     local sizeRef, alpha, spacing = st["icons.size"] or 0, st["icons.alpha"] or 0, st["icons.spacing"] or 0
     if sizeRef <= 0 or alpha <= 0 then keys = {} end
 
-    -- The game's chat menu button lies over PinnoUI's menu icon only while that icon shows;
+    -- The game's chat menu button lies over PenUltimate UI's menu icon only while that icon shows;
     -- otherwise Daylight UI places it, as with its own icon switched off.
 
     if side == false then
@@ -316,7 +316,7 @@ local function lay(side, st, may)
         end
     end
 
-    -- An icon Daylight UI still shows stays at the row's right end: PinnoUI's end at the
+    -- An icon Daylight UI still shows stays at the row's right end: PenUltimate UI's end at the
     -- strip's clip, which stops short of it (DaylightUI_Chat/Box.lua:841).
 
     if keeps then
@@ -371,7 +371,7 @@ end
 
 -- == Lifecycle ==
 
--- Whether PinnoUI draws the header icons: its chat is on, on the rail look with a rail, and
+-- Whether PenUltimate UI draws the header icons: its chat is on, on the rail look with a rail, and
 -- the public icon calls are there.
 function ChatIcons.Wants()
     local cp = ns.ChatPanel
@@ -382,13 +382,13 @@ end
 
 -- == The chat's executor calls these, and nothing else does ==
 
--- On (want): holds Daylight UI's icons and lays out PinnoUI's. Off: gives Daylight UI's back.
+-- On (want): holds Daylight UI's icons and lays out PenUltimate UI's. Off: gives Daylight UI's back.
 function ChatIcons.Sync(want)
     if not want then return release() end
     hold(false)
 
     -- The second panel's icons are taken only once its window is laid out, so Daylight UI's stay
-    -- until PinnoUI's can stand in.
+    -- until PenUltimate UI's can stand in.
 
     if band(true) then hold(true) else releaseSide() end
     listen()
@@ -397,7 +397,7 @@ function ChatIcons.Sync(want)
     lay(true, st, true)
 end
 
--- Gives every icon back to Daylight UI. Switching PinnoUI's chat off is the player's own step,
+-- Gives every icon back to Daylight UI. Switching PenUltimate UI's chat off is the player's own step,
 -- so the next on asks again for any icon refused before.
 function ChatIcons.Off()
     release()
@@ -406,7 +406,7 @@ end
 
 -- == Drawing only ==
 
--- Lays out the icons PinnoUI holds, from the chat window's follow. True when the game's menu
+-- Lays out the icons PenUltimate UI holds, from the chat window's follow. True when the game's menu
 -- button must be taken or given back, which only the executor does.
 function ChatIcons.Draw()
     if not (next(panes[false].holds) or next(panes[true].holds) or menu) then return false end
@@ -427,7 +427,7 @@ function ChatIcons.Draw()
     return a or b or ready
 end
 
--- Hides PinnoUI's icons at once, with no Daylight UI call; the next layout shows them.
+-- Hides PenUltimate UI's icons at once, with no Daylight UI call; the next layout shows them.
 function ChatIcons.Conceal()
     for _, pane in pairs(panes) do
         if pane.frame then pane.frame:Hide() end
@@ -435,7 +435,7 @@ function ChatIcons.Conceal()
     end
 end
 
--- Where a panel's tabs end, px from host's left: spacing px before PinnoUI's first icon, or
+-- Where a panel's tabs end, px from host's left: spacing px before PenUltimate UI's first icon, or
 -- nil while it draws none there.
 function ChatIcons.Stop(side, host)
     local pane = panes[side == true]
@@ -448,9 +448,9 @@ function ChatIcons.Stop(side, host)
     return math.floor(pl + pane.stop - hl + 0.01)
 end
 
--- For window p, which PinnoUI only plans (ChatPanel.Shown): how many px further right Daylight UI's
--- tab strip would reach once PinnoUI hides its icons there, and where the tabs would end, px from the
--- window's left, before the icons PinnoUI would draw as lay does (nil with none). The strip ends two
+-- For window p, which PenUltimate UI only plans (ChatPanel.Shown): how many px further right Daylight UI's
+-- tab strip would reach once PenUltimate UI hides its icons there, and where the tabs would end, px from the
+-- window's left, before the icons PenUltimate UI would draw as lay does (nil with none). The strip ends two
 -- gaps before Daylight UI's icons, which are one size, a gap apart (DaylightUI_Chat/Box.lua:841, 1401).
 function ChatIcons.Planned(p)
     local cp, row, strip = ns.ChatPanel, ChatIcons.ROW[false], Daylight.Chat.Strip(false)
@@ -483,7 +483,7 @@ end
 -- A panel's state for tests and the developer probe: { keys, icons, holds, refused, frame }.
 function ChatIcons.Pane(side) return panes[side == true] end
 
--- Whether PinnoUI holds any of Daylight UI's icons or its menu button; with refused, or was
+-- Whether PenUltimate UI holds any of Daylight UI's icons or its menu button; with refused, or was
 -- refused one.
 function ChatIcons.Holding(refused)
     for _, pane in pairs(panes) do

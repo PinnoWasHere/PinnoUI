@@ -1,11 +1,11 @@
--- The enemy nameplates' page (docs/tasks/p2-plates.yaml): the switch, and every layer PinnoUI
+-- The enemy nameplates' page (docs/tasks/p2-plates.yaml): the switch, and every layer PenUltimate UI
 -- draws on a plate with its color, opacity and size, in two sets: the targeted plate's and every
 -- other plate's (owner, 2026-12-16). A choice at the top of each tab picks the set the page
--- edits; a change to one set never moves the other. Each control is PinnoUI's own setting
+-- edits; a change to one set never moves the other. Each control is PenUltimate UI's own setting
 -- (plates.<set>.<key>), saved through the public me.Set, with its reset mark. Opening the page
--- writes nothing. Friendly plates are never drawn by PinnoUI, so nothing here reaches them.
+-- writes nothing. Friendly plates are never drawn by PenUltimate UI, so nothing here reaches them.
 -- The white glow round a targeted plate is Daylight UI's own target highlight (its Target
--- highlight "Glow", fixed size and opacity); the General tab presents its rows. PinnoUI's
+-- highlight "Glow", fixed size and opacity); the General tab presents its rows. PenUltimate UI's
 -- adjustable glow is the target set's bloom.
 
 local _, ns = ...
@@ -120,10 +120,10 @@ local function switch(parent)
         Daylight.SetOwn("plates.enabled", v == true)
         changed()
     end
-    return Controls.Check(parent, { label = "PinnoUI enemy nameplates", get = on, set = set,
-        desc = "PinnoUI's look on hostile units' plates. Friendly plates stay Daylight UI's. Off gives every plate back as Daylight UI draws it.",
+    return Controls.Check(parent, { label = "PenUltimate UI enemy nameplates", get = on, set = set,
+        desc = "PenUltimate UI's look on hostile units' plates. Friendly plates stay Daylight UI's. Off gives every plate back as Daylight UI draws it.",
         disabled = function() return not Daylight.Plates.Available() end,
-        reason = function() return "Daylight UI's nameplates are off, or this version does not offer what PinnoUI needs." end,
+        reason = function() return "Daylight UI's nameplates are off, or this version does not offer what PenUltimate UI needs." end,
         reset = { isDefault = function() return not on() end, run = function() set(false) end } })
 end
 
@@ -279,7 +279,7 @@ local sizes = B.rows({
 })
 
 -- The nameplate combo row's switch and look on a tab of their own, so they are there with
--- PinnoUI's Target off (WorkspaceCombo.plateRows; the Target page's tab shows the same set).
+-- PenUltimate UI's Target off (WorkspaceCombo.plateRows; the Target page's tab shows the same set).
 
 local combo = B.rows(comboRows)
 
@@ -416,8 +416,8 @@ local castBar = flat.rows({
 
 local draw = ns.WorkspacePlatePreview.Draw
 
--- Daylight UI's settings of the plates' other parts, under PinnoUI's sample (WorkspacePlatePreview TABS), or for friendly plates, which
--- have no look of PinnoUI's, Daylight UI's own. own: PinnoUI's rows before them.
+-- Daylight UI's settings of the plates' other parts, under PenUltimate UI's sample (WorkspacePlatePreview TABS), or for friendly plates, which
+-- have no look of PenUltimate UI's, Daylight UI's own. own: PenUltimate UI's rows before them.
 -- note: the preview's (WorkspacePreview NOTE).
 local Theirs = ns.WorkspaceTheirs
 local function section(id, label, ...)
@@ -436,7 +436,7 @@ end
 Workspace.AddModule({
     id = "plates", label = "Enemy nameplates",
     enabled = "plates.enabled", switch = switch,
-    subtitle = "PinnoUI's look on hostile units' plates",
+    subtitle = "PenUltimate UI's look on hostile units' plates",
     preview = { note = "plate", parts = ns.WorkspacePlatePreview.PARTS },
     tabs = {
         { id = "general", label = "General", rows = general, specimen = draw.general },

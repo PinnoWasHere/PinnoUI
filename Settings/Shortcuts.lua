@@ -1,4 +1,4 @@
--- Daylight UI's ways to a piece's settings from the game open PinnoUI's window at them: the Options button in unlock mode, and
+-- Daylight UI's ways to a piece's settings from the game open PenUltimate UI's window at them: the Options button in unlock mode, and
 -- the options icon in the chat's and a meter's header (Daylight.Shortcuts). A piece with no settings here keeps Daylight UI's own.
 
 local _, ns = ...
@@ -26,23 +26,23 @@ Shortcuts.PLACES = {
     ["unitframes.druidBars"] = "druidbars/layout", ["unitframes.personal"] = "personal/shows", ["unitframes.leader"] = "allunits/leader",
     ["unitframes.raidPets"] = "raid/pets", ["unitframes.combo"] = "target/combo", ["unitframes.pull"] = "banners/pull",
 
-    ["plugin.PinnoUI.combattext.hurt"] = "combattext/text", ["plugin.PinnoUI.combattext.heal"] = "combattext/text",
-    ["plugin.PinnoUI.combattext.hit"] = "combattext/text", ["plugin.PinnoUI.bossdown"] = "banners/boss",
-    ["plugin.PinnoUI.xp"] = "xp/layout", ["plugin.PinnoUI.threat"] = "threat/layout", ["plugin.PinnoUI.meterDetails"] = "meters/details",
-    ["plugin.PinnoUI.party"] = "party/general", ["plugin.PinnoUI.raid10"] = "raid/general", ["plugin.PinnoUI.raid20"] = "raid/general",
-    ["plugin.PinnoUI.raid40"] = "raid/general",
-    ["plugin.PinnoUI.player"] = "player/layout", ["plugin.PinnoUI.player.power"] = "player/layout", ["plugin.PinnoUI.player.cast"] = "player/cast",
-    ["plugin.PinnoUI.player.swing"] = "player/swing", ["plugin.PinnoUI.player.swingMain"] = "player/swing",
-    ["plugin.PinnoUI.player.swingOff"] = "player/swing", ["plugin.PinnoUI.player.swingRanged"] = "player/swing",
-    ["plugin.PinnoUI.target"] = "target/layout", ["plugin.PinnoUI.target.power"] = "target/layout", ["plugin.PinnoUI.target.cast"] = "target/cast",
-    ["plugin.PinnoUI.target.threat"] = "target/signals", ["plugin.PinnoUI.targettarget"] = "targettarget/general",
-    ["plugin.PinnoUI.targettarget.power"] = "targettarget/power",
-    ["plugin.PinnoUI.focus"] = "focus/general", ["plugin.PinnoUI.focus.power"] = "focus/power", ["plugin.PinnoUI.focus.cast"] = "focus/cast",
-    ["plugin.PinnoUI.focustarget"] = "focustarget/general", ["plugin.PinnoUI.focustarget.power"] = "focustarget/power",
-    ["plugin.PinnoUI.pet"] = "pet/general", ["plugin.PinnoUI.pet.power"] = "pet/power",
-    ["plugin.PinnoUI.arena"] = "arena/general", ["plugin.PinnoUI.arena.power"] = "arena/power",
-    ["plugin.PinnoUI.boss"] = "boss/general", ["plugin.PinnoUI.boss.power"] = "boss/power", ["plugin.PinnoUI.boss.cast"] = "boss/cast",
-    ["plugin.PinnoUI.healermana"] = "healermana/general",
+    ["plugin.PenUltimateUI.combattext.hurt"] = "combattext/text", ["plugin.PenUltimateUI.combattext.heal"] = "combattext/text",
+    ["plugin.PenUltimateUI.combattext.hit"] = "combattext/text", ["plugin.PenUltimateUI.bossdown"] = "banners/boss",
+    ["plugin.PenUltimateUI.xp"] = "xp/layout", ["plugin.PenUltimateUI.threat"] = "threat/layout", ["plugin.PenUltimateUI.meterDetails"] = "meters/details",
+    ["plugin.PenUltimateUI.party"] = "party/general", ["plugin.PenUltimateUI.raid10"] = "raid/general", ["plugin.PenUltimateUI.raid20"] = "raid/general",
+    ["plugin.PenUltimateUI.raid40"] = "raid/general",
+    ["plugin.PenUltimateUI.player"] = "player/layout", ["plugin.PenUltimateUI.player.power"] = "player/layout", ["plugin.PenUltimateUI.player.cast"] = "player/cast",
+    ["plugin.PenUltimateUI.player.swing"] = "player/swing", ["plugin.PenUltimateUI.player.swingMain"] = "player/swing",
+    ["plugin.PenUltimateUI.player.swingOff"] = "player/swing", ["plugin.PenUltimateUI.player.swingRanged"] = "player/swing",
+    ["plugin.PenUltimateUI.target"] = "target/layout", ["plugin.PenUltimateUI.target.power"] = "target/layout", ["plugin.PenUltimateUI.target.cast"] = "target/cast",
+    ["plugin.PenUltimateUI.target.threat"] = "target/signals", ["plugin.PenUltimateUI.targettarget"] = "targettarget/general",
+    ["plugin.PenUltimateUI.targettarget.power"] = "targettarget/power",
+    ["plugin.PenUltimateUI.focus"] = "focus/general", ["plugin.PenUltimateUI.focus.power"] = "focus/power", ["plugin.PenUltimateUI.focus.cast"] = "focus/cast",
+    ["plugin.PenUltimateUI.focustarget"] = "focustarget/general", ["plugin.PenUltimateUI.focustarget.power"] = "focustarget/power",
+    ["plugin.PenUltimateUI.pet"] = "pet/general", ["plugin.PenUltimateUI.pet.power"] = "pet/power",
+    ["plugin.PenUltimateUI.arena"] = "arena/general", ["plugin.PenUltimateUI.arena.power"] = "arena/power",
+    ["plugin.PenUltimateUI.boss"] = "boss/general", ["plugin.PenUltimateUI.boss.power"] = "boss/power", ["plugin.PenUltimateUI.boss.cast"] = "boss/cast",
+    ["plugin.PenUltimateUI.healermana"] = "healermana/general",
 }
 
 -- The bars whose rows go by the bar picked on the Bars section, by the end of their mover key.
@@ -54,21 +54,21 @@ local function find(key)
     if type(key) ~= "string" then return nil end
     local bar = BARS[key:match("^actionbars%.(%w+)$")]
     if bar then return "actionbars/bars", function() Daylight.Rows.PickFor("ActionBars.barlayout", "bars." .. bar .. ".visible") end end
-    local mine = key:match("^plugin%.PinnoUI%.meter%.(.+)$")
+    local mine = key:match("^plugin%.PenUltimateUI%.meter%.(.+)$")
     if mine then return "meters/layout", function() ns.WorkspaceMeter.selected = mine end end
     local id = key == "infopanel.meter" and "main" or key == "infopanel.threat" and "threat" or key:match("^infopanel%.meter%.(.+)$")
     if id then return "meters/more", function() Daylight.Meter.Pick(id) end end
     return Shortcuts.PLACES[key]
 end
 
--- Opens PinnoUI's window at place, "page/section".
+-- Opens PenUltimate UI's window at place, "page/section".
 function Shortcuts.Open(place)
     local page, section = place:match("^(%w+)/(%w+)$")
     ns.Workspace.Open(page)
     ns.Workspace.Reveal({ page = page, section = section })
 end
 
--- What Daylight.Shortcuts asks: whether PinnoUI has mover key's settings, and to open them.
+-- What Daylight.Shortcuts asks: whether PenUltimate UI has mover key's settings, and to open them.
 function Shortcuts.Has(key) return ns.IsOn("enabled") and find(key) ~= nil end
 
 function Shortcuts.OpenMover(key)

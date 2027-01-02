@@ -16,7 +16,7 @@ local function mob()
         classification = "normal", guid = "Creature-0-1-1-1-1-0000SAPPER" }
 end
 
--- PinnoUI after login with the Player and the Target on. o.saved: Daylight UI's saved table;
+-- PenUltimate UI after login with the Player and the Target on. o.saved: Daylight UI's saved table;
 -- o.player, o.target, o.general: saved stores put in place before the frames start.
 local function load(o)
     o = o or {}

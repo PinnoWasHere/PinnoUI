@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("chat_art_world")
 
--- Daylight UI's chat art under PinnoUI's chat on the owner's look (docs/tasks/p1-chat-art-hide.yaml,
+-- Daylight UI's chat art under PenUltimate UI's chat on the owner's look (docs/tasks/p1-chat-art-hide.yaml,
 -- corrections round six): a custom accent gradient, the gradient border on and the chat's frame
 -- style copied from General with global off. Daylight UI paints its accent lines with SetGradient
 -- on a gradient accent, and the client draws a gradient through SetAlpha(0) (DaylightUI_Chat/Box.lua
@@ -35,9 +35,9 @@ local function chain(f)
     return table.concat(out, "<")
 end
 
--- Every Daylight UI texture under root the client draws, outside PinnoUI's own frames, as
+-- Every Daylight UI texture under root the client draws, outside PenUltimate UI's own frames, as
 -- "chain.rN: alpha". k is the frames' alpha below root: the holder's own fade is the chat's and
--- applies to PinnoUI's window as well, so it is left out.
+-- applies to PenUltimate UI's window as well, so it is left out.
 local function drawn(root, skip, out, seen, k)
     if seen[root] or skip[root] then return out end
     seen[root] = true
@@ -47,7 +47,7 @@ local function drawn(root, skip, out, seen, k)
             if a > 0 then
                 local c = rawget(r, "__color")
                 out[#out + 1] = ("%s.r%d: %.2f [%s %s %s %s]"):format(chain(root), i, a, tostring(rawget(r, "__texture")),
-                    c and table.concat(c, ",") or "", tostring(rawget(root, "pinno") or rawget(root, "key")), tostring(r:GetDrawLayer()))
+                    c and table.concat(c, ",") or "", tostring(rawget(root, "puui") or rawget(root, "key")), tostring(r:GetDrawLayer()))
             end
         end
     end
@@ -58,7 +58,7 @@ local function drawn(root, skip, out, seen, k)
     return out
 end
 
--- PinnoUI's own frames: its window (with its field and icons) and its tabs, which live in
+-- PenUltimate UI's own frames: its window (with its field and icons) and its tabs, which live in
 -- Daylight UI's tab strip.
 local function ours(ns)
     local skip = { [ns.ChatPanel.Panel().frame] = true }
@@ -73,7 +73,7 @@ end
 
 T.test("chat art gradient: the accent lines draw nothing in the client on a gradient accent while on, and come back after off", function()
     local DUI, ns, CH = world()
-    T.eq(ns.ChatPanel.State(), "taken", "PinnoUI draws the chat")
+    T.eq(ns.ChatPanel.State(), "taken", "PenUltimate UI draws the chat")
     local lines = { top = CH.Box.main.topLine, side = CH.Box.side.topLine, card = CH.Convo.Card().top }
     T.truthy(rawget(lines.top, "__gradient") and rawget(lines.side, "__gradient"), "Daylight UI painted both top lines with a gradient")
 
@@ -119,7 +119,7 @@ T.test("chat art gradient: no Daylight UI texture of the chat draws in the clien
         roots[#roots + 1] = _G[name]
     end
     roots[#roots + 1] = CH.Convo.Card()
-    T.truthy(ns.ChatPanel.Instance().fieldOn, "PinnoUI's field is on, so the input shells are in the scan")
+    T.truthy(ns.ChatPanel.Instance().fieldOn, "PenUltimate UI's field is on, so the input shells are in the scan")
     local seen, out = {}, {}
 
     -- Each root's own alpha counts, the holder's aside (the chat's fade).

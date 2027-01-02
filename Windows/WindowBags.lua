@@ -10,9 +10,9 @@
 --   <id>Bar     the capacity bar
 --   <id>Strip   the bags over the window (bags and bank)
 --
--- A slot is a secure button. PinnoUI's textures on it are its own, under its icon. They are made and
--- placed out of combat only, and nothing else of PinnoUI's ever touches the slot: no script, attribute,
--- parent, level or point. In a fight a slot takes colors and shown states on PinnoUI's own textures,
+-- A slot is a secure button. PenUltimate UI's textures on it are its own, under its icon. They are made and
+-- placed out of combat only, and nothing else of PenUltimate UI's ever touches the slot: no script, attribute,
+-- parent, level or point. In a fight a slot takes colors and shown states on PenUltimate UI's own textures,
 -- and nothing of Daylight UI's under the slot is touched at any depth (K.onSlot): a list row's hover wash
 -- goes back as the fight starts, filled with the hover layer's color, so the row shows Daylight UI's own
 -- hover in it. It is taken again, its fill as Daylight UI made it, as the fight ends.
@@ -88,7 +88,7 @@ local function paintSlot(rec, v)
     end
 end
 
--- PinnoUI's housing and edge on slot b, unpainted. p: Daylight UI's pieces of it.
+-- PenUltimate UI's housing and edge on slot b, unpainted. p: Daylight UI's pieces of it.
 local function newSlot(b, p)
     local rec = { p = p, line = {}, mix = {}, well = Render.Solid(b, "BACKGROUND", 0), edges = K.Strips(b, "BORDER", 1) }
     rec.well:SetAllPoints(b)
@@ -144,7 +144,7 @@ local fresh = false                                 -- only the pieces not dress
 
 local function wants(piece) return type(piece) == "table" and not (fresh and K.held[piece]) end
 
--- Daylight UI's section lines are pooled and hidden one by one in another view, so PinnoUI's follow.
+-- Daylight UI's section lines are pooled and hidden one by one in another view, so PenUltimate UI's follow.
 local function syncLines(f)
     for _, l in ipairs(f.lines or {}) do
         local t, h = ns.Windows.Overlay(l), K.held[l]
@@ -154,7 +154,7 @@ local function syncLines(f)
     end
 end
 
--- A list row's hover wash, a piece of the slot: PinnoUI's stands over it out of combat only.
+-- A list row's hover wash, a piece of the slot: PenUltimate UI's stands over it out of combat only.
 local washes = setmetatable({}, WEAK)               -- a row's wash -> its route
 local rowed = setmetatable({}, WEAK)                -- every slot button with a list row, in use or not
 
@@ -201,7 +201,7 @@ local function dressRule(n, h, route, folded)
 end
 
 -- A tool icon stays bare, as 047 draws it. Daylight UI eases its color toward its accent (b.over, 0
--- to 1; whole while b.lit); PinnoUI writes the same share of the highlight layer after it.
+-- to 1; whole while b.lit); PenUltimate UI writes the same share of the highlight layer after it.
 local icons = setmetatable({}, WEAK)                -- tool button -> { route, color as Daylight UI last wrote it }
 local writing = false
 
@@ -479,6 +479,6 @@ end
 
 for _, id in ipairs({ "bags", "bank", "viewer" }) do join(id) end
 
--- A slot's record: PinnoUI's textures on it (well, edges) and the shell of Daylight UI's they stand
+-- A slot's record: PenUltimate UI's textures on it (well, edges) and the shell of Daylight UI's they stand
 -- for, or nil. Read only.
 function ns.Windows.BagSlot(b) return slots[b] end

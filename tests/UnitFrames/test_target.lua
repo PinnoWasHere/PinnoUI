@@ -187,7 +187,7 @@ T.test("target: with no entry in Movers.DEFAULTS, first use takes the module's r
     T.eq(ns.Layout.Peek("target").home.x, 200, "UnitFrames' registered default, right of the middle")
 end)
 
-T.test("target: first use takes Daylight UI's target piece scale onto PinnoUI's mover; Daylight UI's stays", function()
+T.test("target: first use takes Daylight UI's target piece scale onto PenUltimate UI's mover; Daylight UI's stays", function()
     local DUI, ns = load({ on = false, target = mob() })
     local scales = DUI.DB.General().frameScales or {}
     DUI.DB.General().frameScales = scales
@@ -195,14 +195,14 @@ T.test("target: first use takes Daylight UI's target piece scale onto PinnoUI's 
     ns.mod.db.target.enabled = true
     ns.Player.Target.Apply()
     local function near(a, b) return math.abs(a - b) < 1e-6 end
-    T.truthy(near(DUI.Movers.PieceScale("plugin.PinnoUI.target"), 1.2), "the stand-in's mover at Daylight UI's scale")
+    T.truthy(near(DUI.Movers.PieceScale("plugin.PenUltimateUI.target"), 1.2), "the stand-in's mover at Daylight UI's scale")
     T.truthy(near(DUI.Movers.PieceScale("unitframes.target"), 1.2), "Daylight UI's own untouched")
     ns.mod.db.target.enabled = false
     ns.Player.Target.Apply()
-    scales["plugin.PinnoUI.target"] = 1
+    scales["plugin.PenUltimateUI.target"] = 1
     ns.mod.db.target.enabled = true
     ns.Player.Target.Apply()
-    T.eq(DUI.Movers.PieceScale("plugin.PinnoUI.target"), 1, "only at first use")
+    T.eq(DUI.Movers.PieceScale("plugin.PenUltimateUI.target"), 1, "only at first use")
 end)
 
 T.test("target: another profile's saved store is read whole; nothing is adopted over it", function()
@@ -232,32 +232,32 @@ end)
 
 -- == The Developer Studio's switch ==
 
--- Studio runs that write settings run only on the dev profile (PinnoUI_Dev/Profile.lua). The
+-- Studio runs that write settings run only on the dev profile (PenUltimateUI_Dev/Profile.lua). The
 -- world stands where the dev profile's reload leaves it: on a copy of the active profile.
 local function onDevProfile()
     local D = rawget(_G, "DaylightUI")
-    if not (type(D) == "table" and D.Profiles and D.DB) or D.DB.ActiveName() == "PinnoUI Dev" then return end
-    D.Profiles.Create("PinnoUI Dev")
-    D.DB.activeName = "PinnoUI Dev"
+    if not (type(D) == "table" and D.Profiles and D.DB) or D.DB.ActiveName() == "PenUltimate UI Dev" then return end
+    D.Profiles.Create("PenUltimate UI Dev")
+    D.DB.activeName = "PenUltimate UI Dev"
     D.DB.Repoint()
 end
 
 local function loadDev()
-    _G.PinnoUIDev, _G.PinnoUIDevDB, _G.PinnoUIDevPanel = nil, nil, nil
+    _G.PenUltimateUIDev, _G.PenUltimateUIDevDB, _G.PenUltimateUIDevPanel = nil, nil, nil
     _G.SlashCmdList = _G.SlashCmdList or {}
-    local _, files = stub.ReadToc("PinnoUI_Dev/PinnoUI_Dev.toc")
-    stub.installedAddOns.PinnoUI_Dev, stub.loadedAddOns.PinnoUI_Dev = true, true
-    stub.LoadFiles("PinnoUI_Dev/", files, "PinnoUI_Dev", {})
-    stub.FireEvent("ADDON_LOADED", "PinnoUI_Dev")
+    local _, files = stub.ReadToc("PenUltimateUI_Dev/PenUltimateUI_Dev.toc")
+    stub.installedAddOns.PenUltimateUI_Dev, stub.loadedAddOns.PenUltimateUI_Dev = true, true
+    stub.LoadFiles("PenUltimateUI_Dev/", files, "PenUltimateUI_Dev", {})
+    stub.FireEvent("ADDON_LOADED", "PenUltimateUI_Dev")
     onDevProfile()
-    return _G.PinnoUIDev
+    return _G.PenUltimateUIDev
 end
 
 -- The Studio is in the private project only.
-if require("pu_harness").exists("PinnoUI_Dev/PinnoUI_Dev.toc") then
+if require("pu_harness").exists("PenUltimateUI_Dev/PenUltimateUI_Dev.toc") then
     T.test("target: the Studio's target switch sits beside the player's, asks first and turns the frame on and off", function()
         local DUI, ns = load({ on = false, target = mob() })
-        stub.loadedAddOns.DaylightUI, stub.loadedAddOns.PinnoUI = true, true
+        stub.loadedAddOns.DaylightUI, stub.loadedAddOns.PenUltimateUI = true, true
         local Dev = loadDev()
         local ids = {}
         for _, p in ipairs(Dev.probes) do ids[#ids + 1] = p.id end

@@ -1,6 +1,6 @@
 local F = require("fit_world")
 
--- Every internal PinnoUI's look needs (Daylight.Fit.PARTS), one at a time, gone and of another shape, on Daylight UI 3.6.0. The table is the
+-- Every internal PenUltimate UI's look needs (Daylight.Fit.PARTS), one at a time, gone and of another shape, on Daylight UI 3.6.0. The table is the
 -- adapter's own. run(shard, of) takes every of-th need.
 
 local N = {}
@@ -48,7 +48,7 @@ local DRAWN = {
     ["banner.quest"] = function(ns) return ns.Banners.State("quest") == "on" end,
 }
 
--- One load with need n as shape for PinnoUI; what is wrong with it, or nil.
+-- One load with need n as shape for PenUltimate UI; what is wrong with it, or nil.
 local function try(n, shape)
     local DUI, ns = F.load({ change = function(DUI) F.hide(F.at(F.root(DUI, n.at), n.path), n.key, shape) end })
     local ok, o = xpcall(F.play, debug.traceback, DUI, ns)

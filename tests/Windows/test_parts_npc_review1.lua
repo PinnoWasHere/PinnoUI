@@ -35,7 +35,7 @@ local function reward(q)
     return tiles(talk().stack)
 end
 
--- PinnoUI's textures on tile b at a draw layer and sublevel, in the order they were made. A
+-- PenUltimate UI's textures on tile b at a draw layer and sublevel, in the order they were made. A
 -- border's four are its top, bottom, left and right strips.
 local function layer(b, name, sub)
     local out = {}
@@ -98,12 +98,12 @@ end
 
 local function ringed(b, what)
     T.eq(b.edge:IsShown(), false, what .. ": Daylight UI's ring hidden")
-    T.truthy(rarity(b), what .. ": PinnoUI's rarity ring")
+    T.truthy(rarity(b), what .. ": PenUltimate UI's rarity ring")
 end
 
 local function bare(b, what)
     T.eq(b.edge:IsShown(), true, what .. ": Daylight UI's ring")
-    T.falsy(rarity(b), what .. ": no rarity ring of PinnoUI's")
+    T.falsy(rarity(b), what .. ": no rarity ring of PenUltimate UI's")
 end
 
 -- == 1. Paint records outlive a switch ==

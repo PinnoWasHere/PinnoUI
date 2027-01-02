@@ -248,7 +248,7 @@ T.test("threat fix: the out state is one pure function of the rule, the hand, un
     T.eq(hands["true"] .. "/" .. hands["false"] .. "/" .. hands["nil"], "8/8/8", "in, out and no choice each run")
 end)
 
--- A session that loads a saved threat store: PinnoUI with Daylight UI's info panel and its main
+-- A session that loads a saved threat store: PenUltimate UI with Daylight UI's info panel and its main
 -- meter, the threat window applied only once the store (saved) and the mover's saved spot (pos)
 -- are in place, as a login reads them.
 local function session(saved, pos)
@@ -260,7 +260,7 @@ local function session(saved, pos)
     stub.RunTimers()
     T.isnil(ns.Threat.Instance(), "nothing read before the store is in place")
     ns.mod.db.instances.threat = saved
-    DUI.DB.Positions()["plugin.PinnoUI.threat"] = pos
+    DUI.DB.Positions()["plugin.PenUltimateUI.threat"] = pos
     ns.Threat.Apply = apply
     ns.Meter.Apply()
     ns.Threat.Apply()
@@ -269,7 +269,7 @@ local function session(saved, pos)
 end
 
 T.test("threat fix: an old profile placed or sized by the player stays free; a fresh one docks (D4)", function()
-    local key = "plugin.PinnoUI.threat"
+    local key = "plugin.PenUltimateUI.threat"
     local DUI, ns, inst = session({ schema = 10, sizeRule = 1, w = 212, rows = 4 }, { 123, -45 })
     T.eq(side(ns), "free", "a saved spot and size: free")
     T.eq(rawget(inst.store, "dock"), "free", "stored as the player's")

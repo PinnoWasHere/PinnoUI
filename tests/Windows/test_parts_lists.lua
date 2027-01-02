@@ -201,7 +201,7 @@ T.test("parts lists: the recipe page's rule, material tiles and 2 px rarity ring
             local layer, sub = t:GetDrawLayer()
             if t:GetObjectType() == "Texture" and t:IsShown() and layer == "OVERLAY" and sub == 1 then ring = ring or t end
         end
-        T.truthy(ring, "PinnoUI's ring")
+        T.truthy(ring, "PenUltimate UI's ring")
         R.near(R.vc(ring), { DaylightUI.Win.Parts.QualityColor(b.spec.quality) }, "in the item's quality color")
         T.near(ring:GetPoint(1) and select(5, ring:GetPoint(1)), L.px(b, 2), 1e-6, "2 px")
     end
@@ -350,7 +350,7 @@ T.test("parts lists: a docked pane takes the window body; what it holds is left 
     L.frame(2)
     T.eq(DaylightUI.Style.GetShell(pane):IsShown(), false, "Daylight UI's shell hidden")
     local b = ns.Windows.Body(pane)
-    T.truthy(b and b:IsShown(), "PinnoUI's body")
+    T.truthy(b and b:IsShown(), "PenUltimate UI's body")
     T.near(R.vc(b.housing.well)[4], 0.75, 1e-6)
     T.deq(R.vc(inside), { 1, 0, 0, 1 })
     T.eq(pane:GetWidth(), 200)

@@ -4,7 +4,7 @@ local W = require("tooltip_world")
 require("former_look").Use()
 
 -- The review's findings on the look for every box (docs/tasks/global-shell.yaml, fix1), one test each. A switch is written as the Windows page
--- writes it (R.set), so Daylight UI holds PinnoUI's own setting callback until a fight ends.
+-- writes it (R.set), so Daylight UI holds PenUltimate UI's own setting callback until a fight ends.
 
 local function load(opts, before)
     local o = { module = true, before = function()
@@ -34,7 +34,7 @@ local function window(DUI, name)
     return win
 end
 
-local OFF = { otherOn = "windows.otherOn", windows = "windows.enabled", PinnoUI = "enabled" }
+local OFF = { otherOn = "windows.otherOn", windows = "windows.enabled", PenUltimateUI = "enabled" }
 
 T.test("shells fix1, 1: each switch that turns the look off gives every box back at once in a fight", function()
     for name, path in pairs(OFF) do
@@ -78,7 +78,7 @@ T.test("shells fix1, 2: off in a fight gives header lines, the data bar's line a
     local DUI, ns = load({ infopanel = true }, require("panelworld").world)
     DUI:Set("general", "accent", "gradient")
     ns.me.AddShellStyle("plain", { label = "Plain", hide = { "border", "band" }, layout = function() end })
-    DUI:Set("general", "shellStyle", "PinnoUI:plain")
+    DUI:Set("general", "shellStyle", "PenUltimateUI:plain")
     stub.RunTimers()
     local win = window(DUI)
     local _, s = box(DUI)
@@ -87,8 +87,8 @@ T.test("shells fix1, 2: off in a fight gives header lines, the data bar's line a
     T.truthy(s.styleLayer:IsShown() and not s.border.TOP:IsShown(), "the style draws")
     R.set(ns, "enabled", true)
     R.set(ns, "topLineAlpha", 1)
-    R.near(R.vc(win.rule), R.classColor(ns), "the rule is PinnoUI's")
-    R.near(R.vc(win.topLine), R.classColor(ns), "the top line is PinnoUI's")
+    R.near(R.vc(win.rule), R.classColor(ns), "the rule is PenUltimate UI's")
+    R.near(R.vc(win.topLine), R.classColor(ns), "the top line is PenUltimate UI's")
 
     -- Daylight UI writes a line meanwhile: that is what comes back.
     win.rule:SetVertexColor(1, 1, 1, 0.3)
@@ -196,7 +196,7 @@ T.test("shells fix1, 7: a box moved to another parent is told anew, and a bar's 
     local DUI, ns = load({ infopanel = true, actionbars = true }, require("panelworld").world)
     R.set(ns, "enabled", true)
 
-    -- PinnoUI's minimap on, its experience bar off: Daylight UI's bar is on the screen, docked or not.
+    -- PenUltimate UI's minimap on, its experience bar off: Daylight UI's bar is on the screen, docked or not.
     ns.Daylight.SetOwn("xp.enabled", false)
     ns.Daylight.SetOwn("minimap.enabled", true)
     stub.RunTimers()
@@ -209,12 +209,12 @@ T.test("shells fix1, 7: a box moved to another parent is told anew, and a bar's 
     end
 
     -- A frame moved, then laid out.
-    local own = CreateFrame("Frame", "PinnoUISomeSample", UIParent)
+    local own = CreateFrame("Frame", "PenUltimateUISomeSample", UIParent)
     local f, s = box(DUI)
     T.truthy(ns.Shells.On(s), "on the screen: dressed")
     f:SetParent(own)
     DUI.Style.LayoutShell(s)
-    T.falsy(ns.Shells.On(s), "inside PinnoUI's own frame: left out")
+    T.falsy(ns.Shells.On(s), "inside PenUltimate UI's own frame: left out")
     f:SetParent(UIParent)
     DUI.Style.LayoutShell(s)
     T.truthy(ns.Shells.On(s), "back on the screen: dressed again")
@@ -224,7 +224,7 @@ T.test("shells fix1, 7: a box moved to another parent is told anew, and a bar's 
     local panel
     for _, p in pairs(ns.Daylight.ActionBars.Panels()) do panel = panel or p end
     local ps = DUI.Style.GetShell(panel)
-    T.truthy(ns.Shells.On(ps), "a bar's background, PinnoUI's Action bars off")
+    T.truthy(ns.Shells.On(ps), "a bar's background, PenUltimate UI's Action bars off")
     ns.Daylight.SetOwn("actionbars.enabled", true)
     stub.RunTimers()
     T.eq(ns.Shells.Why(ps) and ns.Shells.Why(ps).id, "panels", "held by the Action bars page")

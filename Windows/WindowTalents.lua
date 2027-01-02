@@ -144,8 +144,26 @@ end
 -- Whether talent node's rank is told: retail's of one point only once it is bought, as in Daylight UI (Talents.lua, PaintTile).
 local function counted(node) return node.bought == nil or node.max ~= 1 or node.bought > 0 end
 
--- Lays tile b's pieces for its size now.
-local function lay(b, o, unit)
+-- The widest rank node has. Daylight UI rolls the number itself to its new one, so what it says now is no measure.
+local function widest(node) return node.max == 1 and node.bought ~= nil and "0" or "0/" .. node.max end
+
+-- How wide words run in a font, measured once each: a tree lays all its tiles at once, and setting a font is slow.
+local ruler
+local widths = {}
+local function long(words, file, size, flags)
+    local key = table.concat({ words, file, size }, ":")
+    if widths[key] then return widths[key] end
+    ruler = ruler or Render.Text(CreateFrame("Frame", nil, UIParent))
+    Render.FontFace(ruler, file, size, flags)
+    ruler:SetText(words)
+    local w = plain(ruler:GetUnboundedStringWidth()) or 0
+    ruler:SetText("")
+    if w > 0 then widths[key] = w end
+    return w
+end
+
+-- Lays tile b's pieces for its size now. words: the widest rank.
+local function lay(b, o, unit, words)
     local side = b.side / unit * S.size
     o.k = side / S.drawn
     o.H, o.W, o.lean = round(side), round(side * S.wide), round(side * S.lean)
@@ -156,7 +174,8 @@ local function lay(b, o, unit)
     o.dots:SetTexture(rise.file, "REPEAT", "CLAMP")
     mapped(o.dots, o, function(x, y) return x / o.H * S.rows / rise.across, 1 - (1 - y / o.H) * S.rows / rise.rows end)
     o.PH = round(side * S.plate.high)
-    o.PW = round(o.PH * S.plate.wide)
+    local room = 2 * (S.plate.room + S.plate.line) * o.k + o.PH * C.button.lean
+    o.PW = math.ceil(math.max(o.PH * S.plate.wide, long(words, b.rank:GetFont()) / unit + room))
 end
 
 -- Moves tile b's panel by under a px, so that its level sides lie on whole ones: Daylight UI places the tiles at any fraction of one.
@@ -198,8 +217,9 @@ local function draw(b)
     local o, node = tiles[b], b.node
     if not (o and o.on and node and plain(b.side)) then return end
     local unit = px(b, 1)
-    local size = b.side .. ":" .. unit
-    if o.size ~= size then lay(b, o, unit) end
+    local words, file, high = widest(node), b.rank:GetFont()
+    local size = table.concat({ b.side, unit, words, file, high }, ":")
+    if o.size ~= size then lay(b, o, unit, words) end
     if b.choice then layChoice(b, o, unit) end
     seat(b, o, unit)
     b.badge:SetSize(o.PW * unit, o.PH * unit)

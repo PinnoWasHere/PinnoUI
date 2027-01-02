@@ -1,4 +1,4 @@
--- PinnoUI's focus (Study 042-A B Compact Engraved; docs/tasks/p2-secondary.yaml): the unit
+-- PenUltimate UI's focus (Study 042-A B Compact Engraved; docs/tasks/p2-secondary.yaml): the unit
 -- factory on unit "focus", standing in for Daylight UI's focus frame while its switch is on. It
 -- draws the 210 x 30 body unmirrored with the fill's hatch, the name on a rail over the body's
 -- left end and the percent inside its right end (ns.Secondary), then the power lane and the
@@ -29,7 +29,7 @@ local PROPS = {}
 for _, p in ipairs(Secondary.PROPS) do PROPS[#PROPS + 1] = p end
 for _, p in ipairs(Secondary.AGGRO_PROPS) do PROPS[#PROPS + 1] = p end
 
--- Daylight UI's focus shows its threat by default; its own choices win while PinnoUI's store
+-- Daylight UI's focus shows its threat by default; its own choices win while PenUltimate UI's store
 -- holds none (Secondary.Follow).
 local defaults = Secondary.Defaults("B", SIZE.w, SIZE.h, { power = true, cast = true })
 defaults.showThreat = true
@@ -48,16 +48,16 @@ local function castLeaves()
 end
 
 Player.UNITS.focus = Player.Describe({
-    name = "focus", unit = "focus", player = false, key = "focus", label = "PinnoUI focus",
-    frameName = "PinnoUIFocusFrame", powerName = "PinnoUIFocusPowerBar", powerLabel = "PinnoUI focus power bar",
+    name = "focus", unit = "focus", player = false, key = "focus", label = "PenUltimate UI focus",
+    frameName = "PenUltimateUIFocusFrame", powerName = "PenUltimateUIFocusPowerBar", powerLabel = "PenUltimate UI focus power bar",
     piece = "focus", enabled = "focus.enabled", noun = "focus", swap = "PLAYER_FOCUS_CHANGED",
     watch = true, mirror = false, ownAmount = true, range = true, textV2 = Secondary.TEXT,
     daylightMover = "unitframes.focus", railLayout = RAIL, material = Secondary.Material,
     fill = Secondary.FillFrom("focus", "right"), follows = follows, healthText = true, ownMover = true,
     aggro = Secondary.Aggro, threat = "mob",
     castPiece = false, castLeaves = castLeaves, castWatch = { "focusCastbar.", "focus." }, castClock = true,
-    castName = "PinnoUIFocusCastBar", castMover = "focus.cast",
-    castLabel = "PinnoUI focus cast bar", castTest = "Focus cast bar",
+    castName = "PenUltimateUIFocusCastBar", castMover = "focus.cast",
+    castLabel = "PenUltimate UI focus cast bar", castTest = "Focus cast bar",
     draws = { swing = false, cost = false, regen = false, druidMana = false, resting = false, combat = false,
         pvpTimer = false },
     unitEvents = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER",

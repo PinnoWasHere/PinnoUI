@@ -7,7 +7,7 @@ require("former_look").Use()
 -- The world map in the Chromatic look (docs/tasks/p3-gamewindow.yaml): the game's map as Daylight
 -- UI's Skins dress it, reached by the public "gamewindow" paint, beside Daylight UI's quest journal.
 
--- The quest world with the map, Daylight UI's Skins and Quests, and PinnoUI. The map's title bar
+-- The quest world with the map, Daylight UI's Skins and Quests, and PenUltimate UI. The map's title bar
 -- and buttons are built as Daylight UI's test_mapopen builds them (Blizzard_WorldMap.xml).
 local function load(opts)
     opts = opts or {}
@@ -47,13 +47,13 @@ end
 local function shellOf(DUI) return DUI.Style.GetShell(WorldMapFrame) end
 local function topLine(DUI) return DUI.APIReport and stub.skins.Kit.TopLineOf(WorldMapFrame) end
 
--- The map wearing the shared look: Daylight UI's shell hidden under PinnoUI's quiet body.
+-- The map wearing the shared look: Daylight UI's shell hidden under PenUltimate UI's quiet body.
 -- hole: the quest log's area is left free (Daylight UI's journal covers it).
 local function dressedAs(DUI, ns, what, hole)
     local map = WorldMapFrame
     T.eq(shellOf(DUI):IsShown(), false, what .. ": Daylight UI's shell hidden")
     local b = ns.Windows.Body(map)
-    T.truthy(b and b:IsShown(), what .. ": PinnoUI's body")
+    T.truthy(b and b:IsShown(), what .. ": PenUltimate UI's body")
     R.under(b, map, what)
     T.falsy(b:IsMouseEnabled(), what .. ": the body takes no clicks")
     T.isnil(b:GetScript("OnSizeChanged"), what .. ": no script on the body")
@@ -79,22 +79,22 @@ end
 local function native(DUI, ns, what)
     T.eq(shellOf(DUI):IsShown(), true, what .. ": Daylight UI's shell")
     local b = ns.Windows.Body(WorldMapFrame)
-    T.truthy(b == nil or not b:IsShown(), what .. ": no PinnoUI body")
+    T.truthy(b == nil or not b:IsShown(), what .. ": no PenUltimate UI body")
 end
 
--- The map as Daylight UI drew it, PinnoUI's body left out.
+-- The map as Daylight UI drew it, PenUltimate UI's body left out.
 local function snap(ns) return R.snapOf(ns, WorldMapFrame) end
 
--- Each PinnoUI script on a frame inside the map (Daylight UI's test_mapopen rule).
+-- Each PenUltimate UI script on a frame inside the map (Daylight UI's test_mapopen rule).
 local function oursInside()
     local out = {}
     for _, s in ipairs(stub.AddonScriptsInside(WorldMapFrame)) do
-        if s:find("PinnoUI", 1, true) then out[#out + 1] = s end
+        if s:find("PenUltimateUI", 1, true) then out[#out + 1] = s end
     end
     return out
 end
 
-local function saved(w) return { profiles = { Default = { modules = { PinnoUI = { windows = w } } } } } end
+local function saved(w) return { profiles = { Default = { modules = { PenUltimateUI = { windows = w } } } } } end
 
 T.test("windows map: one switch, on by default, since schema 4; an old profile with the windows on keeps the map off", function()
     local _, ns = load()
@@ -224,7 +224,7 @@ T.test("windows map: beside the journal the body leaves the quest log's area fre
     T.eq(b.back.right:IsShown(), s.hole.right > 0, "a right strip only past the log")
     T.eq(b.back.bottom:IsShown(), s.hole.bottom > 0, "a bottom strip only past the log")
 
-    -- A fully transparent journal: nothing of PinnoUI's or Daylight UI's under it.
+    -- A fully transparent journal: nothing of PenUltimate UI's or Daylight UI's under it.
     for _, k in ipairs({ "bodyAlpha", "borderAlpha", "shadowAlpha" }) do Q.set(ns, k, 0) end
     T.eq(f.bg:IsShown(), false, "Daylight UI's journal background hidden")
     T.truthy(not b.housing.well or R.vc(b.housing.well)[4] == 0, "the map's well draws nothing under the log")
@@ -281,10 +281,10 @@ T.test("windows map: keeps its function: pins, zoom and pan, the quest panel, an
     T.eq(#stub.errors, 0, tostring(stub.errors[1]))
     dressedAs(DUI, ns, "opened in a fight", true)
     local inside = oursInside()
-    T.eq(#inside, 0, "PinnoUI code inside the world map: " .. table.concat(inside, ", "))
+    T.eq(#inside, 0, "PenUltimate UI code inside the world map: " .. table.concat(inside, ", "))
     stub.combat = false
 
-    -- The canvas (zoom and pan) takes the mouse over PinnoUI's body, and is as the game built it.
+    -- The canvas (zoom and pan) takes the mouse over PenUltimate UI's body, and is as the game built it.
     local b = ns.Windows.Body(map)
     R.under(b, map, "the map")
     T.falsy(b:IsMouseEnabled())
@@ -456,7 +456,7 @@ local function costs(on)
     return drag, follow
 end
 
-T.test("windows map: a map drag and the journal's follow cost PinnoUI nothing", function()
+T.test("windows map: a map drag and the journal's follow cost PenUltimate UI nothing", function()
     local dragOff, followOff = costs(false)
     local dragOn, followOn = costs(true)
     print(("    map grip drag, 10 steps: off %d, on %d; journal follow, 30 frames: off %d, on %d Lua instructions")

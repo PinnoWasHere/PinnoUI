@@ -18,7 +18,7 @@ local POPULATED_RELEASE = 600000
 
 -- The Character page with the long list. Retail has no Skills page.
 local LIST, LIST_PAGE = "SkillsFrame", "skills"
-if os.getenv("PINNOUI_GAME") == "retail" then LIST, LIST_PAGE = "ReputationFrame", "reputation" end
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then LIST, LIST_PAGE = "ReputationFrame", "reputation" end
 
 -- Two test files run these, a and b, so neither nears the CPU budget of a file (tests/run.lua).
 local cases = {}

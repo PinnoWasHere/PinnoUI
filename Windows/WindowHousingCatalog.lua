@@ -1,7 +1,7 @@
 -- The Catalog page of retail's housing dashboard, as Study 078 draws it: the kinds of decor down the left side, a tile for each piece with how
 -- many the player has in store, and the picked one large on dots at the right with its name and what the game says of it in a box.
 --
--- The game searches, sorts and fills, turns the model and keeps every click and tooltip. PinnoUI says "You have", "Budget cost", "From" and a
+-- The game searches, sorts and fills, turns the model and keeps every click and tooltip. PenUltimate UI says "You have", "Budget cost", "From" and a
 -- piece's size.
 
 local _, ns = ...
@@ -32,8 +32,8 @@ local AT = { top = 55, foot = 738, side = { 5, 79, 4 },
 
 local SIZES = { Tiny = "tiny", Small = "small", Medium = "medium", Large = "large", Huge = "huge" }
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
-local pane                                          -- PinnoUI's own on the page
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
+local pane                                          -- PenUltimate UI's own on the page
 local followed = false
 
 local function content() return rawget(_G, "HousingDashboardFrame").CatalogContent end
@@ -41,7 +41,7 @@ local function title() return Media.FontFile(Style.TYPE.title.font) end
 local function strong() return Media.WindowFile("strong") end
 local function body() return Media.WindowFile("body") end
 
--- PinnoUI's pieces on region r. Read only.
+-- PenUltimate UI's pieces on region r. Read only.
 function Catalog.Of(r) return made[r] end
 function Catalog.Pane() return pane end
 Catalog.AT = AT
@@ -417,7 +417,7 @@ local function layPiece(f, p)
     page.Face(p.PreviewUnavailableText, title(), 18)
     place(p.PreviewUnavailableText, nil, nil, "CENTER", f, "TOPLEFT", mid * U, -(AT.top + S.high / 2) * U)
 
-    -- The game's own words stay under PinnoUI's, unseen, for their tooltips.
+    -- The game's own words stay under PenUltimate UI's, unseen, for their tooltips.
 
     for _, fs in ipairs({ p.NameContainer.PlacementCost, T.NumOwned, T.CollectionBonus, T.DyesLabel }) do
         page.Fade(fs)

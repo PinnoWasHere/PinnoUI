@@ -2,14 +2,14 @@ local stub = require("stub")
 local W = require("target_world")
 local box = require("anchor_box")
 
--- PinnoUI's focus target (PinnoUI/UnitFrames/FocusTarget.lua; docs/DECISIONS.md D34), on Daylight UI's real unit frames in a fake game.
+-- PenUltimate UI's focus target (PenUltimateUI/UnitFrames/FocusTarget.lua; docs/DECISIONS.md D34), on Daylight UI's real unit frames in a fake game.
 
 local REF = 1.2
-local MINE, THEIRS = "plugin.PinnoUI.focustarget", "unitframes.focustarget"
+local MINE, THEIRS = "plugin.PenUltimateUI.focustarget", "unitframes.focustarget"
 
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
 
--- PinnoUI with a focus and who it targets. o.on: the frames of PinnoUI's that are on (the focus target alone when nil);
+-- PenUltimate UI with a focus and who it targets. o.on: the frames of PenUltimate UI's that are on (the focus target alone when nil);
 -- o.natural leaves focustarget's switch at whatever the profile's default gives it, instead of
 -- driving it from o.on; o.focus and o.who: false for none; o.before runs before the login.
 local function load(o)
@@ -42,12 +42,12 @@ T.test("focus target: on by default, takes Daylight UI's, off gives it back", fu
     T.eq(W.setting(DUI, "focustarget.enabled"), false, "Daylight UI's steps aside")
     T.truthy(DUI.APIReport.StoodIn("focustarget"))
     T.falsy(DaylightUIFrame_focustarget:IsShown(), "and leaves the screen")
-    T.truthy(PinnoUIFocusTargetFrame:IsShown())
+    T.truthy(PenUltimateUIFocusTargetFrame:IsShown())
     ns.Daylight.SetOwn("focustarget.enabled", false)
     stub.UnitWatch()
     T.eq(W.setting(DUI, "focustarget.enabled"), true)
     T.truthy(DaylightUIFrame_focustarget:IsShown(), "theirs is back")
-    T.falsy(PinnoUIFocusTargetFrame:IsShown(), "and PinnoUI's gone")
+    T.falsy(PenUltimateUIFocusTargetFrame:IsShown(), "and PenUltimate UI's gone")
     noErrors()
 end)
 
@@ -64,34 +64,34 @@ T.test("focus target: a never-chosen profile picks up the new default; an explic
 end)
 
 -- The focus target page's own checkbox, exactly as WS.Switch wires it (WorkspaceSecondary.lua):
--- the pair of calls a real click on "Focus target" makes, not just PinnoUI's own setting.
+-- the pair of calls a real click on "Focus target" makes, not just PenUltimate UI's own setting.
 local function clickFocusTargetSwitch(ns, on)
     if on then ns.Daylight.SyncNativeSwitch("focustarget", true) end
     ns.Daylight.SetOwn("focustarget.enabled", on)
     if not on then ns.Daylight.SyncNativeSwitch("focustarget", false) end
 end
 
-T.test("focus target: Daylight UI's own switch starts off (as it ships): turning PinnoUI's on turns it on too, off puts it back off", function()
+T.test("focus target: Daylight UI's own switch starts off (as it ships): turning PenUltimate UI's on turns it on too, off puts it back off", function()
     local DUI, ns = load({ on = {} })
     DUI:Set("UnitFrames", "focustarget.enabled", false)
     T.eq(W.setting(DUI, "focustarget.enabled"), false, "as Daylight UI ships it")
     clickFocusTargetSwitch(ns, true)
     stub.UnitWatch()
-    T.truthy(DUI.APIReport.StoodIn("focustarget"), "PinnoUI could take it: the switch was turned on for it")
-    T.truthy(PinnoUIFocusTargetFrame:IsShown())
+    T.truthy(DUI.APIReport.StoodIn("focustarget"), "PenUltimate UI could take it: the switch was turned on for it")
+    T.truthy(PenUltimateUIFocusTargetFrame:IsShown())
     clickFocusTargetSwitch(ns, false)
     stub.UnitWatch()
     T.eq(W.setting(DUI, "focustarget.enabled"), false, "Daylight UI's own switch is exactly how the player had it")
-    T.falsy(PinnoUIFocusTargetFrame:IsShown())
+    T.falsy(PenUltimateUIFocusTargetFrame:IsShown())
     noErrors()
 end)
 
-T.test("focus target: a player who already had Daylight UI's own switch on keeps it on after PinnoUI gives up its own", function()
+T.test("focus target: a player who already had Daylight UI's own switch on keeps it on after PenUltimate UI gives up its own", function()
     local DUI, ns = load({ on = { "focustarget" } })
-    T.eq(W.setting(DUI, "focustarget.enabled"), false, "Daylight UI's steps aside while PinnoUI holds it")
+    T.eq(W.setting(DUI, "focustarget.enabled"), false, "Daylight UI's steps aside while PenUltimate UI holds it")
     clickFocusTargetSwitch(ns, false)
     stub.UnitWatch()
-    T.eq(W.setting(DUI, "focustarget.enabled"), true, "PinnoUI's own flip did not touch the player's switch")
+    T.eq(W.setting(DUI, "focustarget.enabled"), true, "PenUltimate UI's own flip did not touch the player's switch")
     noErrors()
 end)
 
@@ -107,7 +107,7 @@ end)
 
 T.test("focus target: a secure button on the unit, watched by the game, with Daylight UI's clicks", function()
     local DUI = load()
-    local b = PinnoUIFocusTargetFrame
+    local b = PenUltimateUIFocusTargetFrame
     T.eq(b:GetAttribute("unit"), "focustarget")
     T.eq(b:GetAttribute("*type1"), "target")
     T.eq(b:GetAttribute("*type2"), "togglemenu")
@@ -174,7 +174,7 @@ end)
 T.test("focus target: one who turns up in a fight shows with no protected call; a switch in a fight waits", function()
     local DUI, ns, inst = load({ who = false })
     stub.EnterCombat()
-    local calls, b = {}, PinnoUIFocusTargetFrame
+    local calls, b = {}, PenUltimateUIFocusTargetFrame
     for _, m in ipairs({ "SetPoint", "ClearAllPoints", "SetSize", "SetWidth", "SetHeight", "SetParent", "SetScale", "SetAttribute", "Show", "Hide",
         "SetFrameLevel" }) do
         local old = b[m]
@@ -209,11 +209,11 @@ local function beside(inst, x, y, w, h)
 end
 
 local function besideFocus(ns)
-    local home, f = ns.Player.Focus.Store().home, PinnoUIFocusFrame
+    local home, f = ns.Player.Focus.Store().home, PenUltimateUIFocusFrame
     return beside(ns.Player.FocusTarget, home.x, home.y, f:GetWidth(), f:GetHeight())
 end
 
-T.test("focus target: it starts beside PinnoUI's focus as the target of target does beside the Target", function()
+T.test("focus target: it starts beside PenUltimate UI's focus as the target of target does beside the Target", function()
     local _, ns = load({ on = { "focus", "focustarget" } })
     local x, y = besideFocus(ns)
     T.near(x, 380 - 348, 1e-3, "the gap")
@@ -223,7 +223,7 @@ T.test("focus target: it starts beside PinnoUI's focus as the target of target d
     T.near(oy, 3, 1e-3)
 end)
 
-T.test("focus target: beside Daylight UI's focus while PinnoUI's is off", function()
+T.test("focus target: beside Daylight UI's focus while PenUltimate UI's is off", function()
     local _, ns, inst = load({ on = {} })
     local W0, H0 = UIParent:GetWidth(), UIParent:GetHeight()
 
@@ -264,7 +264,7 @@ T.test("focus target: X and Y move it from the focus and save the spot; in a fig
     T.near(x, 300, 1)
     T.near(y, -12, 1)
     T.truthy(DUI.DB.Positions()[MINE])
-    T.isnil(DUI.DB.Positions()["plugin.PinnoUI.focus"], "the focus's spot untouched")
+    T.isnil(DUI.DB.Positions()["plugin.PenUltimateUI.focus"], "the focus's spot untouched")
     stub.EnterCombat()
     T.falsy(ns.FocusTarget.SetOffset(10, 10), "refused in a fight")
     stub.LeaveCombat()
@@ -307,7 +307,7 @@ T.test("focus target: /dui test shows its preview's unit on the live frame until
     local s = ns.UnitSamples.Sample("focustarget")
     T.truthy(s and s.Frame().frame:IsVisible())
     T.eq(stub.Text(s.Frame().text.name), require("party_world").Named("Shallan Davar"))
-    local at, live = box(s.Frame().frame, PinnoUIFocusTargetFrame), box(PinnoUIFocusTargetFrame, PinnoUIFocusTargetFrame)
+    local at, live = box(s.Frame().frame, PenUltimateUIFocusTargetFrame), box(PenUltimateUIFocusTargetFrame, PenUltimateUIFocusTargetFrame)
     for _, k in ipairs({ "l", "r", "t", "b" }) do T.near(at[k], live[k], 0.6, k) end
     stub.units.focustarget = W.ally()
     stub.UnitWatch()
@@ -319,7 +319,7 @@ end)
 T.test("focus target: the windows dress Daylight UI's only while it shows", function()
     local DUI, ns = load({ on = { "windows" } })
     local s = DUI.Style.GetShell(DaylightUIFrame_focustarget)
-    T.truthy(ns.Shells.On(s), "dressed while PinnoUI's is off")
+    T.truthy(ns.Shells.On(s), "dressed while PenUltimate UI's is off")
     ns.Daylight.SetOwn("focustarget.enabled", true)
     stub.RunTimers()
     T.falsy(ns.Shells.On(s), "left alone while it is on")

@@ -106,7 +106,7 @@ local function update(h)
 end
 
 local function header(h)
-    if not h:GetName():find("^PinnoUI") then return end
+    if not h:GetName():find("^PenUltimateUI") then return end
     h:Hide()
     h:SetScript("OnShow", update)
     h:SetScript("OnAttributeChanged", function(_, name)
@@ -489,7 +489,7 @@ end
 
 -- == Sides ==
 
--- The parts of aura container c's buttons in the order it placed them. extra[btn]: what PinnoUI
+-- The parts of aura container c's buttons in the order it placed them. extra[btn]: what PenUltimate UI
 -- added to one.
 local function buttons(c, extra)
     if not c then return nil end
@@ -718,7 +718,7 @@ function G.sweep(p)
             end
         end
 
-        -- PinnoUI's groups have no big defensives, so Daylight UI's lists for them show with its own frames alone.
+        -- PenUltimate UI's groups have no big defensives, so Daylight UI's lists for them show with its own frames alone.
 
         local function taken(e) return e.label ~= "Copy from" and e.section ~= "Big defensives" end
         local done = w:sweep(w.id, { only = taken })
@@ -890,12 +890,12 @@ G.PAIRS = {
     { name = "health by its state", ids = { "party", "raid" }, tab = "States",
         { health("full"), health("combat"), health("low") },
         { control("Health", "Health fills from", "left"), control("Health", "Health fills from", "right") } },
-    { name = "Daylight UI's icon borders by PinnoUI's icon look", ids = { "party", "raid" }, tab = "Auras",
+    { name = "Daylight UI's icon borders by PenUltimate UI's icon look", ids = { "party", "raid" }, tab = "Auras",
         { { "without it", function(w)
             w:key("buff.count", 3)
             w:key("debuff.count", 2)
-            w:put(w.id, "Auras", "PinnoUI icon look", false)
-        end }, control("Auras", "PinnoUI icon look", true) },
+            w:put(w.id, "Auras", "PenUltimate UI icon look", false)
+        end }, control("Auras", "PenUltimate UI icon look", true) },
         { general("glow", "neon"), general("glowColor", "accent"), general("glow", "soft"), general("glowLit", false), general("glow", "none") } },
     { name = "class by health", ids = { "party", "raid", "portraits" },
         { { "a mage", function(w) w:pick("MAGE") end }, { "a rogue", function(w) w:pick("ROGUE") end }, { "a warrior", function(w) w:pick("WARRIOR") end },

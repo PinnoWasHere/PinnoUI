@@ -432,7 +432,7 @@ end
 
 -- == Defaults only a new player gets ==
 --
--- What PinnoUI starts with changed, and Daylight UI saves no value that equals its default. So a profile from
+-- What PenUltimate UI starts with changed, and Daylight UI saves no value that equals its default. So a profile from
 -- before the change gets the earlier default written down where it holds nothing, and looks as it did. The mark,
 -- settings.start, is saved with the settings.
 
@@ -470,7 +470,7 @@ local function keep(t, was, under)
     end
 end
 
--- settings: PinnoUI's in one profile, as saved, before any default is filled in.
+-- settings: PenUltimate UI's in one profile, as saved, before any default is filled in.
 function Former.Keep(settings)
     if type(settings) ~= "table" or secret(settings) or rawget(settings, "start") ~= nil or not used(settings) then return end
     for family, was in next, BEFORE do
@@ -484,7 +484,7 @@ function Former.Keep(settings)
     rawset(settings, "start", EARLIER)
 end
 
--- Whether settings, PinnoUI's in one profile, are marked as a new player's.
+-- Whether settings, PenUltimate UI's in one profile, are marked as a new player's.
 function Former.New(settings) return rawget(settings, "start") == START end
 
 -- Whether settings have family's switch off. Nil saved is its default, on for the group frames.
@@ -508,7 +508,7 @@ local function healers(settings)
     end
 end
 
--- settings: PinnoUI's in one profile. The mark, settings.comic, is saved with them.
+-- settings: PenUltimate UI's in one profile. The mark, settings.comic, is saved with them.
 function Former.Bring(settings)
     if type(settings) ~= "table" or secret(settings) then return end
     if rawget(settings, "start") == nil then rawset(settings, "start", START) end
@@ -544,7 +544,7 @@ end
 
 local function part(p)
     local mods = type(p) == "table" and not secret(p) and rawget(p, "modules")
-    return type(mods) == "table" and not secret(mods) and rawget(mods, "PinnoUI") or nil
+    return type(mods) == "table" and not secret(mods) and rawget(mods, "PenUltimateUI") or nil
 end
 
 -- A profile Daylight UI builds, before it fills the defaults (Daylight.OnProfileBuilt).

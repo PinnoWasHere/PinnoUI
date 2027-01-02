@@ -1,4 +1,4 @@
--- Production architectural primitives (Study 009): a PinnoUI panel window, meter rows with
+-- Production architectural primitives (Study 009): a PenUltimate UI panel window, meter rows with
 -- the Continuous Edge, and an Embedded tab strip with Elastic motion. Geometry comes from
 -- Construct, colors from Style, drawing from Render. Sizes are physical px.
 
@@ -76,7 +76,7 @@ local function given(v, fallback)
     return fallback
 end
 
--- Opens a panel: a movable PinnoUI frame w by h px. o: title, preset, primary, secondary2,
+-- Opens a panel: a movable PenUltimate UI frame w by h px. o: title, preset, primary, secondary2,
 -- background, support, architecture, accent, material, onMoved(p), and the content sizes
 -- below (px as drawn, local scale already applied). Panel.Configure changes them later.
 --   header, pad, primaryV, secondaryV   panel lengths (Construct.PANEL by default)
@@ -677,7 +677,7 @@ function Panel.RaiseOnClick(p)
         end)
     end
 
-    -- PinnoUI's own panel frame, never a game frame.
+    -- PenUltimate UI's own panel frame, never a game frame.
     p.frame:HookScript("OnShow", listenClicks)
     p.frame:HookScript("OnHide", listenClicks)
     listenClicks()

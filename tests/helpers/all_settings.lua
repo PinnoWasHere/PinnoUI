@@ -1,8 +1,8 @@
 local stub = require("stub")
 
--- What the tests of Daylight UI's settings on PinnoUI's pages share (test_all_settings.lua, test_all_settings_save_*.lua).
+-- What the tests of Daylight UI's settings on PenUltimate UI's pages share (test_all_settings.lua, test_all_settings_save_*.lua).
 
--- Daylight UI's pages that live in PinnoUI whole, and the settings page each is on.
+-- Daylight UI's pages that live in PenUltimate UI whole, and the settings page each is on.
 local HOME = { ["Chat.chat"] = "chat", ["InfoPanel.map"] = "minimap", ["InfoPanel.data"] = "datatexts", ["InfoPanel.panel"] = "datatexts",
     ["InfoPanel.xp"] = "xp", ["InfoPanel.meter"] = "meters", ["Tooltip.tooltip"] = "tooltips", ["QoL.zone"] = "banners",
     ["QoL.loot"] = "loot", ["Skins.rolls"] = "loot", ["QoL.flight"] = "flight",
@@ -18,29 +18,29 @@ local HOME = { ["Chat.chat"] = "chat", ["InfoPanel.map"] = "minimap", ["InfoPane
     ["Bags.bags_bank"] = "bags", ["Bags.bags_viewer"] = "bags", ["Bags.bags_categories"] = "bags", ["NPC.window"] = "npc",
     ["AuctionHouse.window"] = "auction", ["AuctionHouse.trade"] = "auction", ["AuctionHouse.prices"] = "auction",
     ["windows"] = "windows", ["Skins.skins"] = "windows" }
-if os.getenv("PINNOUI_GAME") == "retail" then HOME["QoL.flight"] = nil end      -- the flight timer is Forever only
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then HOME["QoL.flight"] = nil end      -- the flight timer is Forever only
 
--- Rows PinnoUI's page has a control of its own for.
+-- Rows PenUltimate UI's page has a control of its own for.
 local OWN = { ["InfoPanel.meter"] = { ["Settings for"] = "a list of the windows Daylight UI draws",
-    ["Your windows"] = "their name, order and removal", ["New window"] = "a button for each kind PinnoUI does not draw" },
+    ["Your windows"] = "their name, order and removal", ["New window"] = "a button for each kind PenUltimate UI does not draw" },
     ["QoL.qol"] = { ["Preview the level-up animation"] = "on Text banners, beside the banner", ["Preview the reputation banner"] = "the same" },
     ["appearance"] = { ["Show NEW on options added since"] = "its marks are in Daylight UI's own window alone" } }
 
--- Rows PinnoUI's page keeps out of sight with every PinnoUI part on.
-local HIDES = { ["InfoPanel.xp"] = { ["Settings for"] = "PinnoUI draws the experience bar, so only the reputation bar's animation is left" }, combattext = {} }
+-- Rows PenUltimate UI's page keeps out of sight with every PenUltimate UI part on.
+local HIDES = { ["InfoPanel.xp"] = { ["Settings for"] = "PenUltimate UI draws the experience bar, so only the reputation bar's animation is left" }, combattext = {} }
 for _, label in ipairs({ "Combat text preset", "Crit style", "Crit light", "Crit underline", "Crit exclamation mark", "Color spell hits by school",
     "Show the left stream", "Left stream motion", "Left stream text size", "Left stream crit size", "Left stream alignment",
     "Left stream time on screen", "Left stream travel distance", "Left stream max shown" }) do
-    HIDES.combattext[label] = "PinnoUI's combat text says those"
+    HIDES.combattext[label] = "PenUltimate UI's combat text says those"
 end
 for _, label in ipairs({ "Combat text font", "Combat text outline", "Combat text shadow", "Combat text slanted mark", "Plus and minus signs",
     "Move the text streams", "Right stream crit size", "Top stream travel distance" }) do
-    HIDES.combattext[label] = "they do nothing in PinnoUI's letters and places"
+    HIDES.combattext[label] = "they do nothing in PenUltimate UI's letters and places"
 end
 HIDES["UnitFrames.personal"] = {}
 for _, label in ipairs({ "Own border and shadow", "Border thickness", "Corner rounding", "Border opacity", "Border color", "Custom border color",
     "Shadow size", "Shadow color", "Custom shadow color", "Border glow" }) do
-    HIDES["UnitFrames.personal"][label] = "PinnoUI's own border stands there, set on the Look tab, and it draws no shadow or glow"
+    HIDES["UnitFrames.personal"][label] = "PenUltimate UI's own border stands there, set on the Look tab, and it draws no shadow or glow"
 end
 
 local function load()

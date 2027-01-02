@@ -338,7 +338,7 @@ end
 
 -- == Where everything sits ==
 --
--- A screen in small, each thing where its mover puts it: { Daylight UI's mover, its size in Daylight UI's units, how it is drawn, PinnoUI's
+-- A screen in small, each thing where its mover puts it: { Daylight UI's mover, its size in Daylight UI's units, how it is drawn, PenUltimate UI's
 -- own mover }.
 
 -- A body with its eyes above it, as wide as the body and leaning in to it.
@@ -396,7 +396,7 @@ local PLACES = {
 }
 local SCREEN = { 520, 292 }
 
--- spot(Daylight UI's mover, PinnoUI's) gives a thing's place as Daylight UI keeps it, x and y from the screen's middle, or nil. wide, high:
+-- spot(Daylight UI's mover, PenUltimate UI's) gives a thing's place as Daylight UI keeps it, x and y from the screen's middle, or nil. wide, high:
 -- the screen's size in its units.
 function Pictures.Places(host, w, h, spot, wide, high)
     local k = math.min(w / SCREEN[1], h / SCREEN[2])

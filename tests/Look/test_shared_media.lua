@@ -1,7 +1,7 @@
 local stub = require("stub")
 local H = require("pu_harness")
 
--- PinnoUI's fonts and bar textures by name (D23, docs/tasks/shared-media-names.yaml), on the real SharedMedia library Daylight UI
+-- PenUltimate UI's fonts and bar textures by name (D23, docs/tasks/shared-media-names.yaml), on the real SharedMedia library Daylight UI
 -- ships: Daylight UI's own lists hold them, a pick saved under an old name still draws, and no menu has a font or a bar twice.
 
 local BARS = { SoftRelief = "Comic Relief", Embedded = "Comic Embedded", Glass = "Comic Glass", Inlay = "Comic Inlay", Porcelain = "Comic Porcelain" }
@@ -114,7 +114,7 @@ T.test("shared media: every shared name starts with Comic and has at most 16 cha
     end)
 end)
 
-T.test("shared media: a pick saved under a name or key from before draws the same file in PinnoUI", function()
+T.test("shared media: a pick saved under a name or key from before draws the same file in PenUltimate UI", function()
     with({}, function(_, ns)
         local M = ns.Media
         for _, f in ipairs(FORMER) do
@@ -130,7 +130,7 @@ T.test("shared media: a pick saved under a name or key from before draws the sam
     end)
 end)
 
-T.test("shared media: PinnoUI draws its own file for an old name, whoever has it in SharedMedia", function()
+T.test("shared media: PenUltimate UI draws its own file for an old name, whoever has it in SharedMedia", function()
     with({ before = function(lib)
         lib:Register("statusbar", "Pinline.Glass", "Interface\\Theirs.tga")
         lib:Register("font", "Asap Condensed 600", "Fonts\\Theirs.ttf", lib.LOCALE_BIT_western)
@@ -145,7 +145,7 @@ T.test("shared media: PinnoUI draws its own file for an old name, whoever has it
     end)
 end)
 
-T.test("shared media: PinnoUI's own General font saved under an old name reaches Daylight UI by its new name", function()
+T.test("shared media: PenUltimate UI's own General font saved under an old name reaches Daylight UI by its new name", function()
     local file = savedBy(function(_, ns)
         ns.Daylight.SetOwn("enabled", true)
         ns.Media.GeneralStore(true).font = "lsm:Asap Condensed 700"
@@ -175,7 +175,7 @@ local FORMER_PICKS = {
 
 for _, case in ipairs({ { PICKS, true }, { PICKS, false }, { FORMER_PICKS, true }, { FORMER_PICKS, false } }) do
     local picks, on = case[1], case[2]
-    T.test("shared media: " .. picks[1][4] .. " and more Daylight UI's settings hold at login draw their files, PinnoUI " .. (on and "on" or "off"), function()
+    T.test("shared media: " .. picks[1][4] .. " and more Daylight UI's settings hold at login draw their files, PenUltimate UI " .. (on and "on" or "off"), function()
         local file = savedBy(function(DUI, ns)
             ns.Daylight.SetOwn("enabled", false)
             for _, p in ipairs(picks) do DUI:Set(p[1], p[2], "lsm:" .. p[4]) end
@@ -189,7 +189,7 @@ for _, case in ipairs({ { PICKS, true }, { PICKS, false }, { FORMER_PICKS, true 
                 T.eq(DUI.Media.Fetch(p[3], "lsm:" .. p[4]), (p[3] == "font" and M.Fonts or M.Bars)[p[5]], p[4])
                 if not (on and p[2] == "font") then T.eq(DUI:Get(p[1], p[2]), "lsm:" .. p[4], "not rewritten") end
             end
-            T.eq(M.FontFile("general"), M.Fonts.AsapCondensed600, "the player's Daylight UI font in PinnoUI")
+            T.eq(M.FontFile("general"), M.Fonts.AsapCondensed600, "the player's Daylight UI font in PenUltimate UI")
             T.falsy(lib:IsValid("statusbar", "Pinline.SoftRelief"), "a name nobody holds is not registered")
             T.falsy(lib:IsValid("font", "Asap Condensed 500"))
         end)
@@ -253,7 +253,7 @@ T.test("shared media: a texture and a font whose addon loads late reach every fr
     end)
 end)
 
-T.test("shared media: a PinnoUI menu shows an old pick by its new name, marks its one entry and leaves it as saved", function()
+T.test("shared media: a PenUltimate UI menu shows an old pick by its new name, marks its one entry and leaves it as saved", function()
     with({}, function(DUI, ns)
         local C, M = ns.Controls, ns.Media
         local parent = CreateFrame("Frame", nil, UIParent)
@@ -295,7 +295,7 @@ T.test("shared media: the General numbers font is Comic Standard", function()
     end)
 end)
 
-T.test("shared media: a PinnoUI page showing a texture setting of Daylight UI's offers ours over their files and writes Daylight UI's", function()
+T.test("shared media: a PenUltimate UI page showing a texture setting of Daylight UI's offers ours over their files and writes Daylight UI's", function()
     with({}, function(DUI, ns)
         DUI:Set("UnitFrames", "combo.media.bar", "lsm:Pinline.Glass")
         local WS, found = ns.Workspace, {}

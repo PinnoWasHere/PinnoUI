@@ -9,7 +9,7 @@ local S = require("surface_parity")
 -- each choice as Daylight UI's options registry has them, and both sides are compared. One read only while
 -- another holds a value is swept while that value stands, and so is one whose row rested until then.
 --
--- Every setting read is swept, whichever module's it is, and PinnoUI's own by the page's controls. One that cannot
+-- Every setting read is swept, whichever module's it is, and PenUltimate UI's own by the page's controls. One that cannot
 -- be is excused by its own name, with the part that is absent and why. A setting read and never swept fails by
 -- name. So does a value that did not take, an excuse for a setting nobody read, a fact asked of the game that
 -- facts does not list, and a listed answer never compared.
@@ -147,19 +147,19 @@ function Sweep:rests(path)
     return O.Within(r, function() return O.IsHidden(r.page, r.item) or O.IsDisabled(r.page, r.item) end) == true
 end
 
-local function owned(path) return path:find("^PinnoUI:") ~= nil end
+local function owned(path) return path:find("^PenUltimateUI:") ~= nil end
 
--- Why path is not swept, or nil. One of Daylight UI's that PinnoUI holds shows the value of its control, which is
+-- Why path is not swept, or nil. One of Daylight UI's that PenUltimate UI holds shows the value of its control, which is
 -- swept, and is Daylight UI's again once changed there.
 function Sweep:excused(path)
     local e = self.p.excused[path]
     if e then return e[1] .. ": " .. e[2] end
-    if path:find("^PinnoUI:instances%..+%.begun$") then return "first use: Layout.Store takes the ready-made profile's mark off, and no page shows it" end
+    if path:find("^PenUltimateUI:instances%..+%.begun$") then return "first use: Layout.Store takes the ready-made profile's mark off, and no page shows it" end
     if self.held[path] == nil then self.held[path] = self.w.DUI.APIReport.HeldBy(split(path)) ~= nil end
-    return self.held[path] and "held by PinnoUI" or nil
+    return self.held[path] and "held by PenUltimate UI" or nil
 end
 
--- Whether path is this page's to sweep. PinnoUI's own are swept by the page's controls.
+-- Whether path is this page's to sweep. PenUltimate UI's own are swept by the page's controls.
 function Sweep:mine(path)
     local p = self.p
     if p.only and not p.only(path) and not (p.elsewhere and not self.elsewhere[path]) then return false end
@@ -281,7 +281,7 @@ function Sweep:visit(path, before, depth)
     stub.RunTimers()
 end
 
--- The PinnoUI settings the page's controls write, on every tab.
+-- The PenUltimate UI settings the page's controls write, on every tab.
 local function controlled(w, spy, id, tabs)
     local out = {}
     for _, tab in ipairs(tabs) do
@@ -384,7 +384,7 @@ function M.states(s)
 end
 
 -- What was read and never swept, here or by the share or page it falls to: sorted lines. tabs: the page's, whose
--- controls sweep PinnoUI's own settings.
+-- controls sweep PenUltimate UI's own settings.
 function M.unswept(s, tabs)
     local out, spy, p = {}, s.spy, s.p
     for _, l in ipairs(s.lost) do out[#out + 1] = "a setting: " .. l end

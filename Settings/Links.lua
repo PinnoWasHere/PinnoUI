@@ -305,7 +305,7 @@ do
     local colors, accents, first = {}, {}, {}
     for i, p in ipairs(Style.PRESETS) do first[i] = { p[1], p[2] } end
     G["color.preset"] = { default = Style.PRESETS[1][1], label = "Preset", choices = first, list = true, spec = {},
-        desc = "Colors for everything PinnoUI draws. Picking one sets every color on this page. A color you changed on another page stays." }
+        desc = "Colors for everything PenUltimate UI draws. Picking one sets every color on this page. A color you changed on another page stays." }
     for i, c in ipairs(first) do G["color.preset"].spec[i] = c[1] end
     for _, p in ipairs(Style.SHADES) do
         G[p[1]] = { default = p.color, spec = "color", label = p[2], desc = p[3], palette = true }
@@ -1137,7 +1137,7 @@ end
 -- These modules keep their settings with Daylight UI's own (ns.mod.db.<id>), which fills every key it has
 -- a default for and drops a value equal to that default at logout. A linked key has no default there
 -- (Links.Registered), so a missing one is one the player did not set, and one set to the default stays.
--- A missing one reads as in an instance store: through its link, then as PinnoUI's own default. Daylight UI
+-- A missing one reads as in an instance store: through its link, then as PenUltimate UI's own default. Daylight UI
 -- checks no kind of value for a key it has no default for, so every read goes through Links.Held.
 
 Links.MODULES = { "druidBars", "minimap", "tooltips", "windows" }

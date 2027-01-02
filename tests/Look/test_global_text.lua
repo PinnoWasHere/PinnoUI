@@ -370,7 +370,7 @@ T.test("global text: a title size an older build filled in follows, one the play
     local DUI, ns = W.fresh()
     local saved = W.logout(DUI)
     local mine
-    for _, p in pairs(saved.profileData) do mine = p.modules.PinnoUI.instances or mine end
+    for _, p in pairs(saved.profileData) do mine = p.modules.PenUltimateUI.instances or mine end
     mine.meter_main.schema, mine.meter_main.titleSize = 12, 11
     mine.threat.schema, mine.threat.titleSize = 12, 14
     DUI, ns = W.load(saved)
@@ -391,7 +391,7 @@ T.test("global text: the minimap and the windows drop a text default an older bu
     ns.Minimap.Migrate(t)
     T.eq(rawget(t, "textSize"), 15)
     local w = { schema = 6, controlTextColor = W.deep(ns.DEFAULTS.windows.controlTextColor), borderSize = ns.DEFAULTS.windows.borderSize }
-    ns.Windows.Upgrade({ modules = { PinnoUI = { windows = w } } })
+    ns.Windows.Upgrade({ modules = { PenUltimateUI = { windows = w } } })
     T.isnil(rawget(w, "controlTextColor"))
     T.isnil(rawget(w, "borderSize"), "the windows take the shared border")
 end)
@@ -462,7 +462,7 @@ T.test("typography page: its preview draws each shared font, size and color exac
     local L = lines()
     local me = ns.WorkspacePreview.Me()
     local first, last = UnitFullName("player")
-    if os.getenv("PINNOUI_GAME") == "retail" then last = nil end    -- the realm there
+    if os.getenv("PENULTIMATEUI_GAME") == "retail" then last = nil end    -- the realm there
     T.eq(me.name, last and first .. " " .. last or first, "the character being played")
     local class = (UnitClass("player")) or ns.WorkspacePreview.ClassName(me.token)
     local title, name, body, muted, value = L["Character"], L[me.name], L["Your equipment and stats"],

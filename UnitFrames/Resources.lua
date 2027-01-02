@@ -1,7 +1,7 @@
--- Retail's class resources (Holy Power, runes, chi, essence and the rest) on PinnoUI's Player: Daylight UI's own
--- rows, hung on PinnoUI's frame while it stands in for Daylight UI's. Each has a place (res.<id>.place): beside the
+-- Retail's class resources (Holy Power, runes, chi, essence and the rest) on PenUltimate UI's Player: Daylight UI's own
+-- rows, hung on PenUltimate UI's frame while it stands in for Daylight UI's. Each has a place (res.<id>.place): beside the
 -- power bar in the empty space, under it at its width or the frame's, or above the frame. A row on its own or on the
--- personal display is left alone. Daylight UI keeps the rows' counts, fills, colors and other settings; PinnoUI draws the
+-- personal display is left alone. Daylight UI keeps the rows' counts, fills, colors and other settings; PenUltimate UI draws the
 -- line round each point and the light along its fill, and fades a row that has a fade of its own.
 -- A row over the frame rides on the eye art. The extra mana bar is seen only while your mana is not full, unless it is
 -- set to stay (res.mana.full).
@@ -43,7 +43,7 @@ local SPACE = 40 / Player.REF                      -- the least room a row takes
 local CLEAR = Player.UNDER.swingGap / Player.REF   -- between a row and what is over it
 local THIN = 0.8                                   -- a row under the power bar, as a share of its height
 
--- The rows PinnoUI places on frame at k px per unit: id -> { x, y, w, h, lean, unit, cfg }, px from the frame's top left.
+-- The rows PenUltimate UI places on frame at k px per unit: id -> { x, y, w, h, lean, unit, cfg }, px from the frame's top left.
 -- Then the px the rows under the power bar take, the px all of them take past its foot, and the lowest one's foot.
 local function plan(frame, st, k)
     local g, spots = Player.Geometry(st, k), {}
@@ -101,7 +101,7 @@ local wrapped, listening = false, false
 local seen                                         -- the frame's room and width at the last layout
 local hooked = setmetatable({}, { __mode = "k" })
 
--- PinnoUI's Player while it stands in for Daylight UI's, else nil.
+-- PenUltimate UI's Player while it stands in for Daylight UI's, else nil.
 local function frameOf()
     local f = Player.StoodIn() == true and Player.Frame()
     return f and f.frame or nil
@@ -190,7 +190,7 @@ local function undress(row)
     end
 end
 
--- A row laid out on PinnoUI's frame, in its line. A border the player gave the row in Daylight UI's settings stays in place
+-- A row laid out on PenUltimate UI's frame, in its line. A border the player gave the row in Daylight UI's settings stays in place
 -- of the line.
 local function dress(row)
     local st, cfg = Player.Production.Settings(), row.cfg
@@ -213,8 +213,8 @@ end
 
 -- == A row's own fade ==
 --
--- Daylight UI fades a row by itself only while it stands on its own. On PinnoUI's frame a row with its own fade hangs from
--- a frame beside PinnoUI's instead of on it, and that one fades. The row's own opacity stays Daylight UI's and the mana rule's.
+-- Daylight UI fades a row by itself only while it stands on its own. On PenUltimate UI's frame a row with its own fade hangs from
+-- a frame beside PenUltimate UI's instead of on it, and that one fades. The row's own opacity stays Daylight UI's and the mana rule's.
 
 local holders = {}                                 -- row id -> { frame, row, since, ends }
 
@@ -274,7 +274,7 @@ local function holderOf(row)
     return h
 end
 
--- Whether row hangs on PinnoUI's frame, by itself or by its holder.
+-- Whether row hangs on PenUltimate UI's frame, by itself or by its holder.
 local function hosted(row)
     local at, h = row:GetParent(), holders[row.id]
     return at ~= nil and (at == frameOf() or h ~= nil and at == h.frame)
@@ -313,7 +313,7 @@ end
 -- The room the extra mana bar, the topmost row, takes above the frame: now, and in the layout under way.
 local manaRoom, manaTakes = 0, 0
 
--- A row PinnoUI places: at its spot, moved by the player's own left / right and up / down.
+-- A row PenUltimate UI places: at its spot, moved by the player's own left / right and up / down.
 local function stand(row, s)
     local frame, cfg = frameOf(), row.cfg
     local x = s.x * s.unit

@@ -1,14 +1,14 @@
 local stub = require("stub")
 local L = require("minimap_parity")
 
--- The Minimap page's preview is what PinnoUI draws round the live map (D17; minimap_parity.lua): every control,
+-- The Minimap page's preview is what PenUltimate UI draws round the live map (D17; minimap_parity.lua): every control,
 -- the panel's scale, the texts the player picked, and the strip's size against its texts.
 
 T.test("parity: minimap, every control", function()
     local w = L.load()
     w.DUI:Set("InfoPanel", "map.frameStyle.global", false)
     w:whole("minimap", "General", { { "Panel [XY]$", "they move the panel, and the preview has no place on the screen" },
-        { "^Borders and background / ", "hidden: PinnoUI hides the box they rule" } })
+        { "^Borders and background / ", "hidden: PenUltimate UI hides the box they rule" } })
     w:told(L.KNOWN)
     w:clean("Minimap")
 end)
@@ -52,7 +52,7 @@ end)
 T.test("parity: minimap, classes, picked texts and windows of other scales", function()
     for _, class in ipairs({ "MAGE", "PRIEST" }) do
         local w = L.load({ class = class, before = function(DUI)
-            DUI:GetModule("InfoPanel").db.data.panels = { ["PinnoUI:minimap"] = { slot2 = "played", slot4 = "friends" } }
+            DUI:GetModule("InfoPanel").db.data.panels = { ["PenUltimateUI:minimap"] = { slot2 = "played", slot4 = "friends" } }
         end })
         w:open("minimap", "General")
         for _, k in ipairs({ 0.8, 1, 1.25 }) do

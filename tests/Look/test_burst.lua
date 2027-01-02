@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("banner_world")
 
--- A burst and the heavy line round big lettering (PinnoUI/Look/Burst.lua), on the banners that have them and in their settings' preview.
+-- A burst and the heavy line round big lettering (PenUltimateUI/Look/Burst.lua), on the banners that have them and in their settings' preview.
 
 local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 

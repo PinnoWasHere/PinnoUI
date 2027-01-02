@@ -25,7 +25,7 @@ local function washOf(t)
     return { a.r, a.g, a.b }, a.a
 end
 
--- PinnoUI's chat on Daylight UI's own chat module.
+-- PenUltimate UI's chat on Daylight UI's own chat module.
 local function chat()
     local DUI, ns = stub.LoadPlugin({ module = true, chat = true, login = false, before = function()
         _G.CHAT_FRAMES = { "ChatFrame1" }
@@ -40,7 +40,7 @@ local function chat()
     _G.EventRegistry = reg
     classIs(ns, MAGE)
     ns.API.MotionOn = function() return false end
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.FireEvent("PLAYER_LOGIN")
     stub.RunTimers()
     local area = ns.ChatPanel.Instance().area

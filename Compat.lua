@@ -1,4 +1,4 @@
--- What the player is told when a part of PinnoUI's look does not fit the Daylight UI that runs (D28; docs/tasks/newer-daylight.yaml).
+-- What the player is told when a part of PenUltimate UI's look does not fit the Daylight UI that runs (D28; docs/tasks/newer-daylight.yaml).
 -- Daylight.Fit judges the parts. A line in chat names the ones that stay Daylight UI's, once a version of Daylight UI, and the switch of
 -- each says the same. A part that goes off in play is given back here. Nothing is said while everything works.
 
@@ -66,7 +66,7 @@ end
 -- Names in chat the parts that do not work and were not named for this version yet.
 function Compat.Tell()
 
-    -- Daylight.StoodDown says in chat why PinnoUI is off, which it has said by now.
+    -- Daylight.StoodDown says in chat why PenUltimate UI is off, which it has said by now.
 
     if not ns.mod or Daylight.Import.module then return end
     local had, words, list = named(), {}, { Fit.Version() }
@@ -79,7 +79,7 @@ function Compat.Tell()
     if #words == 0 then return end
     ns.Workspace.Save(SAID, table.concat(list, " "))
     local many = #words > 1
-    ns.Say(("This PinnoUI was not made for Daylight UI %s. Daylight UI draws %s until an update of PinnoUI brings %s back: %s. Nothing is broken.")
+    ns.Say(("This PenUltimate UI was not made for Daylight UI %s. Daylight UI draws %s until an update of PenUltimate UI brings %s back: %s. Nothing is broken.")
         :format(Fit.Version(), many and "these parts" or "this part", many and "them" or "it", joined(words)), "warn")
 end
 
@@ -99,7 +99,7 @@ end
 function Compat.Why(...)
     if select("#", ...) == 0 then return nil end
     for i = 1, select("#", ...) do if not Fit.Off((select(i, ...))) then return nil end end
-    return ("This PinnoUI was not made for Daylight UI %s. Daylight UI draws this until an update of PinnoUI brings it back."):format(Fit.Version())
+    return ("This PenUltimate UI was not made for Daylight UI %s. Daylight UI draws this until an update of PenUltimate UI brings it back."):format(Fit.Version())
 end
 
 -- What the tooltip of switch id (Style.WINDOW.switches) adds while some of the parts it turns on do not work, or "".
@@ -113,7 +113,7 @@ function Compat.But(id)
         if p.of and p[1] ~= "lines" and turns(p[1]) then words[#words + 1] = missing(p[1]) end
     end
     if #words == 0 then return "" end
-    return (" This PinnoUI was not made for Daylight UI %s, which draws %s itself until an update."):format(Fit.Version(), joined(words))
+    return (" This PenUltimate UI was not made for Daylight UI %s, which draws %s itself until an update."):format(Fit.Version(), joined(words))
 end
 
 -- == A part that went off in play ==
@@ -131,6 +131,6 @@ end
 
 -- A switch turned on can ask for a part nothing was said of.
 Daylight.Windows.OnSetting(function(scope, path)
-    if type(path) == "string" and (path:find("enabled$") or scope == "PinnoUI" and path:find("On$")) then soon() end
+    if type(path) == "string" and (path:find("enabled$") or scope == "PenUltimateUI" and path:find("On$")) then soon() end
 end)
 ns.me.On("Login", soon)

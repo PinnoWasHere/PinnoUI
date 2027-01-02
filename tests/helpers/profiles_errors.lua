@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- A switch between profiles that fails (PinnoUI/Settings/Profiles.lua switch): an error raised at each line it runs
+-- A switch between profiles that fails (PenUltimateUI/Settings/Profiles.lua switch): an error raised at each line it runs
 -- leaves the settings, the places and the saved profiles as they were, or as the whole switch makes them. An edit that
 -- fails saves nothing.
 
@@ -14,7 +14,7 @@ local function raising(f, stop)
     jit.flush()
     debug.sethook(function(_, line)
         local source = debug.getinfo(2, "S").source
-        local file = source:find("PinnoUI/Settings/Profiles.lua", 1, true) and "P"
+        local file = source:find("PenUltimateUI/Settings/Profiles.lua", 1, true) and "P"
         if not file or busy then return end
         seen[#seen + 1] = file .. ":" .. line
         if #seen == stop then
@@ -98,7 +98,7 @@ function F.Switching(kind, goBack)
         local db, id = ns.mod.db, W.id(ns, "Other")
         local function run() if goBack then return ns.Profiles.GoBack() end return ns.Profiles.Use(id) end
 
-        -- Only what is saved is under test here. test_profiles_switch turns PinnoUI off for real.
+        -- Only what is saved is under test here. test_profiles_switch turns PenUltimate UI off for real.
         local down
         ns.Daylight.StandDown = function(_, f)
             down = f(ns.mod.db)
@@ -123,7 +123,7 @@ function F.Switching(kind, goBack)
             local at = raising(run, i)
             local now = read()
             T.truthy(now == before or now == after, "between, after an error at step " .. i .. " " .. at[#at])
-            if now == before then T.isnil(down, "PinnoUI can come back after an error at " .. at[#at]) end
+            if now == before then T.isnil(down, "PenUltimate UI can come back after an error at " .. at[#at]) end
             tries, unchanged = tries + 1, unchanged + (now == before and 1 or 0)
         end
         T.truthy(tries > 100 and unchanged > 80, tries .. " steps, " .. unchanged .. " changed nothing")

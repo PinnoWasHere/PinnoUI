@@ -1,6 +1,6 @@
 -- The threat window's pages in the workspace, grouped by player intent as the meter's (settings
 -- contract 7.11): Windows, Layout, Content, Appearance, Visibility. Placed by the owner's threat
--- sitting (docs/specs/threat-parity.md): layout, look and fade are PinnoUI's; when it slides
+-- sitting (docs/specs/threat-parity.md): layout, look and fade are PenUltimate UI's; when it slides
 -- out, the pull line, its color and the name style are Daylight UI's settings, bound here. The
 -- specimen is the real window on Daylight UI's threat sample. A control that has no effect in the
 -- chosen look or placement is off, with its reason.
@@ -92,7 +92,7 @@ local DOCKED = "A docked window uses this. Placement is Free window."
 local BESIDE = "A window docked left or right uses this. Docked below, it takes the meter's width."
 local TABBED = "The edge tab uses this. Turn on Edge tab, on a docked window."
 
--- PinnoUI's meter windows the window can dock to: Daylight UI's meter windows.
+-- PenUltimate UI's meter windows the window can dock to: Daylight UI's meter windows.
 local function meterChoices()
     local out = {}
     for _, w in ipairs(Daylight.Meter.Windows()) do
@@ -109,10 +109,10 @@ end
 local PIGMENTS = function() return { { "class", "Class color" }, { "graphite", "Graphite" }, { "custom", "Custom" } } end
 
 -- The module's switch, in the header and on its first page. Daylight UI's own switch for threat
--- goes with PinnoUI's, from this click alone (Daylight.SyncNativeSwitch; see
+-- goes with PenUltimate UI's, from this click alone (Daylight.SyncNativeSwitch; see
 -- WorkspaceSecondary.lua's WS.Switch for the full reasoning).
 local function switch(parent)
-    return Controls.Check(parent, { label = "PinnoUI threat",
+    return Controls.Check(parent, { label = "PenUltimate UI threat",
         get = function() return ns.IsOn("threat.enabled") end,
         set = function(v)
             v = v == true
@@ -121,7 +121,7 @@ local function switch(parent)
             if not v then Daylight.SyncNativeSwitch("threat", false) end
             changed()
         end,
-        reset = Workspace.DaylightReset("PinnoUI", "threat.enabled") })
+        reset = Workspace.DaylightReset("PenUltimateUI", "threat.enabled") })
 end
 
 local window = rows({
@@ -192,7 +192,7 @@ local content = rows({
     },
 })
 
--- Fonts offer PinnoUI's General font first; the name colors are Daylight UI's own (1.9ah).
+-- Fonts offer PenUltimate UI's General font first; the name colors are Daylight UI's own (1.9ah).
 local FONTS = function() return Media.FontChoices() end
 local NUMBER_FONTS = function() return Media.FontChoices("numbers") end
 local HEADING_FONTS = function() return Media.FontChoices("heading") end
@@ -353,7 +353,7 @@ WT.DrawSpecimen = drawSpecimen
 function WT.Specimen() return specimen end
 
 Workspace.AddModule({
-    id = "threat", label = "Threat", subtitle = "PinnoUI's threat window on Daylight UI's threat list",
+    id = "threat", label = "Threat", subtitle = "PenUltimate UI's threat window on Daylight UI's threat list",
     enabled = "threat.enabled", switch = switch, preview = { note = "native", parts = ns.WorkspaceMeter.Parts("threat", WT.Specimen) },
     tabs = {
         { id = "windows", label = "Windows", rows = window, specimen = drawSpecimen, specimenHeight = specimenHeight },

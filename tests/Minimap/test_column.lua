@@ -75,7 +75,7 @@ T.test("column: a line between the parts lights under the pointer, with title ta
     ns.Daylight.Minimap.Quests = function() return { holder = holder, view = CreateFrame("Frame", nil, holder), pad = 6, rows = 100, folded = false } end
     ns.Minimap.Styling, ns.Minimap.Joined = function() return true end, function() return true end
     for _, tags in ipairs({ true, false }) do
-        DUI:Set("PinnoUI", "panel.tag", tags)
+        DUI:Set("PenUltimateUI", "panel.tag", tags)
         ns.Column.Apply()
         local lit = 0
         for _, f in ipairs(stub.frames) do

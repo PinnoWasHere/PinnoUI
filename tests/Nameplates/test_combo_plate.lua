@@ -2,9 +2,9 @@ local stub = require("stub")
 local H = require("pu_harness")
 local W = require("plates_world")
 
--- Combo points on the target's nameplate (PinnoUI/UnitFrames/Combo.lua, "On the nameplate";
--- docs/tasks/p2-combo.yaml): Daylight UI's own nameplate row, on every plate PinnoUI draws, leaning
--- and seated under the bar's border. Daylight UI keeps the count and the height; PinnoUI's plates
+-- Combo points on the target's nameplate (PenUltimateUI/UnitFrames/Combo.lua, "On the nameplate";
+-- docs/tasks/p2-combo.yaml): Daylight UI's own nameplate row, on every plate PenUltimate UI draws, leaning
+-- and seated under the bar's border. Daylight UI keeps the count and the height; PenUltimate UI's plates
 -- turned off give its look back. The fixture starts with them off.
 
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
@@ -35,7 +35,7 @@ end
 
 local function pieces(ns, pip) return ns.Combo.PlatePieces()[pip] end
 
--- Every region under the row but PinnoUI's pieces, as one string: shown, alpha, vertex color,
+-- Every region under the row but PenUltimate UI's pieces, as one string: shown, alpha, vertex color,
 -- texture, points, and each bar's value and masks.
 local function snapshot(ns, r)
     local mine = {}
@@ -78,13 +78,13 @@ local function snapshot(ns, r)
     return table.concat(out, "\n")
 end
 
-T.test("combo plate: every plate PinnoUI draws has the one look, with no switch of its own", function()
+T.test("combo plate: every plate PenUltimate UI draws has the one look, with no switch of its own", function()
     local _, ns = load({ plates = true })
     T.isnil(ns.DEFAULTS.combo.plate)
     ns.mod.db.combo.plate = false
     local p = targeted()
     T.eq(row().plate, p, "fixture: Daylight UI's row is on the target's plate")
-    T.truthy(ns.Plates.Drawn(p), "fixture: PinnoUI draws the plate")
+    T.truthy(ns.Plates.Drawn(p), "fixture: PenUltimate UI draws the plate")
     T.eq(ns.Combo.PlateState(), "on")
     T.eq(row().pips[1].body.holder:GetAlpha(), 0)
     noErrors()
@@ -227,7 +227,7 @@ T.test("combo plate: the row fades in on a new target", function()
     noErrors()
 end)
 
--- The rows PinnoUI made that stand shown on plate p.
+-- The rows PenUltimate UI made that stand shown on plate p.
 local function twins(p)
     local out = {}
     for _, c in ipairs({ p:GetChildren() }) do if c.pips and c ~= row() and c:IsShown() then out[#out + 1] = c end end
@@ -262,7 +262,7 @@ T.test("combo plate: the row fades out on the plate it leaves, with the points i
     T.eq(t.pips[3].bar:GetValue(), 3)
     T.eq(t.pips[4].bar:GetValue(), 3, "the fourth is empty")
     T.near(({ t:GetPoint(1) })[4], at[4], 1, "where it stood")
-    T.eq(t.pips[1].body.holder:GetAlpha(), 0, "in PinnoUI's look")
+    T.eq(t.pips[1].body.holder:GetAlpha(), 0, "in PenUltimate UI's look")
     T.eq(t:GetAlpha(), 1)
     H.StepFile("Passage%.lua$", 0.05)
     local mid = t:GetAlpha()
@@ -340,8 +340,8 @@ T.test("combo plate: on dresses every pip in the C look at Daylight UI's size", 
     noErrors()
 end)
 
--- Daylight UI's own border layout reads back the size it gave a pip (Body.lua); PinnoUI reads none.
-T.test("combo plate: PinnoUI measures nothing on the row", function()
+-- Daylight UI's own border layout reads back the size it gave a pip (Body.lua); PenUltimate UI reads none.
+T.test("combo plate: PenUltimate UI measures nothing on the row", function()
     local _, ns = load()
     targeted()
     local r = row()
@@ -413,18 +413,18 @@ T.test("combo plate: angled pips come back angled after the look", function()
     noErrors()
 end)
 
-T.test("combo plate: a plate PinnoUI does not draw keeps Daylight UI's look", function()
+T.test("combo plate: a plate PenUltimate UI does not draw keeps Daylight UI's look", function()
     local _, ns = load({ plates = false })
     local p = targeted()
     ns.Combo.Repaint()
     T.falsy(ns.Plates.Drawn(p))
     T.eq(ns.Combo.PlateState(), "off")
-    T.eq(ns.Combo.PlateWhy(), "PinnoUI's nameplates are off.")
+    T.eq(ns.Combo.PlateWhy(), "PenUltimate UI's nameplates are off.")
     T.eq(row().pips[1].body.holder:GetAlpha(), 1)
     noErrors()
 end)
 
-T.test("combo plate: PinnoUI's plates turned off give the row back; on again dresses it", function()
+T.test("combo plate: PenUltimate UI's plates turned off give the row back; on again dresses it", function()
     local _, ns = load()
     targeted(3)
     local before = snapshot(ns, row())
@@ -599,7 +599,7 @@ T.test("combo plate fix1 B3: plates turned on later take the look, druid outside
     stub.RunTimers()
     T.truthy(ns.IsOn("plates.enabled"), "fixture: the settings path turned plates on")
     local p = targeted(3)
-    T.truthy(ns.Plates.Drawn(p), "fixture: PinnoUI draws the target")
+    T.truthy(ns.Plates.Drawn(p), "fixture: PenUltimate UI draws the target")
     form(true)
     T.eq(row().plate, p)
     dressedOn(ns, "Cat Form after plates were turned on")
@@ -611,7 +611,7 @@ T.test("combo plate fix1 B4: nothing is called on a refused plate; the give-back
     local p = targeted(3)
     local before = snapshot(ns, row())
     plateOn(ns)
-    -- Daylight UI's own claim walk reads every plate's parents; only PinnoUI's calls are tested.
+    -- Daylight UI's own claim walk reads every plate's parents; only PenUltimate UI's calls are tested.
     local recheck = DUI.BarFx.RecheckClaims
     DUI.BarFx.RecheckClaims = function() end
     W.forbid(p)
@@ -726,7 +726,7 @@ T.test("combo plate fix1 A1: a refused hook stands the look down", function()
     me.Hook = hook
     T.eq(ns.Combo.PlateState(), "off")
     T.eq(row().pips[1].body.holder:GetAlpha(), 1)
-    T.eq(ns.Combo.PlateWhy(), "Daylight UI refused a hook PinnoUI needs for its nameplate combo points.")
+    T.eq(ns.Combo.PlateWhy(), "Daylight UI refused a hook PenUltimate UI needs for its nameplate combo points.")
     plateOn(ns)
     dressedOn(ns, "the hook taken on the next setting change")
     noErrors()
@@ -734,7 +734,7 @@ end)
 
 T.test("combo plate fix1 C1: the Enemy nameplates page has the row's settings with the Target off, each name short enough to read", function()
     local _, ns = load()
-    T.falsy(ns.IsOn("target.enabled"), "fixture: PinnoUI's Target is off, as shipped")
+    T.falsy(ns.IsOn("target.enabled"), "fixture: PenUltimate UI's Target is off, as shipped")
     local p = targeted(3)
     ns.Workspace.Open("plates")
     local win = ns.Workspace.Window()
@@ -826,7 +826,7 @@ local function refusedGiveBack(what, pick, full)
 end
 refusedGiveBack("main fill under the full row", function() return row().pips[2].bar:GetStatusBarTexture() end, true)
 refusedGiveBack("row", function() return row() end)
-refusedGiveBack("lit frame of PinnoUI's", function(ns) return pieces(ns, row().pips[2]).lit end)
+refusedGiveBack("lit frame of PenUltimate UI's", function(ns) return pieces(ns, row().pips[2]).lit end)
 refusedGiveBack("empty part", function() return DaylightUI.Style.BarBack(row().pips[3].bar) end)
 
 T.test("combo plate fix2 B9: the full-row callbacks call nothing refused, look on or given back", function()
@@ -876,7 +876,7 @@ T.test("combo plate fix2 B9: a druid leaving Cat Form with a refused pip calls n
     stub.errors = {}
 end)
 
--- Bytes PinnoUI's Place callback allocates per call, measured with the JIT off.
+-- Bytes PenUltimate UI's Place callback allocates per call, measured with the JIT off.
 local function placeBytes(ns)
     local f = ns.Combo.PlateFollow
     local jitOn = jit and jit.status()
@@ -892,7 +892,7 @@ local function placeBytes(ns)
     return kib * 1024 / 5000
 end
 
-T.test("combo plate fix2 C4: a same-target Place allocates nothing of PinnoUI's, look on or off", function()
+T.test("combo plate fix2 C4: a same-target Place allocates nothing of PenUltimate UI's, look on or off", function()
     local _, ns = load()
     targeted(3)
     plateOn(ns)

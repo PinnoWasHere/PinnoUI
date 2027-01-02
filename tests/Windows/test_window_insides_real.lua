@@ -20,12 +20,12 @@ end
 local function lineOf(ns, line, what)
     T.eq(line:IsShown(), false, what .. ": Daylight UI's hidden")
     local t = ns.Windows.Overlay(line) or ns.Windows.StandIn(line)
-    T.truthy(t and t:IsShown(), what .. ": PinnoUI's")
+    T.truthy(t and t:IsShown(), what .. ": PenUltimate UI's")
 end
 
 local function barOf(ns, b, own, what)
     T.eq(b.track:IsShown(), false, what .. ": Daylight UI's track hidden")
-    T.truthy(ns.Windows.StandIn(b.track):IsShown(), what .. ": PinnoUI's")
+    T.truthy(ns.Windows.StandIn(b.track):IsShown(), what .. ": PenUltimate UI's")
     local g, pair = b.fill.__gradient, ns.Windows.Values().fill.pair
     local same = math.abs(g[2].r - pair[2][1]) + math.abs(g[2].g - pair[2][2]) + math.abs(g[2].b - pair[2][3]) < 1e-6
     T.eq(same, own, what .. ": the class pair")
@@ -124,7 +124,7 @@ T.test("insides, Legacy: trees, challenges and their bars", function()
     DUI.Win.Parts.Light(row.hi, true)
     L.frame(20)
     T.eq(row.hi:IsShown(), false, "a challenge's hover")
-    T.truthy(ns.Windows.StandIn(row.hi):IsShown(), "is PinnoUI's")
+    T.truthy(ns.Windows.StandIn(row.hi):IsShown(), "is PenUltimate UI's")
     clean(ns)
 end)
 
@@ -141,7 +141,7 @@ T.test("insides, inspect: gear slots and the stats beside", function()
     for _, p in pairs(inspect.Window.frame.pages) do if p.slots then h = p.slots.Head end end
     T.eq(h.edge.frame:IsShown(), false, "Daylight UI's edge hidden")
     local o = ns.Windows.Outline(h)
-    T.truthy(o and o.top:IsShown(), "PinnoUI's")
+    T.truthy(o and o.top:IsShown(), "PenUltimate UI's")
     R.near(R.vc(o.top), ns.Style.QUALITY[4], "in the item's quality")
 
     -- The Character window's switch reaches its own slots alone.
@@ -163,7 +163,7 @@ T.test("insides, auction house: the left list, the results' line and a bar", fun
         { before = function() stub.addonMeta.DaylightUI = { Version = "3.4" } end })
     stub.Load = real
     T.truthy(ok, tostring(_))
-    local ns = stub.plugin or _G.PinnoUI
+    local ns = stub.plugin or _G.PenUltimateUI
     on(ns)
     AHW.Open()
     AHW.Settle()
@@ -173,7 +173,7 @@ T.test("insides, auction house: the left list, the results' line and a bar", fun
     lineOf(ns, A.BuyPage.page.table.head.rule, "the results' line")
     lineOf(ns, A.BuyPage.page.foot.frame.line, "the footer")
     T.eq(ns.Windows.Pending(), 0)
-    for _, e in ipairs(stub.errors) do T.falsy(tostring(e):find("PinnoUI/%u"), tostring(e)) end
+    for _, e in ipairs(stub.errors) do T.falsy(tostring(e):find("PenUltimateUI/%u"), tostring(e)) end
 end)
 
 T.test("insides, meter breakdown: columns, rows, bars and footer; a class's bar keeps its color", function()

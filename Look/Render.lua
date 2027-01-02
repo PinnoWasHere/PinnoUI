@@ -1,4 +1,4 @@
--- The only place PinnoUI draws. It holds the texture pool of a view and the list of
+-- The only place PenUltimate UI draws. It holds the texture pool of a view and the list of
 -- painters that fill it. With no painter registered, nothing is drawn.
 
 local _, ns = ...
@@ -25,7 +25,7 @@ Render.Px = Geometry.Px
 Render.SizePx = Geometry.SizePx
 
 -- ------------------------------------------------------------------------------------
--- A view: one frame's PinnoUI textures, made once and reused, each named by its job.
+-- A view: one frame's PenUltimate UI textures, made once and reused, each named by its job.
 
 -- The view's textures live on their own frame inside the holder (API.Attach's frame), so
 -- one call hides them all. opts (optional): id, the component or collective the view
@@ -348,7 +348,7 @@ function Render.Draw(v)
 end
 
 -- ------------------------------------------------------------------------------------
--- Production pieces: bars, the Continuous Edge and text for PinnoUI's own frames.
+-- Production pieces: bars, the Continuous Edge and text for PenUltimate UI's own frames.
 
 -- A status bar on parent with Media's bar file key, 0 to 1. Values go straight to
 -- SetValue, so a secret value is fine.
@@ -364,7 +364,7 @@ end
 
 -- Sets a bar's fill texture (a Media.BarFile key) and its track's (Media.BarBack). Each maps
 -- across the whole bar: the status bar crops its fill texture at the fill's end, so the field
--- never stretches with the value (P1/V1, Standard fill, the only style PinnoUI's bars use).
+-- never stretches with the value (P1/V1, Standard fill, the only style PenUltimate UI's bars use).
 function Render.BarTexture(bar, fileKey)
     bar:SetStatusBarTexture(Media.BarFile(fileKey or "SoftRelief"))
     bar.back:SetTexture(Media.BarBack(fileKey))
@@ -716,7 +716,7 @@ local function wearsAngle(s, t)
     return true
 end
 
--- Runs f(...) under PinnoUI's guard: whether it ran to its end, then its results. An error
+-- Runs f(...) under PenUltimate UI's guard: whether it ran to its end, then its results. An error
 -- is reported once. It calls no Daylight UI helper, since the window dressing draws housings and
 -- must run without DUI.SafeReturn (Daylight.Windows.Guard).
 local function protect(f, ...)
@@ -1036,7 +1036,7 @@ local function windows(region)
         list[#list + 1] = f
         local name = f:GetName()
         if name and _G[name] == f then
-            if issecurevariable(_G, name) and not name:find("^DaylightUI") and not name:find("^PinnoUI") then return false end
+            if issecurevariable(_G, name) and not name:find("^DaylightUI") and not name:find("^PenUltimateUI") then return false end
             named = true
         end
         for i = 1, f:GetNumPoints() do
@@ -4205,7 +4205,7 @@ end
 -- drawn again.
 function Render.HousingLevel(h) housingLevels(h) end
 
--- Runs f(...) under PinnoUI's guard: whether it ran to its end. An error is reported once.
+-- Runs f(...) under PenUltimate UI's guard: whether it ran to its end. An error is reported once.
 local function guarded(f, ...)
     local D = ns.Daylight
     if D and D.Run then return (D.Run(f, ...)) end
@@ -4571,7 +4571,7 @@ function Render.RailWidth(rail, key, px, outline, s)
 end
 
 -- A secret text's width as the client answers it, in its measurer's units, and that unit's px. The answer is secret too: it only goes into
--- a bar's SetValue, never into arithmetic. The measurer is on a frame of PinnoUI's own and takes no plain text, so a secret aspect never
+-- a bar's SetValue, never into arithmetic. The measurer is on a frame of PenUltimate UI's own and takes no plain text, so a secret aspect never
 -- reaches another.
 local secretMeasure
 function Render.SecretWidth(key, px, outline, text)
@@ -5009,10 +5009,10 @@ function Render.Icon(parent, layer)
     return t
 end
 
--- The PinnoUI logo on parent, and its height as n physical px on frame f (Media.LOGO).
+-- The PenUltimate UI logo on parent, and its height as n physical px on frame f (Media.LOGO).
 function Render.Logo(parent) return parent:CreateTexture(nil, "ARTWORK") end
 function Render.SizeLogo(t, f, n)
-    t:SetTexture(Media.LOGO[n <= 64 and 64 or 128])
+    t:SetTexture(Media.LOGO[n <= 128 and 128 or 256])
     t:SetSize(Geometry.Px(f, n * Media.LOGO.aspect), Geometry.Px(f, n))
 end
 
@@ -5821,7 +5821,7 @@ local function make(file, size, flags, shadow)
             height = size, flags = flags }
     end
     familyCount = familyCount + 1
-    local name = "PinnoUIFont" .. familyCount
+    local name = "PenUltimateUIFont" .. familyCount
     local ok, made = ns.DUI.SafeReturn(CreateFontFamily, name, members)
     if not (ok and type(made) == "table") then return nil end
 
@@ -6144,7 +6144,7 @@ function Render.Caps(frame, t, at, left, right)
     return out
 end
 
--- Colors a color texture (SetColorTexture, Daylight UI's or PinnoUI's) c { r, g, b } at alpha a.
+-- Colors a color texture (SetColorTexture, Daylight UI's or PenUltimate UI's) c { r, g, b } at alpha a.
 function Render.ColorFill(t, c, a)
     t:SetColorTexture(c[1], c[2], c[3], a or 1)
 end
@@ -6220,7 +6220,7 @@ end
 -- A Fuse's ash across frame: dashes on px long, one every period px from frame's left, over its
 -- w px and h px tall, in c (059-J .ash). Each dash is placed once; a new width shows or hides dashes at the
 -- end and cuts the last one, and only a new pixel size places them again. The frame's alpha dims
--- them. o puts them on a frame that is not PinnoUI's: they are kept in o, start o.x, o.y px in, and take
+-- them. o puts them on a frame that is not PenUltimate UI's: they are kept in o, start o.x, o.y px in, and take
 -- o.alpha. Returns the number of dashes shown.
 function Render.Ash(frame, c, w, h, on, period, o)
     local d = o or frame.dashes
@@ -6398,16 +6398,16 @@ end
 -- == The incoming heal's looks ==
 --
 -- Daylight UI v2.8.2 DaylightUI_UnitFrames/HealLook.lua (gate, fitBar, arrowsOn, drive, ramp,
--- plainTip, paintTip, fitPaint, layArrows), reused under ledger 1.9bk for PinnoUI's square fill
+-- plainTip, paintTip, fitPaint, layArrows), reused under ledger 1.9bk for PenUltimate UI's square fill
 -- edge: no wedge or lean. k.mirror: the fill grows from the right, and every piece is the exact mirror. Glow: two fit bars
 -- that stop at full health, each with a fade along its fill; a gate at the heal's end carrying the
 -- landing line and the tip; the overheal's spill past the body. Flow: arrows on the heal bars'
--- fills drifting by an animation from PinnoUI's Motion.xml (the game animates it; no Lua runs per
+-- fills drifting by an animation from PenUltimate UI's Motion.xml (the game animates it; no Lua runs per
 -- frame). A gate is a bar full with any heal and empty with none, so what it carries shows only
 -- while a heal is on its way, with no read of the (maybe secret) amount.
 
-Render.DRIFT = "PinnoUIDriftRight"
-Render.DRIFT_LEFT = "PinnoUIDriftLeft"
+Render.DRIFT = "PenUltimateUIDriftRight"
+Render.DRIFT_LEFT = "PenUltimateUIDriftLeft"
 
 local function healGate(frame, level)
     local g = Render.SignalBar(frame, level)
@@ -6820,7 +6820,7 @@ end
 
 -- == Aura buttons in Daylight UI's look (owner 2026-12-10; ledger 1.9bh) ==
 --
--- PinnoUI's own code, matching Daylight UI's player aura icons (DaylightUI_UnitFrames/
+-- PenUltimate UI's own code, matching Daylight UI's player aura icons (DaylightUI_UnitFrames/
 -- Auras.lua v2.8.2 Auras.InitButton and dressBorder): the icon cropped to the button's aspect,
 -- Daylight UI's inner shade, the clock sweep, the time on the top edge, the count at the bottom
 -- right, and a debuff's square edge the client tints by dispel type. The client owns these
@@ -7422,7 +7422,7 @@ end
 
 -- == Enemy nameplate pieces on Daylight UI's health bar (docs/tasks/p2-plates.yaml) ==
 --
--- Five textures PinnoUI adds to a Daylight UI plate's health bar. The well covers the bar and
+-- Five textures PenUltimate UI adds to a Daylight UI plate's health bar. The well covers the bar and
 -- its empty part (BORDER 7). The face, the tapped face and the veil sit over the fill and its
 -- class layers and stops (ARTWORK 2), under Daylight UI's threat light (3) and execute fill (4).
 -- The hatch tiles over the face (ARTWORK 3). The ghost lies over the well and under Daylight
@@ -7819,7 +7819,7 @@ end
 
 -- Colors texture t with a pair, lo at the left and hi at the right (or o, a SetGradient
 -- orientation: lo at the bottom for "VERTICAL"), at alpha a. t is
--- PinnoUI's or one Daylight UI draws that PinnoUI recolors. White first: a gradient only
+-- PenUltimate UI's or one Daylight UI draws that PenUltimate UI recolors. White first: a gradient only
 -- tints what the vertex color lets through. Each texture keeps its own two color objects and
 -- only their values change, so a pair painted on every list draw makes no garbage.
 local pairColors = setmetatable({}, { __mode = "k" })
@@ -7940,7 +7940,7 @@ end
 
 -- == Combo point pieces on a Daylight UI pip (Study 042-B C; docs/tasks/p2-combo.yaml) ==
 --
--- PinnoUI's layers on one of Daylight UI's combo pips. The skin frame sits at the pip's own
+-- PenUltimate UI's layers on one of Daylight UI's combo pips. The skin frame sits at the pip's own
 -- level, under Daylight UI's bar: the drop, the housing and the edge. The lit frame clips its
 -- children to the bar's fill texture, so the hatch and the pigment stroke show only on a
 -- filled pip with no count read. While Daylight UI shows its full-row bar, a second lit
@@ -8327,9 +8327,9 @@ function Render.ComboAway(t)
 end
 end
 
--- == A pip Daylight UI fills and cuts, in PinnoUI's line ==
+-- == A pip Daylight UI fills and cuts, in PenUltimate UI's line ==
 
--- PinnoUI's pieces on pip, over its bar's fill: a line round its leaning shape and a light along the top of the fill. The
+-- PenUltimate UI's pieces on pip, over its bar's fill: a line round its leaning shape and a light along the top of the fill. The
 -- light hangs on the fill, so nothing reads it, and is on the bar, so it dims with it. Daylight UI cuts it with the fill
 -- (Daylight.Resources.Cut).
 function Render.PipLine(pip, bar)
@@ -8373,7 +8373,7 @@ end
 
 -- == Thin ring: the window border on another's shell (docs/tasks/p3-tooltips.yaml) ==
 --
--- PinnoUI's own pieces on a Daylight UI shell (Daylight.Tooltips.Thin), in the space the
+-- PenUltimate UI's own pieces on a Daylight UI shell (Daylight.Tooltips.Thin), in the space the
 -- shell's border T took. Distances are in UI units.
 --
 --   at     where the ring's filled rows lie, as every box's border has them (Construct.Band): a
@@ -8961,7 +8961,7 @@ function Render.HangUnder(r, points, drop)
     for _, p in ipairs(points) do r:SetPoint(p[1], p[2], p[3], p[4], math.min(p[5], -drop)) end
 end
 
--- == A box on one of Daylight UI's shells (PinnoUI/Windows/Shells.lua; docs/tasks/global-shell.yaml) ==
+-- == A box on one of Daylight UI's shells (PenUltimateUI/Windows/Shells.lua; docs/tasks/global-shell.yaml) ==
 --
 -- The shared window look as textures of shell s's own frame: the background to the shell's edge, four edges inside it, the inner shadow, and
 -- a line along each angled end and along a cut corner. All hang on the shell's corners.
@@ -9122,7 +9122,7 @@ function Render.SlantPaint(o, lo, hi, a)
     Render.Paint(o.right, hi, a)
 end
 
--- A square bar of PinnoUI's on frame host: its track and its fill.
+-- A square bar of PenUltimate UI's on frame host: its track and its fill.
 function Render.PlainBar(host)
     local o = { host = host, track = Render.Solid(host, "ARTWORK", 1), fill = Render.Solid(host, "ARTWORK", 2) }
     o.track:SetAllPoints(host)

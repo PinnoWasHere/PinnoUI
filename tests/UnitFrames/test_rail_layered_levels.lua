@@ -42,14 +42,14 @@ local function comic(want)
     local out = {}
     for _, x in ipairs(want) do
         if not x:find("PlayerCastBar Frame<Frame<Frame | -1", 1, true) then out[#out + 1] = x end
-        local body = x:match("^([^|]+| PinnoUI%u%l+Frame )StatusBar<F | 5$")
+        local body = x:match("^([^|]+| PenUltimateUI%u%l+Frame )StatusBar<F | 5$")
         if body then
             out[#out + 1] = body .. "Frame<Frame<F | -5"
             for _, lv in ipairs({ 5, 6 }) do out[#out + 1] = body .. "StatusBar<StatusBar<F | " .. lv end
         end
     end
     for i, x in ipairs(out) do
-        if x:find("| PinnoUI%u%l+Frame [%a<]-StatusBar<F | [456]$") then out[i] = x:gsub("StatusBar<F ", "StatusBar<Frame<F ") end
+        if x:find("| PenUltimateUI%u%l+Frame [%a<]-StatusBar<F | [456]$") then out[i] = x:gsub("StatusBar<F ", "StatusBar<Frame<F ") end
     end
     return out
 end

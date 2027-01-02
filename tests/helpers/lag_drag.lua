@@ -4,7 +4,7 @@ local H = require("pu_harness")
 -- The drag sweep, shared by the test_lag_drag_<file>.lua files. Each calls register with its
 -- own pages (FILES), so the sweep runs in one process per file.
 --
--- Every slider on every PinnoUI Settings page, and the Settings grip, held and
+-- Every slider on every PenUltimate UI Settings page, and the Settings grip, held and
 -- dragged on the real pinned Daylight UI chat and info panel, with the instruction counter
 -- of test_lag.lua. The contract (D15, owner 2026-12-20; docs/contracts/settings.md 6.4): a slider
 -- stores each changed value as it draws it, so the live frames and the Settings Preview follow
@@ -44,7 +44,7 @@ local DEPARTS = {
         .. " last previewed value once",
 }
 
--- Every slider the sweep meets. kind: who owns the value. "pinno" is PinnoUI's;
+-- Every slider the sweep meets. kind: who owns the value. "puui" is PenUltimate UI's;
 -- "daylight" is a Workspace.Consumed row written by me.SetSetting; "internal" is Daylight UI's
 -- value written by the adapter's registered DUI:Set (internals.md). budget: Lua instructions in
 -- the worst frame of a held drag, the plugin's OnUpdates and all they call, the fake game's
@@ -64,110 +64,110 @@ local DEPARTS = {
 -- which they now meet. The one exception is the selected text's Size under the rail
 -- (RAIL_TEXT_SLIDERS): its earlier budget was 13000 and it measures 13100 (see there).
 local SLIDERS = {
-    ["meters / Details window / Details footer height"] = { "pinno", 339000, "" }, -- measured 329100
-    ["meters / Details window / Details header height"] = { "pinno", 410800, "" }, -- measured 398800
-    ["meters / Details window / Details height"] = { "pinno", 823000, "" }, -- measured 799000
-    ["meters / Details window / Details name size"] = { "pinno", 337200, "" }, -- measured 327400
-    ["meters / Details window / Details section gap"] = { "pinno", 339000, "" }, -- measured 329100
-    ["meters / Details window / Details tab height"] = { "pinno", 417300, "" }, -- measured 405100
-    ["meters / Details window / Details tab width"] = { "pinno", 344500, "" }, -- measured 334500
-    ["meters / Details window / Details width"] = { "pinno", 813500, "" }, -- measured 789800
-    ["meters / Details window / Player list width"] = { "pinno", 337200, "" }, -- measured 327400
-    ["meters / Layout / Width"] = { "pinno", 552900, "" }, -- measured 536800
-    ["meters / Layout / Height"] = { "pinno", 254600, "" }, -- measured 247200
-    ["meters / Layout / Header height"] = { "pinno", 156800, "" }, -- measured 153700
-    ["meters / Layout / Scale %"] = { "pinno", 14000, "" },
-    ["meters / Layout / Row height"] = { "pinno", 244000, "" },
-    ["meters / Layout / Row spacing"] = { "pinno", 318000, "" }, -- measured 264600 with the sample's icons and header, was 250000
-    ["meters / Layout / Track height"] = { "pinno", 244000, "" },
-    ["meters / Appearance / Row text size"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Value text size"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Header text size"] = { "pinno", 477000, "" }, -- measured 397200 with the sample's fight label and clock, was 352000
-    ["meters / Appearance / Total label size"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Total size"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Share label size"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Share size"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Title opacity"] = { "pinno", 247000, "" },
-    ["meters / Appearance / Current / Overall opacity"] = { "pinno", 247000, "" },
-    ["meters / Appearance / Fight clock opacity"] = { "pinno", 233700, "" },
-    ["meters / Content / Icon size"] = { "pinno", 237700, "" },
-    ["meters / Content / Icon gap"] = { "pinno", 237500, "" },
-    ["meters / Content / Icon opacity"] = { "pinno", 237600, "" },
-    ["meters / Appearance / Row well opacity"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Fill opacity"] = { "pinno", 243000, "" },
-    ["meters / Appearance / Row text opacity"] = { "pinno", 246000, "" },
-    ["meters / Appearance / Body opacity"] = { "pinno", 248000, "" },
-    ["meters / Appearance / Border opacity"] = { "pinno", 286000, "" },
-    ["meters / Appearance / Border size"] = { "pinno", 350500, "" }, -- measured 340200
-    ["meters / Appearance / Shadow opacity"] = { "pinno", 259000, "" },
-    ["meters / Appearance / Header line opacity"] = { "pinno", 242000, "" },
-    ["meters / Appearance / Line over totals opacity"] = { "pinno", 242000, "" },
-    ["meters / Appearance / Totals label opacity"] = { "pinno", 241000, "" },
-    ["meters / Appearance / Totals value opacity"] = { "pinno", 241000, "" },
-    ["meters / Appearance / Edge emphasis"] = { "pinno", 241000, "" },
-    ["meters / Appearance / Overall"] = { "pinno", 289000, "" },
+    ["meters / Details window / Details footer height"] = { "puui", 339000, "" }, -- measured 329100
+    ["meters / Details window / Details header height"] = { "puui", 410800, "" }, -- measured 398800
+    ["meters / Details window / Details height"] = { "puui", 823000, "" }, -- measured 799000
+    ["meters / Details window / Details name size"] = { "puui", 337200, "" }, -- measured 327400
+    ["meters / Details window / Details section gap"] = { "puui", 339000, "" }, -- measured 329100
+    ["meters / Details window / Details tab height"] = { "puui", 417300, "" }, -- measured 405100
+    ["meters / Details window / Details tab width"] = { "puui", 344500, "" }, -- measured 334500
+    ["meters / Details window / Details width"] = { "puui", 813500, "" }, -- measured 789800
+    ["meters / Details window / Player list width"] = { "puui", 337200, "" }, -- measured 327400
+    ["meters / Layout / Width"] = { "puui", 552900, "" }, -- measured 536800
+    ["meters / Layout / Height"] = { "puui", 254600, "" }, -- measured 247200
+    ["meters / Layout / Header height"] = { "puui", 156800, "" }, -- measured 153700
+    ["meters / Layout / Scale %"] = { "puui", 14000, "" },
+    ["meters / Layout / Row height"] = { "puui", 244000, "" },
+    ["meters / Layout / Row spacing"] = { "puui", 318000, "" }, -- measured 264600 with the sample's icons and header, was 250000
+    ["meters / Layout / Track height"] = { "puui", 244000, "" },
+    ["meters / Appearance / Row text size"] = { "puui", 243000, "" },
+    ["meters / Appearance / Value text size"] = { "puui", 243000, "" },
+    ["meters / Appearance / Header text size"] = { "puui", 477000, "" }, -- measured 397200 with the sample's fight label and clock, was 352000
+    ["meters / Appearance / Total label size"] = { "puui", 243000, "" },
+    ["meters / Appearance / Total size"] = { "puui", 243000, "" },
+    ["meters / Appearance / Share label size"] = { "puui", 243000, "" },
+    ["meters / Appearance / Share size"] = { "puui", 243000, "" },
+    ["meters / Appearance / Title opacity"] = { "puui", 247000, "" },
+    ["meters / Appearance / Current / Overall opacity"] = { "puui", 247000, "" },
+    ["meters / Appearance / Fight clock opacity"] = { "puui", 233700, "" },
+    ["meters / Content / Icon size"] = { "puui", 237700, "" },
+    ["meters / Content / Icon gap"] = { "puui", 237500, "" },
+    ["meters / Content / Icon opacity"] = { "puui", 237600, "" },
+    ["meters / Appearance / Row well opacity"] = { "puui", 243000, "" },
+    ["meters / Appearance / Fill opacity"] = { "puui", 243000, "" },
+    ["meters / Appearance / Row text opacity"] = { "puui", 246000, "" },
+    ["meters / Appearance / Body opacity"] = { "puui", 248000, "" },
+    ["meters / Appearance / Border opacity"] = { "puui", 286000, "" },
+    ["meters / Appearance / Border size"] = { "puui", 350500, "" }, -- measured 340200
+    ["meters / Appearance / Shadow opacity"] = { "puui", 259000, "" },
+    ["meters / Appearance / Header line opacity"] = { "puui", 242000, "" },
+    ["meters / Appearance / Line over totals opacity"] = { "puui", 242000, "" },
+    ["meters / Appearance / Totals label opacity"] = { "puui", 241000, "" },
+    ["meters / Appearance / Totals value opacity"] = { "puui", 241000, "" },
+    ["meters / Appearance / Edge emphasis"] = { "puui", 241000, "" },
+    ["meters / Appearance / Overall"] = { "puui", 289000, "" },
 
-    ["threat / Layout / Docked width"] = { "pinno", 73400, "" }, -- measured 70700
-    ["threat / Layout / Header height"] = { "pinno", 74200, "" }, -- measured 72000
-    ["threat / Layout / Width"] = { "pinno", 86100, "" }, -- measured 82000
-    ["threat / Layout / Scale %"] = { "pinno", 14000, "" },
-    ["threat / Layout / Slide time (ms)"] = { "pinno", 92000, "" },
-    ["threat / Layout / Tab opacity"] = { "pinno", 93000, "" },
-    ["threat / Layout / Row height"] = { "pinno", 97000, "" },
-    ["threat / Layout / Row spacing"] = { "pinno", 154000, "" },
-    ["threat / Layout / Track height"] = { "pinno", 92000, "" },
-    ["threat / Appearance / Row text size"] = { "pinno", 92000, "" },
-    ["threat / Appearance / Value text size"] = { "pinno", 92000, "" },
-    ["threat / Appearance / Header text size"] = { "pinno", 94000, "" },
-    ["threat / Appearance / Row well opacity"] = { "pinno", 92000, "" },
-    ["threat / Appearance / Fill opacity"] = { "pinno", 92000, "" },
-    ["threat / Appearance / Row text opacity"] = { "pinno", 92000, "" },
-    ["threat / Appearance / Title opacity"] = { "pinno", 92000, "" },
-    ["threat / Appearance / Body opacity"] = { "pinno", 95000, "" },
-    ["threat / Appearance / Border opacity"] = { "pinno", 103000, "" },
-    ["threat / Appearance / Border size"] = { "pinno", 168000, "" },
-    ["threat / Appearance / Shadow opacity"] = { "pinno", 96000, "" },
-    ["threat / Appearance / Header line opacity"] = { "pinno", 91000, "" },
-    ["threat / Appearance / Edge emphasis"] = { "pinno", 91000, "" },
-    ["threat / Appearance / Overall"] = { "pinno", 103000, "" },
+    ["threat / Layout / Docked width"] = { "puui", 73400, "" }, -- measured 70700
+    ["threat / Layout / Header height"] = { "puui", 74200, "" }, -- measured 72000
+    ["threat / Layout / Width"] = { "puui", 86100, "" }, -- measured 82000
+    ["threat / Layout / Scale %"] = { "puui", 14000, "" },
+    ["threat / Layout / Slide time (ms)"] = { "puui", 92000, "" },
+    ["threat / Layout / Tab opacity"] = { "puui", 93000, "" },
+    ["threat / Layout / Row height"] = { "puui", 97000, "" },
+    ["threat / Layout / Row spacing"] = { "puui", 154000, "" },
+    ["threat / Layout / Track height"] = { "puui", 92000, "" },
+    ["threat / Appearance / Row text size"] = { "puui", 92000, "" },
+    ["threat / Appearance / Value text size"] = { "puui", 92000, "" },
+    ["threat / Appearance / Header text size"] = { "puui", 94000, "" },
+    ["threat / Appearance / Row well opacity"] = { "puui", 92000, "" },
+    ["threat / Appearance / Fill opacity"] = { "puui", 92000, "" },
+    ["threat / Appearance / Row text opacity"] = { "puui", 92000, "" },
+    ["threat / Appearance / Title opacity"] = { "puui", 92000, "" },
+    ["threat / Appearance / Body opacity"] = { "puui", 95000, "" },
+    ["threat / Appearance / Border opacity"] = { "puui", 103000, "" },
+    ["threat / Appearance / Border size"] = { "puui", 168000, "" },
+    ["threat / Appearance / Shadow opacity"] = { "puui", 96000, "" },
+    ["threat / Appearance / Header line opacity"] = { "puui", 91000, "" },
+    ["threat / Appearance / Edge emphasis"] = { "puui", 91000, "" },
+    ["threat / Appearance / Overall"] = { "puui", 103000, "" },
 
-    ["chat / Layout / Tab height (px)"] = { "pinno", 175000, "" }, -- measured 166600
+    ["chat / Layout / Tab height (px)"] = { "puui", 175000, "" }, -- measured 166600
     ["chat / Appearance / Chat text size"] = { "internal", 13000, "" },
     ["chat / Appearance / Line spacing"] = { "daylight", 324000, "" },
     ["chat / Appearance / Chat tab text size"] = { "daylight", 324000, "" },
-    ["chat / Appearance / Unread count text size"] = { "pinno", 235000, "" }, -- measured 223800 with the preview fitting the live tab row
-    ["chat / Appearance / Unread count opacity"] = { "pinno", 140000, "" }, -- measured 122500 with the preview fitting the live tab row
-    ["chat / Appearance / Tab height (px)"] = { "pinno", 143200, "" }, -- measured 123700 with the preview fitting the live tab row
-    ["chat / Appearance / Gap under the rail (px)"] = { "pinno", 209000, "" },
+    ["chat / Appearance / Unread count text size"] = { "puui", 235000, "" }, -- measured 223800 with the preview fitting the live tab row
+    ["chat / Appearance / Unread count opacity"] = { "puui", 140000, "" }, -- measured 122500 with the preview fitting the live tab row
+    ["chat / Appearance / Tab height (px)"] = { "puui", 143200, "" }, -- measured 123700 with the preview fitting the live tab row
+    ["chat / Appearance / Gap under the rail (px)"] = { "puui", 209000, "" },
     -- The pad moves the header icons' right end too, so each change lays them out again.
 
-    ["chat / Appearance / Padding round the lines (px)"] = { "pinno", 696000, "" },
-    ["chat / Appearance / Rail opacity"] = { "pinno", 149100, "" }, -- measured 129500 with the preview fitting the live tab row
-    ["chat / Appearance / Body opacity"] = { "pinno", 149400, "" }, -- measured 129400 with the preview fitting the live tab row
-    ["chat / Appearance / Border opacity"] = { "pinno", 156000, "" },
-    ["chat / Appearance / Border thickness (px)"] = { "pinno", 444000, "" },
-    ["chat / Appearance / Shadow opacity"] = { "pinno", 130000, "" },
-    ["chat / Appearance / Shadow softness (px)"] = { "pinno", 270300, "" },
-    ["chat / Appearance / Shadow spread (px)"] = { "pinno", 277800, "" },
-    ["chat / Appearance / Shadow X (px)"] = { "pinno", 271800, "" }, -- measured 251000 with the preview fitting the live tab row
-    ["chat / Appearance / Shadow Y (px)"] = { "pinno", 233600, "" },
-    ["chat / Appearance / Underline opacity"] = { "pinno", 141500, "" }, -- measured 123300 with the preview fitting the live tab row
-    ["chat / Appearance / Underline thickness (px)"] = { "pinno", 140900, "" }, -- measured 122700 with the preview fitting the live tab row
-    ["chat / Appearance / Underline inset (px)"] = { "pinno", 173800, "" }, -- measured 154900 with the preview fitting the live tab row
-    ["chat / Appearance / Underline lift (px)"] = { "pinno", 140700, "" }, -- measured 122600 with the preview fitting the live tab row
+    ["chat / Appearance / Padding round the lines (px)"] = { "puui", 696000, "" },
+    ["chat / Appearance / Rail opacity"] = { "puui", 149100, "" }, -- measured 129500 with the preview fitting the live tab row
+    ["chat / Appearance / Body opacity"] = { "puui", 149400, "" }, -- measured 129400 with the preview fitting the live tab row
+    ["chat / Appearance / Border opacity"] = { "puui", 156000, "" },
+    ["chat / Appearance / Border thickness (px)"] = { "puui", 444000, "" },
+    ["chat / Appearance / Shadow opacity"] = { "puui", 130000, "" },
+    ["chat / Appearance / Shadow softness (px)"] = { "puui", 270300, "" },
+    ["chat / Appearance / Shadow spread (px)"] = { "puui", 277800, "" },
+    ["chat / Appearance / Shadow X (px)"] = { "puui", 271800, "" }, -- measured 251000 with the preview fitting the live tab row
+    ["chat / Appearance / Shadow Y (px)"] = { "puui", 233600, "" },
+    ["chat / Appearance / Underline opacity"] = { "puui", 141500, "" }, -- measured 123300 with the preview fitting the live tab row
+    ["chat / Appearance / Underline thickness (px)"] = { "puui", 140900, "" }, -- measured 122700 with the preview fitting the live tab row
+    ["chat / Appearance / Underline inset (px)"] = { "puui", 173800, "" }, -- measured 154900 with the preview fitting the live tab row
+    ["chat / Appearance / Underline lift (px)"] = { "puui", 140700, "" }, -- measured 122600 with the preview fitting the live tab row
 
     -- Each new icon size rasterizes the five glyphs' coverage once (Construct.IconInk, 16 x 16
     -- samples a pixel), then reads it from the cache.
 
-    ["chat / Appearance / Icon opacity"] = { "pinno", 371200, "" }, -- measured 355000 with Daylight UI's accent held on the class color, plus 2 percent
-    ["chat / Appearance / Icon size (px)"] = { "pinno", 16700000, "" },
-    ["chat / Appearance / Icon spacing (px)"] = { "pinno", 328000, "" },
-    ["chat / Appearance / Highlight tint opacity"] = { "pinno", 143600, "" }, -- measured 125400 with the preview fitting the live tab row
-    ["chat / Appearance / Active line opacity"] = { "pinno", 143300, "" }, -- measured 125100 with the preview fitting the live tab row
-    ["chat / Appearance / Active line size (px)"] = { "pinno", 255400, "" }, -- measured 243200
-    ["chat / Appearance / Box opacity"] = { "pinno", 180400, "" }, -- measured 171800
-    ["chat / Appearance / Box edge opacity"] = { "pinno", 192300, "" }, -- measured 183100
-    ["chat / Appearance / Channel tag opacity"] = { "pinno", 173400, "" }, -- measured 165100
+    ["chat / Appearance / Icon opacity"] = { "puui", 371200, "" }, -- measured 355000 with Daylight UI's accent held on the class color, plus 2 percent
+    ["chat / Appearance / Icon size (px)"] = { "puui", 16700000, "" },
+    ["chat / Appearance / Icon spacing (px)"] = { "puui", 328000, "" },
+    ["chat / Appearance / Highlight tint opacity"] = { "puui", 143600, "" }, -- measured 125400 with the preview fitting the live tab row
+    ["chat / Appearance / Active line opacity"] = { "puui", 143300, "" }, -- measured 125100 with the preview fitting the live tab row
+    ["chat / Appearance / Active line size (px)"] = { "puui", 255400, "" }, -- measured 243200
+    ["chat / Appearance / Box opacity"] = { "puui", 180400, "" }, -- measured 171800
+    ["chat / Appearance / Box edge opacity"] = { "puui", 192300, "" }, -- measured 183100
+    ["chat / Appearance / Channel tag opacity"] = { "puui", 173400, "" }, -- measured 165100
     ["chat / Visibility / Chat message fade time"] = { "daylight", 324000, "" },
     ["chat / Visibility / Opacity"] = { "daylight", 324000, "" },
 
@@ -175,106 +175,106 @@ local SLIDERS = {
     -- repaint carries the ticks and border runs and the soft layers. Fill strength rests on the
     -- curated look (it reaches only Material C); CLASSIC_SLIDERS drags it on the classic look. Bloom opacity's
     -- worst frame places the bloom's pieces again after a frame at 0, where paintSoft lets them go.
-    ["xp / Layout / Width"] = { "pinno", 127200, "" }, -- measured 121100 with one read of the pixel a placed piece
-    ["xp / Layout / Height"] = { "pinno", 123700, "" }, -- measured 120100
-    ["xp / Layout / Scale %"] = { "pinno", 14000, "" },
-    ["xp / Appearance / Experience text size"] = { "pinno", 72000, "" },
-    ["xp / Appearance / Level darkness"] = { "pinno", 48100, "" }, -- measured 47100
-    ["xp / Appearance / Level text opacity"] = { "pinno", 46200, "" }, -- measured 45200
-    ["xp / Appearance / Percent darkness"] = { "pinno", 47600, "" }, -- measured 46600
-    ["xp / Appearance / Percent text opacity"] = { "pinno", 45600, "" }, -- measured 44700
-    ["xp / Appearance / Right darkness"] = { "pinno", 47200, "" }, -- measured 46200
-    ["xp / Appearance / Right text opacity"] = { "pinno", 45200, "" }, -- measured 44300
-    ["xp / Appearance / Background opacity"] = { "pinno", 65000, "" },
-    ["xp / Appearance / Border opacity"] = { "pinno", 66000, "" },
-    ["xp / Appearance / Border size"] = { "pinno", 142000, "" },
-    ["xp / Appearance / Shadow opacity"] = { "pinno", 66000, "" },
-    ["xp / Appearance / Shadow offset"] = { "pinno", 93000, "" },
-    ["xp / Appearance / Tick opacity"] = { "pinno", 65000, "" },
-    ["xp / Appearance / Tick size"] = { "pinno", 230600, "" },
-    ["xp / Gains / Flash height %"] = { "pinno", 52200, "" }, -- measured 51100 with the experience bar's text colors, plus 2 percent
-    ["xp / Gains / Flash opacity"] = { "pinno", 51200, "" }, -- measured 50100 with the experience bar's text colors, plus 2 percent
-    ["xp / Gains / Gain number opacity"] = { "pinno", 51400, "" }, -- measured 50300 with the experience bar's text colors, plus 2 percent
-    ["xp / Gains / Gain number size"] = { "pinno", 50600, "" }, -- measured 49600 with the experience bar's text colors, plus 2 percent
-    ["xp / Gains / Light opacity"] = { "pinno", 51000, "" }, -- measured 50000 with the experience bar's text colors, plus 2 percent
-    ["xp / Gains / Light width %"] = { "pinno", 52100, "" }, -- measured 51000 with the experience bar's text colors, plus 2 percent
-    ["xp / Visibility / Glide (ms)"] = { "pinno", 65000, "" },
-    ["xp / Visibility / Opacity"] = { "pinno", 16000, "" },
+    ["xp / Layout / Width"] = { "puui", 127200, "" }, -- measured 121100 with one read of the pixel a placed piece
+    ["xp / Layout / Height"] = { "puui", 123700, "" }, -- measured 120100
+    ["xp / Layout / Scale %"] = { "puui", 14000, "" },
+    ["xp / Appearance / Experience text size"] = { "puui", 72000, "" },
+    ["xp / Appearance / Level darkness"] = { "puui", 48100, "" }, -- measured 47100
+    ["xp / Appearance / Level text opacity"] = { "puui", 46200, "" }, -- measured 45200
+    ["xp / Appearance / Percent darkness"] = { "puui", 47600, "" }, -- measured 46600
+    ["xp / Appearance / Percent text opacity"] = { "puui", 45600, "" }, -- measured 44700
+    ["xp / Appearance / Right darkness"] = { "puui", 47200, "" }, -- measured 46200
+    ["xp / Appearance / Right text opacity"] = { "puui", 45200, "" }, -- measured 44300
+    ["xp / Appearance / Background opacity"] = { "puui", 65000, "" },
+    ["xp / Appearance / Border opacity"] = { "puui", 66000, "" },
+    ["xp / Appearance / Border size"] = { "puui", 142000, "" },
+    ["xp / Appearance / Shadow opacity"] = { "puui", 66000, "" },
+    ["xp / Appearance / Shadow offset"] = { "puui", 93000, "" },
+    ["xp / Appearance / Tick opacity"] = { "puui", 65000, "" },
+    ["xp / Appearance / Tick size"] = { "puui", 230600, "" },
+    ["xp / Gains / Flash height %"] = { "puui", 52200, "" }, -- measured 51100 with the experience bar's text colors, plus 2 percent
+    ["xp / Gains / Flash opacity"] = { "puui", 51200, "" }, -- measured 50100 with the experience bar's text colors, plus 2 percent
+    ["xp / Gains / Gain number opacity"] = { "puui", 51400, "" }, -- measured 50300 with the experience bar's text colors, plus 2 percent
+    ["xp / Gains / Gain number size"] = { "puui", 50600, "" }, -- measured 49600 with the experience bar's text colors, plus 2 percent
+    ["xp / Gains / Light opacity"] = { "puui", 51000, "" }, -- measured 50000 with the experience bar's text colors, plus 2 percent
+    ["xp / Gains / Light width %"] = { "puui", 52100, "" }, -- measured 51000 with the experience bar's text colors, plus 2 percent
+    ["xp / Visibility / Glide (ms)"] = { "puui", 65000, "" },
+    ["xp / Visibility / Opacity"] = { "puui", 16000, "" },
 
     -- The Action bars tab, measured 2026-12-13. The panel border's sliders are off in the tour's
     -- world (the border ships off) and are not dragged.
-    ["actionbars / Look / Panel fill opacity"] = { "pinno", 13500, "" },
+    ["actionbars / Look / Panel fill opacity"] = { "puui", 13500, "" },
 
     -- Global appearance's unit frame sliders (p3-settings-global), measured 2026-12-18. They
     -- commit on release, so a held frame draws the slider alone: 11200 on a first gesture and on
     -- a second with the reset mark showing (GLOBAL_SET_PASS, file q), which checks the mark each
     -- frame but no longer repaints it (30100 before review 1).
-    ["general / Unit frames / Bloom opacity"] = { "pinno", 13000, "" },
-    ["general / Unit frames / Health border opacity"] = { "pinno", 13000, "" },
-    ["general / Unit frames / Health border thickness (px)"] = { "pinno", 13000, "" },
-    ["general / Unit frames / Health shadow opacity"] = { "pinno", 13000, "" },
-    ["general / Unit frames / Power opacity"] = { "pinno", 13000, "" },
+    ["general / Unit frames / Bloom opacity"] = { "puui", 13000, "" },
+    ["general / Unit frames / Health border opacity"] = { "puui", 13000, "" },
+    ["general / Unit frames / Health border thickness (px)"] = { "puui", 13000, "" },
+    ["general / Unit frames / Health shadow opacity"] = { "puui", 13000, "" },
+    ["general / Unit frames / Power opacity"] = { "puui", 13000, "" },
 
     -- Global appearance's cast bar sliders (docs/tasks/global-links-casts.yaml), measured 2026-12-23: each
     -- step draws the preview's five bars. The measure plus a fifth.
-    ["general / Colors / Title bars opacity"] = { "pinno", 185400, "" }, -- 181700
-    ["general / Colors / Title bar dots opacity"] = { "pinno", 185400, "" }, -- 181700
-    ["general / Colors / Box headers opacity"] = { "pinno", 185400, "" }, -- 181700
-    ["general / Colors / Bar strip opacity"] = { "pinno", 185400, "" }, -- 181700
-    ["general / Colors / Bar strip height"] = { "pinno", 184900, "" }, -- 181200
-    ["general / Cast bars / Cast bloom opacity"] = { "pinno", 637600, "" }, -- 531300
-    ["general / Cast bars / Cast bloom softness (px)"] = { "pinno", 600300, "" }, -- 500200
-    ["general / Cast bars / Cast bloom spread (px)"] = { "pinno", 705900, "" }, -- 588200
-    ["general / Cast bars / Cast fill opacity"] = { "pinno", 425200, "" }, -- 354300
-    ["general / Cast bars / Cast rim opacity"] = { "pinno", 2615800, "" }, -- 2179800
-    ["general / Cast bars / Cast rim size (px)"] = { "pinno", 2415200, "" }, -- 2012600
-    ["general / Cast bars / Cast shadow X (px)"] = { "pinno", 649800, "" }, -- 541500
-    ["general / Cast bars / Cast shadow Y (px)"] = { "pinno", 617200, "" }, -- 514300
-    ["general / Cast bars / Cast shadow opacity"] = { "pinno", 642200, "" }, -- 535100
-    ["general / Cast bars / Cast shadow softness (px)"] = { "pinno", 597600, "" }, -- 498000
-    ["general / Cast bars / Cast shadow spread (px)"] = { "pinno", 705900, "" }, -- 588200
-    ["general / Cast bars / Cast time opacity"] = { "pinno", 338800, "" }, -- 282300
-    ["general / Cast bars / Cast time size"] = { "pinno", 326400, "" }, -- 272000
-    ["general / Cast bars / Cast track opacity"] = { "pinno", 422200, "" }, -- 351800
-    ["general / Cast bars / Edge opacity"] = { "pinno", 398200, "" }, -- 331800
-    ["general / Cast bars / Edge size (px)"] = { "pinno", 379500, "" }, -- 316200
-    ["general / Cast bars / Fault line opacity"] = { "pinno", 356800, "" }, -- 297300
-    ["general / Cast bars / Fault line size (px)"] = { "pinno", 440300, "" }, -- 366900
-    ["general / Cast bars / Glow opacity"] = { "pinno", 398400, "" }, -- 332000
-    ["general / Cast bars / Glow size (px)"] = { "pinno", 385500, "" }, -- 316200
-    ["general / Cast bars / Hatch opacity"] = { "pinno", 360900, "" }, -- 300700
-    ["general / Cast bars / Hatch spacing (px)"] = { "pinno", 360200, "" }, -- 300100
-    ["general / Cast bars / Spell name opacity"] = { "pinno", 342600, "" }, -- 285500
-    ["general / Cast bars / Spell name size"] = { "pinno", 326700, "" }, -- 272200
-    ["general / Cast bars / Tick opacity"] = { "pinno", 342300, "" }, -- 285200
-    ["general / Cast bars / Tick size (px)"] = { "pinno", 323300, "" }, -- 269400
+    ["general / Colors / Title bars opacity"] = { "puui", 185400, "" }, -- 181700
+    ["general / Colors / Title bar dots opacity"] = { "puui", 185400, "" }, -- 181700
+    ["general / Colors / Box headers opacity"] = { "puui", 185400, "" }, -- 181700
+    ["general / Colors / Bar strip opacity"] = { "puui", 185400, "" }, -- 181700
+    ["general / Colors / Bar strip height"] = { "puui", 184900, "" }, -- 181200
+    ["general / Cast bars / Cast bloom opacity"] = { "puui", 637600, "" }, -- 531300
+    ["general / Cast bars / Cast bloom softness (px)"] = { "puui", 600300, "" }, -- 500200
+    ["general / Cast bars / Cast bloom spread (px)"] = { "puui", 705900, "" }, -- 588200
+    ["general / Cast bars / Cast fill opacity"] = { "puui", 425200, "" }, -- 354300
+    ["general / Cast bars / Cast rim opacity"] = { "puui", 2615800, "" }, -- 2179800
+    ["general / Cast bars / Cast rim size (px)"] = { "puui", 2415200, "" }, -- 2012600
+    ["general / Cast bars / Cast shadow X (px)"] = { "puui", 649800, "" }, -- 541500
+    ["general / Cast bars / Cast shadow Y (px)"] = { "puui", 617200, "" }, -- 514300
+    ["general / Cast bars / Cast shadow opacity"] = { "puui", 642200, "" }, -- 535100
+    ["general / Cast bars / Cast shadow softness (px)"] = { "puui", 597600, "" }, -- 498000
+    ["general / Cast bars / Cast shadow spread (px)"] = { "puui", 705900, "" }, -- 588200
+    ["general / Cast bars / Cast time opacity"] = { "puui", 338800, "" }, -- 282300
+    ["general / Cast bars / Cast time size"] = { "puui", 326400, "" }, -- 272000
+    ["general / Cast bars / Cast track opacity"] = { "puui", 422200, "" }, -- 351800
+    ["general / Cast bars / Edge opacity"] = { "puui", 398200, "" }, -- 331800
+    ["general / Cast bars / Edge size (px)"] = { "puui", 379500, "" }, -- 316200
+    ["general / Cast bars / Fault line opacity"] = { "puui", 356800, "" }, -- 297300
+    ["general / Cast bars / Fault line size (px)"] = { "puui", 440300, "" }, -- 366900
+    ["general / Cast bars / Glow opacity"] = { "puui", 398400, "" }, -- 332000
+    ["general / Cast bars / Glow size (px)"] = { "puui", 385500, "" }, -- 316200
+    ["general / Cast bars / Hatch opacity"] = { "puui", 360900, "" }, -- 300700
+    ["general / Cast bars / Hatch spacing (px)"] = { "puui", 360200, "" }, -- 300100
+    ["general / Cast bars / Spell name opacity"] = { "puui", 342600, "" }, -- 285500
+    ["general / Cast bars / Spell name size"] = { "puui", 326700, "" }, -- 272200
+    ["general / Cast bars / Tick opacity"] = { "puui", 342300, "" }, -- 285200
+    ["general / Cast bars / Tick size (px)"] = { "puui", 323300, "" }, -- 269400
 
     -- Global appearance's panel sliders (docs/tasks/global-links-panels.yaml), measured 2026-12-23: each held step
     -- draws the preview's meter and experience bar. The measure times 1.2.
 
-    ["general / Panels / Panel background opacity"] = { "pinno", 359000, "" }, -- 299100
-    ["general / Panels / Panel border opacity"] = { "pinno", 540100, "" }, -- measured 529500 with the experience bar's text colors, plus 2 percent
-    ["general / Panels / Panel border thickness (px)"] = { "pinno", 469200, "" }, -- measured 460000 with the experience bar's text colors, plus 2 percent
-    ["general / Panels / Panel shadow opacity"] = { "pinno", 490600, "" }, -- measured 480900 with the experience bar's text colors, plus 2 percent
+    ["general / Panels / Panel background opacity"] = { "puui", 359000, "" }, -- 299100
+    ["general / Panels / Panel border opacity"] = { "puui", 540100, "" }, -- measured 529500 with the experience bar's text colors, plus 2 percent
+    ["general / Panels / Panel border thickness (px)"] = { "puui", 469200, "" }, -- measured 460000 with the experience bar's text colors, plus 2 percent
+    ["general / Panels / Panel shadow opacity"] = { "puui", 490600, "" }, -- measured 480900 with the experience bar's text colors, plus 2 percent
 
     -- Its shared text sizes (docs/tasks/global-text.yaml), measured 2026-12-24. The measure times 1.2.
 
-    ["general / Fonts / Body size (px)"] = { "pinno", 158400, "" }, -- 132000
-    ["general / Fonts / Heading size (px)"] = { "pinno", 116900, "" }, -- 114600
-    ["general / Fonts / Name size (px)"] = { "pinno", 232000, "" }, -- 193300
-    ["general / Fonts / Number size (px)"] = { "pinno", 161100, "" }, -- 134200
+    ["general / Fonts / Body size (px)"] = { "puui", 158400, "" }, -- 132000
+    ["general / Fonts / Heading size (px)"] = { "puui", 116900, "" }, -- 114600
+    ["general / Fonts / Name size (px)"] = { "puui", 232000, "" }, -- 193300
+    ["general / Fonts / Number size (px)"] = { "puui", 161100, "" }, -- 134200
 
     -- Daylight UI's own on its other tabs. The measure times 1.2.
 
-    ["general / Borders and glow / Bar brightness"] = { "pinno", 222000, "" }, -- 185000
-    ["general / Bursts / Burst line opacity"] = { "pinno", 75600, "" }, -- 72000
-    ["general / Bursts / Burst line thickness"] = { "pinno", 239100, "" }, -- 227700
-    ["general / Bursts / Burst outer line opacity"] = { "pinno", 76000, "" }, -- 72300
-    ["general / Bursts / Burst outer line thickness"] = { "pinno", 157500, "" }, -- 150000
-    ["general / Bursts / Lettering line opacity"] = { "pinno", 91000, "" }, -- 86600
-    ["general / Bursts / Lettering line thickness"] = { "pinno", 90300, "" }, -- 86000
-    ["general / Fading / Opacity"] = { "pinno", 2608900, "" }, -- 2174100
-    ["general / Scale and motion / UI scale"] = { "pinno", 8700, "release" }, -- 7200
+    ["general / Borders and glow / Bar brightness"] = { "puui", 222000, "" }, -- 185000
+    ["general / Bursts / Burst line opacity"] = { "puui", 75600, "" }, -- 72000
+    ["general / Bursts / Burst line thickness"] = { "puui", 239100, "" }, -- 227700
+    ["general / Bursts / Burst outer line opacity"] = { "puui", 76000, "" }, -- 72300
+    ["general / Bursts / Burst outer line thickness"] = { "puui", 157500, "" }, -- 150000
+    ["general / Bursts / Lettering line opacity"] = { "puui", 91000, "" }, -- 86600
+    ["general / Bursts / Lettering line thickness"] = { "puui", 90300, "" }, -- 86000
+    ["general / Fading / Opacity"] = { "puui", 2608900, "" }, -- 2174100
+    ["general / Scale and motion / UI scale"] = { "puui", 8700, "release" }, -- 7200
 
     -- The player frame's page (P4c), measured 2026-12-10. Sliders a switch leaves disabled in the
     -- tour's world (the detached bar's width and fade, the by-health stops) are not dragged.
@@ -305,350 +305,350 @@ local SLIDERS = {
     -- corrections round two): every Player and Target row, here and in RAIL_TEXT_SLIDERS, and
     -- both pages' grips stand at their measure plus 5 percent, or at their earlier budget where
     -- that was lower.
-    ["player / Appearance / Angle size (px)"] = { "pinno", 619900, "" },
-    ["player / Appearance / Both middle at %"] = { "pinno", 323000, "" },
-    ["player / Appearance / Ghost opacity"] = { "pinno", 251000, "" },
-    ["player / Appearance / Ghost wait"] = { "pinno", 233000, "" },
-    ["player / Appearance / Vibrancy %"] = { "pinno", 240000, "" },
-    ["player / Appearance / Bloom opacity"] = { "pinno", 242000, "" },
-    ["player / Appearance / Bloom softness (px)"] = { "pinno", 476400, "" },
-    ["player / Appearance / Bloom spread (px)"] = { "pinno", 300000, "" },
-    ["player / Appearance / Bloom saturation"] = { "pinno", 241000, "" },
-    ["player / Appearance / Shadow opacity"] = { "pinno", 241000, "" },
-    ["player / Appearance / Shadow softness (px)"] = { "pinno", 476800, "" },
-    ["player / Appearance / Shadow spread (px)"] = { "pinno", 300000, "" },
-    ["player / Appearance / Shadow X (px)"] = { "pinno", 289000, "" },
-    ["player / Appearance / Shadow Y (px)"] = { "pinno", 285000, "" },
+    ["player / Appearance / Angle size (px)"] = { "puui", 619900, "" },
+    ["player / Appearance / Both middle at %"] = { "puui", 323000, "" },
+    ["player / Appearance / Ghost opacity"] = { "puui", 251000, "" },
+    ["player / Appearance / Ghost wait"] = { "puui", 233000, "" },
+    ["player / Appearance / Vibrancy %"] = { "puui", 240000, "" },
+    ["player / Appearance / Bloom opacity"] = { "puui", 242000, "" },
+    ["player / Appearance / Bloom softness (px)"] = { "puui", 476400, "" },
+    ["player / Appearance / Bloom spread (px)"] = { "puui", 300000, "" },
+    ["player / Appearance / Bloom saturation"] = { "puui", 241000, "" },
+    ["player / Appearance / Shadow opacity"] = { "puui", 241000, "" },
+    ["player / Appearance / Shadow softness (px)"] = { "puui", 476800, "" },
+    ["player / Appearance / Shadow spread (px)"] = { "puui", 300000, "" },
+    ["player / Appearance / Shadow X (px)"] = { "puui", 289000, "" },
+    ["player / Appearance / Shadow Y (px)"] = { "puui", 285000, "" },
     -- The V2 predictions' opacities (docs/tasks/predict-colors.yaml), measured 2026-12-13 at 53700:
     -- each commits on release and restyles the predictions.
-    ["player / Appearance / Incoming heals opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Your heals opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Absorbs opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Overshield opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Heal absorbs opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Grain opacity"] = { "pinno", 237000, "" },
-    ["player / Appearance / Identity opacity"] = { "pinno", 316000, "" },
+    ["player / Appearance / Incoming heals opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Your heals opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Absorbs opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Overshield opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Heal absorbs opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Grain opacity"] = { "puui", 237000, "" },
+    ["player / Appearance / Identity opacity"] = { "puui", 316000, "" },
     -- The rail's layout and the merged swing rows put this one at 296700 to 299000 (2026-12-13);
     -- its budget from before the rail holds in the rail-off pass.
-    ["player / Appearance / Identity weight (px)"] = { "pinno", 319000, "" },
-    ["player / Appearance / Border thickness (px)"] = { "pinno", 894000, "" },
-    ["player / Appearance / Hit flash thickness (px)"] = { "pinno", 395000, "" },
-    ["player / Appearance / Hit flash fade (ms)"] = { "pinno", 219000, "" },
-    ["player / Appearance / Heal flash fade (ms)"] = { "pinno", 219000, "" },
-    ["player / Appearance / Health fill opacity"] = { "pinno", 13000, "" },
-    ["player / Appearance / Border opacity"] = { "pinno", 331000, "" },
-    ["player / Appearance / Brightness %"] = { "pinno", 13000, "" },
-    ["player / Appearance / Health background opacity"] = { "pinno", 239000, "" },
+    ["player / Appearance / Identity weight (px)"] = { "puui", 319000, "" },
+    ["player / Appearance / Border thickness (px)"] = { "puui", 894000, "" },
+    ["player / Appearance / Hit flash thickness (px)"] = { "puui", 395000, "" },
+    ["player / Appearance / Hit flash fade (ms)"] = { "puui", 219000, "" },
+    ["player / Appearance / Heal flash fade (ms)"] = { "puui", 219000, "" },
+    ["player / Appearance / Health fill opacity"] = { "puui", 13000, "" },
+    ["player / Appearance / Border opacity"] = { "puui", 331000, "" },
+    ["player / Appearance / Brightness %"] = { "puui", 13000, "" },
+    ["player / Appearance / Health background opacity"] = { "puui", 239000, "" },
     -- The power strip on the material (docs/tasks/p1-power.yaml), measured 2026-12-13: E is the
     -- default look, so the Porcelain stops' sliders (Power depth, Power border from, Power border
     -- opacity) are off in place and not dragged. A size change places the strip's soft outlines
     -- or its rim again on the live frame and the preview.
-    ["player / Appearance / Power angle size (px)"] = { "pinno", 699000, "" },
-    ["player / Appearance / Power well opacity"] = { "pinno", 225000, "" },
-    ["player / Appearance / Power vibrancy %"] = { "pinno", 232000, "" },
-    ["player / Appearance / Power bloom opacity"] = { "pinno", 228000, "" },
-    ["player / Appearance / Power bloom softness (px)"] = { "pinno", 268000, "" },
-    ["player / Appearance / Power bloom spread (px)"] = { "pinno", 285000, "" },
-    ["player / Appearance / Power bloom saturation"] = { "pinno", 227000, "" },
-    ["player / Appearance / Power shadow opacity"] = { "pinno", 227000, "" },
-    ["player / Appearance / Power shadow softness (px)"] = { "pinno", 267000, "" },
-    ["player / Appearance / Power shadow spread (px)"] = { "pinno", 284000, "" },
-    ["player / Appearance / Power shadow X (px)"] = { "pinno", 266000, "" },
-    ["player / Appearance / Power shadow Y (px)"] = { "pinno", 250000, "" },
-    ["player / Appearance / Power grain opacity"] = { "pinno", 223000, "" },
-    ["player / Appearance / Power rim opacity"] = { "pinno", 270000, "" },
-    ["player / Appearance / Power rim thickness (px)"] = { "pinno", 556000, "" },
-    ["player / Appearance / Power brightness %"] = { "pinno", 13000, "" },
+    ["player / Appearance / Power angle size (px)"] = { "puui", 699000, "" },
+    ["player / Appearance / Power well opacity"] = { "puui", 225000, "" },
+    ["player / Appearance / Power vibrancy %"] = { "puui", 232000, "" },
+    ["player / Appearance / Power bloom opacity"] = { "puui", 228000, "" },
+    ["player / Appearance / Power bloom softness (px)"] = { "puui", 268000, "" },
+    ["player / Appearance / Power bloom spread (px)"] = { "puui", 285000, "" },
+    ["player / Appearance / Power bloom saturation"] = { "puui", 227000, "" },
+    ["player / Appearance / Power shadow opacity"] = { "puui", 227000, "" },
+    ["player / Appearance / Power shadow softness (px)"] = { "puui", 267000, "" },
+    ["player / Appearance / Power shadow spread (px)"] = { "puui", 284000, "" },
+    ["player / Appearance / Power shadow X (px)"] = { "puui", 266000, "" },
+    ["player / Appearance / Power shadow Y (px)"] = { "puui", 250000, "" },
+    ["player / Appearance / Power grain opacity"] = { "puui", 223000, "" },
+    ["player / Appearance / Power rim opacity"] = { "puui", 270000, "" },
+    ["player / Appearance / Power rim thickness (px)"] = { "puui", 556000, "" },
+    ["player / Appearance / Power brightness %"] = { "puui", 13000, "" },
     -- Raised 13000 to 14000 in p3-settings-global review 2 (measured 13100): its source tag's
     -- calibration tests the power look for a secret before comparing it, on each held frame.
-    ["player / Appearance / Power opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Power saturation %"] = { "pinno", 13000, "" },
-    ["player / Appearance / Power track opacity"] = { "pinno", 13000, "" },
-    ["player / Appearance / Saturation %"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Border opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Brightness %"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Fill opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Gap above"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Head opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Motion strength"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Saturation %"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Signature opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Signature reach %"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Size"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Text opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Tracer opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Track opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / X"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Y"] = { "pinno", 13000, "" },
+    ["player / Appearance / Power opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Power saturation %"] = { "puui", 13000, "" },
+    ["player / Appearance / Power track opacity"] = { "puui", 13000, "" },
+    ["player / Appearance / Saturation %"] = { "puui", 13000, "" },
+    ["player / Cast bar / Border opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Brightness %"] = { "puui", 13000, "" },
+    ["player / Cast bar / Fill opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Gap above"] = { "puui", 13000, "" },
+    ["player / Cast bar / Head opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Motion strength"] = { "puui", 13000, "" },
+    ["player / Cast bar / Opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Saturation %"] = { "puui", 13000, "" },
+    ["player / Cast bar / Signature opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Signature reach %"] = { "puui", 13000, "" },
+    ["player / Cast bar / Size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Text opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Tracer opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Track opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / X"] = { "puui", 13000, "" },
+    ["player / Cast bar / Y"] = { "puui", 13000, "" },
     -- The Ivory Pulse rows (docs/tasks/p1-cast.yaml), measured 2026-12-13 at 11900 to 12200.
-    ["player / Cast bar / Angle"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Bloom opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Bloom softness"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Bloom spread"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Completed hold"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Edge opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Edge size"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Far angle"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Fault line opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Fault line size"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Glow opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Glow size"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Hatch opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Hatch size"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Middle stop %"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Rim opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Rim size"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Shadow X"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Shadow Y"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Shadow opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Shadow softness"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Shadow spread"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Strip opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Tick opacity"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Tick size"] = { "pinno", 13000, "" },
-    ["player / Cast bar / Well opacity"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Gap above"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Opacity"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Size"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Text opacity"] = { "pinno", 13000, "" },
-    ["player / Swing timer / X"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Y"] = { "pinno", 13000, "" },
+    ["player / Cast bar / Angle"] = { "puui", 13000, "" },
+    ["player / Cast bar / Bloom opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Bloom softness"] = { "puui", 13000, "" },
+    ["player / Cast bar / Bloom spread"] = { "puui", 13000, "" },
+    ["player / Cast bar / Completed hold"] = { "puui", 13000, "" },
+    ["player / Cast bar / Edge opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Edge size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Far angle"] = { "puui", 13000, "" },
+    ["player / Cast bar / Fault line opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Fault line size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Glow opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Glow size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Hatch opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Hatch size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Middle stop %"] = { "puui", 13000, "" },
+    ["player / Cast bar / Rim opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Rim size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Shadow X"] = { "puui", 13000, "" },
+    ["player / Cast bar / Shadow Y"] = { "puui", 13000, "" },
+    ["player / Cast bar / Shadow opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Shadow softness"] = { "puui", 13000, "" },
+    ["player / Cast bar / Shadow spread"] = { "puui", 13000, "" },
+    ["player / Cast bar / Strip opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Tick opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Tick size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Well opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Gap above"] = { "puui", 13000, "" },
+    ["player / Swing timer / Opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Size"] = { "puui", 13000, "" },
+    ["player / Swing timer / Text opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / X"] = { "puui", 13000, "" },
+    ["player / Swing timer / Y"] = { "puui", 13000, "" },
     -- The joined housing's rows (docs/tasks/p1-swing.yaml), measured 2026-12-13 at 11900 to 12100.
-    ["player / Swing timer / Angle"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Main hand share %"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Split gap"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Main hand thickness"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Off hand thickness"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Ranged thickness"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Pigment opacity"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Well opacity"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Outline opacity"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Outline thickness"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Seam opacity"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Seam thickness"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Tick opacity"] = { "pinno", 13000, "" },
-    ["player / Swing timer / Tick thickness"] = { "pinno", 13000, "" },
-    ["player / Appearance / Text shadow opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Text shadow X (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Text shadow Y (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Darkness"] = { "pinno", 14000, "" },
-    ["player / Layout / Width"] = { "pinno", 917200, "" }, -- measured 890500
-    ["player / Layout / Health height"] = { "pinno", 676900, "" }, -- measured 657100
-    ["player / Layout / Power height"] = { "pinno", 597700, "" }, -- measured 580200
-    ["player / Layout / Buff size"] = { "pinno", 187000, "" },
-    ["player / Layout / Buff spacing"] = { "pinno", 186000, "" },
-    ["player / Layout / Buffs X"] = { "pinno", 183000, "" },
-    ["player / Layout / Buffs Y"] = { "pinno", 183000, "" },
-    ["player / Layout / Debuff size"] = { "pinno", 186000, "" },
+    ["player / Swing timer / Angle"] = { "puui", 13000, "" },
+    ["player / Swing timer / Main hand share %"] = { "puui", 14000, "" },
+    ["player / Swing timer / Split gap"] = { "puui", 14000, "" },
+    ["player / Swing timer / Main hand thickness"] = { "puui", 13000, "" },
+    ["player / Swing timer / Off hand thickness"] = { "puui", 13000, "" },
+    ["player / Swing timer / Ranged thickness"] = { "puui", 13000, "" },
+    ["player / Swing timer / Pigment opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Well opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Outline opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Outline thickness"] = { "puui", 13000, "" },
+    ["player / Swing timer / Seam opacity"] = { "puui", 14000, "" },
+    ["player / Swing timer / Seam thickness"] = { "puui", 14000, "" },
+    ["player / Swing timer / Tick opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Tick thickness"] = { "puui", 13000, "" },
+    ["player / Appearance / Text shadow opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Text shadow X (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Text shadow Y (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Darkness"] = { "puui", 14000, "" },
+    ["player / Layout / Width"] = { "puui", 917200, "" }, -- measured 890500
+    ["player / Layout / Health height"] = { "puui", 676900, "" }, -- measured 657100
+    ["player / Layout / Power height"] = { "puui", 597700, "" }, -- measured 580200
+    ["player / Layout / Buff size"] = { "puui", 187000, "" },
+    ["player / Layout / Buff spacing"] = { "puui", 186000, "" },
+    ["player / Layout / Buffs X"] = { "puui", 183000, "" },
+    ["player / Layout / Buffs Y"] = { "puui", 183000, "" },
+    ["player / Layout / Debuff size"] = { "puui", 186000, "" },
     -- Raised 186000 to 296000 in p3-settings-scale (D13): the wider default window (1248 px) gives
     -- the slider a longer track, so the sweep's drag reaches a fourth value; its frame measures
     -- 244000 (246300 with a druid in cat form). The first three values measure as before (174500).
-    ["player / Layout / Debuff spacing"] = { "pinno", 296000, "" },
-    ["player / Layout / Debuffs X"] = { "pinno", 183000, "" },
-    ["player / Layout / Debuffs Y"] = { "pinno", 183000, "" },
+    ["player / Layout / Debuff spacing"] = { "puui", 296000, "" },
+    ["player / Layout / Debuffs X"] = { "puui", 183000, "" },
+    ["player / Layout / Debuffs Y"] = { "puui", 183000, "" },
     -- The gap moves the power strip, the cast strip and the swing under V2's row on the live frame
     -- and the preview. Each strip's height snaps apart from its top, so no strip is resized or
     -- repainted on the way (p1-player-assembly corrections, 330 K; the stack is 611 K). The row's
     -- split and the power strip's width commit on release.
-    ["player / Layout / Health to power gap"] = { "pinno", 389000, "" },
-    ["player / Layout / Gap between cast and power"] = { "pinno", 13000, "" },
-    ["player / Layout / Power bar width"] = { "pinno", 14000, "" },
-    ["player / Layout / Icon size"] = { "pinno", 245000, "" },
-    ["player / Layout / Left group X"] = { "pinno", 245000, "" },
-    ["player / Layout / Left group Y"] = { "pinno", 245000, "" },
-    ["player / Layout / Right group X"] = { "pinno", 245000, "" },
-    ["player / Layout / Right group Y"] = { "pinno", 245000, "" },
-    ["player / Layout / Scale %"] = { "pinno", 12000, "" },
+    ["player / Layout / Health to power gap"] = { "puui", 389000, "" },
+    ["player / Layout / Gap between cast and power"] = { "puui", 13000, "" },
+    ["player / Layout / Power bar width"] = { "puui", 14000, "" },
+    ["player / Layout / Icon size"] = { "puui", 245000, "" },
+    ["player / Layout / Left group X"] = { "puui", 245000, "" },
+    ["player / Layout / Left group Y"] = { "puui", 245000, "" },
+    ["player / Layout / Right group X"] = { "puui", 245000, "" },
+    ["player / Layout / Right group Y"] = { "puui", 245000, "" },
+    ["player / Layout / Scale %"] = { "puui", 12000, "" },
     -- The identity rail's sliders (docs/tasks/p1-player-rail.yaml), measured 2026-12-13 at 12700:
     -- each commits on release and lays the frame out.
-    ["player / Appearance / Rail height (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Buff border opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Dispel and purge rim opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Aura shadow opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Aura shadow size (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Time and stack opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Expiring from (s)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail bevel (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Maximum name width (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail background opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail border opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail border thickness (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail glow opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail glow size (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail glow softness"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail divider opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail divider thickness (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail level size (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail level opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail name size (px)"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail name opacity"] = { "pinno", 14000, "" },
+    ["player / Appearance / Rail height (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Buff border opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Dispel and purge rim opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Aura shadow opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Aura shadow size (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Time and stack opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Expiring from (s)"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail bevel (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Maximum name width (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail background opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail border opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail border thickness (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail glow opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail glow size (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail glow softness"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail divider opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail divider thickness (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail level size (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail level opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail name size (px)"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail name opacity"] = { "puui", 14000, "" },
     -- The rails' offsets (docs/tasks/rail-layered.yaml): each commits on release and lays the
     -- rails out.
-    ["player / Appearance / Rail X"] = { "pinno", 14000, "" },
-    ["player / Appearance / Rail Y"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rail X"] = { "pinno", 16000, "" },
-    ["target / Appearance / Rail Y"] = { "pinno", 16000, "" },
-    ["player / Visibility / Opacity"] = { "pinno", 14000, "" },
+    ["player / Appearance / Rail X"] = { "puui", 14000, "" },
+    ["player / Appearance / Rail Y"] = { "puui", 14000, "" },
+    ["target / Appearance / Rail X"] = { "puui", 16000, "" },
+    ["target / Appearance / Rail Y"] = { "puui", 16000, "" },
+    ["player / Visibility / Opacity"] = { "puui", 14000, "" },
 
     -- The Target's page (docs/tasks/p1-target.yaml): the player page's builders on the target's
     -- instance, measured the same way.
     -- Raised 14000 to 17800 in p3-settings-scale (D13): the kit's larger sizes (Style.KIT) cost
     -- the held frame about 2000 more (12800 to 14800, measured alone with the old and the new kit).
-    ["target / Appearance / Absorbs opacity"] = { "pinno", 17800, "" },
-    ["target / Appearance / Angle size (px)"] = { "pinno", 1880000, "" },
-    ["target / Appearance / Bloom opacity"] = { "pinno", 250000, "" },
-    ["target / Appearance / Bloom saturation"] = { "pinno", 250000, "" },
-    ["target / Appearance / Bloom softness (px)"] = { "pinno", 477000, "" },
-    ["target / Appearance / Bloom spread (px)"] = { "pinno", 310000, "" },
-    ["target / Appearance / Border opacity"] = { "pinno", 338000, "" },
-    ["target / Appearance / Border thickness (px)"] = { "pinno", 901000, "" },
-    ["target / Appearance / Both middle at %"] = { "pinno", 337000, "" },
-    ["target / Appearance / Brightness %"] = { "pinno", 13000, "" },
-    ["target / Appearance / Crest opacity"] = { "pinno", 16000, "" },
-    ["target / Appearance / Crest size (px)"] = { "pinno", 15600, "" },
-    ["target / Appearance / Crest box opacity"] = { "pinno", 15600, "" },
-    ["target / Appearance / Room beside the crest (px)"] = { "pinno", 15600, "" },
-    ["target / Appearance / Ranked line opacity"] = { "pinno", 15600, "" },
-    ["target / Appearance / Ranked line size (px)"] = { "pinno", 15600, "" },
-    ["target / Appearance / Ghost opacity"] = { "pinno", 258000, "" },
-    ["target / Appearance / Ghost wait"] = { "pinno", 239000, "" },
-    ["target / Appearance / Grain opacity"] = { "pinno", 245000, "" },
-    ["target / Appearance / Heal absorbs opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Heal flash fade (ms)"] = { "pinno", 228000, "" },
-    ["target / Appearance / Health background opacity"] = { "pinno", 249000, "" },
-    ["target / Appearance / Health fill opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Hit flash fade (ms)"] = { "pinno", 228000, "" },
-    ["target / Appearance / Hit flash thickness (px)"] = { "pinno", 402000, "" },
-    ["target / Appearance / Identity opacity"] = { "pinno", 324000, "" },
-    ["target / Appearance / Identity weight (px)"] = { "pinno", 328000, "" },
-    ["target / Appearance / Incoming heals opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Overshield opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Power angle size (px)"] = { "pinno", 739000, "" },
-    ["target / Appearance / Power bloom opacity"] = { "pinno", 234000, "" },
-    ["target / Appearance / Power bloom saturation"] = { "pinno", 234000, "" },
-    ["target / Appearance / Power bloom softness (px)"] = { "pinno", 273000, "" },
-    ["target / Appearance / Power bloom spread (px)"] = { "pinno", 289000, "" },
-    ["target / Appearance / Power brightness %"] = { "pinno", 13000, "" },
-    ["target / Appearance / Power grain opacity"] = { "pinno", 229000, "" },
-    ["target / Appearance / Power opacity"] = { "pinno", 15000, "" },
-    ["target / Appearance / Power rim opacity"] = { "pinno", 273000, "" },
-    ["target / Appearance / Power rim thickness (px)"] = { "pinno", 564000, "" },
-    ["target / Appearance / Power saturation %"] = { "pinno", 13000, "" },
-    ["target / Appearance / Power shadow X (px)"] = { "pinno", 275000, "" },
-    ["target / Appearance / Power shadow Y (px)"] = { "pinno", 259000, "" },
-    ["target / Appearance / Power shadow opacity"] = { "pinno", 236000, "" },
-    ["target / Appearance / Power shadow softness (px)"] = { "pinno", 274000, "" },
-    ["target / Appearance / Power shadow spread (px)"] = { "pinno", 292000, "" },
-    ["target / Appearance / Power track opacity"] = { "pinno", 13000, "" },
-    ["target / Appearance / Power vibrancy %"] = { "pinno", 238000, "" },
-    ["target / Appearance / Power well opacity"] = { "pinno", 231000, "" },
-    ["target / Appearance / Rail background opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rail bevel (px)"] = { "pinno", 15000, "" },
-    ["target / Appearance / Rail border opacity"] = { "pinno", 16000, "" },
-    ["target / Appearance / Rail border thickness (px)"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rail divider opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rail divider thickness (px)"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rail glow opacity"] = { "pinno", 15600, "" },
-    ["target / Appearance / Rail glow size (px)"] = { "pinno", 16000, "" },
-    ["target / Appearance / Rail glow softness"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rail height (px)"] = { "pinno", 15000, "" },
-    ["target / Appearance / Buff border opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Aura halo opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Dispel and purge rim opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Aura halo size (px)"] = { "pinno", 14000, "" },
-    ["target / Appearance / Aura shadow opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Aura shadow size (px)"] = { "pinno", 14000, "" },
-    ["target / Appearance / Time and stack opacity"] = { "pinno", 14000, "" },
+    ["target / Appearance / Absorbs opacity"] = { "puui", 17800, "" },
+    ["target / Appearance / Angle size (px)"] = { "puui", 1880000, "" },
+    ["target / Appearance / Bloom opacity"] = { "puui", 250000, "" },
+    ["target / Appearance / Bloom saturation"] = { "puui", 250000, "" },
+    ["target / Appearance / Bloom softness (px)"] = { "puui", 477000, "" },
+    ["target / Appearance / Bloom spread (px)"] = { "puui", 310000, "" },
+    ["target / Appearance / Border opacity"] = { "puui", 338000, "" },
+    ["target / Appearance / Border thickness (px)"] = { "puui", 901000, "" },
+    ["target / Appearance / Both middle at %"] = { "puui", 337000, "" },
+    ["target / Appearance / Brightness %"] = { "puui", 13000, "" },
+    ["target / Appearance / Crest opacity"] = { "puui", 16000, "" },
+    ["target / Appearance / Crest size (px)"] = { "puui", 15600, "" },
+    ["target / Appearance / Crest box opacity"] = { "puui", 15600, "" },
+    ["target / Appearance / Room beside the crest (px)"] = { "puui", 15600, "" },
+    ["target / Appearance / Ranked line opacity"] = { "puui", 15600, "" },
+    ["target / Appearance / Ranked line size (px)"] = { "puui", 15600, "" },
+    ["target / Appearance / Ghost opacity"] = { "puui", 258000, "" },
+    ["target / Appearance / Ghost wait"] = { "puui", 239000, "" },
+    ["target / Appearance / Grain opacity"] = { "puui", 245000, "" },
+    ["target / Appearance / Heal absorbs opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Heal flash fade (ms)"] = { "puui", 228000, "" },
+    ["target / Appearance / Health background opacity"] = { "puui", 249000, "" },
+    ["target / Appearance / Health fill opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Hit flash fade (ms)"] = { "puui", 228000, "" },
+    ["target / Appearance / Hit flash thickness (px)"] = { "puui", 402000, "" },
+    ["target / Appearance / Identity opacity"] = { "puui", 324000, "" },
+    ["target / Appearance / Identity weight (px)"] = { "puui", 328000, "" },
+    ["target / Appearance / Incoming heals opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Overshield opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Power angle size (px)"] = { "puui", 739000, "" },
+    ["target / Appearance / Power bloom opacity"] = { "puui", 234000, "" },
+    ["target / Appearance / Power bloom saturation"] = { "puui", 234000, "" },
+    ["target / Appearance / Power bloom softness (px)"] = { "puui", 273000, "" },
+    ["target / Appearance / Power bloom spread (px)"] = { "puui", 289000, "" },
+    ["target / Appearance / Power brightness %"] = { "puui", 13000, "" },
+    ["target / Appearance / Power grain opacity"] = { "puui", 229000, "" },
+    ["target / Appearance / Power opacity"] = { "puui", 15000, "" },
+    ["target / Appearance / Power rim opacity"] = { "puui", 273000, "" },
+    ["target / Appearance / Power rim thickness (px)"] = { "puui", 564000, "" },
+    ["target / Appearance / Power saturation %"] = { "puui", 13000, "" },
+    ["target / Appearance / Power shadow X (px)"] = { "puui", 275000, "" },
+    ["target / Appearance / Power shadow Y (px)"] = { "puui", 259000, "" },
+    ["target / Appearance / Power shadow opacity"] = { "puui", 236000, "" },
+    ["target / Appearance / Power shadow softness (px)"] = { "puui", 274000, "" },
+    ["target / Appearance / Power shadow spread (px)"] = { "puui", 292000, "" },
+    ["target / Appearance / Power track opacity"] = { "puui", 13000, "" },
+    ["target / Appearance / Power vibrancy %"] = { "puui", 238000, "" },
+    ["target / Appearance / Power well opacity"] = { "puui", 231000, "" },
+    ["target / Appearance / Rail background opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Rail bevel (px)"] = { "puui", 15000, "" },
+    ["target / Appearance / Rail border opacity"] = { "puui", 16000, "" },
+    ["target / Appearance / Rail border thickness (px)"] = { "puui", 14000, "" },
+    ["target / Appearance / Rail divider opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Rail divider thickness (px)"] = { "puui", 14000, "" },
+    ["target / Appearance / Rail glow opacity"] = { "puui", 15600, "" },
+    ["target / Appearance / Rail glow size (px)"] = { "puui", 16000, "" },
+    ["target / Appearance / Rail glow softness"] = { "puui", 14000, "" },
+    ["target / Appearance / Rail height (px)"] = { "puui", 15000, "" },
+    ["target / Appearance / Buff border opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Aura halo opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Dispel and purge rim opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Aura halo size (px)"] = { "puui", 14000, "" },
+    ["target / Appearance / Aura shadow opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Aura shadow size (px)"] = { "puui", 14000, "" },
+    ["target / Appearance / Time and stack opacity"] = { "puui", 14000, "" },
     -- Raised in p3-settings-scale (D13), as Absorbs opacity: 14300 and 15200 with the larger kit.
-    ["target / Appearance / Expiring from (s)"] = { "pinno", 17200, "" },
-    ["target / Appearance / Rail level opacity"] = { "pinno", 18200, "" },
-    ["target / Appearance / Rail level size (px)"] = { "pinno", 15600, "" },
-    ["target / Appearance / Rail name opacity"] = { "pinno", 14000, "" },
-    ["target / Appearance / Rail name size (px)"] = { "pinno", 15600, "" },
-    ["target / Appearance / Maximum name width (px)"] = { "pinno", 15000, "" },
-    ["target / Appearance / Saturation %"] = { "pinno", 13000, "" },
-    ["target / Appearance / Shadow X (px)"] = { "pinno", 310000, "" },
-    ["target / Appearance / Shadow Y (px)"] = { "pinno", 296000, "" },
-    ["target / Appearance / Shadow opacity"] = { "pinno", 252000, "" },
-    ["target / Appearance / Shadow softness (px)"] = { "pinno", 478000, "" },
-    ["target / Appearance / Shadow spread (px)"] = { "pinno", 310000, "" },
-    ["target / Appearance / Vibrancy %"] = { "pinno", 246000, "" },
-    ["target / Appearance / Your heals opacity"] = { "pinno", 14000, "" },
-    ["target / Cast bar / Angle"] = { "pinno", 14600, "" },
-    ["target / Cast bar / Bloom opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Bloom softness"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Bloom spread"] = { "pinno", 14800, "" },
-    ["target / Cast bar / Border opacity"] = { "pinno", 14000, "" },
-    ["target / Cast bar / Brightness %"] = { "pinno", 14000, "" },
-    ["target / Cast bar / Completed hold"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Edge opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Edge size"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Far angle"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Fault line opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Fault line size"] = { "pinno", 14800, "" },
-    ["target / Cast bar / Fill opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Gap above"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Glow opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Glow size"] = { "pinno", 14800, "" },
-    ["target / Cast bar / Hatch opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Hatch size"] = { "pinno", 14800, "" },
-    ["target / Cast bar / Head opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Middle stop %"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Motion strength"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Rim opacity"] = { "pinno", 14800, "" },
-    ["target / Cast bar / Rim size"] = { "pinno", 14800, "" },
-    ["target / Cast bar / Saturation %"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Shadow X"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Shadow Y"] = { "pinno", 14800, "" },
-    ["target / Cast bar / Shadow opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Shadow softness"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Shadow spread"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Signature opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Signature reach %"] = { "pinno", 14600, "" },
-    ["target / Cast bar / Size"] = { "pinno", 14000, "" },
-    ["target / Cast bar / Strip opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Text opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Tick opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Tick size"] = { "pinno", 14600, "" },
-    ["target / Cast bar / Tracer opacity"] = { "pinno", 14600, "" },
-    ["target / Cast bar / Track opacity"] = { "pinno", 13000, "" },
-    ["target / Cast bar / Well opacity"] = { "pinno", 14600, "" },
-    ["target / Cast bar / X"] = { "pinno", 14000, "" },
-    ["target / Cast bar / Y"] = { "pinno", 14000, "" },
-    ["target / Layout / Buff size"] = { "pinno", 196000, "" },
-    ["target / Layout / Buff spacing"] = { "pinno", 198000, "" },
-    ["target / Layout / Buffs X"] = { "pinno", 195000, "" },
-    ["target / Layout / Buffs Y"] = { "pinno", 195000, "" },
-    ["target / Layout / Debuff size"] = { "pinno", 203000, "" },
-    ["target / Layout / Debuff spacing"] = { "pinno", 201000, "" },
-    ["target / Layout / Debuffs X"] = { "pinno", 194000, "" },
-    ["target / Layout / Debuffs Y"] = { "pinno", 194000, "" },
-    ["target / Layout / Gap between cast and power"] = { "pinno", 14000, "" },
-    ["target / Layout / Health to power gap"] = { "pinno", 341000, "" },
-    ["target / Layout / Icon size"] = { "pinno", 251000, "" },
-    ["target / Layout / Leader icon X"] = { "pinno", 251000, "" },
-    ["target / Layout / Leader icon Y"] = { "pinno", 251000, "" },
-    ["target / Layout / Power bar width"] = { "pinno", 15000, "" },
-    ["target / Layout / PvP icon X"] = { "pinno", 251000, "" },
-    ["target / Layout / PvP icon Y"] = { "pinno", 250000, "" },
-    ["target / Layout / Scale %"] = { "pinno", 12000, "" },
-    ["target / Visibility / Opacity"] = { "pinno", 14000, "" },
+    ["target / Appearance / Expiring from (s)"] = { "puui", 17200, "" },
+    ["target / Appearance / Rail level opacity"] = { "puui", 18200, "" },
+    ["target / Appearance / Rail level size (px)"] = { "puui", 15600, "" },
+    ["target / Appearance / Rail name opacity"] = { "puui", 14000, "" },
+    ["target / Appearance / Rail name size (px)"] = { "puui", 15600, "" },
+    ["target / Appearance / Maximum name width (px)"] = { "puui", 15000, "" },
+    ["target / Appearance / Saturation %"] = { "puui", 13000, "" },
+    ["target / Appearance / Shadow X (px)"] = { "puui", 310000, "" },
+    ["target / Appearance / Shadow Y (px)"] = { "puui", 296000, "" },
+    ["target / Appearance / Shadow opacity"] = { "puui", 252000, "" },
+    ["target / Appearance / Shadow softness (px)"] = { "puui", 478000, "" },
+    ["target / Appearance / Shadow spread (px)"] = { "puui", 310000, "" },
+    ["target / Appearance / Vibrancy %"] = { "puui", 246000, "" },
+    ["target / Appearance / Your heals opacity"] = { "puui", 14000, "" },
+    ["target / Cast bar / Angle"] = { "puui", 14600, "" },
+    ["target / Cast bar / Bloom opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Bloom softness"] = { "puui", 13000, "" },
+    ["target / Cast bar / Bloom spread"] = { "puui", 14800, "" },
+    ["target / Cast bar / Border opacity"] = { "puui", 14000, "" },
+    ["target / Cast bar / Brightness %"] = { "puui", 14000, "" },
+    ["target / Cast bar / Completed hold"] = { "puui", 13000, "" },
+    ["target / Cast bar / Edge opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Edge size"] = { "puui", 13000, "" },
+    ["target / Cast bar / Far angle"] = { "puui", 13000, "" },
+    ["target / Cast bar / Fault line opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Fault line size"] = { "puui", 14800, "" },
+    ["target / Cast bar / Fill opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Gap above"] = { "puui", 13000, "" },
+    ["target / Cast bar / Glow opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Glow size"] = { "puui", 14800, "" },
+    ["target / Cast bar / Hatch opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Hatch size"] = { "puui", 14800, "" },
+    ["target / Cast bar / Head opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Middle stop %"] = { "puui", 13000, "" },
+    ["target / Cast bar / Motion strength"] = { "puui", 13000, "" },
+    ["target / Cast bar / Opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Rim opacity"] = { "puui", 14800, "" },
+    ["target / Cast bar / Rim size"] = { "puui", 14800, "" },
+    ["target / Cast bar / Saturation %"] = { "puui", 13000, "" },
+    ["target / Cast bar / Shadow X"] = { "puui", 13000, "" },
+    ["target / Cast bar / Shadow Y"] = { "puui", 14800, "" },
+    ["target / Cast bar / Shadow opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Shadow softness"] = { "puui", 13000, "" },
+    ["target / Cast bar / Shadow spread"] = { "puui", 13000, "" },
+    ["target / Cast bar / Signature opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Signature reach %"] = { "puui", 14600, "" },
+    ["target / Cast bar / Size"] = { "puui", 14000, "" },
+    ["target / Cast bar / Strip opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Text opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Tick opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Tick size"] = { "puui", 14600, "" },
+    ["target / Cast bar / Tracer opacity"] = { "puui", 14600, "" },
+    ["target / Cast bar / Track opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Well opacity"] = { "puui", 14600, "" },
+    ["target / Cast bar / X"] = { "puui", 14000, "" },
+    ["target / Cast bar / Y"] = { "puui", 14000, "" },
+    ["target / Layout / Buff size"] = { "puui", 196000, "" },
+    ["target / Layout / Buff spacing"] = { "puui", 198000, "" },
+    ["target / Layout / Buffs X"] = { "puui", 195000, "" },
+    ["target / Layout / Buffs Y"] = { "puui", 195000, "" },
+    ["target / Layout / Debuff size"] = { "puui", 203000, "" },
+    ["target / Layout / Debuff spacing"] = { "puui", 201000, "" },
+    ["target / Layout / Debuffs X"] = { "puui", 194000, "" },
+    ["target / Layout / Debuffs Y"] = { "puui", 194000, "" },
+    ["target / Layout / Gap between cast and power"] = { "puui", 14000, "" },
+    ["target / Layout / Health to power gap"] = { "puui", 341000, "" },
+    ["target / Layout / Icon size"] = { "puui", 251000, "" },
+    ["target / Layout / Leader icon X"] = { "puui", 251000, "" },
+    ["target / Layout / Leader icon Y"] = { "puui", 251000, "" },
+    ["target / Layout / Power bar width"] = { "puui", 15000, "" },
+    ["target / Layout / PvP icon X"] = { "puui", 251000, "" },
+    ["target / Layout / PvP icon Y"] = { "puui", 250000, "" },
+    ["target / Layout / Scale %"] = { "puui", 12000, "" },
+    ["target / Visibility / Opacity"] = { "puui", 14000, "" },
 }
 
 -- Sliders that take input only on the xp bar's classic look, swept with the bar on it (Fill
 -- strength reaches only Material C). Rows as in SLIDERS.
 local CLASSIC_SLIDERS = {
-    ["xp / Appearance / Fill strength"] = { "pinno", 59000, "" },
+    ["xp / Appearance / Fill strength"] = { "puui", 59000, "" },
 }
 
 -- Those that take input only on the look the experience bar had before the comic one, swept with the bar on it.
 local CURRENT_SLIDERS = {
-    ["xp / Appearance / Bloom opacity"] = { "pinno", 71000, "" },
-    ["xp / Appearance / Bloom softness"] = { "pinno", 42200, "" },
-    ["xp / Appearance / Bloom spread"] = { "pinno", 42100, "" },
-    ["xp / Appearance / Shadow softness"] = { "pinno", 88000, "" },
+    ["xp / Appearance / Bloom opacity"] = { "puui", 71000, "" },
+    ["xp / Appearance / Bloom softness"] = { "puui", 42200, "" },
+    ["xp / Appearance / Bloom spread"] = { "puui", 42100, "" },
+    ["xp / Appearance / Shadow softness"] = { "puui", 88000, "" },
 }
 
 -- Those of the data bar in Daylight UI's look, with the slanted line on.
@@ -656,29 +656,29 @@ local DATABAR_SLIDERS = {
     ["databar / Bar / Data bar slant angle"] = { "daylight", 2367000, "" },
 }
 for _, name in ipairs({ "Data bar line thickness", "Data bar line opacity", "Slanted end length" }) do
-    DATABAR_SLIDERS["databar / Line and border / " .. name] = { "pinno", 545000, "" }
+    DATABAR_SLIDERS["databar / Line and border / " .. name] = { "puui", 545000, "" }
 end
 
 -- Sliders that take input only on the chat window's header band look (ChatPanel "tonal"), swept
 -- with the window on it. Rows as in SLIDERS.
 local TONAL_CHAT_SLIDERS = {
-    ["chat / Appearance / Primary reach"] = { "pinno", 93100, "" },
-    ["chat / Appearance / Window border opacity"] = { "pinno", 100000, "" },
-    ["chat / Appearance / Secondary reach"] = { "pinno", 93000, "" },
-    ["chat / Appearance / Primary corner length"] = { "pinno", 93000, "" },
-    ["chat / Appearance / Secondary corner length"] = { "pinno", 111500, "" }, -- measured 106100 with the typing field
-    ["chat / Appearance / Primary corner weight"] = { "pinno", 114600, "" }, -- measured 109100 with the typing field
-    ["chat / Appearance / Secondary corner weight"] = { "pinno", 114500, "" }, -- measured 109000 with the typing field
-    ["chat / Appearance / Overall"] = { "pinno", 90300, "" },
-    ["chat / Appearance / Background"] = { "pinno", 89300, "" },
-    ["chat / Appearance / Supporting"] = { "pinno", 89400, "" },
-    ["chat / Appearance / Accents"] = { "pinno", 108200, "" }, -- measured 103000 with the typing field
+    ["chat / Appearance / Primary reach"] = { "puui", 93100, "" },
+    ["chat / Appearance / Window border opacity"] = { "puui", 100000, "" },
+    ["chat / Appearance / Secondary reach"] = { "puui", 93000, "" },
+    ["chat / Appearance / Primary corner length"] = { "puui", 93000, "" },
+    ["chat / Appearance / Secondary corner length"] = { "puui", 111500, "" }, -- measured 106100 with the typing field
+    ["chat / Appearance / Primary corner weight"] = { "puui", 114600, "" }, -- measured 109100 with the typing field
+    ["chat / Appearance / Secondary corner weight"] = { "puui", 114500, "" }, -- measured 109000 with the typing field
+    ["chat / Appearance / Overall"] = { "puui", 90300, "" },
+    ["chat / Appearance / Background"] = { "puui", 89300, "" },
+    ["chat / Appearance / Supporting"] = { "puui", 89400, "" },
+    ["chat / Appearance / Accents"] = { "puui", 108200, "" }, -- measured 103000 with the typing field
 }
 
 -- Party's sliders update the readout while held and change the secure layout once
 -- on release. Each measured 11200 instructions in the worst held frame.
 local PARTY_SLIDERS = {
-    General = { "Width", "Body height", "Right angle cut", "Rail height", "Power height", "Power gap", "Member spacing" },
+    General = { "Width", "Body height", "Right angle cut", "Rail height", "Member spacing" },
     Health = { "Fill opacity (%)", "Stripe opacity (%)", "Stripe spacing", "Well opacity (%)", "Line opacity (%)",
         "Line thickness", "Text opacity (%)", "Text size", "Inset from end", "Vertical offset",
         "Text shadow opacity (%)", "Text shadow X", "Text shadow Y", "Darkness (%)" },
@@ -689,7 +689,7 @@ local PARTY_SLIDERS = {
         "Outline opacity (%)", "Outline thickness", "Outline distance" },
     Rail = { "Well opacity (%)", "Rim opacity (%)", "Rim thickness", "Level opacity (%)", "Level size",
         "Divider opacity (%)", "Divider thickness", "Name opacity (%)", "Name size" },
-    Power = { "Fill opacity (%)", "Well opacity (%)", "Rim opacity (%)", "Thickness" },
+    Power = { "Power height", "Power gap", "Fill opacity (%)", "Well opacity (%)", "Rim opacity (%)", "Thickness" },
     Cast = { "Height", "Gap", "End cut", "Tail cut", "Middle stop (%)", "Fill opacity (%)", "Well opacity (%)",
         "Hold (seconds)", "Rim opacity (%)", "Rim width", "Leading glow opacity (%)", "Leading glow width",
         "Leading edge opacity (%)", "Leading edge width", "Bloom opacity (%)", "Bloom softness", "Bloom spread",
@@ -708,12 +708,12 @@ local PARTY_SLIDERS = {
     Dispel = { "Square size", "Square opacity (%)", "Rim opacity (%)", "Rim thickness", "Height", "Highlight opacity (%)" },
 }
 for tab, names in pairs(PARTY_SLIDERS) do
-    for _, name in ipairs(names) do SLIDERS["party / " .. tab .. " / " .. name] = { "pinno", 14000, "" } end
+    for _, name in ipairs(names) do SLIDERS["party / " .. tab .. " / " .. name] = { "puui", 14000, "" } end
 end
 
 -- Raid's sliders follow Party's: the readout while held, the forty secure buttons once on release.
 local RAID_SLIDERS = {
-    General = { "Groups shown", "Width", "Height", "Right angle cut", "Power height", "Member spacing",
+    General = { "Groups shown", "Width", "Height", "Right angle cut", "Member spacing",
         "Group spacing" },
     Health = { "Fill opacity (%)", "Stripe opacity (%)", "Stripe spacing", "Well opacity (%)", "Line opacity (%)",
         "Line thickness" },
@@ -722,7 +722,7 @@ local RAID_SLIDERS = {
     Text = { "Name opacity (%)", "Name size", "Percent opacity (%)", "Percent size", "Name shadow opacity (%)",
         "Name shadow X", "Name shadow Y", "Percent shadow opacity (%)", "Percent shadow X", "Percent shadow Y",
         "Name darkness (%)", "Percent darkness (%)" },
-    Power = { "Fill opacity (%)", "Well opacity (%)" },
+    Power = { "Power height", "Fill opacity (%)", "Well opacity (%)" },
     -- R2: every new layer's opacity and size, measured at 11200 like the rest.
     States = { "Word opacity (%)", "Word size", "Power fill opacity (%)", "Dead fill opacity (%)",
         "Ghost fill opacity (%)", "Offline fill opacity (%)", "Line opacity (%)", "Line thickness",
@@ -739,7 +739,7 @@ local RAID_SLIDERS = {
         "Highlight opacity (%)" },
 }
 for tab, names in pairs(RAID_SLIDERS) do
-    for _, name in ipairs(names) do SLIDERS["raid / " .. tab .. " / " .. name] = { "pinno", 14000, "" } end
+    for _, name in ipairs(names) do SLIDERS["raid / " .. tab .. " / " .. name] = { "puui", 14000, "" } end
 end
 
 -- The target of target's sliders (docs/tasks/p1-tot.yaml): its own page, alone in file n, since
@@ -836,125 +836,125 @@ local TOT_BUDGET = {
 }
 for tab, names in pairs(TOT_SLIDERS) do
     for _, name in ipairs(names) do
-        SLIDERS["targettarget / " .. tab .. " / " .. name] = { "pinno", TOT_BUDGET[name], "" }
+        SLIDERS["targettarget / " .. tab .. " / " .. name] = { "puui", TOT_BUDGET[name], "" }
     end
 end
 
 -- The focus's sliders (docs/tasks/p2-secondary.yaml): its own page, alone in file o, measured
 -- there with the focus on, plus about a fifth.
 local FOCUS_SLIDERS = {
-    ["focus / Cast bar / Angle"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Bloom opacity"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Bloom softness"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Bloom spread"] = { "pinno", 16500, "" },
-    ["focus / Cast bar / Border opacity"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Brightness %"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Completed hold"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Edge opacity"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Edge size"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Far angle"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Fault line opacity"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Fault line size"] = { "pinno", 16500, "" },
-    ["focus / Cast bar / Fill opacity"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Gap above"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Glow opacity"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Glow size"] = { "pinno", 16500, "" },
-    ["focus / Cast bar / Hatch opacity"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Hatch size"] = { "pinno", 16500, "" },
-    ["focus / Cast bar / Head opacity"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Middle stop %"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Motion strength"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Opacity"] = { "pinno", 14000, "" },
-    ["focus / Cast bar / Rim opacity"] = { "pinno", 16500, "" },
-    ["focus / Cast bar / Rim size"] = { "pinno", 16500, "" },
-    ["focus / Cast bar / Saturation %"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Shadow X"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Shadow Y"] = { "pinno", 16500, "" },
-    ["focus / Cast bar / Shadow opacity"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Shadow softness"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Shadow spread"] = { "pinno", 15000, "" },
-    ["focus / Cast bar / Signature opacity"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Signature reach %"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Size"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Strip opacity"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Text opacity"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Tick opacity"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Tick size"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Tracer opacity"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Track opacity"] = { "pinno", 14500, "" },
-    ["focus / Cast bar / Well opacity"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / X"] = { "pinno", 16000, "" },
-    ["focus / Cast bar / Y"] = { "pinno", 16000, "" },
-    ["focus / General / Height (px)"] = { "pinno", 662500, "" },
-    ["focus / General / Scale %"] = { "pinno", 14000, "" },
-    ["focus / General / Width (px)"] = { "pinno", 521500, "" },
-    ["focus / Health / Angle size (px)"] = { "pinno", 666000, "" },
-    ["focus / Health / Bloom opacity"] = { "pinno", 167000, "" },
-    ["focus / Health / Bloom saturation"] = { "pinno", 103500, "" },
-    ["focus / Health / Bloom softness (px)"] = { "pinno", 129000, "" },
-    ["focus / Health / Bloom spread (px)"] = { "pinno", 132500, "" },
-    ["focus / Health / Border opacity"] = { "pinno", 147500, "" },
-    ["focus / Health / Border thickness (px)"] = { "pinno", 501000, "" },
-    ["focus / Health / Both middle at %"] = { "pinno", 177000, "" },
-    ["focus / Health / Ghost opacity"] = { "pinno", 108000, "" },
-    ["focus / Health / Ghost wait"] = { "pinno", 102000, "" },
-    ["focus / Health / Grain opacity"] = { "pinno", 94000, "" },
-    ["focus / Health / Hatch opacity (%)"] = { "pinno", 176500, "" },
-    ["focus / Health / Hatch spacing (px)"] = { "pinno", 174500, "" },
-    ["focus / Health / Heal flash fade (ms)"] = { "pinno", 93000, "" },
-    ["focus / Health / Health background opacity"] = { "pinno", 103000, "" },
-    ["focus / Health / Health fill opacity (%)"] = { "pinno", 177500, "" },
-    ["focus / Health / Hit flash fade (ms)"] = { "pinno", 93000, "" },
-    ["focus / Health / Hit flash thickness (px)"] = { "pinno", 157000, "" },
-    ["focus / Health / Identity opacity"] = { "pinno", 137000, "" },
-    ["focus / Health / Identity weight (px)"] = { "pinno", 138500, "" },
-    ["focus / Health / Shadow X (px)"] = { "pinno", 128000, "" },
-    ["focus / Health / Shadow Y (px)"] = { "pinno", 128000, "" },
-    ["focus / Health / Shadow opacity"] = { "pinno", 103500, "" },
-    ["focus / Health / Shadow softness (px)"] = { "pinno", 129000, "" },
-    ["focus / Health / Shadow spread (px)"] = { "pinno", 134000, "" },
-    ["focus / Health / Vibrancy %"] = { "pinno", 105000, "" },
-    ["focus / Power / Power background opacity (%)"] = { "pinno", 97000, "" },
-    ["focus / Power / Power border opacity (%)"] = { "pinno", 104000, "" },
-    ["focus / Power / Power border thickness (px)"] = { "pinno", 125000, "" },
-    ["focus / Power / Power fill opacity (%)"] = { "pinno", 96000, "" },
-    ["focus / Power / Power gap (px)"] = { "pinno", 198000, "" },
-    ["focus / Power / Power height (px)"] = { "pinno", 249000, "" },
-    ["focus / Power / Power value opacity (%)"] = { "pinno", 169500, "" },
-    ["focus / Power / Power value size (px)"] = { "pinno", 169500, "" },
-    ["focus / Predictions / Absorbs opacity"] = { "pinno", 29000, "" },
-    ["focus / Predictions / Heal absorbs opacity"] = { "pinno", 29000, "" },
-    ["focus / Predictions / Incoming heals opacity"] = { "pinno", 29500, "" },
-    ["focus / Predictions / Overshield opacity"] = { "pinno", 31000, "" },
-    ["focus / Predictions / Your heals opacity"] = { "pinno", 31000, "" },
-    ["focus / Threat / Threat offset (px)"] = { "pinno", 98000, "" },
-    ["focus / Threat / Threat opacity (%)"] = { "pinno", 17000, "" },
-    ["focus / Threat / Threat thickness (px)"] = { "pinno", 100000, "" },
-    ["focus / Rail / Rail X"] = { "pinno", 30500, "" },
-    ["focus / Rail / Rail Y"] = { "pinno", 30500, "" },
-    ["focus / Rail / Rail background opacity (%)"] = { "pinno", 168000, "" },
-    ["focus / Rail / Rail bevel (px)"] = { "pinno", 419500, "" },
-    ["focus / Rail / Rail border opacity (%)"] = { "pinno", 199000, "" },
-    ["focus / Rail / Rail border thickness (px)"] = { "pinno", 419500, "" },
-    ["focus / Rail / Rail glow opacity (%)"] = { "pinno", 168000, "" },
-    ["focus / Rail / Rail glow size (px)"] = { "pinno", 168000, "" },
-    ["focus / Rail / Rail glow softness"] = { "pinno", 167500, "" },
-    ["focus / Rail / Rail height (px)"] = { "pinno", 374500, "" },
-    ["focus / Rail / Rail name opacity (%)"] = { "pinno", 167500, "" },
-    ["focus / Rail / Rail name size (px)"] = { "pinno", 170500, "" },
-    ["focus / Rail / Maximum name width (px)"] = { "pinno", 168500, "" },
-    ["focus / Text / Name opacity (%)"] = { "pinno", 165000, "" },
-    ["focus / Text / Name size (px)"] = { "pinno", 166500, "" },
-    ["focus / Text / Percent opacity (%)"] = { "pinno", 165500, "" },
-    ["focus / Text / Percent size (px)"] = { "pinno", 174500, "" },
-    ["focus / Text / Name shadow opacity (%)"] = { "pinno", 180000, "" },
-    ["focus / Text / Name shadow X (px)"] = { "pinno", 180000, "" },
-    ["focus / Text / Name shadow Y (px)"] = { "pinno", 180000, "" },
-    ["focus / Text / Percent shadow opacity (%)"] = { "pinno", 180000, "" },
-    ["focus / Text / Percent shadow X (px)"] = { "pinno", 180000, "" },
-    ["focus / Text / Percent shadow Y (px)"] = { "pinno", 180000, "" },
-    ["focus / Text / Name darkness (%)"] = { "pinno", 180000, "" },
-    ["focus / Text / Percent darkness (%)"] = { "pinno", 180000, "" },
+    ["focus / Cast bar / Angle"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Bloom opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Bloom softness"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Bloom spread"] = { "puui", 16500, "" },
+    ["focus / Cast bar / Border opacity"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Brightness %"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Completed hold"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Edge opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Edge size"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Far angle"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Fault line opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Fault line size"] = { "puui", 16500, "" },
+    ["focus / Cast bar / Fill opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Gap above"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Glow opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Glow size"] = { "puui", 16500, "" },
+    ["focus / Cast bar / Hatch opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Hatch size"] = { "puui", 16500, "" },
+    ["focus / Cast bar / Head opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Middle stop %"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Motion strength"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Opacity"] = { "puui", 14000, "" },
+    ["focus / Cast bar / Rim opacity"] = { "puui", 16500, "" },
+    ["focus / Cast bar / Rim size"] = { "puui", 16500, "" },
+    ["focus / Cast bar / Saturation %"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Shadow X"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Shadow Y"] = { "puui", 16500, "" },
+    ["focus / Cast bar / Shadow opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Shadow softness"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Shadow spread"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Signature opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Signature reach %"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Size"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Strip opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Text opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Tick opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Tick size"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Tracer opacity"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Track opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Well opacity"] = { "puui", 16000, "" },
+    ["focus / Cast bar / X"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Y"] = { "puui", 16000, "" },
+    ["focus / General / Height (px)"] = { "puui", 662500, "" },
+    ["focus / General / Scale %"] = { "puui", 14000, "" },
+    ["focus / General / Width (px)"] = { "puui", 521500, "" },
+    ["focus / Health / Angle size (px)"] = { "puui", 666000, "" },
+    ["focus / Health / Bloom opacity"] = { "puui", 167000, "" },
+    ["focus / Health / Bloom saturation"] = { "puui", 103500, "" },
+    ["focus / Health / Bloom softness (px)"] = { "puui", 129000, "" },
+    ["focus / Health / Bloom spread (px)"] = { "puui", 132500, "" },
+    ["focus / Health / Border opacity"] = { "puui", 147500, "" },
+    ["focus / Health / Border thickness (px)"] = { "puui", 501000, "" },
+    ["focus / Health / Both middle at %"] = { "puui", 177000, "" },
+    ["focus / Health / Ghost opacity"] = { "puui", 108000, "" },
+    ["focus / Health / Ghost wait"] = { "puui", 102000, "" },
+    ["focus / Health / Grain opacity"] = { "puui", 94000, "" },
+    ["focus / Health / Hatch opacity (%)"] = { "puui", 176500, "" },
+    ["focus / Health / Hatch spacing (px)"] = { "puui", 174500, "" },
+    ["focus / Health / Heal flash fade (ms)"] = { "puui", 93000, "" },
+    ["focus / Health / Health background opacity"] = { "puui", 103000, "" },
+    ["focus / Health / Health fill opacity (%)"] = { "puui", 177500, "" },
+    ["focus / Health / Hit flash fade (ms)"] = { "puui", 93000, "" },
+    ["focus / Health / Hit flash thickness (px)"] = { "puui", 157000, "" },
+    ["focus / Health / Identity opacity"] = { "puui", 137000, "" },
+    ["focus / Health / Identity weight (px)"] = { "puui", 138500, "" },
+    ["focus / Health / Shadow X (px)"] = { "puui", 128000, "" },
+    ["focus / Health / Shadow Y (px)"] = { "puui", 128000, "" },
+    ["focus / Health / Shadow opacity"] = { "puui", 103500, "" },
+    ["focus / Health / Shadow softness (px)"] = { "puui", 129000, "" },
+    ["focus / Health / Shadow spread (px)"] = { "puui", 134000, "" },
+    ["focus / Health / Vibrancy %"] = { "puui", 105000, "" },
+    ["focus / Power / Power background opacity (%)"] = { "puui", 97000, "" },
+    ["focus / Power / Power border opacity (%)"] = { "puui", 104000, "" },
+    ["focus / Power / Power border thickness (px)"] = { "puui", 125000, "" },
+    ["focus / Power / Power fill opacity (%)"] = { "puui", 96000, "" },
+    ["focus / Power / Power gap (px)"] = { "puui", 198000, "" },
+    ["focus / Power / Power height (px)"] = { "puui", 249000, "" },
+    ["focus / Power / Power value opacity (%)"] = { "puui", 169500, "" },
+    ["focus / Power / Power value size (px)"] = { "puui", 169500, "" },
+    ["focus / Predictions / Absorbs opacity"] = { "puui", 29000, "" },
+    ["focus / Predictions / Heal absorbs opacity"] = { "puui", 29000, "" },
+    ["focus / Predictions / Incoming heals opacity"] = { "puui", 29500, "" },
+    ["focus / Predictions / Overshield opacity"] = { "puui", 31000, "" },
+    ["focus / Predictions / Your heals opacity"] = { "puui", 31000, "" },
+    ["focus / Threat / Threat offset (px)"] = { "puui", 98000, "" },
+    ["focus / Threat / Threat opacity (%)"] = { "puui", 17000, "" },
+    ["focus / Threat / Threat thickness (px)"] = { "puui", 100000, "" },
+    ["focus / Rail / Rail X"] = { "puui", 30500, "" },
+    ["focus / Rail / Rail Y"] = { "puui", 30500, "" },
+    ["focus / Rail / Rail background opacity (%)"] = { "puui", 168000, "" },
+    ["focus / Rail / Rail bevel (px)"] = { "puui", 419500, "" },
+    ["focus / Rail / Rail border opacity (%)"] = { "puui", 199000, "" },
+    ["focus / Rail / Rail border thickness (px)"] = { "puui", 419500, "" },
+    ["focus / Rail / Rail glow opacity (%)"] = { "puui", 168000, "" },
+    ["focus / Rail / Rail glow size (px)"] = { "puui", 168000, "" },
+    ["focus / Rail / Rail glow softness"] = { "puui", 167500, "" },
+    ["focus / Rail / Rail height (px)"] = { "puui", 374500, "" },
+    ["focus / Rail / Rail name opacity (%)"] = { "puui", 167500, "" },
+    ["focus / Rail / Rail name size (px)"] = { "puui", 170500, "" },
+    ["focus / Rail / Maximum name width (px)"] = { "puui", 168500, "" },
+    ["focus / Text / Name opacity (%)"] = { "puui", 165000, "" },
+    ["focus / Text / Name size (px)"] = { "puui", 166500, "" },
+    ["focus / Text / Percent opacity (%)"] = { "puui", 165500, "" },
+    ["focus / Text / Percent size (px)"] = { "puui", 174500, "" },
+    ["focus / Text / Name shadow opacity (%)"] = { "puui", 180000, "" },
+    ["focus / Text / Name shadow X (px)"] = { "puui", 180000, "" },
+    ["focus / Text / Name shadow Y (px)"] = { "puui", 180000, "" },
+    ["focus / Text / Percent shadow opacity (%)"] = { "puui", 180000, "" },
+    ["focus / Text / Percent shadow X (px)"] = { "puui", 180000, "" },
+    ["focus / Text / Percent shadow Y (px)"] = { "puui", 180000, "" },
+    ["focus / Text / Name darkness (%)"] = { "puui", 180000, "" },
+    ["focus / Text / Percent darkness (%)"] = { "puui", 180000, "" },
 }
 for name, row in pairs(FOCUS_SLIDERS) do SLIDERS[name] = row end
 
@@ -970,148 +970,148 @@ local PET_SLIDERS = {
 
     -- Height lowered 463500 to 274000 at the merge with p3-settings-global (2026-12-18): the
     -- combined code measures 228300. Measured plus about a fifth.
-    ["pet / General / Height (px)"] = { "pinno", 274000, "" },
-    ["pet / General / Scale %"] = { "pinno", 14000, "" },
-    ["pet / General / Width (px)"] = { "pinno", 393500, "" },
-    ["pet / Power / Power value opacity (%)"] = { "pinno", 154000, "" },
-    ["pet / Power / Power value size (px)"] = { "pinno", 154000, "" },
-    ["pet / Predictions / Absorbs opacity"] = { "pinno", 29000, "" },
-    ["pet / Predictions / Heal absorbs opacity"] = { "pinno", 29000, "" },
-    ["pet / Predictions / Incoming heals opacity"] = { "pinno", 29500, "" },
-    ["pet / Predictions / Overshield opacity"] = { "pinno", 29000, "" },
-    ["pet / Predictions / Your heals opacity"] = { "pinno", 29500, "" },
-    ["pet / Happiness / Happiness X"] = { "pinno", 150000, "" },
-    ["pet / Happiness / Happiness Y"] = { "pinno", 150000, "" },
-    ["pet / Happiness / Happiness gap (px)"] = { "pinno", 150000, "" },
-    ["pet / Happiness / Happiness opacity (%)"] = { "pinno", 150000, "" },
-    ["pet / Happiness / Happiness size (px)"] = { "pinno", 150500, "" },
-    ["pet / Health / Angle size (px)"] = { "pinno", 575000, "" },
-    ["pet / Health / Bloom opacity"] = { "pinno", 100000, "" },
-    ["pet / Health / Bloom saturation"] = { "pinno", 100000, "" },
-    ["pet / Health / Bloom softness (px)"] = { "pinno", 121000, "" },
-    ["pet / Health / Bloom spread (px)"] = { "pinno", 125000, "" },
-    ["pet / Health / Border opacity"] = { "pinno", 103500, "" },
-    ["pet / Health / Border thickness (px)"] = { "pinno", 156300, "" }, -- measured 149100 with every unit frame linked to Global appearance, was 145000
-    ["pet / Health / Both middle at %"] = { "pinno", 162000, "" },
-    ["pet / Health / Ghost opacity"] = { "pinno", 106000, "" },
-    ["pet / Health / Ghost wait"] = { "pinno", 99500, "" },
-    ["pet / Health / Grain opacity"] = { "pinno", 90000, "" },
-    ["pet / Health / Hatch opacity (%)"] = { "pinno", 160000, "" },
-    ["pet / Health / Hatch spacing (px)"] = { "pinno", 160000, "" },
-    ["pet / Health / Heal flash fade (ms)"] = { "pinno", 89000, "" },
-    ["pet / Health / Health background opacity"] = { "pinno", 98500, "" },
-    ["pet / Health / Health fill opacity (%)"] = { "pinno", 162000, "" },
-    ["pet / Health / Hit flash fade (ms)"] = { "pinno", 89000, "" },
-    ["pet / Health / Hit flash thickness (px)"] = { "pinno", 154000, "" },
-    ["pet / Health / Identity opacity"] = { "pinno", 104000, "" },
-    ["pet / Health / Identity weight (px)"] = { "pinno", 104000, "" },
-    ["pet / Health / Shadow X (px)"] = { "pinno", 123000, "" },
-    ["pet / Health / Shadow Y (px)"] = { "pinno", 121000, "" },
-    ["pet / Health / Shadow opacity"] = { "pinno", 98500, "" },
-    ["pet / Health / Shadow softness (px)"] = { "pinno", 119500, "" },
-    ["pet / Health / Shadow spread (px)"] = { "pinno", 123500, "" },
-    ["pet / Health / Vibrancy %"] = { "pinno", 100500, "" },
-    ["pet / Power / Power background opacity (%)"] = { "pinno", 93000, "" },
-    ["pet / Power / Power border opacity (%)"] = { "pinno", 99500, "" },
-    ["pet / Power / Power border thickness (px)"] = { "pinno", 122000, "" },
-    ["pet / Power / Power fill opacity (%)"] = { "pinno", 93000, "" },
-    ["pet / Power / Power gap (px)"] = { "pinno", 180500, "" },
-    ["pet / Power / Power height (px)"] = { "pinno", 231500, "" },
-    ["pet / Text / Name opacity (%)"] = { "pinno", 152000, "" },
-    ["pet / Text / Name size (px)"] = { "pinno", 151500, "" },
-    ["pet / Text / Percent opacity (%)"] = { "pinno", 152500, "" },
-    ["pet / Text / Percent size (px)"] = { "pinno", 159500, "" },
-    ["pet / Text / Name shadow opacity (%)"] = { "pinno", 165000, "" },
-    ["pet / Text / Name shadow X (px)"] = { "pinno", 165000, "" },
-    ["pet / Text / Name shadow Y (px)"] = { "pinno", 165000, "" },
-    ["pet / Text / Percent shadow opacity (%)"] = { "pinno", 165000, "" },
-    ["pet / Text / Percent shadow X (px)"] = { "pinno", 165000, "" },
-    ["pet / Text / Percent shadow Y (px)"] = { "pinno", 165000, "" },
-    ["pet / Text / Name darkness (%)"] = { "pinno", 165000, "" },
-    ["pet / Text / Percent darkness (%)"] = { "pinno", 165000, "" },
+    ["pet / General / Height (px)"] = { "puui", 274000, "" },
+    ["pet / General / Scale %"] = { "puui", 14000, "" },
+    ["pet / General / Width (px)"] = { "puui", 393500, "" },
+    ["pet / Power / Power value opacity (%)"] = { "puui", 154000, "" },
+    ["pet / Power / Power value size (px)"] = { "puui", 154000, "" },
+    ["pet / Predictions / Absorbs opacity"] = { "puui", 29000, "" },
+    ["pet / Predictions / Heal absorbs opacity"] = { "puui", 29000, "" },
+    ["pet / Predictions / Incoming heals opacity"] = { "puui", 29500, "" },
+    ["pet / Predictions / Overshield opacity"] = { "puui", 29000, "" },
+    ["pet / Predictions / Your heals opacity"] = { "puui", 29500, "" },
+    ["pet / Happiness / Happiness X"] = { "puui", 150000, "" },
+    ["pet / Happiness / Happiness Y"] = { "puui", 150000, "" },
+    ["pet / Happiness / Happiness gap (px)"] = { "puui", 150000, "" },
+    ["pet / Happiness / Happiness opacity (%)"] = { "puui", 150000, "" },
+    ["pet / Happiness / Happiness size (px)"] = { "puui", 150500, "" },
+    ["pet / Health / Angle size (px)"] = { "puui", 575000, "" },
+    ["pet / Health / Bloom opacity"] = { "puui", 100000, "" },
+    ["pet / Health / Bloom saturation"] = { "puui", 100000, "" },
+    ["pet / Health / Bloom softness (px)"] = { "puui", 121000, "" },
+    ["pet / Health / Bloom spread (px)"] = { "puui", 125000, "" },
+    ["pet / Health / Border opacity"] = { "puui", 103500, "" },
+    ["pet / Health / Border thickness (px)"] = { "puui", 156300, "" }, -- measured 149100 with every unit frame linked to Global appearance, was 145000
+    ["pet / Health / Both middle at %"] = { "puui", 162000, "" },
+    ["pet / Health / Ghost opacity"] = { "puui", 106000, "" },
+    ["pet / Health / Ghost wait"] = { "puui", 99500, "" },
+    ["pet / Health / Grain opacity"] = { "puui", 90000, "" },
+    ["pet / Health / Hatch opacity (%)"] = { "puui", 160000, "" },
+    ["pet / Health / Hatch spacing (px)"] = { "puui", 160000, "" },
+    ["pet / Health / Heal flash fade (ms)"] = { "puui", 89000, "" },
+    ["pet / Health / Health background opacity"] = { "puui", 98500, "" },
+    ["pet / Health / Health fill opacity (%)"] = { "puui", 162000, "" },
+    ["pet / Health / Hit flash fade (ms)"] = { "puui", 89000, "" },
+    ["pet / Health / Hit flash thickness (px)"] = { "puui", 154000, "" },
+    ["pet / Health / Identity opacity"] = { "puui", 104000, "" },
+    ["pet / Health / Identity weight (px)"] = { "puui", 104000, "" },
+    ["pet / Health / Shadow X (px)"] = { "puui", 123000, "" },
+    ["pet / Health / Shadow Y (px)"] = { "puui", 121000, "" },
+    ["pet / Health / Shadow opacity"] = { "puui", 98500, "" },
+    ["pet / Health / Shadow softness (px)"] = { "puui", 119500, "" },
+    ["pet / Health / Shadow spread (px)"] = { "puui", 123500, "" },
+    ["pet / Health / Vibrancy %"] = { "puui", 100500, "" },
+    ["pet / Power / Power background opacity (%)"] = { "puui", 93000, "" },
+    ["pet / Power / Power border opacity (%)"] = { "puui", 99500, "" },
+    ["pet / Power / Power border thickness (px)"] = { "puui", 122000, "" },
+    ["pet / Power / Power fill opacity (%)"] = { "puui", 93000, "" },
+    ["pet / Power / Power gap (px)"] = { "puui", 180500, "" },
+    ["pet / Power / Power height (px)"] = { "puui", 231500, "" },
+    ["pet / Text / Name opacity (%)"] = { "puui", 152000, "" },
+    ["pet / Text / Name size (px)"] = { "puui", 151500, "" },
+    ["pet / Text / Percent opacity (%)"] = { "puui", 152500, "" },
+    ["pet / Text / Percent size (px)"] = { "puui", 159500, "" },
+    ["pet / Text / Name shadow opacity (%)"] = { "puui", 165000, "" },
+    ["pet / Text / Name shadow X (px)"] = { "puui", 165000, "" },
+    ["pet / Text / Name shadow Y (px)"] = { "puui", 165000, "" },
+    ["pet / Text / Percent shadow opacity (%)"] = { "puui", 165000, "" },
+    ["pet / Text / Percent shadow X (px)"] = { "puui", 165000, "" },
+    ["pet / Text / Percent shadow Y (px)"] = { "puui", 165000, "" },
+    ["pet / Text / Name darkness (%)"] = { "puui", 165000, "" },
+    ["pet / Text / Percent darkness (%)"] = { "puui", 165000, "" },
 }
 for name, row in pairs(PET_SLIDERS) do SLIDERS[name] = row end
 
 -- The PvP frames' sliders and their portraits' (docs/tasks/lane-look-pvp.yaml): three live frames and two in the preview, each
 -- row measured plus a fifth.
 local ARENA_SLIDERS = {
-    ["arena / General / Gap between frames (px)"] = { "pinno", 931500, "" },
-    ["arena / General / Height (px)"] = { "pinno", 3427400, "" },
-    ["arena / General / Scale %"] = { "pinno", 4067000, "" },
-    ["arena / General / Width (px)"] = { "pinno", 3085400, "" },
-    ["arena / Health / Angle size (px)"] = { "pinno", 3034000, "" },
-    ["arena / Health / Bloom opacity"] = { "pinno", 624500, "" },
-    ["arena / Health / Bloom saturation"] = { "pinno", 421400, "" },
-    ["arena / Health / Bloom softness (px)"] = { "pinno", 590600, "" },
-    ["arena / Health / Bloom spread (px)"] = { "pinno", 617900, "" },
-    ["arena / Health / Border opacity"] = { "pinno", 2169200, "" },
-    ["arena / Health / Border thickness (px)"] = { "pinno", 2082000, "" },
-    ["arena / Health / Both middle at %"] = { "pinno", 965100, "" },
-    ["arena / Health / Ghost opacity"] = { "pinno", 469100, "" },
-    ["arena / Health / Ghost wait"] = { "pinno", 422400, "" },
-    ["arena / Health / Grain opacity"] = { "pinno", 368200, "" },
-    ["arena / Health / Hatch opacity (%)"] = { "pinno", 960900, "" },
-    ["arena / Health / Hatch spacing (px)"] = { "pinno", 954500, "" },
-    ["arena / Health / Heal flash fade (ms)"] = { "pinno", 364200, "" },
-    ["arena / Health / Health background opacity"] = { "pinno", 413900, "" },
-    ["arena / Health / Health fill opacity (%)"] = { "pinno", 969300, "" },
-    ["arena / Health / Hit flash fade (ms)"] = { "pinno", 364400, "" },
-    ["arena / Health / Hit flash thickness (px)"] = { "pinno", 445000, "" },
-    ["arena / Health / Identity opacity"] = { "pinno", 596800, "" },
-    ["arena / Health / Identity weight (px)"] = { "pinno", 593300, "" },
-    ["arena / Health / Shadow X (px)"] = { "pinno", 577800, "" },
-    ["arena / Health / Shadow Y (px)"] = { "pinno", 577700, "" },
-    ["arena / Health / Shadow opacity"] = { "pinno", 610200, "" },
-    ["arena / Health / Shadow softness (px)"] = { "pinno", 588900, "" },
-    ["arena / Health / Shadow spread (px)"] = { "pinno", 616000, "" },
-    ["arena / Health / Vibrancy %"] = { "pinno", 431100, "" },
-    ["arena / Power / Power background opacity (%)"] = { "pinno", 392800, "" },
-    ["arena / Power / Power border opacity (%)"] = { "pinno", 549600, "" },
-    ["arena / Power / Power border thickness (px)"] = { "pinno", 427400, "" },
-    ["arena / Power / Power fill opacity (%)"] = { "pinno", 386700, "" },
-    ["arena / Power / Power gap (px)"] = { "pinno", 1031100, "" },
-    ["arena / Power / Power height (px)"] = { "pinno", 1044900, "" },
-    ["arena / Power / Power value opacity (%)"] = { "pinno", 901400, "" },
-    ["arena / Power / Power value size (px)"] = { "pinno", 896000, "" },
-    ["arena / Predictions / Absorbs opacity"] = { "pinno", 95800, "" },
-    ["arena / Predictions / Heal absorbs opacity"] = { "pinno", 98300, "" },
-    ["arena / Predictions / Incoming heals opacity"] = { "pinno", 99000, "" },
-    ["arena / Predictions / Overshield opacity"] = { "pinno", 95300, "" },
-    ["arena / Predictions / Your heals opacity"] = { "pinno", 98600, "" },
-    ["arena / Rail / Maximum name width (px)"] = { "pinno", 906300, "" },
-    ["arena / Rail / Rail X"] = { "pinno", 137000, "" },
-    ["arena / Rail / Rail Y"] = { "pinno", 133200, "" },
-    ["arena / Rail / Rail background opacity (%)"] = { "pinno", 921400, "" },
-    ["arena / Rail / Rail bevel (px)"] = { "pinno", 989400, "" },
-    ["arena / Rail / Rail border opacity (%)"] = { "pinno", 1902400, "" },
-    ["arena / Rail / Rail border thickness (px)"] = { "pinno", 1024600, "" },
-    ["arena / Rail / Rail glow opacity (%)"] = { "pinno", 905000, "" },
-    ["arena / Rail / Rail glow size (px)"] = { "pinno", 918900, "" },
-    ["arena / Rail / Rail glow softness"] = { "pinno", 911000, "" },
-    ["arena / Rail / Rail height (px)"] = { "pinno", 1676700, "" },
-    ["arena / Rail / Rail name opacity (%)"] = { "pinno", 911700, "" },
-    ["arena / Rail / Rail name size (px)"] = { "pinno", 921500, "" },
-    ["arena / Text / Name darkness (%)"] = { "pinno", 908000, "" },
-    ["arena / Text / Name opacity (%)"] = { "pinno", 908400, "" },
-    ["arena / Text / Name shadow X (px)"] = { "pinno", 906500, "" },
-    ["arena / Text / Name shadow Y (px)"] = { "pinno", 896700, "" },
-    ["arena / Text / Name shadow opacity (%)"] = { "pinno", 897400, "" },
-    ["arena / Text / Name size (px)"] = { "pinno", 894900, "" },
-    ["arena / Text / Percent darkness (%)"] = { "pinno", 909900, "" },
-    ["arena / Text / Percent opacity (%)"] = { "pinno", 911300, "" },
-    ["arena / Text / Percent shadow X (px)"] = { "pinno", 907100, "" },
-    ["arena / Text / Percent shadow Y (px)"] = { "pinno", 897400, "" },
-    ["arena / Text / Percent shadow opacity (%)"] = { "pinno", 900900, "" },
-    ["arena / Text / Percent size (px)"] = { "pinno", 946400, "" },
-    ["portraits / PvP frames / Artwork opacity (%)"] = { "pinno", 523200, "" },
-    ["portraits / PvP frames / Gap (px)"] = { "pinno", 522500, "" },
-    ["portraits / PvP frames / Portrait X"] = { "pinno", 522500, "" },
-    ["portraits / PvP frames / Portrait Y"] = { "pinno", 522500, "" },
-    ["portraits / PvP frames / Size (px)"] = { "pinno", 1140600, "" },
+    ["arena / General / Gap between frames (px)"] = { "puui", 931500, "" },
+    ["arena / General / Height (px)"] = { "puui", 3427400, "" },
+    ["arena / General / Scale %"] = { "puui", 4067000, "" },
+    ["arena / General / Width (px)"] = { "puui", 3085400, "" },
+    ["arena / Health / Angle size (px)"] = { "puui", 3034000, "" },
+    ["arena / Health / Bloom opacity"] = { "puui", 624500, "" },
+    ["arena / Health / Bloom saturation"] = { "puui", 421400, "" },
+    ["arena / Health / Bloom softness (px)"] = { "puui", 590600, "" },
+    ["arena / Health / Bloom spread (px)"] = { "puui", 617900, "" },
+    ["arena / Health / Border opacity"] = { "puui", 2169200, "" },
+    ["arena / Health / Border thickness (px)"] = { "puui", 2082000, "" },
+    ["arena / Health / Both middle at %"] = { "puui", 965100, "" },
+    ["arena / Health / Ghost opacity"] = { "puui", 469100, "" },
+    ["arena / Health / Ghost wait"] = { "puui", 422400, "" },
+    ["arena / Health / Grain opacity"] = { "puui", 368200, "" },
+    ["arena / Health / Hatch opacity (%)"] = { "puui", 960900, "" },
+    ["arena / Health / Hatch spacing (px)"] = { "puui", 954500, "" },
+    ["arena / Health / Heal flash fade (ms)"] = { "puui", 364200, "" },
+    ["arena / Health / Health background opacity"] = { "puui", 413900, "" },
+    ["arena / Health / Health fill opacity (%)"] = { "puui", 969300, "" },
+    ["arena / Health / Hit flash fade (ms)"] = { "puui", 364400, "" },
+    ["arena / Health / Hit flash thickness (px)"] = { "puui", 445000, "" },
+    ["arena / Health / Identity opacity"] = { "puui", 596800, "" },
+    ["arena / Health / Identity weight (px)"] = { "puui", 593300, "" },
+    ["arena / Health / Shadow X (px)"] = { "puui", 577800, "" },
+    ["arena / Health / Shadow Y (px)"] = { "puui", 577700, "" },
+    ["arena / Health / Shadow opacity"] = { "puui", 610200, "" },
+    ["arena / Health / Shadow softness (px)"] = { "puui", 588900, "" },
+    ["arena / Health / Shadow spread (px)"] = { "puui", 616000, "" },
+    ["arena / Health / Vibrancy %"] = { "puui", 431100, "" },
+    ["arena / Power / Power background opacity (%)"] = { "puui", 392800, "" },
+    ["arena / Power / Power border opacity (%)"] = { "puui", 549600, "" },
+    ["arena / Power / Power border thickness (px)"] = { "puui", 427400, "" },
+    ["arena / Power / Power fill opacity (%)"] = { "puui", 386700, "" },
+    ["arena / Power / Power gap (px)"] = { "puui", 1031100, "" },
+    ["arena / Power / Power height (px)"] = { "puui", 1044900, "" },
+    ["arena / Power / Power value opacity (%)"] = { "puui", 901400, "" },
+    ["arena / Power / Power value size (px)"] = { "puui", 896000, "" },
+    ["arena / Predictions / Absorbs opacity"] = { "puui", 95800, "" },
+    ["arena / Predictions / Heal absorbs opacity"] = { "puui", 98300, "" },
+    ["arena / Predictions / Incoming heals opacity"] = { "puui", 99000, "" },
+    ["arena / Predictions / Overshield opacity"] = { "puui", 95300, "" },
+    ["arena / Predictions / Your heals opacity"] = { "puui", 98600, "" },
+    ["arena / Rail / Maximum name width (px)"] = { "puui", 906300, "" },
+    ["arena / Rail / Rail X"] = { "puui", 137000, "" },
+    ["arena / Rail / Rail Y"] = { "puui", 133200, "" },
+    ["arena / Rail / Rail background opacity (%)"] = { "puui", 921400, "" },
+    ["arena / Rail / Rail bevel (px)"] = { "puui", 989400, "" },
+    ["arena / Rail / Rail border opacity (%)"] = { "puui", 1902400, "" },
+    ["arena / Rail / Rail border thickness (px)"] = { "puui", 1024600, "" },
+    ["arena / Rail / Rail glow opacity (%)"] = { "puui", 905000, "" },
+    ["arena / Rail / Rail glow size (px)"] = { "puui", 918900, "" },
+    ["arena / Rail / Rail glow softness"] = { "puui", 911000, "" },
+    ["arena / Rail / Rail height (px)"] = { "puui", 1676700, "" },
+    ["arena / Rail / Rail name opacity (%)"] = { "puui", 911700, "" },
+    ["arena / Rail / Rail name size (px)"] = { "puui", 921500, "" },
+    ["arena / Text / Name darkness (%)"] = { "puui", 908000, "" },
+    ["arena / Text / Name opacity (%)"] = { "puui", 908400, "" },
+    ["arena / Text / Name shadow X (px)"] = { "puui", 906500, "" },
+    ["arena / Text / Name shadow Y (px)"] = { "puui", 896700, "" },
+    ["arena / Text / Name shadow opacity (%)"] = { "puui", 897400, "" },
+    ["arena / Text / Name size (px)"] = { "puui", 894900, "" },
+    ["arena / Text / Percent darkness (%)"] = { "puui", 909900, "" },
+    ["arena / Text / Percent opacity (%)"] = { "puui", 911300, "" },
+    ["arena / Text / Percent shadow X (px)"] = { "puui", 907100, "" },
+    ["arena / Text / Percent shadow Y (px)"] = { "puui", 897400, "" },
+    ["arena / Text / Percent shadow opacity (%)"] = { "puui", 900900, "" },
+    ["arena / Text / Percent size (px)"] = { "puui", 946400, "" },
+    ["portraits / PvP frames / Artwork opacity (%)"] = { "puui", 523200, "" },
+    ["portraits / PvP frames / Gap (px)"] = { "puui", 522500, "" },
+    ["portraits / PvP frames / Portrait X"] = { "puui", 522500, "" },
+    ["portraits / PvP frames / Portrait Y"] = { "puui", 522500, "" },
+    ["portraits / PvP frames / Size (px)"] = { "puui", 1140600, "" },
 }
 for name, row in pairs(ARENA_SLIDERS) do SLIDERS[name] = row end
 -- The enemy nameplates' page (docs/tasks/p2-plates.yaml), measured with no plate up: a slider
--- writes PinnoUI's own setting and repaints the skinned plates only.
+-- writes PenUltimate UI's own setting and repaints the skinned plates only.
 local PLATES_SLIDERS = {
     ["Body / Well opacity (%)"] = 18000,
     ["Body / Face opacity (%)"] = 18000,
@@ -1147,7 +1147,7 @@ local PLATES_SLIDERS = {
     ["Rail / Crest opacity (%)"] = 18000,
     ["Rail / Crest box opacity (%)"] = 18000,
 }
-for key, budget in pairs(PLATES_SLIDERS) do SLIDERS["plates / " .. key] = { "pinno", budget, "" } end
+for key, budget in pairs(PLATES_SLIDERS) do SLIDERS["plates / " .. key] = { "puui", budget, "" } end
 
 -- The Minimap page's sliders (docs/tasks/p1-minimap.yaml). This world has no game minimap, so
 -- the minimap stays unavailable and each change only saves and refreshes the page. The strip's rows, on the Data texts page,
@@ -1160,7 +1160,7 @@ local MINIMAP_SLIDERS = {
     ["Map size"] = 33500, ["Scale %"] = 22000, ["Mail icon size (px)"] = 21000,
 }
 -- Panel X and Panel Y rest here: this world's info panel has no center to read.
-for name, budget in pairs(MINIMAP_SLIDERS) do SLIDERS["minimap / General / " .. name] = { "pinno", budget, "" } end
+for name, budget in pairs(MINIMAP_SLIDERS) do SLIDERS["minimap / General / " .. name] = { "puui", budget, "" } end
 
 -- The sizes of the texts on the map are Daylight UI's own, at their measure (903300) plus 2 percent: most of a step is its options
 -- rows, read again after each write, and its info panel's layout. Daylight UI 3.4 walks more option rows than 3.1 did (Options/Registry.lua).
@@ -1168,7 +1168,7 @@ for _, name in ipairs({ "Zone name size", "Coordinates size", "Clock size" }) do
     SLIDERS["minimap / General / " .. name] = { "daylight", 921400, "" }
 end
 
--- Daylight UI's rows on PinnoUI's pages (docs/tasks/all-settings.yaml), the one each tab gives (slidersOf), at their measures plus 5
+-- Daylight UI's rows on PenUltimate UI's pages (docs/tasks/all-settings.yaml), the one each tab gives (slidersOf), at their measures plus 5
 -- percent. Six million of a step is Daylight UI's: it dresses its bars, or lays its unit frames out, again after each setting of theirs.
 for name, budget in pairs({
     ["allunits / Range / Out of range opacity"] = 6571100,
@@ -1197,7 +1197,7 @@ for name, budget in pairs({
     ["questtracker / Behavior / Opacity"] = 996900,
     ["target / Combo points / Combo point border"] = 6932700,
 }) do
-    SLIDERS[name] = { "pinno", budget, "" }
+    SLIDERS[name] = { "puui", budget, "" }
 end
 
 -- The Buffs page's sliders (docs/tasks/p2-buffs.yaml). Each change saves, repaints the bars and
@@ -1207,13 +1207,13 @@ local BUFFS_SLIDERS = {
     ["Shadow drop (px)"] = 21000, ["Sweep opacity (%)"] = 21000, ["Inner shade opacity (%)"] = 21000,
     ["Timer size"] = 21000, ["Stacks size"] = 21000, ["Stacks opacity (%)"] = 21000, ["Edge opacity (%)"] = 21000,
 }
-for name, budget in pairs(BUFFS_SLIDERS) do SLIDERS["buffs / General / " .. name] = { "pinno", budget, "" } end
+for name, budget in pairs(BUFFS_SLIDERS) do SLIDERS["buffs / General / " .. name] = { "puui", budget, "" } end
 
 -- The Totems page's sliders (docs/tasks/totems-preview.yaml). Each change saves, dresses the timers
 -- the game shows, refreshes the page and draws its preview (about 168000 of it).
 local TOTEMS_SLIDERS = { "Edge opacity (%)", "Edge size (px)", "Strip opacity (%)", "Strip height (px)",
     "Glow opacity (%)", "Glow size (px)", "Shadow opacity (%)", "Shadow spread (px)", "Shadow drop (px)" }
-for _, name in ipairs(TOTEMS_SLIDERS) do SLIDERS["totems / Look / " .. name] = { "pinno", 15000, "" } end
+for _, name in ipairs(TOTEMS_SLIDERS) do SLIDERS["totems / Look / " .. name] = { "puui", 15000, "" } end
 
 -- Daylight UI's own, at their measures plus 5 percent. About 6 million of each step is Daylight UI's: it dresses all its bars again after any
 -- setting of its action bars, with Settings closed too. X and Y rest: the fake game gives the timers no place.
@@ -1234,7 +1234,7 @@ local DRUID_SLIDERS = {
     ["Shadow softness"] = 900000, ["Shadow spread (px)"] = 1063000, ["Texture opacity (%)"] = 642000,
     ["Well opacity (%)"] = 690000,
 }
-for name, budget in pairs(DRUID_SLIDERS) do SLIDERS["druidbars / Look / " .. name] = { "pinno", budget, "" } end
+for name, budget in pairs(DRUID_SLIDERS) do SLIDERS["druidbars / Look / " .. name] = { "puui", budget, "" } end
 
 -- The Personal display page's Look tab (Study 102), at the higher of the two games' measures plus 5 percent.
 for name, budget in pairs({
@@ -1242,7 +1242,7 @@ for name, budget in pairs({
     ["Line thickness (px)"] = 398400, ["Dot opacity"] = 263300, ["Dot spacing (px)"] = 262100, ["Slash opacity"] = 262400,
     ["Slash thickness (px)"] = 344700, ["Fading dots opacity"] = 261900, ["Fading dots width (px)"] = 345100,
     ["Light opacity"] = 263000, ["Light thickness (px)"] = 345400,
-}) do SLIDERS["personal / Look / " .. name] = { "pinno", budget, "" } end
+}) do SLIDERS["personal / Look / " .. name] = { "puui", budget, "" } end
 for name, budget in pairs({ ["Look / Druid form bars faint part opacity"] = 9605000, ["Layout / Druid form bars height"] = 10449000,
     ["Layout / Druid form bars spacing"] = 9732000, ["Text / Druid form bars text size"] = 9692000 }) do
     SLIDERS["druidbars / " .. name] = { "daylight", budget, "" }
@@ -1255,7 +1255,7 @@ local COMBO_SLIDERS = {
     ["Fill height (% of the pip)"] = 21000, ["Fill opacity (%)"] = 21000, ["Hatch opacity (%)"] = 21000,
     ["Stroke opacity (%)"] = 21000, ["Stroke size (px)"] = 21000, ["Hatch spacing (px)"] = 14000,
 }
-for name, budget in pairs(COMBO_SLIDERS) do SLIDERS["target / Combo points / " .. name] = { "pinno", budget, "" } end
+for name, budget in pairs(COMBO_SLIDERS) do SLIDERS["target / Combo points / " .. name] = { "puui", budget, "" } end
 
 -- The nameplate row's own sliders (plate readable pass), on the Target page's Combo points tab
 -- and the Enemy nameplates page's: measured 11200 to 13500.
@@ -1264,8 +1264,8 @@ local PLATE_COMBO_SLIDERS = { "Row width (%)", "Plate X (px)", "Plate Y (px)", "
     "Plate edge opacity (%)", "Plate edge size (px)", "Plate shadow opacity (%)", "Plate shadow spread (px)",
     "Plate shadow drop (px)", "Plate stroke opacity (%)", "Plate stroke size (px)" }
 for _, name in ipairs(PLATE_COMBO_SLIDERS) do
-    SLIDERS["target / Combo points / " .. name] = { "pinno", 21000, "" }
-    SLIDERS["plates / Combo points / " .. name] = { "pinno", 21000, "" }
+    SLIDERS["target / Combo points / " .. name] = { "puui", 21000, "" }
+    SLIDERS["plates / Combo points / " .. name] = { "puui", 21000, "" }
 end
 
 -- Daylight UI's own pip size rows on the same tab (fix pass 1): its refresh lays every unit frame
@@ -1287,7 +1287,7 @@ for _, tab in ipairs({ "Player", "Target", "Party" }) do
         ["Portrait X"] = 14000, ["Portrait Y"] = 14000 }
 end
 for tab, rows in pairs(PORTRAIT_SLIDERS) do
-    for name, budget in pairs(rows) do SLIDERS["portraits / " .. tab .. " / " .. name] = { "pinno", budget, "" } end
+    for name, budget in pairs(rows) do SLIDERS["portraits / " .. tab .. " / " .. name] = { "puui", budget, "" } end
 end
 
 -- The Text banners page's sliders (docs/tasks/text-banners.yaml). Each change saves, draws the banner's preview and refreshes the page. This
@@ -1297,7 +1297,7 @@ for tab, names in pairs({
     ["Pull timer"] = { "Last seconds: how many" },
     ["Crowd control alert"] = { "Card (%)", "Effect (%)", "Effect text size", "Time left (%)", "Time left text size", "Bar (%)", "Icon size", "Bar height", "Bar width" },
 }) do
-    for _, name in ipairs(names) do SLIDERS["banners / " .. tab .. " / " .. name] = { "pinno", tab == "Pull timer" and 94000 or 40000, "" } end   -- 89300 on the live pull timer, 36100
+    for _, name in ipairs(names) do SLIDERS["banners / " .. tab .. " / " .. name] = { "puui", tab == "Pull timer" and 94000 or 40000, "" } end   -- 89300 on the live pull timer, 36100
 end
 SLIDERS["banners / Pull timer / Last seconds: how many"][2] = 147400 -- measured 140300
 SLIDERS["banners / All banners / Size"][2] = 19400 -- measured 18400: a hidden banner takes the size as it next shows
@@ -1308,13 +1308,13 @@ for tab, names in pairs({
     Colors = { "Bar opacity", "Track opacity", "Low mana at (%)", "Low mana opacity" },
     Text = { "Text size (px)", "Text opacity" },
 }) do
-    for _, name in ipairs(names) do SLIDERS["healermana / " .. tab .. " / " .. name] = { "pinno", 93400, "" } end   -- 69000 to 88900
+    for _, name in ipairs(names) do SLIDERS["healermana / " .. tab .. " / " .. name] = { "puui", 93400, "" } end   -- 69000 to 88900
 end
 
 -- The combat text page's sliders, each at its measure plus 2 percent. Its preview draws a whole nameplate and your figure at every change.
 for name, budget in pairs({ ["Combat text opacity"] = 158700, ["Combat text size"] = 179300, ["Combat text time on screen"] = 168100,
     ["Critical hit size"] = 164400, ["Critical hit time on screen"] = 169700, ["Height of your hits"] = 172400 }) do
-    SLIDERS["combattext / Numbers / " .. name] = { "pinno", budget, "" }
+    SLIDERS["combattext / Numbers / " .. name] = { "puui", budget, "" }
 end
 
 -- The looks of an enemy plate's icons and cast bar, measured 13200 to 15400, plus 2 percent.
@@ -1323,7 +1323,7 @@ for tab, names in pairs({
         "Tag height (% of the icon)", "Tag opacity (%)" },
     ["Cast bar"] = { "Burst opacity (%)", "Burst size (% of the bar)", "Cast dots opacity (%)" },
 }) do
-    for _, name in ipairs(names) do SLIDERS["plates / " .. tab .. " / " .. name] = { "pinno", 16000, "" } end
+    for _, name in ipairs(names) do SLIDERS["plates / " .. tab .. " / " .. name] = { "puui", 16000, "" } end
 end
 
 -- The Windows page's sliders: the windows' one opacity and the quest tracker's own rows. Each change saves, refreshes its row,
@@ -1338,8 +1338,8 @@ end
 -- The release only ends the gesture: a slider stores each value as it draws it (D15), so the repaint is in the
 -- held frames. test_windows_quests_perf and test_windows_reach_perf hold the populated windows' repaints.
 local RELEASE = {}
-for _, name in ipairs(WINDOW_SLIDERS) do SLIDERS[name], RELEASE[name] = { "pinno", 15000, "" }, 6900 end   -- released, measured 6000 to 6700
-SLIDERS["windows / Window options / Spellbook scale"] = { "pinno", 200800, "" } -- Daylight UI's own. 167300, times 1.2.
+for _, name in ipairs(WINDOW_SLIDERS) do SLIDERS[name], RELEASE[name] = { "puui", 15000, "" }, 6900 end   -- released, measured 6000 to 6700
+SLIDERS["windows / Window options / Spellbook scale"] = { "puui", 200800, "" } -- Daylight UI's own. 167300, times 1.2.
 
 -- The Data bar page's sliders (docs/tasks/databar-page.yaml) in the comic look, at their measures plus 2 percent; its own are in
 -- lag_budgets_comic.lua. Each change saves and draws the bar's preview.
@@ -1351,7 +1351,7 @@ for name, budget in pairs({ ["Bar / Data bar width"] = 2394700, ["Bar / Data bar
 end
 
 -- The Icons sections (docs/tasks/frame-icons.yaml). Each step writes one of Daylight UI's unit frame settings, after which it lays out its
--- own frames: 5.6 million of a step's instructions with PinnoUI's frames off. Budgets are the measure plus a fifth.
+-- own frames: 5.6 million of a step's instructions with PenUltimate UI's frames off. Budgets are the measure plus a fifth.
 do
     local placed = { "Raid marker", "Leader crown", "Role icon", "Ready check", "Summon", "Rez" }
     for page, budget in pairs({ party = 7310000, raid = 7030000 }) do
@@ -1369,7 +1369,7 @@ do
     end
 end
 
--- The Target's Threat and damage section (docs/tasks/target-extras.yaml): Daylight UI's rows, then PinnoUI's own.
+-- The Target's Threat and damage section (docs/tasks/target-extras.yaml): Daylight UI's rows, then PenUltimate UI's own.
 do
     for _, name in ipairs({ "left / right", "up / down", "width", "height", "text size" }) do
         SLIDERS["target / Threat and damage / Threat tag " .. name] = { "daylight", 3150000, "" }
@@ -1378,7 +1378,7 @@ do
         ["Threat number opacity"] = 351000, ["Tag background opacity"] = 354000, ["Tag border opacity"] = 798000,
         ["Tag border thickness (px)"] = 1020000, ["Shade opacity"] = 349000, ["Shade line opacity"] = 349000,
         ["Shade line thickness (px)"] = 432000, ["Skull opacity"] = 348000, ["Skull size (px, 0 fits)"] = 347000 }) do
-        SLIDERS["target / Threat and damage / " .. name] = { "pinno", budget, "" }
+        SLIDERS["target / Threat and damage / " .. name] = { "puui", budget, "" }
     end
 end
 
@@ -1483,7 +1483,7 @@ for name, budget in pairs({
 -- Added with the AFK screen page (209900), its measure plus 2 percent.
 -- Raised with the comic look rows and the page tab they add on the Data bar (1179700), the same way.
 -- Raised with the five Size rows on Enemy nameplates (404200, and 307300 without them), the same way.
--- Added or measured again with Daylight UI's settings on PinnoUI's pages (docs/tasks/all-settings.yaml), their measures plus 5 percent:
+-- Added or measured again with Daylight UI's settings on PenUltimate UI's pages (docs/tasks/all-settings.yaml), their measures plus 5 percent:
 -- those pages, Damage meters, Player and Global appearance.
 -- Lowered with one read of the pixel a placed piece (Geometry.At): Profiles (174500), to its measure plus 5 percent.
 -- Lowered where a grip step came under half: a step draws again only what the new size changes. Target, Enemy nameplates, Totems, Portraits,
@@ -1597,7 +1597,7 @@ local FUSE_BUDGET = {
     ["party / Edges / Spread|14000"] = 9400,
     ["party / General / Body height|14000"] = 9400,
     ["party / General / Member spacing|14000"] = 9400,
-    ["party / General / Power gap|14000"] = 9400,
+    ["party / Power / Power gap|14000"] = 9400,
     ["party / General / Rail height|14000"] = 9400,
     ["party / General / Right angle cut|14000"] = 9400,
     ["party / General / Width|14000"] = 9400,
@@ -1706,7 +1706,7 @@ local FUSE_BUDGET = {
     ["raid / General / Groups shown|14000"] = 9600,
     ["raid / General / Height|14000"] = 9500,
     ["raid / General / Member spacing|14000"] = 9500,
-    ["raid / General / Power height|14000"] = 9500,
+    ["raid / Power / Power height|14000"] = 9500,
     ["raid / General / Right angle cut|14000"] = 9500,
     ["raid / Health / Fill opacity (%)|14000"] = 9500,
     ["raid / Health / Line opacity (%)|14000"] = 9500,
@@ -1830,7 +1830,7 @@ local REVIEW1_BUDGET = {
     ["party / Edges / Bloom softness|14000"] = 9500, -- measured 6500, was 14000
     ["party / Edges / Shadow softness|14000"] = 9500, -- measured 6500, was 14000
     ["party / Edges / Thickness|14000"] = 9500, -- measured 6500, was 14000
-    ["party / General / Power height|14000"] = 9500, -- measured 6500, was 14000
+    ["party / Power / Power height|14000"] = 9500, -- measured 6500, was 14000
     ["party / Health / Stripe spacing|14000"] = 9500, -- measured 6500, was 14000
     ["party / Power / Thickness|14000"] = 9500, -- measured 6500, was 14000
     ["party / Rail / Divider thickness|14000"] = 9500, -- measured 6500, was 14000
@@ -1889,7 +1889,7 @@ do
     end
     for name, budget in pairs(comic.budget) do
         local row = SLIDERS[name]
-        SLIDERS[name] = { row and row[1] or "pinno", budget, row and row[3] or "" }
+        SLIDERS[name] = { row and row[1] or "puui", budget, row and row[3] or "" }
     end
 end
 
@@ -1897,7 +1897,7 @@ end
 local druidCat = false
 
 -- Retail's own budgets, where the measures above are not its own, and the sliders only it has (lag_budgets_retail.lua).
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail" and require("lag_budgets_retail") or nil
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail" and require("lag_budgets_retail") or nil
 for name, row in pairs(RETAIL and RETAIL.rows or {}) do SLIDERS[name] = row end
 
 -- LAG_MEASURE=1 prints each measure under the key lag_budgets_retail.lua keeps it by.
@@ -1972,7 +1972,7 @@ local arenaOn = false
 local bossOn = false
 
 -- Whether this file's world has Daylight UI's Character window open on its Skills page with
--- PinnoUI's windows on: only a file that sweeps the Windows page, so each change is measured
+-- PenUltimate UI's windows on: only a file that sweeps the Windows page, so each change is measured
 -- with the window dressed, its hooks and recorders live.
 local windowsOn = false
 
@@ -1991,9 +1991,9 @@ local function callerOf(DUI, level)
     end
 end
 
--- PinnoUI on Daylight UI's chat and info panel, every write, hold, release and layout
+-- PenUltimate UI on Daylight UI's chat and info panel, every write, hold, release and layout
 -- counted in n; n.last lists the me.SetSetting calls. A plugin DUI:Set into a scope other than
--- PinnoUI's own is listed in n.dui, and the value it replaced, on its first write since
+-- PenUltimate UI's own is listed in n.dui, and the value it replaced, on its first write since
 -- begin(n), is kept in n.prior.
 local function world(module)
     require("stand_world").Places()
@@ -2058,6 +2058,12 @@ local function world(module)
     end
     DUI:Set("InfoPanel", "meter.enabled", true)
     DUI:Set("InfoPanel", "threat.enabled", true)
+
+    -- The Player's and the Target's portrait sliders show while it is their picture.
+
+    if module == "portraits" then
+        for _, unit in ipairs({ "player", "target" }) do ns.Portrait.Pick(unit, nil, "round") end
+    end
     if module == "personal" then DUI:Set("UnitFrames", "personal.enabled", true) end
     if module == "druidbars" then
         DUI:Set("UnitFrames", "druid.enabled", true)
@@ -2171,7 +2177,7 @@ local function world(module)
         local who = callerOf(DUI, 3)
         if who and H.IsPluginFile(who) then
             n.internal = (n.internal or 0) + 1
-            if scope ~= "PinnoUI" then
+            if scope ~= "PenUltimateUI" then
                 local key = tostring(scope) .. "|" .. tostring(path)
                 if not n.prior[key] then n.prior[key] = { scope = scope, path = path, v = ns.API.GetSetting(scope, path) } end
                 n.dui[#n.dui + 1] = { scope = scope, path = path, v = v }
@@ -2193,7 +2199,7 @@ local function begin(n)
 end
 
 -- Puts a gesture's values back: Daylight UI's public rows to their default, values the adapter
--- wrote into Daylight UI to what they held before, a PinnoUI value to v0. public lists the
+-- wrote into Daylight UI to what they held before, a PenUltimate UI value to v0. public lists the
 -- gesture's me.SetSetting calls. Returns problems for a Daylight UI value not put back.
 local function putBack(ns, n, public, set, v0)
     local reset, problems = {}, {}
@@ -2245,7 +2251,7 @@ end
 -- OnUpdate. Returns the Lua instructions run by the plugin's OnUpdates and the size scripts the
 -- resize fired.
 --
--- LAG_SHARE=1 tells whose code the worst frame's work was asked by: "daylight" or "pinno", the fake game's widgets with whoever called them.
+-- LAG_SHARE=1 tells whose code the worst frame's work was asked by: "daylight" or "puui", the fake game's widgets with whoever called them.
 local sharing, shares = os.getenv("LAG_SHARE") ~= nil, { worst = 0 }
 
 local function asker()
@@ -2253,7 +2259,7 @@ local function asker()
         local info = debug.getinfo(level, "S")
         if not info then return "test" end
         local file = info.source:gsub("\\", "/")
-        if H.IsPluginFile(info.source) then return "pinno" end
+        if H.IsPluginFile(info.source) then return "puui" end
         if file:find("/DaylightUI", 1, true) and not file:find("/tests/", 1, true) then return "daylight" end
     end
 end
@@ -2537,7 +2543,7 @@ local function sweep(ns, n, module, s)
     end
 
     -- Who owns the value, from where the drag wrote it.
-    r.kind = consumed and "daylight" or (#n.dui > 0 and "internal") or "pinno"
+    r.kind = consumed and "daylight" or (#n.dui > 0 and "internal") or "puui"
     local last = public[#public]
     if r.kind == "daylight" and not last then bad("bound to Daylight UI, but the drag never reached me.SetSetting") end
     if last and ns.API.GetSetting(last.scope, last.path) ~= last.v then
@@ -2826,57 +2832,57 @@ end
 -- The meter's sliders that predate Study 038, dragged on the 009 looks (the panel, Thin Track,
 -- the Personal Readout) against their budgets from before it. SLIDERS holds the outlined look's.
 local NINE_SLIDERS = {
-    ["meters / Layout / Scale %"] = { "pinno", 14000, "" },
-    ["meters / Layout / Row height"] = { "pinno", 198800, "" },
-    ["meters / Layout / Row spacing"] = { "pinno", 198700, "" },
-    ["meters / Layout / Track height"] = { "pinno", 198600, "" },
-    ["meters / Appearance / Row text size"] = { "pinno", 198800, "" },
-    ["meters / Appearance / Value text size"] = { "pinno", 198500, "" },
-    ["meters / Appearance / Header text size"] = { "pinno", 210600, "" },
-    ["meters / Appearance / Total label size"] = { "pinno", 201000, "" },
-    ["meters / Appearance / Total size"] = { "pinno", 201200, "" },
-    ["meters / Appearance / Share label size"] = { "pinno", 200500, "" },
-    ["meters / Appearance / Share size"] = { "pinno", 194000, "" }, -- measured 190200 with the readout's own colors, plus 2 percent
-    ["meters / Appearance / Your total label opacity"] = { "pinno", 228000, "" },
-    ["meters / Appearance / Your total value opacity"] = { "pinno", 228000, "" },
-    ["meters / Appearance / Group share label opacity"] = { "pinno", 228000, "" },
-    ["meters / Appearance / Group share value opacity"] = { "pinno", 228000, "" },
-    ["meters / Appearance / Line under totals opacity"] = { "pinno", 228000, "" },
-    ["meters / Appearance / Edge emphasis"] = { "pinno", 196200, "" },
-    ["meters / Appearance / Primary reach"] = { "pinno", 199300, "" },
-    ["meters / Appearance / Secondary reach"] = { "pinno", 199300, "" },
-    ["meters / Appearance / Primary corner length"] = { "pinno", 395000, "" },
-    ["meters / Appearance / Secondary corner length"] = { "pinno", 199100, "" },
-    ["meters / Appearance / Primary corner weight"] = { "pinno", 480000, "" }, -- measured 399600 with the sample's icons and header, was 315000
-    ["meters / Appearance / Secondary corner weight"] = { "pinno", 201800, "" },
-    ["meters / Appearance / Overall"] = { "pinno", 194800, "" }, -- measured 190900 with the readout's own colors, plus 2 percent
-    ["meters / Appearance / Background"] = { "pinno", 195400, "" },
-    ["meters / Appearance / Supporting"] = { "pinno", 195400, "" },
-    ["meters / Appearance / Accents"] = { "pinno", 195900, "" },
+    ["meters / Layout / Scale %"] = { "puui", 14000, "" },
+    ["meters / Layout / Row height"] = { "puui", 198800, "" },
+    ["meters / Layout / Row spacing"] = { "puui", 198700, "" },
+    ["meters / Layout / Track height"] = { "puui", 198600, "" },
+    ["meters / Appearance / Row text size"] = { "puui", 198800, "" },
+    ["meters / Appearance / Value text size"] = { "puui", 198500, "" },
+    ["meters / Appearance / Header text size"] = { "puui", 210600, "" },
+    ["meters / Appearance / Total label size"] = { "puui", 201000, "" },
+    ["meters / Appearance / Total size"] = { "puui", 201200, "" },
+    ["meters / Appearance / Share label size"] = { "puui", 200500, "" },
+    ["meters / Appearance / Share size"] = { "puui", 194000, "" }, -- measured 190200 with the readout's own colors, plus 2 percent
+    ["meters / Appearance / Your total label opacity"] = { "puui", 228000, "" },
+    ["meters / Appearance / Your total value opacity"] = { "puui", 228000, "" },
+    ["meters / Appearance / Group share label opacity"] = { "puui", 228000, "" },
+    ["meters / Appearance / Group share value opacity"] = { "puui", 228000, "" },
+    ["meters / Appearance / Line under totals opacity"] = { "puui", 228000, "" },
+    ["meters / Appearance / Edge emphasis"] = { "puui", 196200, "" },
+    ["meters / Appearance / Primary reach"] = { "puui", 199300, "" },
+    ["meters / Appearance / Secondary reach"] = { "puui", 199300, "" },
+    ["meters / Appearance / Primary corner length"] = { "puui", 395000, "" },
+    ["meters / Appearance / Secondary corner length"] = { "puui", 199100, "" },
+    ["meters / Appearance / Primary corner weight"] = { "puui", 480000, "" }, -- measured 399600 with the sample's icons and header, was 315000
+    ["meters / Appearance / Secondary corner weight"] = { "puui", 201800, "" },
+    ["meters / Appearance / Overall"] = { "puui", 194800, "" }, -- measured 190900 with the readout's own colors, plus 2 percent
+    ["meters / Appearance / Background"] = { "puui", 195400, "" },
+    ["meters / Appearance / Supporting"] = { "puui", 195400, "" },
+    ["meters / Appearance / Accents"] = { "puui", 195900, "" },
 }
 -- The threat window's sliders that predate Study 038, dragged on its old look (the 009 panel, Thin
 -- Track, free) against their budgets from before it. SLIDERS holds the outlined look's.
 local THREAT_NINE_SLIDERS = {
-    ["threat / Layout / Scale %"] = { "pinno", 14000, "" },
-    ["threat / Layout / Row height"] = { "pinno", 100000, "" },
-    ["threat / Layout / Row spacing"] = { "pinno", 98000, "" },
-    ["threat / Layout / Track height"] = { "pinno", 98000, "" },
-    ["threat / Appearance / Row text size"] = { "pinno", 98000, "" },
-    ["threat / Appearance / Value text size"] = { "pinno", 98000, "" },
-    ["threat / Appearance / Header text size"] = { "pinno", 108000, "" },
+    ["threat / Layout / Scale %"] = { "puui", 14000, "" },
+    ["threat / Layout / Row height"] = { "puui", 100000, "" },
+    ["threat / Layout / Row spacing"] = { "puui", 98000, "" },
+    ["threat / Layout / Track height"] = { "puui", 98000, "" },
+    ["threat / Appearance / Row text size"] = { "puui", 98000, "" },
+    ["threat / Appearance / Value text size"] = { "puui", 98000, "" },
+    ["threat / Appearance / Header text size"] = { "puui", 108000, "" },
     -- Lowered 2026-12-20 (p3-preview-scale): the preview's placement skips a frame already in
     -- its place, 800 fewer, which put 49700 under half of 98000. Measure 48900 plus a fifth.
-    ["threat / Appearance / Edge emphasis"] = { "pinno", 60400, "" }, -- measured 59200 with the chat, quest and minimap fixes, plus 2 percent
-    ["threat / Appearance / Primary reach"] = { "pinno", 101000, "" },
-    ["threat / Appearance / Secondary reach"] = { "pinno", 101000, "" },
-    ["threat / Appearance / Primary corner length"] = { "pinno", 147500, "" },
-    ["threat / Appearance / Secondary corner length"] = { "pinno", 101000, "" },
-    ["threat / Appearance / Primary corner weight"] = { "pinno", 115000, "" },
-    ["threat / Appearance / Secondary corner weight"] = { "pinno", 104000, "" },
-    ["threat / Appearance / Overall"] = { "pinno", 98000, "" },
-    ["threat / Appearance / Background"] = { "pinno", 96000, "" },
-    ["threat / Appearance / Supporting"] = { "pinno", 96000, "" },
-    ["threat / Appearance / Accents"] = { "pinno", 97000, "" },
+    ["threat / Appearance / Edge emphasis"] = { "puui", 60400, "" }, -- measured 59200 with the chat, quest and minimap fixes, plus 2 percent
+    ["threat / Appearance / Primary reach"] = { "puui", 101000, "" },
+    ["threat / Appearance / Secondary reach"] = { "puui", 101000, "" },
+    ["threat / Appearance / Primary corner length"] = { "puui", 147500, "" },
+    ["threat / Appearance / Secondary corner length"] = { "puui", 101000, "" },
+    ["threat / Appearance / Primary corner weight"] = { "puui", 115000, "" },
+    ["threat / Appearance / Secondary corner weight"] = { "puui", 104000, "" },
+    ["threat / Appearance / Overall"] = { "puui", 98000, "" },
+    ["threat / Appearance / Background"] = { "puui", 96000, "" },
+    ["threat / Appearance / Supporting"] = { "puui", 96000, "" },
+    ["threat / Appearance / Accents"] = { "puui", 97000, "" },
 }
 local THREAT_NINE_PASS = { rows = THREAT_NINE_SLIDERS, setup = function(ns)
     for _, kv in ipairs({ { "windowStyle", "panel" }, { "rowStyle", "thin" }, { "dock", "free" } }) do
@@ -2895,9 +2901,9 @@ end }
 -- The Porcelain stops' sliders, off in place under the material looks: a pass of their own with
 -- the power look set to the stops (docs/tasks/p1-power.yaml), on the player's Appearance tab.
 local PORCELAIN_SLIDERS = {
-    ["player / Appearance / Power depth"] = { "pinno", 228000, "" },
-    ["player / Appearance / Power border from"] = { "pinno", 225000, "" },
-    ["player / Appearance / Power border opacity"] = { "pinno", 15000, "" },
+    ["player / Appearance / Power depth"] = { "puui", 228000, "" },
+    ["player / Appearance / Power border from"] = { "puui", 225000, "" },
+    ["player / Appearance / Power border opacity"] = { "puui", 15000, "" },
 }
 local PORCELAIN_PASS = { rows = PORCELAIN_SLIDERS, setup = function(ns)
     assert(ns.Player.Set("power.look", "porcelain"), "the Porcelain stops look")
@@ -2910,7 +2916,7 @@ local PIECE_SLIDERS = {}
 for _, label in ipairs({ "Power bridge opacity", "Power bridge thickness (px)", "Power bridge line opacity",
     "Power bridge line thickness (px)", "Power inset from top (px)", "Power inset height (px)", "Power inner glow opacity",
     "Power inner glow softness", "Power lit edge opacity", "Power lit edge thickness (px)" }) do
-    PIECE_SLIDERS["player / Appearance / " .. label] = { "pinno", 15000, "" }
+    PIECE_SLIDERS["player / Appearance / " .. label] = { "puui", 15000, "" }
 end
 local PIECE_PASS = { rows = PIECE_SLIDERS, setup = function(ns)
     assert(ns.Player.Set("power.look", "D"), "look D")
@@ -2923,27 +2929,27 @@ end }
 -- corrections). With the rail off the frame does the work it did before, so the former budgets
 -- hold; SLIDERS keeps the raised ones for the rail on.
 local RAIL_OFF_SLIDERS = {
-    ["player / Appearance / Ghost wait"] = { "pinno", 215000, "" },
-    ["player / Appearance / Identity weight (px)"] = { "pinno", 298000, "" },
-    ["player / Appearance / Size"] = { "pinno", 14000, "" },
-    ["player / Appearance / Text opacity"] = { "pinno", 14000, "" },
-    ["player / Appearance / X"] = { "pinno", 255000, "" },
-    ["player / Appearance / Y"] = { "pinno", 255000, "" },
-    ["player / Layout / Buff size"] = { "pinno", 172000, "" },
-    ["player / Layout / Buff spacing"] = { "pinno", 172000, "" },
-    ["player / Layout / Buffs X"] = { "pinno", 168000, "" },
-    ["player / Layout / Buffs Y"] = { "pinno", 168000, "" },
-    ["player / Layout / Debuff size"] = { "pinno", 171000, "" },
+    ["player / Appearance / Ghost wait"] = { "puui", 215000, "" },
+    ["player / Appearance / Identity weight (px)"] = { "puui", 298000, "" },
+    ["player / Appearance / Size"] = { "puui", 14000, "" },
+    ["player / Appearance / Text opacity"] = { "puui", 14000, "" },
+    ["player / Appearance / X"] = { "puui", 255000, "" },
+    ["player / Appearance / Y"] = { "puui", 255000, "" },
+    ["player / Layout / Buff size"] = { "puui", 172000, "" },
+    ["player / Layout / Buff spacing"] = { "puui", 172000, "" },
+    ["player / Layout / Buffs X"] = { "puui", 168000, "" },
+    ["player / Layout / Buffs Y"] = { "puui", 168000, "" },
+    ["player / Layout / Debuff size"] = { "puui", 171000, "" },
     -- Raised 171000 to 272000 in p3-settings-scale (D13): the fourth value the wider slider
     -- reaches measures 224200 (226400 with a druid in cat form); the first three 156100.
-    ["player / Layout / Debuff spacing"] = { "pinno", 279100, "" }, -- measured 273300 with the bigger buffs and tooltip tag, plus 2 percent
-    ["player / Layout / Debuffs X"] = { "pinno", 168000, "" },
-    ["player / Layout / Debuffs Y"] = { "pinno", 168000, "" },
-    ["player / Layout / Icon size"] = { "pinno", 211000, "" },
-    ["player / Layout / Left group X"] = { "pinno", 211000, "" },
-    ["player / Layout / Left group Y"] = { "pinno", 211000, "" },
-    ["player / Layout / Right group X"] = { "pinno", 211000, "" },
-    ["player / Layout / Right group Y"] = { "pinno", 211000, "" },
+    ["player / Layout / Debuff spacing"] = { "puui", 279100, "" }, -- measured 273300 with the bigger buffs and tooltip tag, plus 2 percent
+    ["player / Layout / Debuffs X"] = { "puui", 168000, "" },
+    ["player / Layout / Debuffs Y"] = { "puui", 168000, "" },
+    ["player / Layout / Icon size"] = { "puui", 211000, "" },
+    ["player / Layout / Left group X"] = { "puui", 211000, "" },
+    ["player / Layout / Left group Y"] = { "puui", 211000, "" },
+    ["player / Layout / Right group X"] = { "puui", 211000, "" },
+    ["player / Layout / Right group Y"] = { "puui", 211000, "" },
 }
 local RAIL_OFF_PASS = { rows = RAIL_OFF_SLIDERS, setup = function(ns)
     assert(ns.Player.Set("rail.on", false), "the rail off")
@@ -2958,10 +2964,10 @@ local RAIL_TEXT_SLIDERS = {
     -- Size measures 13100 with Render.Execute's split between a pooled and a new texture
     -- (p3-window-reach review 3) and Global appearance's link stage (p3-settings-global) together,
     -- as with either alone; its budget was 13000 before both. Measured plus about a fifth.
-    ["player / Appearance / Size"] = { "pinno", 15500, "" },
-    ["player / Appearance / Text opacity"] = { "pinno", 13000, "" },
-    ["player / Appearance / X"] = { "pinno", 559000, "" },
-    ["player / Appearance / Y"] = { "pinno", 303000, "" },
+    ["player / Appearance / Size"] = { "puui", 15500, "" },
+    ["player / Appearance / Text opacity"] = { "puui", 13000, "" },
+    ["player / Appearance / X"] = { "puui", 559000, "" },
+    ["player / Appearance / Y"] = { "puui", 303000, "" },
 }
 local RAIL_TEXT_PASS = { rows = RAIL_TEXT_SLIDERS, setup = selectAmount }
 
@@ -2988,7 +2994,7 @@ end
 -- The plates' threat fill opacity, shown only while the set's Threat look fills the face (Off by
 -- default, docs/tasks/p2-plates.yaml "group look"): a pass of its own with the look on Fill only,
 -- in file k for file f's CPU budget.
-local PLATES_FILL_PASS = { rows = { ["plates / Body / Threat fill opacity (%)"] = { "pinno", 19500, "" } },
+local PLATES_FILL_PASS = { rows = { ["plates / Body / Threat fill opacity (%)"] = { "puui", 19500, "" } },
     setup = function(ns)
         ns.mod.db.plates.target, ns.mod.db.plates.other = { threatLook = "fill" }, { threatLook = "fill" }
         stub.RunTimers()
@@ -3109,23 +3115,23 @@ end
 -- own with the swing timer on the two lanes (docs/tasks/p1-swing.yaml), on the Swing timer tab.
 -- The tracer and head draw attached, the signature on its own, so each has its pass.
 local SWING_LANES_SLIDERS = {
-    ["player / Swing timer / Gap between hands"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Border opacity"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Brightness %"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Fill opacity"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Head opacity"] = { "pinno", 15000, "" },
-    ["player / Swing timer / Motion strength"] = { "pinno", 15000, "" },
-    ["player / Swing timer / Saturation %"] = { "pinno", 14000, "" },
-    ["player / Swing timer / Tracer opacity"] = { "pinno", 15000, "" },
-    ["player / Swing timer / Track opacity"] = { "pinno", 14000, "" },
+    ["player / Swing timer / Gap between hands"] = { "puui", 14000, "" },
+    ["player / Swing timer / Border opacity"] = { "puui", 14000, "" },
+    ["player / Swing timer / Brightness %"] = { "puui", 14000, "" },
+    ["player / Swing timer / Fill opacity"] = { "puui", 14000, "" },
+    ["player / Swing timer / Head opacity"] = { "puui", 15000, "" },
+    ["player / Swing timer / Motion strength"] = { "puui", 15000, "" },
+    ["player / Swing timer / Saturation %"] = { "puui", 14000, "" },
+    ["player / Swing timer / Tracer opacity"] = { "puui", 15000, "" },
+    ["player / Swing timer / Track opacity"] = { "puui", 14000, "" },
 }
 local SWING_LANES_PASS = { rows = SWING_LANES_SLIDERS, setup = function(ns)
     assert(ns.Player.Set("swing.look", "lanes"), "the two-lane look")
     stub.RunTimers()
 end }
 local SWING_SIGNATURE_SLIDERS = {
-    ["player / Swing timer / Signature opacity"] = { "pinno", 15000, "" },
-    ["player / Swing timer / Signature reach %"] = { "pinno", 15000, "" },
+    ["player / Swing timer / Signature opacity"] = { "puui", 15000, "" },
+    ["player / Swing timer / Signature reach %"] = { "puui", 15000, "" },
 }
 local SWING_SIGNATURE_PASS = { rows = SWING_SIGNATURE_SLIDERS, setup = function(ns)
     assert(ns.Player.Set("swing.look", "lanes"), "the two-lane look")
@@ -3790,7 +3796,7 @@ local function whereOf(w, win)
         if f == win.specimen then return "preview" end
         if f == win.p.frame then return "settings" end
         local name = rawget(f, "__name")
-        if name == "GameTooltip" or name == "PinnoUIDropdownList" then return "settings" end
+        if name == "GameTooltip" or name == "PenUltimateUIDropdownList" then return "settings" end
         f = rawget(f, "__parent")
     end
     return "live"
@@ -3899,7 +3905,7 @@ end
 -- newTurns): one for each but the first, and one to stop.
 local TURNS = { party = 4, raid = 10, portraits = 5 }
 
--- The frames a typed value may take to reach every live frame: a color draws the rest of PinnoUI on the next one
+-- The frames a typed value may take to reach every live frame: a color draws the rest of PenUltimate UI on the next one
 -- (Palette.Changed), and the chat's own run is the one after (ChatPanel.Request).
 local TYPED = { general = 2 }
 

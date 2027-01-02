@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- PinnoUI's look on Daylight UI's personal display (PinnoUI/UnitFrames/Personal.lua, Study 102): the switch, one shell round both bars, the
+-- PenUltimate UI's look on Daylight UI's personal display (PenUltimateUI/UnitFrames/Personal.lua, Study 102): the switch, one shell round both bars, the
 -- class's and the resource's colors, Daylight UI's own settings still at work, secret values, and the restore.
 
 local function load(o)
@@ -46,7 +46,7 @@ T.test("personal: on by default, one leaning shell round both bars, health in th
         T.falsy(DUI.Style.GetShell(h.body):IsShown(), "Daylight UI's border hidden")
         for _, kind in ipairs({ "health", "power" }) do
             T.eq(h.body[kind]:GetStatusBarTexture():GetAlpha(), 0, "its " .. kind .. " fill hidden")
-            T.truthy(d[kind].face:IsShown(), "PinnoUI's shown")
+            T.truthy(d[kind].face:IsShown(), "PenUltimate UI's shown")
             T.eq(select(2, d[kind].face:GetPoint(1)), h.body[kind]:GetStatusBarTexture(), "on Daylight UI's fill")
         end
         near(start(d.health.face), ns.Style.ClassPair(c[1])()[1], c[1])
@@ -134,7 +134,7 @@ T.test("personal: off gives Daylight UI's display back, and on takes it again", 
     for _, kind in ipairs({ "health", "power" }) do
         T.eq(h.body[kind]:GetStatusBarTexture():GetAlpha(), 1, "its " .. kind)
         T.truthy(DUI.Style.BarBack(h.body[kind]):IsShown(), "and the empty part")
-        T.falsy(d[kind].face:IsShown(), "PinnoUI's away")
+        T.falsy(d[kind].face:IsShown(), "PenUltimate UI's away")
     end
     T.falsy(d.shell.stack.box:IsShown())
     set(DUI, "width", 200)

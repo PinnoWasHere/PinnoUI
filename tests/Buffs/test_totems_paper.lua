@@ -2,7 +2,7 @@ local stub = require("stub")
 local H = require("pu_harness")
 local L = require("totems_parity")
 
--- The totem timers under Paper tags (PinnoUI/Buffs/Totems.lua, Study 082 A), on Daylight UI's real action bars module. That the
+-- The totem timers under Paper tags (PenUltimateUI/Buffs/Totems.lua, Study 082 A), on Daylight UI's real action bars module. That the
 -- preview draws the same is test_parity_totems.lua's.
 
 local function px(ns, f, n) return n / ns.Geometry.Px(f, 1) end

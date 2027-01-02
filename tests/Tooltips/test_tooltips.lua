@@ -3,11 +3,11 @@ local W = require("tooltip_world")
 local A = require("angled")
 require("former_look").Use()
 
--- The tooltips' border (PinnoUI/Tooltips/Tooltips.lua, D13; docs/tasks/p3-tooltips.yaml) on Daylight UI's
+-- The tooltips' border (PenUltimateUI/Tooltips/Tooltips.lua, D13; docs/tasks/p3-tooltips.yaml) on Daylight UI's
 -- real Tooltip module in a fake game: the shared window border, thin, in its color and opacity, on
 -- every look and shell, and every one of Daylight UI's pieces stays where Daylight UI lays it; the
 -- switch, the windows' switch and a lost version check give it back; the schema mark; a fight's
--- secret-sized cards; the cost of a show; PinnoUI's own tooltips. Review 1's findings
+-- secret-sized cards; the cost of a show; PenUltimate UI's own tooltips. Review 1's findings
 -- (docs/tasks/p3-tooltips-review1.md) are in test_tooltips_review1.lua; the region-by-region
 -- comparison of the thin border against native is in test_tooltips_thin.lua.
 
@@ -64,12 +64,12 @@ local function sameLook(a, b, what)
     for k in pairs(b) do T.truthy(a[k] ~= nil, what .. ": " .. k .. " is new") end
 end
 
--- The window border on shell s: PinnoUI's ring in color c at alpha a, Daylight UI's outline and
+-- The window border on shell s: PenUltimate UI's ring in color c at alpha a, Daylight UI's outline and
 -- band clear.
 local function bordered(s, c, a, what)
     local e = E(s)
     T.truthy(e.n > 0, (what or "") .. ": outline pieces shown")
-    T.eq(e.ring, e.n, (what or "") .. ": only PinnoUI's ring draws")
+    T.eq(e.ring, e.n, (what or "") .. ": only PenUltimate UI's ring draws")
     sameColor(e.color, c, (what or "") .. ": the border color")
     near(e.alpha, a, (what or "") .. ": every outline piece at the border's opacity", 1e-6)
     T.truthy(e.uniform, (what or "") .. ": every outline piece in one color")
@@ -96,7 +96,7 @@ T.test("tooltips: off, they are Daylight UI's own; their border settings are the
     noErrors()
 end)
 
-T.test("tooltips: with PinnoUI's windows off the tooltips keep Daylight UI's border", function()
+T.test("tooltips: with PenUltimate UI's windows off the tooltips keep Daylight UI's border", function()
     local DUI, ns = W.load()
     on(ns, false)
     T.eq(ns.Tooltips.State(), "off")
@@ -134,7 +134,7 @@ T.test("tooltips: a Rich card takes the window border; every one of Daylight UI'
     noErrors()
 end)
 
-T.test("tooltips: the card's cut corner is Daylight UI's, its line PinnoUI's ring", function()
+T.test("tooltips: the card's cut corner is Daylight UI's, its line PenUltimate UI's ring", function()
     local DUI, ns, TT = W.load()
     on(ns)
     local tip = hover()
@@ -144,7 +144,7 @@ T.test("tooltips: the card's cut corner is Daylight UI's, its line PinnoUI's rin
     T.eq(select(4, s.cutEdge.outline:GetVertexColor()), 0, "Daylight UI's line along the cut clear")
     T.eq(select(4, s.cutEdge.band:GetVertexColor()), 0, "its band line clear")
     local line = W.own(s).line
-    T.truthy(line:IsShown(), "PinnoUI's line along the cut")
+    T.truthy(line:IsShown(), "PenUltimate UI's line along the cut")
     local r, g, b, a = line:GetVertexColor()
     sameColor({ r, g, b }, warrior(ns), "in the border color")
     near(a, 1, "at its opacity")
@@ -172,7 +172,7 @@ T.test("tooltips: a show lays out no more than Daylight UI does alone", function
     local alone = layouts()
     on(ns)
     layouts()
-    -- Not equal: PinnoUI sends a spell's cast/cost/range/cooldown row through Daylight UI's own
+    -- Not equal: PenUltimate UI sends a spell's cast/cost/range/cooldown row through Daylight UI's own
     -- Panel.Tags instead of Panel.Tiles (owner, 2026-12-29, drawing B), and Tags never calls
     -- Style.LayoutShell (its tag shells are slanted once, at creation, not relaid every show).
     -- The count can only drop from this, never rise, so the bound stays "no more".
@@ -380,7 +380,7 @@ T.test("tooltips: off gives every shell its own colors and onPaint back", functi
     noErrors()
 end)
 
-T.test("tooltips: the windows off, or PinnoUI off, give the border back", function()
+T.test("tooltips: the windows off, or PenUltimate UI off, give the border back", function()
     local DUI, ns, TT = W.load()
     local tip = hover()
     local s = TT.RichPanel.Get(tip).shell
@@ -397,7 +397,7 @@ T.test("tooltips: the windows off, or PinnoUI off, give the border back", functi
     ns.mod.db.enabled = false
     ns.Tooltips.Apply()
     T.eq(ns.Tooltips.State(), "off")
-    T.deq(W.colors(s), was, "PinnoUI off")
+    T.deq(W.colors(s), was, "PenUltimate UI off")
     noErrors()
 end)
 
@@ -433,7 +433,7 @@ T.test("tooltips: a version check lost while on gives the border back with no in
     noErrors()
 end)
 
-T.test("tooltips: an API PinnoUI is not written on dresses nothing", function()
+T.test("tooltips: an API PenUltimate UI is not written on dresses nothing", function()
     local DUI, ns, TT = W.load()
     DUI.API.minor = 31
     on(ns)
@@ -483,12 +483,12 @@ T.test("tooltips: the settings page has the switch and no look of its own; openi
     local stored = {}
     for k, v in pairs(ns.mod.db.tooltips) do stored[k] = v end
     local byLabel = W.page(ns)
-    T.truthy(byLabel["PinnoUI tooltip border"], "the switch")
+    T.truthy(byLabel["PenUltimate UI tooltip border"], "the switch")
     for label in pairs(byLabel) do T.falsy(label:find("^Border") or label:find("^Background"), label .. " is Global appearance's (D42)") end
     for k, v in pairs(stored) do T.eq(ns.mod.db.tooltips[k], v, "unchanged: " .. k) end
     ns.mod.db.windows.enabled = true
     ns.Windows.Apply()
-    byLabel["PinnoUI tooltip border"].o.set(true)
+    byLabel["PenUltimate UI tooltip border"].o.set(true)
     stub.RunTimers()
     T.eq(ns.mod.db.tooltips.enabled, true)
     T.eq(ns.Tooltips.State(), "on", "the switch takes")
@@ -537,21 +537,21 @@ T.test("tooltips: the schema mark; an existing profile, windows on, stays off", 
     T.eq(rawget(t, "schema"), ns.Tooltips.SCHEMA, "the profile in use marked")
     T.eq(ns.Tooltips.State(), "off", "nothing changes on the player by itself")
     T.eq(t.enabled, false)
-    -- A profile Daylight UI builds: an import with PinnoUI settings, and a fresh one.
-    local imported = { modules = { PinnoUI = { windows = { enabled = true }, tooltips = { borderAlpha = 0.5 } } } }
+    -- A profile Daylight UI builds: an import with PenUltimate UI settings, and a fresh one.
+    local imported = { modules = { PenUltimateUI = { windows = { enabled = true }, tooltips = { borderAlpha = 0.5 } } } }
     ns.Tooltips.Upgrade(imported)
-    T.eq(imported.modules.PinnoUI.tooltips.schema, ns.Tooltips.SCHEMA)
-    T.isnil(imported.modules.PinnoUI.tooltips.enabled, "its switch follows the default, off")
+    T.eq(imported.modules.PenUltimateUI.tooltips.schema, ns.Tooltips.SCHEMA)
+    T.isnil(imported.modules.PenUltimateUI.tooltips.enabled, "its switch follows the default, off")
     local fresh = { modules = {} }
     ns.Tooltips.Upgrade(fresh)
-    T.isnil(fresh.modules.PinnoUI, "a fresh profile fills from the defaults")
+    T.isnil(fresh.modules.PenUltimateUI, "a fresh profile fills from the defaults")
     T.truthy(ns.Tooltips.Upgrading, "registered on the checked version")
     noErrors()
 end)
 
 -- == Cost ==
 
--- PinnoUI's own Lua per tooltip show: the hooks' early returns and the thin border after each of
+-- PenUltimate UI's own Lua per tooltip show: the hooks' early returns and the thin border after each of
 -- Daylight UI's paints. Measured 2026-12-19 (thin border): Rich 791, Simple 734, Very simple 193.
 -- Rich 2477 with the comic card (TipLook.lua), 2026-12-28; 2769 with its level in the unit frame's colors; 3526 with a spell's
 -- cast/cost/range/cooldown as leaning tags of their own, 2026-12-29; 3833 with a title's dark letters drawn twice, 2026-12-30.
@@ -562,7 +562,7 @@ end)
 local SHOW_BUDGET = { rich = 4610, simple = 3000, verysimple = 2300 }
 
 for style, SHOW_BUDGET in pairs(SHOW_BUDGET) do
-    T.test("tooltips: a show costs PinnoUI at most " .. SHOW_BUDGET .. " Lua instructions (" .. style .. ")", function()
+    T.test("tooltips: a show costs PenUltimate UI at most " .. SHOW_BUDGET .. " Lua instructions (" .. style .. ")", function()
         local DUI, ns = W.load(style)
         ns.mod.db.windows.enabled = true
         ns.Windows.Apply()
@@ -582,16 +582,16 @@ for style, SHOW_BUDGET in pairs(SHOW_BUDGET) do
         cycle()
         local all, ours = W.cost(cycle)
         local per, perAll = (ours - baseOurs) / (2 * N), (all - base) / (2 * N)
-        print(("      %s: PinnoUI per show %.0f; everything off %d, on %d, per show %.0f"):format(style, per, base,
+        print(("      %s: PenUltimate UI per show %.0f; everything off %d, on %d, per show %.0f"):format(style, per, base,
             all, perAll))
-        T.truthy(per <= SHOW_BUDGET, "PinnoUI per show " .. per)
+        T.truthy(per <= SHOW_BUDGET, "PenUltimate UI per show " .. per)
         noErrors()
     end)
 end
 
--- == PinnoUI's own tooltips ==
+-- == PenUltimate UI's own tooltips ==
 
-T.test("tooltips: PinnoUI's unit frames show their tooltip in the border", function()
+T.test("tooltips: PenUltimate UI's unit frames show their tooltip in the border", function()
     local DUI, ns, TT = W.load(nil, { before = function()
         stub.SetUnits({ player = { name = "Pinno", class = "WARRIOR", isPlayer = true, health = 620, maxHealth = 1000,
             pct = 62, mana = 300, maxMana = 500, powerType = 1, powerToken = "RAGE", level = 60,
@@ -603,7 +603,7 @@ T.test("tooltips: PinnoUI's unit frames show their tooltip in the border", funct
     ns.Player.Target.Apply()
     stub.RunTimers()
     local f = ns.Player.Target.Frame()
-    T.truthy(f and f.frame, "fixture: PinnoUI's target frame")
+    T.truthy(f and f.frame, "fixture: PenUltimate UI's target frame")
     local button = f.frame
     local enter = button:GetScript("OnEnter")
     T.truthy(enter, "fixture: its tooltip on hover")
@@ -614,11 +614,11 @@ T.test("tooltips: PinnoUI's unit frames show their tooltip in the border", funct
     T.eq(GameTooltip:GetOwner(), button)
     local p = TT.RichPanel.Get(GameTooltip)
     T.truthy(p and p:IsShown(), "Daylight UI's card for the unit")
-    T.truthy(E(p.shell).matches(warrior(ns), 1), "in PinnoUI's border")
+    T.truthy(E(p.shell).matches(warrior(ns), 1), "in PenUltimate UI's border")
     noErrors()
 end)
 
-T.test("tooltips: PinnoUI's meter details show a spell's tooltip in the border", function()
+T.test("tooltips: PenUltimate UI's meter details show a spell's tooltip in the border", function()
     local MW = require("meter_world")
     local ns, fx = MW.load({ rows = MW.ROWS, tooltip = true, before = function()
         stub.addonMeta.DaylightUI = { Version = "3.4" }
@@ -646,7 +646,7 @@ T.test("tooltips: PinnoUI's meter details show a spell's tooltip in the border",
     T.eq(GameTooltip:GetOwner(), bar)
     local p = stub.tooltip.RichPanel.Get(GameTooltip)
     T.truthy(p and p:IsShown(), "Daylight UI's card for the spell")
-    T.truthy(E(p.shell).matches(warrior(ns), 1), "in PinnoUI's border")
+    T.truthy(E(p.shell).matches(warrior(ns), 1), "in PenUltimate UI's border")
     bar:GetScript("OnLeave")(bar)
     T.falsy(GameTooltip:IsShown())
     noErrors()

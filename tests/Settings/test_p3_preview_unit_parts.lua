@@ -266,7 +266,7 @@ T.test("unit parts: the Target's previews ask nothing of the live target, a Hit 
     noErrors()
 end)
 
--- The events the frames PinnoUI made hear, as "event" -> true. made: every frame, in a list.
+-- The events the frames PenUltimate UI made hear, as "event" -> true. made: every frame, in a list.
 local function hearing(made)
     local out = {}
     for _, f in ipairs(made) do
@@ -283,7 +283,7 @@ T.test("unit parts: with Settings closed nothing hears a druid's form; open, its
         was = _G.CreateFrame
         _G.CreateFrame = function(...)
             local f = was(...)
-            if debug.getinfo(2, "S").source:find("PinnoUI/%u[%w/]+%.lua$") then made[#made + 1] = f end
+            if debug.getinfo(2, "S").source:find("PenUltimateUI/%u[%w/]+%.lua$") then made[#made + 1] = f end
             return f
         end
     end })

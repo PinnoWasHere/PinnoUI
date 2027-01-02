@@ -372,7 +372,7 @@ local function painted(card, parts, info)
     draw(card, r, info)
 end
 
-local moving = false          -- whether cards that come and go slide: not those that stand as PinnoUI takes them
+local moving = false          -- whether cards that come and go slide: not those that stand as PenUltimate UI takes them
 local nextAt = 0              -- when the next card may come
 
 -- Slides in the cards that came with this layout and out those that left.
@@ -438,7 +438,7 @@ local function wanted() return Shells.State() == "on" and ns.ModuleOn("windows")
 local listening = false
 local function listen()
     if listening then return end
-    listening = DW.OnSetting(function(scope) if on and scope == "PinnoUI" and not wanted() then stop() end end)
+    listening = DW.OnSetting(function(scope) if on and scope == "PenUltimateUI" and not wanted() then stop() end end)
 end
 
 -- Takes the cards, gives them back, or draws them again after a windows setting changed.

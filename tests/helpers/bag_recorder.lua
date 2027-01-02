@@ -1,12 +1,12 @@
 local stub = require("stub")
 local H = require("pu_harness")
 
--- Watches what PinnoUI does to the bags' slots in a fight (docs/tasks/p3-parts-bags.yaml). A slot is an
+-- Watches what PenUltimate UI does to the bags' slots in a fight (docs/tasks/p3-parts-bags.yaml). A slot is an
 -- item button or a bag of the strip, and its pieces are every region and frame under it, at any depth,
--- whenever they were made. Each call whose stack holds PinnoUI's code counts, through any wrapper (a
--- hook, a painter of Daylight UI's, a timer), and is named with PinnoUI's line that led to it.
+-- whenever they were made. Each call whose stack holds PenUltimate UI's code counts, through any wrapper (a
+-- hook, a painter of Daylight UI's, a timer), and is named with PenUltimate UI's line that led to it.
 --
--- The methods are wrapped from before the world loads (Rec.Install), so a hook PinnoUI or Daylight UI
+-- The methods are wrapped from before the world loads (Rec.Install), so a hook PenUltimate UI or Daylight UI
 -- puts on one widget calls the wrapped method too. A method stored on a widget itself (the cooldown's
 -- GetCountdownFontString) is wrapped as it is stored on a slot's piece, and as a slot is made or a
 -- recording starts.
@@ -33,7 +33,7 @@ local function slotOf(t)
     end
 end
 
--- PinnoUI's lines on the stack, the innermost first (nil: none), and whether no other addon's code
+-- PenUltimate UI's lines on the stack, the innermost first (nil: none), and whether no other addon's code
 -- lies inside the first.
 local LINES = 5
 
@@ -161,9 +161,9 @@ function Rec.Stop()
     return out
 end
 
--- The recorded calls PinnoUI may not make, as lines: in the lockdown, anything that is not a color, an
+-- The recorded calls PenUltimate UI may not make, as lines: in the lockdown, anything that is not a color, an
 -- opacity or a shown state of its own texture. A read counts too, but for IsForbidden, which every region answers. The color of
--- words Daylight UI is painting is PinnoUI's to give (Daylight.HoldAccent).
+-- words Daylight UI is painting is PenUltimate UI's to give (Daylight.HoldAccent).
 function Rec.Bad(calls)
     local bad = {}
     for _, c in ipairs(calls) do

@@ -45,7 +45,7 @@ for _, set in ipairs({ "other", "target" }) do
 end
 
 for _, points in ipairs({ false, true }) do
-    T.test("parity: nameplates, Combo points, a rogue, PinnoUI's look " .. (points and "on" or "off"), function()
+    T.test("parity: nameplates, Combo points, a rogue, PenUltimate UI's look " .. (points and "on" or "off"), function()
         local w = L.load({ class = "ROGUE", points = points, module = true })
         w:whole("plates", "Combo points")
         w:told(L.POINTS)

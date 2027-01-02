@@ -4,7 +4,7 @@ local U = require("unit_parity")
 local GW = require("group_preview_world")
 local S = require("settings_off")
 
--- Click to reveal (PinnoUI/Settings/WorkspaceReveal.lua; docs/tasks/preview-reveal.yaml): a part of a preview lights
+-- Click to reveal (PenUltimateUI/Settings/WorkspaceReveal.lua; docs/tasks/preview-reveal.yaml): a part of a preview lights
 -- under the pointer and a click on it opens the section that holds its settings. The fake game has no hit
 -- test, so the pointer is put on a part's own place (solved from its anchors) and the client's OnEnter is
 -- given by hand.

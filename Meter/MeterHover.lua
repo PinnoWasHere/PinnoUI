@@ -1,6 +1,6 @@
--- The meter's hover breakdown as a PinnoUI window: the hovered player's spells (and targets,
+-- The meter's hover breakdown as a PenUltimate UI window: the hovered player's spells (and targets,
 -- for damage done) beside their row. Daylight UI works out the list (Daylight.Meter.HoverData);
--- PinnoUI draws it with the meter window's body, content sizes, local scale and look.
+-- PenUltimate UI draws it with the meter window's body, content sizes, local scale and look.
 -- When the list cannot be read, Daylight UI's own popup shows instead.
 --
 -- Names and amounts may be secret in a fight. They go to bars and font strings only; shares
@@ -21,7 +21,7 @@ Hover.SUB_GAP = 4   -- px under the mode line, at the meter's scale 1
 
 local p             -- the panel, made on first use
 local shown         -- { inst, r }: the window and row the popup is for
-local via           -- "pinno" or "daylight": whose popup is up
+local via           -- "puui" or "daylight": whose popup is up
 local laidKey       -- the sizes the panel was last laid out at
 local fades = 0     -- counts fades, so a show cancels the hide of an earlier fade-out
 
@@ -36,7 +36,7 @@ end
 local function plainNumber(v) return type(v) == "number" and not isSecret(v) end
 
 local function build()
-    p = Panel.New({ name = "PinnoUIMeterHover", title = "", preset = Construct.PANEL.preset, noDrag = true })
+    p = Panel.New({ name = "PenUltimateUIMeterHover", title = "", preset = Construct.PANEL.preset, noDrag = true })
     local f = p.frame
     f:SetFrameStrata("TOOLTIP")
     f:EnableMouse(false)
@@ -200,7 +200,7 @@ end
 
 -- Fades the popup out and hides it after; now hides it at once (Daylight UI's popup takes
 -- its place).
-local function hidePinno(now)
+local function hideOwn(now)
     if not (p and p.frame:IsShown()) then return end
     fades = fades + 1
     if now then p.frame:Hide() return end
@@ -226,7 +226,7 @@ function Hover.Refresh(inst)
     local data = Daylight.Meter.HoverData(w.id, r.rank)
     if data == nil then
         -- Daylight UI's own popup: shown once, then refreshed.
-        hidePinno(true)
+        hideOwn(true)
         local again = via == "daylight"
         via = "daylight"
         Hover.last = { window = w.id, rank = r.rank, via = "daylight" }
@@ -237,12 +237,12 @@ function Hover.Refresh(inst)
     if data == false then
         -- Daylight UI would show nothing for this row either.
         via = nil
-        hidePinno()
+        hideOwn()
         return
     end
-    via = "pinno"
+    via = "puui"
     draw(w, r, data)
-    Hover.last.via = "pinno"
+    Hover.last.via = "puui"
 end
 
 -- Hides the breakdown, whoever's it is. inst: only when it belongs to that window.
@@ -250,7 +250,7 @@ function Hover.Hide(inst)
     if inst and shown and shown.inst ~= inst then return end
     if via == "daylight" and shown then Daylight.Meter.Hover(shown.inst.id, nil, nil) end
     shown, via = nil, nil
-    hidePinno()
+    hideOwn()
 end
 
 function Hover.Shown() return via ~= nil and via or nil end

@@ -36,7 +36,7 @@ test("nameplates", with(parity("plates", { points = true, module = true }), func
 test("buffs", parity("buffs"), { "buffs" }, nil, nil, { "General" })
 test("minimap", parity("minimap"), { "minimap" })
 -- What only retail's pages have. The fake game has no quest symbols of its own: one stands in.
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
 local function symbols()
     if RETAIL then _G.QuestUtil = { GetQuestIconOffer = function() return "Interface/GossipFrame/AvailableQuestIcon" end } end
 end

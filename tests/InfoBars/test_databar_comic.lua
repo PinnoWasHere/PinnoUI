@@ -1,7 +1,7 @@
 local stub = require("stub")
 local L = require("databar_parity")
 
--- The data bar's comic looks (PinnoUI/InfoBars/DataBarLook.lua) and the experience bar in its comic look (PinnoUI/InfoBars/XPComic.lua; Study 074).
+-- The data bar's comic looks (PenUltimateUI/InfoBars/DataBarLook.lua) and the experience bar in its comic look (PenUltimateUI/InfoBars/XPComic.lua; Study 074).
 
 local function clean() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 
@@ -65,7 +65,7 @@ T.test("comic data bar: a color or size is painted without Daylight UI laying it
     clean()
 end)
 
-T.test("comic data bar: PinnoUI off gives Daylight UI's bar back", function()
+T.test("comic data bar: PenUltimate UI off gives Daylight UI's bar back", function()
     local w = load()
     w.ns.Daylight.SetOwn("enabled", false)
     stub.RunTimers()

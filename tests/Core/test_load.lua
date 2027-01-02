@@ -1,10 +1,10 @@
 local stub = require("stub")
 
--- PinnoUI loads on top of Daylight UI (stub.LoadPlugin), registers as a
+-- PenUltimate UI loads on top of Daylight UI (stub.LoadPlugin), registers as a
 -- plugin and raises no error. The last test checks the Daylight UI checkout is the
 -- pinned release.
 
-local ADDON = "PinnoUI"
+local ADDON = "PenUltimateUI"
 -- Every Daylight UI module on.
 local ALL = {}
 for _, m in ipairs({ "module", "actionbars", "buffs", "skins", "bags", "nameplates", "tooltip", "qol",
@@ -42,30 +42,30 @@ end
 
 local function registered(DUI, allowDui)
     local p = DUI.Plugins.list[ADDON]
-    T.truthy(p, "PinnoUI registered with DaylightUI:RegisterPlugin")
-    T.falsy(p.off, "Daylight UI's API fits what PinnoUI needs: " .. tostring(p.why))
+    T.truthy(p, "PenUltimate UI registered with DaylightUI:RegisterPlugin")
+    T.falsy(p.off, "Daylight UI's API fits what PenUltimate UI needs: " .. tostring(p.why))
     T.eq(p.addon, ADDON)
-    T.eq(p.title, "PinnoUI", "the title from the .toc, the plugin tag taken off")
+    T.eq(p.title, "PenUltimate UI", "the title from the .toc, the plugin tag taken off")
     T.falsy(p.untagged, "the .toc title carries (DaylightUI Plugin)")
     T.eq(p.version, stub.ReadToc(stub.PLUGIN_TOC).Version, "the version from the .toc")
     T.eq(errors(allowDui), "", "no error reached the error handler")
 end
 
-T.test("load: PinnoUI loads on Daylight UI's core and registers as a plugin", function()
+T.test("load: PenUltimate UI loads on Daylight UI's core and registers as a plugin", function()
     local DUI, ns = stub.LoadPlugin()
     T.truthy(DUI.Plugins, "Daylight UI's core loaded from " .. stub.DUI_ROOT)
-    T.eq(type(ns), "table", "PinnoUI got its namespace")
-    T.truthy(stub.loadedAddOns[ADDON], "PinnoUI counts as loaded")
+    T.eq(type(ns), "table", "PenUltimate UI got its namespace")
+    T.truthy(stub.loadedAddOns[ADDON], "PenUltimate UI counts as loaded")
     registered(DUI)
 end)
 
-T.test("load: PinnoUI loads with every Daylight UI module on", function()
+T.test("load: PenUltimate UI loads with every Daylight UI module on", function()
     local DUI = stub.LoadPlugin(ALL)
     T.truthy(stub.actionbars, "the action bars module (the Cooldown Manager) loaded")
     registered(DUI, true)
 end)
 
-T.test("load: PinnoUI loads on the action bars with the game's own Cooldown Manager", function()
+T.test("load: PenUltimate UI loads on the action bars with the game's own Cooldown Manager", function()
     local CW = require("cdmworld")
     local SHOUT, REND = 6673, 772
     local DUI, ns = stub.LoadPlugin({ actionbars = true, before = function()
@@ -73,27 +73,27 @@ T.test("load: PinnoUI loads on the action bars with the game's own Cooldown Mana
         CW.Install({ with = SHOUT, known = { SHOUT, REND }, showAll = true })
     end })
     stub.RunTimers()
-    T.eq(type(ns), "table", "PinnoUI got its namespace")
+    T.eq(type(ns), "table", "PenUltimate UI got its namespace")
     T.truthy(_G.EssentialCooldownViewer, "the game's viewers are built")
     T.truthy(CW.Item(CW.ID(REND, 0)), "the game made Rend's cooldown icon")
     T.truthy(stub.actionbars.CdmData, "Daylight UI's Cooldown Manager loaded")
     registered(DUI)
 end)
 
-T.test("load: PinnoUI needs Daylight UI's API 1.32 and stays off below it", function()
+T.test("load: PenUltimate UI needs Daylight UI's API 1.32 and stays off below it", function()
     local DUI, ns = stub.LoadPlugin({ module = true, after = function(DUI) DUI.API.minor = 31 end })
     local p = DUI.Plugins.list[ADDON]
-    T.truthy(p and p.off, "Daylight UI keeps PinnoUI off")
-    T.falsy(ns.ready, "nothing of PinnoUI's runs")
-    T.isnil(DUI:GetModule("PinnoUI"), "no module, so nothing is stood in")
+    T.truthy(p and p.off, "Daylight UI keeps PenUltimate UI off")
+    T.falsy(ns.ready, "nothing of PenUltimate UI's runs")
+    T.isnil(DUI:GetModule("PenUltimateUI"), "no module, so nothing is stood in")
 end)
 
-T.test("load: a Daylight UI older than the newest at PinnoUI's release keeps it off and tells the player to update", function()
+T.test("load: a Daylight UI older than the newest at PenUltimate UI's release keeps it off and tells the player to update", function()
     for _, case in ipairs({ { "3.0.5", true }, { "2.9", true }, { "3.1", true }, { "3.3", true }, { "3.4", false }, { "3.4.2", false }, { "4.0", false } }) do
         local DUI, ns = stub.LoadPlugin({ module = true, before = function() stub.addonMeta.DaylightUI = { Version = case[1] } end })
         local p = DUI.Plugins.list[ADDON]
         T.eq(p and p.off and true or false, case[2], case[1])
-        T.eq(ns.ready == true, not case[2], case[1] .. ": PinnoUI runs")
+        T.eq(ns.ready == true, not case[2], case[1] .. ": PenUltimate UI runs")
         local told = false
         for _, m in ipairs(stub.chat) do told = told or tostring(m):find("needs a newer DaylightUI", 1, true) ~= nil end
         T.eq(told, case[2], case[1] .. ": told in chat")
@@ -102,15 +102,15 @@ end)
 
 T.test("load: the error filter keeps the plugin's errors and drops Daylight UI's", function()
     local dir = stub.PLUGIN_DIR
-    local mine = dir .. "PinnoUI.lua"
-    T.truthy(inPlugin(mine .. ":3: boom"), "an error in PinnoUI.lua")
+    local mine = dir .. "PenUltimateUI.lua"
+    T.truthy(inPlugin(mine .. ":3: boom"), "an error in PenUltimateUI.lua")
     T.truthy(inPlugin("..." .. mine:sub(-20) .. ":3: boom"), "the same with its name cut short")
     T.truthy(inPlugin("boom"), "an error with no place")
     T.falsy(inPlugin(stub.DUI_ROOT .. "DaylightUI_Bags/Window.lua:1490: boom"), "an error in Daylight UI")
     T.falsy(inPlugin("...UI/DaylightUI_Bags/Window.lua:1490: boom"), "the same with its name cut short")
 end)
 
-T.test("load: PinnoUI's files load after Daylight UI's and before login", function()
+T.test("load: PenUltimate UI's files load after Daylight UI's and before login", function()
     local order = {}
     local realFire = stub.FireEvent
     stub.FireEvent = function(event, ...)
@@ -120,7 +120,7 @@ T.test("load: PinnoUI's files load after Daylight UI's and before login", functi
     local ok, err = pcall(stub.LoadPlugin)
     stub.FireEvent = realFire
     assert(ok, err)
-    T.eq(table.concat(order, ", "), "ADDON_LOADED DaylightUI, ADDON_LOADED PinnoUI, PLAYER_LOGIN nil")
+    T.eq(table.concat(order, ", "), "ADDON_LOADED DaylightUI, ADDON_LOADED PenUltimateUI, PLAYER_LOGIN nil")
 end)
 
 -- The harness loads Daylight UI's own fake game from the checkout, so its file lists

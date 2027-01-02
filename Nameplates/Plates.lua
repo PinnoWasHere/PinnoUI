@@ -1,14 +1,14 @@
--- PinnoUI's enemy nameplates (Study 040-A C and D, 040-R2 I Split Identity;
+-- PenUltimate UI's enemy nameplates (Study 040-A C and D, 040-R2 I Split Identity;
 -- docs/tasks/p2-plates.yaml, whose design note, fix pass 1 design and redesign this file follows).
 --
--- Daylight UI draws every nameplate. PinnoUI paints after each of its paints through the public
+-- Daylight UI draws every nameplate. PenUltimate UI paints after each of its paints through the public
 -- me.Paint("nameplate") and claims nothing, so Daylight UI keeps painting every plate the same
--- way, friendly players included. On an eligible plate PinnoUI adds its own body, face, rail
+-- way, friendly players included. On an eligible plate PenUltimate UI adds its own body, face, rail
 -- and crest, and holds at alpha 0 the Daylight UI pieces they replace: the border, the target
 -- outline, the health fill and its class layers, the fill's back, the name, the level and the
 -- dragon. A held piece gets back the alpha it had.
 --
--- PinnoUI looks at a plate again whenever Daylight UI does: after its paint, its eligibility
+-- PenUltimate UI looks at a plate again whenever Daylight UI does: after its paint, its eligibility
 -- recheck (Plate.UpdateFriendly), every layout (Plate.Layout), the target flag
 -- (Plate.UpdateTarget), the rank mark (Plate.UpdateDragon) and the name's placement
 -- (Plate.PlaceSpots). Each time the plate is decided again: drawn whole when eligible, undone
@@ -18,11 +18,11 @@
 -- drawing for the rest of the lifecycle but never stops cleanup: every route first undoes what
 -- a refused skin, or one from an earlier lifecycle, still has on the plate, once Daylight UI's
 -- own test finds the plate usable. No region the client refuses is ever called. An undo that
--- meets a refused frame of PinnoUI's hides the regions under it instead, so the art leaves the
+-- meets a refused frame of PenUltimate UI's hides the regions under it instead, so the art leaves the
 -- plate at once.
 --
 -- A plate hangs off the game's nameplate, a restricted region: the client refuses to measure it
--- or anything anchored to it (GetPoint included, seen in game). PinnoUI never asks. The bar's
+-- or anything anchored to it (GetPoint included, seen in game). PenUltimate UI never asks. The bar's
 -- box and the name's place are worked out from what Daylight UI computed (Daylight.Plates.BarBox,
 -- NameSpot, NameGap), and every size is converted with one unit taken from the bar holder. The
 -- only reads left are ones Daylight UI's own nameplate code makes on the same kind of region:
@@ -43,7 +43,7 @@ ns.Plates = Plates
 local states = setmetatable({}, { __mode = "k" })    -- Daylight UI plate -> its skin, kept with the frame
 local seen = setmetatable({}, { __mode = "k" })      -- Daylight UI plate -> its parts, while painting
 local barred = setmetatable({}, { __mode = "k" })    -- Daylight UI plate -> the unit whose lifecycle refused a skin
-local byRegion = setmetatable({}, { __mode = "k" })  -- Daylight UI region PinnoUI hooks or holds -> skin
+local byRegion = setmetatable({}, { __mode = "k" })  -- Daylight UI region PenUltimate UI hooks or holds -> skin
 local handles = {}
 local live = false       -- the paint is running
 local hooked = {}        -- Daylight UI Plate function -> hooked after it
@@ -181,7 +181,7 @@ function Plates.On() return ns.ModuleOn("plates") end
 
 local function running() return live and Plates.On() end
 
--- Whether skin s's pieces are still PinnoUI's to hold: a preview's (s.fix) always, a live plate's
+-- Whether skin s's pieces are still PenUltimate UI's to hold: a preview's (s.fix) always, a live plate's
 -- while the paint runs.
 local function ours(s) return s.fix ~= nil or running() end
 
@@ -256,7 +256,7 @@ local function refused(r)
     return not ok or no == true
 end
 
--- The same for a region PinnoUI made, whose IsForbidden is always there.
+-- The same for a region PenUltimate UI made, whose IsForbidden is always there.
 local function refusedOwn(r) return r:IsForbidden() == true end
 
 -- r[method](r, ...) unless the client refuses r: true when it ran to its end.
@@ -589,7 +589,7 @@ end
 local layoutRail, guard, begin, relayout, undo, fitStack
 local stackRun = 0  -- counts the settings' changes, after which each plate's stacking box is fitted again
 
--- The combo row follows a plate PinnoUI drew or gave back (Combo.lua, "On the nameplate").
+-- The combo row follows a plate PenUltimate UI drew or gave back (Combo.lua, "On the nameplate").
 local function seenBy(s)
     if s.fix then return end
     local C = ns.Combo
@@ -602,7 +602,7 @@ local function onText(fs)
     guard(s.p, relayout, s)
 end
 
--- One hidden string that measures plain names, on a frame of PinnoUI's own under UIParent: a plate
+-- One hidden string that measures plain names, on a frame of PenUltimate UI's own under UIParent: a plate
 -- hangs off the game's nameplate, a restricted region, so nothing on it is measured. Secret ones have their own (Render.SecretWidth).
 local measure
 local function measurer()
@@ -634,7 +634,7 @@ local function newText(parent)
 end
 
 -- Every Daylight UI region making a skin calls answers: the bar, its fill and back, the name,
--- level, dragon and guild line, and the pieces (Daylight.Plates.Pieces) PinnoUI hangs from or
+-- level, dragon and guild line, and the pieces (Daylight.Plates.Pieces) PenUltimate UI hangs from or
 -- hooks, the class layers included. A hook is installed once, here, so a region refused now
 -- bars the lifecycle and the next one tries again.
 local PARTS = { "health", "healthFill", "healthBack", "name", "level", "dragon", "guild" }
@@ -653,7 +653,7 @@ end
 -- == The shade of damage over time ==
 --
 -- Daylight UI's shade over the health the player's damage over time will still take has square ends unless its own bar
--- leans. It is held, and PinnoUI draws one from the same bar's fill in the same color, its ends leaning as the
+-- leans. It is held, and PenUltimate UI draws one from the same bar's fill in the same color, its ends leaning as the
 -- printed fill's end does (Render.PlateShade).
 
 local function shadeShown(s)
@@ -701,7 +701,7 @@ end
 
 -- == Heals on their way and a shield ==
 --
--- Daylight UI's two bars past the health fill have upright ends. Each fill is held, and PinnoUI draws the same band with
+-- Daylight UI's two bars past the health fill have upright ends. Each fill is held, and PenUltimate UI draws the same band with
 -- leaning ends (Render.PlateBand).
 
 local function bandsOf(s, p)
@@ -729,7 +729,7 @@ local function drawBands(s, reverse)
 end
 
 -- The skin of Daylight UI plate p, made on its first eligible paint and kept with the plate.
--- Every table a draw fills is made here once. Every frame of PinnoUI's on the plate is a
+-- Every table a draw fills is made here once. Every frame of PenUltimate UI's on the plate is a
 -- child of one root, so hiding the root hides them all. A refused region bars the lifecycle
 -- (barred), so the skin is not tried again until the unit leaves.
 local function build(p, parts, unit, fix)
@@ -923,8 +923,8 @@ local function levels(s)
     for _, b in ipairs(s.bands) do b.band.frame:SetFrameLevel(b.bar:GetFrameLevel()) end
 end
 
--- Daylight UI's guild line and faction crest go back to where it places them, once PinnoUI has
--- moved either. Its own placing runs PinnoUI's hooks, which leave the plate alone meanwhile.
+-- Daylight UI's guild line and faction crest go back to where it places them, once PenUltimate UI has
+-- moved either. Its own placing runs PenUltimate UI's hooks, which leave the plate alone meanwhile.
 -- Daylight UI's placing calls both, so it waits while the client refuses either.
 local function giveBack(s)
     if not s.moved then return true end
@@ -971,9 +971,9 @@ local function railAway(s, why)
     if s.refused then undo(s) end
 end
 
--- The regions of PinnoUI's directly under region r of skin s, from s's own records: the
+-- The regions of PenUltimate UI's directly under region r of skin s, from s's own records: the
 -- root's frames and the housings' under frames, the text frame's texts and crest, and a
--- housing's own (Render.HousingKids). nil for a region with nothing of PinnoUI's under it.
+-- housing's own (Render.HousingKids). nil for a region with nothing of PenUltimate UI's under it.
 local function kids(s, r)
     if r == s.root then
         local out = { s.body, s.line, s.levelBox, s.rail, s.words, s.ghostBar, s.shade and s.shade.shade.frame }
@@ -1022,7 +1022,7 @@ end
 -- one callback. Ending a wait or a fade cancels its timer, so a callback only ever runs for the
 -- wait or fade that started it, whatever the plate shows since.
 --
--- PinnoUI eases the ghost texture's alpha itself. One frame drives every fading ghost, and its
+-- PenUltimate UI eases the ghost texture's alpha itself. One frame drives every fading ghost, and its
 -- OnUpdate is set only while one eases. A fade ends by dropping its record (easing), so it ends
 -- whether or not the client still answers the texture. Each step asks the skin and the texture
 -- first; a refused one ends the fade with no call.
@@ -1227,7 +1227,7 @@ guard = function(frame, f, ...)
 end
 Plates.Guard = guard
 
--- Every region a draw calls answers: PinnoUI's frames, texts and bar textures, every region
+-- Every region a draw calls answers: PenUltimate UI's frames, texts and bar textures, every region
 -- of its three housings (Render.HousingAny), and the Daylight UI pieces it reads or holds,
 -- the guild line included.
 local OWN = { "root", "body", "line", "levelBox", "rail", "words", "ghostBar", "nameText", "levelText", "skull", "crest", "bar", "name", "level",
@@ -1776,9 +1776,9 @@ end
 -- == The ghost (D11: plates show the ghost health drain, Daylight UI's way, as on the Player) ==
 --
 -- Daylight UI's nameplates draw no ghost (DaylightUI_Nameplates at v3.0 has none; its ghost is
--- the unit frames', UnitFrames.lua UF.GhostRange), so PinnoUI draws its own on a skinned plate,
+-- the unit frames', UnitFrames.lua UF.GhostRange), so PenUltimate UI draws its own on a skinned plate,
 -- as the Player's V2 ghost does: a hidden helper bar (s.ghostBar) keeps the health from before a
--- drop, and the ghost texture on Daylight UI's bar, over PinnoUI's well, spans from the fill's
+-- drop, and the ghost texture on Daylight UI's bar, over PenUltimate UI's well, spans from the fill's
 -- moving end to the helper's: only the part just lost, by anchors alone, so nothing of it lies
 -- under the face at steady health. Only Daylight UI's own health update starts a wait
 -- (Plate.UpdateHealth, hooked); the wait is one game timer and the drain is the client's glide,
@@ -1789,7 +1789,7 @@ local function ghostValue(s, v, glide)
     if glide then s.ghostBar:SetValue(v, glide) else s.ghostBar:SetValue(v) end
 end
 
--- Whether the client still answers the ghost's two regions, both PinnoUI's: the helper bar and
+-- Whether the client still answers the ghost's two regions, both PenUltimate UI's: the helper bar and
 -- the ghost texture. The health path and the timers ask these two only.
 local function ghostReachable(s)
     return not refusedOwn(s.ghostBar) and not refusedOwn(s.tex.ghost)
@@ -2054,12 +2054,12 @@ local function draw(s)
     spec.comic = printed(s)
     spec.well.color, spec.well.alpha = color(s, "wellColor"), get(s, "wellAlpha")
 
-    -- Daylight UI's layers under the body held at 0, so each part of the body is one PinnoUI
+    -- Daylight UI's layers under the body held at 0, so each part of the body is one PenUltimate UI
     -- layer on its well. The game fades a whole plate with the camera (its occluded and distance
     -- alphas); a Daylight UI fill left under the face and the band above it would show through
     -- them as the plate fades. The fill and its class layers are held together or not at all,
     -- and not while Daylight UI's three-color pieces lie over the fill (Daylight.Plates.Stops):
-    -- PinnoUI cannot hold those, so the veil covers them all above the track.
+    -- PenUltimate UI cannot hold those, so the veil covers them all above the track.
 
     local faceOn = a > 0 and s.fillHooked and s.classesHooked and not DP.Stops(s.fill)
     if faceOn then hold(s, s.fill) else let(s, s.fill) end
@@ -2172,7 +2172,7 @@ local function settle(frame)
     local parts, unit = seen[frame], DP.Unit(frame)
     if not (running() and skinHooks and type(parts) == "table") then return release(s) end
 
-    -- Another painter's health fill or background: PinnoUI steps back on every plate.
+    -- Another painter's health fill or background: PenUltimate UI steps back on every plate.
 
     if DP.HealthClaimed() ~= false or not hostile(unit) then return release(s) end
 
@@ -2191,7 +2191,7 @@ end
 -- == Daylight UI's paint, rechecks and layouts ==
 
 -- Daylight UI checked the plate's eligibility again, or laid it out: settled again. A plate
--- PinnoUI never painted is skipped, and so is one that owes nothing while the plates are off.
+-- PenUltimate UI never painted is skipped, and so is one that owes nothing while the plates are off.
 local function onCheck(p)
     local s = states[p]
     if s == nil then
@@ -2269,7 +2269,7 @@ local HANDLERS = { PlaceStack = onStack, UpdateFriendly = onCheck, Layout = onLa
     UpdateDragon = onRank, PlaceSpots = onSpots, UpdateHealth = onHealth, UpdateQuest = onQuest,
     PlaceFaction = onFaction }
 
--- Hooks every Daylight UI Plate function PinnoUI follows, once each; tried again on each
+-- Hooks every Daylight UI Plate function PenUltimate UI follows, once each; tried again on each
 -- paint until the Nameplates module is there.
 local function hookAll()
     for _, name in ipairs(DP.HOOKS) do
@@ -2404,7 +2404,7 @@ function Plates.Border(s, above)
 end
 function Plates.States() return states end
 
--- Whether PinnoUI draws plate frame p now.
+-- Whether PenUltimate UI draws plate frame p now.
 function Plates.Drawn(p)
     local s = p and states[p]
     return s ~= nil and s.on == true and not s.refused

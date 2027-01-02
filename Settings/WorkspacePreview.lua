@@ -99,7 +99,7 @@ WPv.NOTE = {
     loot = "Sample loot. Its place and how it moves are not shown.",
     rolls = "Sample rolls: one still open, one just won.",
     theirMeters = "The main meter's look. Daylight UI draws the summary and threat windows.",
-    theirs = "Daylight UI's own sample, without PinnoUI's look.",
+    theirs = "Daylight UI's own sample, without PenUltimate UI's look.",
     theirPets = "Daylight UI's own party member, for the bar of their pet.",
     window = "A sample window. Its colors and borders are set in Global appearance.",
     unseen = "A sample. These settings show only in the game.",
@@ -109,10 +109,10 @@ WPv.NOTE = {
     native = "Live sample. Native layout and behavior are not simulated.",
     none = "This page has no preview.",
     parts = "Click a part to open its settings.",
-    -- A module that is off (D15 Q4): its own switch, or PinnoUI's.
+    -- A module that is off (D15 Q4): its own switch, or PenUltimate UI's.
     off = "Off: changes apply when you turn it on.",
-    windows = "PinnoUI windows are off: changes apply when you turn them on.",
-    master = "PinnoUI is off: changes apply when you turn it on.",
+    windows = "PenUltimate UI windows are off: changes apply when you turn them on.",
+    master = "PenUltimate UI is off: changes apply when you turn it on.",
 }
 
 -- The padding and line gaps of the Typography and Profiles samples, and the Profiles sample's title and body, px

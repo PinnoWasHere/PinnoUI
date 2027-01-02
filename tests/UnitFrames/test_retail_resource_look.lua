@@ -1,7 +1,7 @@
 local stub = require("stub")
 local RW = require("retailworld")
 
--- PinnoUI's line on retail's class resources, and the fade a row on the frame has of its own (UnitFrames Resources.lua).
+-- PenUltimate UI's line on retail's class resources, and the fade a row on the frame has of its own (UnitFrames Resources.lua).
 
 local function load(class)
     local DUI, ns = stub.LoadPlugin({ module = true, game = "retail", before = function()
@@ -27,7 +27,7 @@ end
 
 local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 
--- The frame PinnoUI draws a pip's line on, and the one it draws its light on.
+-- The frame PenUltimate UI draws a pip's line on, and the one it draws its light on.
 local function front(pip)
     local line, light
     for _, c in ipairs({ pip:GetChildren() }) do if c:GetFrameLevel() == pip.bar:GetFrameLevel() + 4 then line = c end end
@@ -42,7 +42,7 @@ local function drawn(f)
 end
 
 for _, where in ipairs({ "beside", "power", "frame", "above" }) do
-    T.test("retail: every point wears PinnoUI's line and light in place of Daylight UI's shell, place " .. where, function()
+    T.test("retail: every point wears PenUltimate UI's line and light in place of Daylight UI's shell, place " .. where, function()
         local DUI, ns, Res = load("PALADIN")
         ns.Player.Set("res.holyPower.place", where)
         stub.RunTimers()

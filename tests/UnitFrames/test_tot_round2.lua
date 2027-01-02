@@ -7,8 +7,8 @@ local ally = W.ally
 -- Daylight UI that rejects a function default for the mover. API.md documents only the table.
 
 local REF = 1.2
-local KEY = "plugin.PinnoUI.targettarget"
-local TARGET = "plugin.PinnoUI.target"
+local KEY = "plugin.PenUltimateUI.targettarget"
+local TARGET = "plugin.PenUltimateUI.target"
 
 local function near(a, b, what, tol)
     T.truthy(math.abs(a - b) <= (tol or 1e-6), (what or "") .. ": " .. tostring(a) .. " vs " .. tostring(b))
@@ -89,7 +89,7 @@ T.test("tot round 2: with no mover at all the stand-in is given back", function(
     local inst = ns.Player.TargetTarget
     T.falsy(inst.StoodIn(), "nothing held")
     T.eq(DUI.API.GetSetting("UnitFrames", "targettarget.enabled"), true, "Daylight UI's target of target is back")
-    T.falsy(inst.Frame().frame:IsShown(), "PinnoUI's frame hidden")
+    T.falsy(inst.Frame().frame:IsShown(), "PenUltimate UI's frame hidden")
     T.truthy(tostring(inst.Why()):find("mover", 1, true), "the reason names the mover: " .. tostring(inst.Why()))
     T.isnil(DUI.Movers.Get(KEY), "no mover")
 

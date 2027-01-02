@@ -219,13 +219,13 @@ T.test("rail corrections: Comic Standard, Text and Title register once, as the s
         _G.LibStub = function(name) if name == "LibSharedMedia-3.0" then return lsm end end
     end })
     -- The Dev addon is in the private project only.
-    local dev = require("pu_harness").exists("PinnoUI_Dev/PinnoUI_Dev.toc")
+    local dev = require("pu_harness").exists("PenUltimateUI_Dev/PenUltimateUI_Dev.toc")
     if dev then
-        local _, files = stub.ReadToc("PinnoUI_Dev/PinnoUI_Dev.toc")
+        local _, files = stub.ReadToc("PenUltimateUI_Dev/PenUltimateUI_Dev.toc")
         local only = {}
         for _, file in ipairs(files) do if file:find("TestFonts", 1, true) then only[#only + 1] = file end end
         T.eq(#only, 1, "the Dev addon's test fonts")
-        stub.LoadFiles("PinnoUI_Dev/", only, "PinnoUI_Dev", {})
+        stub.LoadFiles("PenUltimateUI_Dev/", only, "PenUltimateUI_Dev", {})
     end
     _G.LibStub = was
     local M = ns.Media
@@ -233,7 +233,7 @@ T.test("rail corrections: Comic Standard, Text and Title register once, as the s
         local key, old = "AsapCondensed" .. w, "Asap Condensed " .. w
         T.isnil(calls[old], old .. ": registered by neither addon")
         T.eq(calls[name], 1, name .. ": registered once")
-        T.eq(fonts[name], M.Fonts[key], name .. ": as PinnoUI's file")
+        T.eq(fonts[name], M.Fonts[key], name .. ": as PenUltimate UI's file")
         local seen = 0
         for _, c in ipairs(M.FontChoices()) do if c[2] == name then seen = seen + 1 end end
         T.eq(seen, 1, name .. ": one menu entry")
@@ -241,7 +241,7 @@ T.test("rail corrections: Comic Standard, Text and Title register once, as the s
     end
     if dev then
         for _, name in ipairs({ "Asap Condensed 400", "Asap Condensed 800", "Asap Condensed 600 Italic" }) do
-            T.truthy(fonts[name] and fonts[name]:find("PinnoUI_Dev", 1, true), name .. ": the Dev addon's own")
+            T.truthy(fonts[name] and fonts[name]:find("PenUltimateUI_Dev", 1, true), name .. ": the Dev addon's own")
         end
     end
 end)

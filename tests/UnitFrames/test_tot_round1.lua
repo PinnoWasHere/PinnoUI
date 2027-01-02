@@ -9,14 +9,14 @@ local ally, mob, poll = W.ally, W.mob, W.poll
 -- no UNIT_COMBAT, and a missing Movers.Locked.
 
 local REF = 1.2
-local KEY = "plugin.PinnoUI.targettarget"
-local TARGET = "plugin.PinnoUI.target"
+local KEY = "plugin.PenUltimateUI.targettarget"
+local TARGET = "plugin.PenUltimateUI.target"
 
 local function near(a, b, what, tol)
     T.truthy(math.abs(a - b) <= (tol or 1e-6), (what or "") .. ": " .. tostring(a) .. " vs " .. tostring(b))
 end
 
--- The target world with Daylight UI's General master scale set before PinnoUI loads, the Target
+-- The target world with Daylight UI's General master scale set before PenUltimate UI loads, the Target
 -- and the target of target on.
 local function scaled(master)
     local DUI, ns = stub.LoadPlugin({ module = true, before = function()

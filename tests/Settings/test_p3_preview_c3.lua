@@ -23,7 +23,7 @@ local LIVE = {
 local INSTANCE = { targettarget = "TargetTarget", focus = "Focus", pet = "Pet" }
 local MODULES = { "targettarget", "focus", "pet" }
 
--- PinnoUI after login at 5120 x 1440, UI scale 0.64, the Target on a live target. o.on: the
+-- PenUltimate UI after login at 5120 x 1440, UI scale 0.64, the Target on a live target. o.on: the
 -- secondary frames turned on and applied (each has a live unit then); o.saved: the saved
 -- variables to load.
 local function load(o)

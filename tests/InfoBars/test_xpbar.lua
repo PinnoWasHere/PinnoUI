@@ -1,7 +1,7 @@
 local stub = require("stub")
 
--- PinnoUI's experience bar (PinnoUI/InfoBars/XPBar.lua) on the real pinned Daylight UI info panel:
--- the stand-in taken as PinnoUI's module comes up, giving Daylight UI's bar back, leaving it to
+-- PenUltimate UI's experience bar (PenUltimateUI/InfoBars/XPBar.lua) on the real pinned Daylight UI info panel:
+-- the stand-in taken as PenUltimate UI's module comes up, giving Daylight UI's bar back, leaving it to
 -- the player when they had it off or take it back; the approved construction (xp contract) drawn
 -- from the game's XP in Daylight UI's colors and text size; the reputation at the cap.
 
@@ -46,7 +46,7 @@ local function game(o)
     questLog(o.quests)
 end
 
--- PinnoUI on Daylight UI's info panel, after login. o.classic puts the bar on the Material C
+-- PenUltimate UI on Daylight UI's info panel, after login. o.classic puts the bar on the Material C
 -- look (look "classic"), the construction the xp contract's sections 4.1 to 4.5 describe.
 -- o.class gives the player that class token.
 local function load(o)
@@ -90,19 +90,19 @@ local function settle(b)
     end
 end
 
-T.test("xp bar: the stand-in is taken as PinnoUI's module comes up, and Daylight UI's bar turns off", function()
+T.test("xp bar: the stand-in is taken as PenUltimate UI's module comes up, and Daylight UI's bar turns off", function()
     local DUI, ns = load()
     T.truthy(ns.XPBar.StoodIn(), "held")
-    T.truthy(DUI.APIReport.StoodIn("xpbar"), "Daylight UI records PinnoUI standing in")
+    T.truthy(DUI.APIReport.StoodIn("xpbar"), "Daylight UI records PenUltimate UI standing in")
     T.eq(setting(DUI, "xp.enabled"), false, "Daylight UI's bar is off")
-    T.truthy(ns.XPBar.Bar() and ns.XPBar.Bar().frame:IsShown(), "PinnoUI's bar shows")
+    T.truthy(ns.XPBar.Bar() and ns.XPBar.Bar().frame:IsShown(), "PenUltimate UI's bar shows")
 end)
 
 T.test("xp bar: a bar the player had off in Daylight UI stays off and nothing is held", function()
     local DUI, ns = load()
 
     -- The info panel takes writes only once it is up, at login: the bar is given back, the
-    -- player switches Daylight UI's bar off through its own setter, and PinnoUI's comes on.
+    -- player switches Daylight UI's bar off through its own setter, and PenUltimate UI's comes on.
 
     ns.mod.db.xp.enabled = false
     ns.XPBar.Apply()
@@ -111,7 +111,7 @@ T.test("xp bar: a bar the player had off in Daylight UI stays off and nothing is
     ns.XPBar.Apply()
     T.falsy(ns.XPBar.StoodIn())
     T.falsy(DUI.APIReport.StoodIn("xpbar"), "no stand-in taken")
-    T.falsy(ns.XPBar.Bar() and ns.XPBar.Bar().frame:IsShown(), "no PinnoUI bar")
+    T.falsy(ns.XPBar.Bar() and ns.XPBar.Bar().frame:IsShown(), "no PenUltimate UI bar")
     T.eq(setting(DUI, "xp.enabled"), false, "Daylight UI's switch as the player left it")
 end)
 
@@ -140,7 +140,7 @@ T.test("xp bar: no stand-in from Daylight UI shows no bar", function()
     T.eq(setting(DUI, "xp.enabled"), true, "Daylight UI's bar stays the player's")
 end)
 
-T.test("xp bar: PinnoUI's Enabled off gives Daylight UI's bar back at once", function()
+T.test("xp bar: PenUltimate UI's Enabled off gives Daylight UI's bar back at once", function()
     local DUI, ns = load()
     ns.mod.db.enabled = false
     ns.XPBar.Apply()
@@ -150,7 +150,7 @@ T.test("xp bar: PinnoUI's Enabled off gives Daylight UI's bar back at once", fun
     T.falsy(ns.XPBar.Bar().frame:IsShown())
 end)
 
-T.test("xp bar: its mover handle is out of unlock mode while the bar is not PinnoUI's", function()
+T.test("xp bar: its mover handle is out of unlock mode while the bar is not PenUltimate UI's", function()
     local DUI, ns = load()
     local key = ns.Layout.MoverKey(ns.XPBar.KEY)
     T.truthy(DUI.Movers.InUse(key), "held: the handle shows in unlock mode")
@@ -589,7 +589,7 @@ local function face(ns)
     return seen and ns.Media.FontFile(seen)
 end
 
-T.test("xp bar font: untouched, it draws in PinnoUI's General numbers font and follows a General change", function()
+T.test("xp bar font: untouched, it draws in PenUltimate UI's General numbers font and follows a General change", function()
     local _, ns = load()
     ns.XPBar.Layout()
     local st = ns.mod.db.instances[ns.XPBar.KEY]
@@ -602,7 +602,7 @@ T.test("xp bar font: untouched, it draws in PinnoUI's General numbers font and f
     T.eq(face(ns), ns.Media.Fonts.Pinline450, "a General numbers pick reaches the bar")
 end)
 
-T.test("xp bar font: step 8 drops the filled Pinno 450 Tabular; a 'general' or other pick survives", function()
+T.test("xp bar font: step 8 drops the filled Comic Page Num; a 'general' or other pick survives", function()
     local _, ns = load()
     local function stored(font)
         ns.mod.db.instances[ns.XPBar.KEY] = { schema = 7, font = font, inherited = 2, w = 480, h = 14 }
@@ -1160,7 +1160,7 @@ T.test("xp bar motion: turning the bar off mid-glide clears the driver", functio
     T.falsy(driving(b))
 end)
 
--- == PinnoUI's own settings (xp contract 4.1, 4.2, 4.4, 4.5, 4.6, 7; increment X4a) ==
+-- == PenUltimate UI's own settings (xp contract 4.1, 4.2, 4.4, 4.5, 4.6, 7; increment X4a) ==
 
 local SIX = { "lanes", "tagRight", "labels", "glide", "edge", "intensity" }
 
@@ -1367,7 +1367,7 @@ T.test("xp bar settings: a set while the bar is off or hidden is stored and rais
     T.eq(rawget(xpStore(ns), "labels"), false)
 end)
 
-T.test("xp bar settings: before PinnoUI's settings exist the defaults are never written", function()
+T.test("xp bar settings: before PenUltimate UI's settings exist the defaults are never written", function()
     local _, ns = load()
     local mod = ns.mod
     ns.mod = {}
@@ -1704,10 +1704,10 @@ T.test("xp bar helpers: the tags from fixture values, with no bar and no game", 
     T.eq(tags({ tagRight = "rested" }, { rep = true }), "Timbermaw Hold|60%|-", "reputation at the cap")
 end)
 
--- == PinnoUI's replacements (ledger 1.9ap, 1.9aq; xp contract 7; increment X7) ==
+-- == PenUltimate UI's replacements (ledger 1.9ap, 1.9aq; xp contract 7; increment X7) ==
 
 -- Daylight UI's XP rows away from their defaults, set through its own setter as a player who
--- changed them in Daylight UI's options has them. Its public setter refuses them while PinnoUI
+-- changed them in Daylight UI's options has them. Its public setter refuses them while PenUltimate UI
 -- stands in.
 local THEIRS = { ["xp.textSize"] = 20, ["xp.color"] = "class", ["xp.restedColor"] = { 1, 0, 0 },
     ["xp.bankedColor"] = { 0, 0, 1 }, ["xp.banked"] = false, ["xp.ownFade"] = true, ["xp.fade.mode"] = "ooc",
@@ -2060,11 +2060,11 @@ T.test("xp bar fade: the bar's fade table registers with Daylight UI's fade engi
     ns.me.RegisterFade = reg
     local def = fades[ns.XPBar.KEY]
     T.truthy(def, "registered")
-    T.eq(def.scope .. " " .. def.path, "PinnoUI instances.xp.fade", "at the XP store's fade table")
+    T.eq(def.scope .. " " .. def.path, "PenUltimateUI instances.xp.fade", "at the XP store's fade table")
     local b = ns.XPBar.Bar()
     local list = def.frames()
     T.truthy(#list == 1 and list[1] == b.frame, "the bar's frame")
-    T.truthy(DUI.API.GetSetting("PinnoUI", "instances.xp.fade") == xpStore(ns).fade, "the engine reads the store's table")
+    T.truthy(DUI.API.GetSetting("PenUltimateUI", "instances.xp.fade") == xpStore(ns).fade, "the engine reads the store's table")
 
     -- Each mode's fading is checked with the engine driven, in the X8 case below.
 
@@ -2164,7 +2164,7 @@ T.test("xp bar X8: Daylight UI's float-all switch leaves the bar's fade, and its
     stub.RunTimers()
     local area
     for _, a in ipairs(DUI.API.FadeAreas()) do
-        if a.scope == "PinnoUI" and a.path == "instances.xp.fade" then area = a end
+        if a.scope == "PenUltimateUI" and a.path == "instances.xp.fade" then area = a end
     end
     T.truthy(area, "the bar's fade area is listed")
     T.eq(area.float, false, "registered as not floating")
@@ -2201,7 +2201,7 @@ T.test("xp bar X8: Daylight UI's float-all switch leaves the bar's fade, and its
 end)
 
 -- Another plugin's one-shot SettingChanged callback switches Daylight UI's piece back on while
--- PinnoUI's stand-in is being taken (its first take yields).
+-- PenUltimate UI's stand-in is being taken (its first take yields).
 local function backOnDuringTake(DUI, ns, scope, path)
     local other = ns.API.For("OtherPlugin")
     local h

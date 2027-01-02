@@ -2,7 +2,7 @@ local stub = require("stub")
 
 -- Daylight UI's options rows as Settings reads them (Daylight.SettingInfo, Daylight.IsDefault):
 -- inside Daylight.KeepRows (each Settings layout and redraw) a row is read from Daylight UI once
--- and kept until KeepRows returns, a setting changes, or PinnoUI writes one; outside it every
+-- and kept until KeepRows returns, a setting changes, or PenUltimate UI writes one; outside it every
 -- read asks. A read finds its one row and walks no others. A write from one of Settings' Daylight UI controls
 -- redraws the page once.
 
@@ -64,7 +64,7 @@ T.test("setting rows: kept inside KeepRows until a change or a write, read each 
         T.eq(n.info, 1, "one single read, a nested pass included")
         T.eq(n.default, 1, "one default read")
 
-        -- Daylight UI's own change (SettingChanged) and PinnoUI's write are read at once.
+        -- Daylight UI's own change (SettingChanged) and PenUltimate UI's write are read at once.
 
         DUI:Set(scope, path, not first.value)
         T.eq(D.SettingInfo(scope, path).value, not first.value, "the change shows")

@@ -1,11 +1,11 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- What refuses a switch or an edit, and a full setup from an older build (PinnoUI/Settings/Profiles.lua, D20).
+-- What refuses a switch or an edit, and a full setup from an older build (PenUltimateUI/Settings/Profiles.lua, D20).
 
 local function errors() T.eq(table.concat(stub.errors, "\n"), "", "no Lua error") end
 
-T.test("profiles: a switch that fails changes nothing, and PinnoUI is back", function()
+T.test("profiles: a switch that fails changes nothing, and PenUltimate UI is back", function()
     local DUI, ns = W.fresh()
     ns.Profiles.Create("Raid", "full")
     local want = W.text(ns.mod.db)
@@ -35,7 +35,7 @@ T.test("profiles: nothing is made or switched while Daylight UI's setup guide is
     -- Its first page, before anything is picked.
     DUI.Installer.Show()
     T.eq((ns.Profiles.Create("Lost")), false)
-    SlashCmdList.PINNOUI("back")
+    SlashCmdList.PENULTIMATEUI("back")
     T.eq((ns.Profiles.GoBack()), false)
     for _ = 1, 3 do stub.RunTimers() end
     T.eq(ns.IsOn("enabled"), true)
@@ -44,7 +44,7 @@ T.test("profiles: nothing is made or switched while Daylight UI's setup guide is
 
     DUI.DB.Active().unsaved = true
 
-    -- Another plugin's guide leaves PinnoUI up, and the profile in use is still one Daylight UI drops.
+    -- Another plugin's guide leaves PenUltimate UI up, and the profile in use is still one Daylight UI drops.
     DUI.InstallerPlugins.Running = function() return true end
     DUI.InstallerDraft.Begin()
     local ok, why = ns.Profiles.Create("Lost")

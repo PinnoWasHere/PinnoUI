@@ -35,7 +35,7 @@ jobs:
       - name: Keep the zip
         uses: actions/upload-artifact@v4
         with:
-          name: PinnoUI-zip
+          name: PenUltimateUI-zip
           path: .release/*.zip
           include-hidden-files: true
           if-no-files-found: error

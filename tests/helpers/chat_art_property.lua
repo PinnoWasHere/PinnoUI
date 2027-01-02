@@ -5,11 +5,11 @@
 -- The test owns a model of the world: the chat switch, the player's style and held values
 -- (taken from the saved profile before the addon loads, and carried across a reload),
 -- combat, controller mode, the box Daylight UI has drawn, each sticky reason and what sets and
--- clears it, the foreign holds and stand-ins, a competing painter and which of PinnoUI's
--- requests Daylight UI refused. From the model alone it computes the state PinnoUI's chat
+-- clears it, the foreign holds and stand-ins, a competing painter and which of PenUltimate UI's
+-- requests Daylight UI refused. From the model alone it computes the state PenUltimate UI's chat
 -- must be in and what each piece must show. It never asks the product what is right: no
 -- ChatPanel.Facts, Want or Invariant. After every step and the runs it asks for, it reads the
--- world (frames, anchors, alphas, each icon and who holds it, every setting PinnoUI holds,
+-- world (frames, anchors, alphas, each icon and who holds it, every setting PenUltimate UI holds,
 -- claims and stored settings) and compares, after the login, every step and every reload.
 --
 -- Run(o) returns nil on success, or the failure { seed, step, what }.
@@ -27,7 +27,7 @@ local HELD = { panelShown = true, boxInputAt = "below" }
 local COMBAT_TEXT = { "hit", "spell", "avoid", "reduce", "heal", "hot" }
 local PIECES = { "topLine", "sideTopLine", "rule", "sideRule" }
 
--- Daylight UI's icon rows by panel, and the icons PinnoUI replaces on each (chat contract
+-- Daylight UI's icon rows by panel, and the icons PenUltimate UI replaces on each (chat contract
 -- 4.2: the headset has no approved glyph).
 local ROWS = { [false] = "chat", [true] = "chatside" }
 local REPLACED = {
@@ -46,21 +46,21 @@ end
 
 -- == Daylight UI's callbacks ==
 --
--- PinnoUI never calls into Daylight UI from inside one of Daylight UI's calls into PinnoUI.
+-- PenUltimate UI never calls into Daylight UI from inside one of Daylight UI's calls into PenUltimate UI.
 -- The mark "inside a Daylight UI callback" is set at every way in:
 --   * Daylight UI's dispatchers, DUI.SafeCall, SafeCallAs, SafeReturn and Fire, whenever
 --     Daylight UI's own code calls them: module callbacks (Core.lua moduleCall: OnEnable,
 --     OnSettingChanged, OnStyleChanged), plugin events and setting listeners (API.lua fire),
 --     hooks, paints, stand-in and internal DUI.On events, and slash commands;
---   * every function PinnoUI hands to Daylight UI, as an argument to any me.* call or in
+--   * every function PenUltimate UI hands to Daylight UI, as an argument to any me.* call or in
 --     its module table (its callbacks and its options rows');
 --   * the workspace control's simulated widget callback (the "control" event).
 -- Any me.* call but a read, and any API.Off, from the chat's code under the mark fails.
 
--- Whether chunk source src is one of PinnoUI's product files.
+-- Whether chunk source src is one of PenUltimate UI's product files.
 local function product(src)
     src = tostring(src):gsub("\\", "/")
-    return src:find("PinnoUI/[%w_/]+%.lua$") ~= nil and not src:find("/tests/", 1, true)
+    return src:find("PenUltimateUI/[%w_/]+%.lua$") ~= nil and not src:find("/tests/", 1, true)
 end
 
 local function pack(...) return { n = select("#", ...), ... } end
@@ -92,7 +92,7 @@ end
 -- Plain reads on the plugin handle, allowed anywhere.
 local READS = { Get = true, IsPreviewing = true, InstallerSeen = true }
 
--- The chat's own file that made the call now running: the nearest of PinnoUI's files on the
+-- The chat's own file that made the call now running: the nearest of PenUltimate UI's files on the
 -- stack past the adapter (Daylight.lua), when it is one of the chat's. Media's and the meters'
 -- calls at login nest too (Daylight.lua 645, Meter.lua 1106-1132); they are not the chat's.
 local CHAT = { ["Chat/ChatPanel.lua"] = true, ["Chat/ChatField.lua"] = true, ["Chat/ChatTabs.lua"] = true,
@@ -103,21 +103,21 @@ local function byChat()
         local i = debug.getinfo(level, "S")
         if not i then return false end
         if product(i.source) then
-            local file = i.source:gsub("\\", "/"):match("PinnoUI/(.+)$")
+            local file = i.source:gsub("\\", "/"):match("PenUltimateUI/(.+)$")
             if file ~= "Daylight.lua" then return CHAT[file] == true end
         end
     end
     return false
 end
 
--- Puts each of PinnoUI's functions in its module table, and in the options tables below it,
+-- Puts each of PenUltimate UI's functions in its module table, and in the options tables below it,
 -- under the mark.
 local function wrapCallbacks(t, seen)
     if seen[t] then return end
     seen[t] = true
     for k, v in pairs(t) do
         if type(v) == "function" and product(debug.getinfo(v, "S").source) then
-            local label = "PinnoUI's module " .. tostring(k)
+            local label = "PenUltimate UI's module " .. tostring(k)
             t[k] = function(...) return within(label, v, ...) end
         elseif type(v) == "table" and (seen.top == t and k == "options" or seen.top ~= t) then
             wrapCallbacks(v, seen)
@@ -128,7 +128,7 @@ end
 local function guard(DUI, ns)
     world.entries = {}
 
-    -- The dispatchers. A call from one of PinnoUI's files is PinnoUI running its own code
+    -- The dispatchers. A call from one of PenUltimate UI's files is PenUltimate UI running its own code
     -- or its own call into Daylight UI under Daylight UI's guard (Daylight.lua call), not a
     -- callback.
 
@@ -145,7 +145,7 @@ local function guard(DUI, ns)
 
     -- The module table: OnEnable, OnSettingChanged and the options rows' functions.
 
-    local mod = DUI:GetModule("PinnoUI")
+    local mod = DUI:GetModule("PenUltimateUI")
     if type(mod) == "table" then wrapCallbacks(mod, { top = mod }) end
 
     -- Refusals at the next request. The watch below goes round them, so a refused call
@@ -241,7 +241,7 @@ local function setup(saved)
     local area = W.Parts(ns).area
     if area then area:SetSize(400, 180) end
 
-    -- The second panel shows, so its window and icons are PinnoUI's too.
+    -- The second panel shows, so its window and icons are PenUltimate UI's too.
 
     CH.Box.side.holder:Show()
     CH.Box.side.area:SetSize(300, 120)
@@ -346,7 +346,7 @@ local function iconWanted(key)
     return true
 end
 
--- What PinnoUI's chat must be now: { state, field }.
+-- What PenUltimate UI's chat must be now: { state, field }.
 local function expected()
     if not model.switch then return { state = "off" } end
     if model.sticky then return { state = model.sticky } end
@@ -380,12 +380,12 @@ local function check()
     local taken, field = e.state == "taken", e.state == "taken" and e.field == true
 
     if #world.nested > 0 then fail(table.concat(world.nested, "; ")) end
-    if ns.ChatPanel.State() ~= e.state then fail("PinnoUI reports " .. ns.ChatPanel.State() .. ", the model " .. e.state) end
+    if ns.ChatPanel.State() ~= e.state then fail("PenUltimate UI reports " .. ns.ChatPanel.State() .. ", the model " .. e.state) end
 
     local bad = {}
     local function want(ok, what) if not ok then bad[#bad + 1] = what end end
 
-    -- PinnoUI's frames.
+    -- PenUltimate UI's frames.
 
     local inst = ns.ChatPanel.Instance()
     local window = inst ~= nil and inst.win.frame:IsShown() == true
@@ -393,27 +393,27 @@ local function check()
     want(W.FieldShown(ns) == true == field, "field shown " .. tostring(W.FieldShown(ns)))
     local strip = ns.ChatTabs.Strip(false)
     local tabs = strip ~= nil and strip.frame ~= nil and strip.frame:IsShown() == true
-    want(tabs == taken, "PinnoUI's tabs shown " .. tostring(tabs))
+    want(tabs == taken, "PenUltimate UI's tabs shown " .. tostring(tabs))
     local pane = ns.ChatIcons.Pane(false)
     local icons = pane ~= nil and pane.frame ~= nil and pane.frame:IsShown() == true
-    want(icons == taken, "PinnoUI's icons shown " .. tostring(icons))
+    want(icons == taken, "PenUltimate UI's icons shown " .. tostring(icons))
 
     -- The game's typing box and Daylight UI's own pieces.
 
     local onSlot = W.EditBoxOn(ns) == true
-    want(onSlot == field, "the typing box on PinnoUI's slot " .. tostring(onSlot))
+    want(onSlot == field, "the typing box on PenUltimate UI's slot " .. tostring(onSlot))
     local f = ns.ChatField.Frames()
     local target = B.InputFrame()
-    if not field then want(not (f and target == f.slot), "the typing box aimed at PinnoUI's slot") end
+    if not field then want(not (f and target == f.slot), "the typing box aimed at PenUltimate UI's slot") end
     if model.otherInput then want(target == world.inputFrame, "the other plugin's typing box taken") end
     want((B.TabsHidden() == true) == taken, "Daylight UI's tabs-hidden flag " .. tostring((B.TabsHidden())))
     for i, P in ipairs(B.Panes()) do
         if P.rail then want((P.rail:IsShown() == true) == not taken, "Daylight UI's tabs " .. i .. " shown " .. tostring(P.rail:IsShown())) end
     end
-    -- Daylight UI's icons, one by one. While taken, each one PinnoUI replaces is hidden by
-    -- PinnoUI's hide hold alone and gone from Daylight UI's row, and PinnoUI draws its own in
+    -- Daylight UI's icons, one by one. While taken, each one PenUltimate UI replaces is hidden by
+    -- PenUltimate UI's hide hold alone and gone from Daylight UI's row, and PenUltimate UI draws its own in
     -- its place when the icons show and the player's switch wants it. Otherwise no icon of
-    -- either row is PinnoUI's in any way, and Daylight UI's own show as its switches say.
+    -- either row is PenUltimate UI's in any way, and Daylight UI's own show as its switches say.
 
     local Wd = DUI.Widgets
     for side, row in pairs(ROWS) do
@@ -425,19 +425,19 @@ local function check()
             for _, kind in ipairs(ICON_HOLDS) do
                 local h = Wd.IconHeld(row, key, kind)
                 local by = h and h.owner
-                want((by == "PinnoUI") == (ours and kind == "hide"), name .. " " .. kind .. " held by " .. tostring(by))
+                want((by == "PenUltimateUI") == (ours and kind == "hide"), name .. " " .. kind .. " held by " .. tostring(by))
             end
             if ours then want(b.gone == true, name .. ": Daylight UI's own still shows")
             else want((not b.gone) == (r.Wanted(key) == true), name .. ": Daylight UI's own shows " .. tostring(not b.gone)) end
             local c = mine and mine.icons[key]
             local drawn = c ~= nil and c.frame:IsShown() == true and mine.frame ~= nil and mine.frame:IsShown() == true
             local w = ours and model.iconsAlpha > 0 and iconWanted(key)
-            want(drawn == w, name .. ": PinnoUI's drawn " .. tostring(drawn) .. ", want " .. tostring(w))
+            want(drawn == w, name .. ": PenUltimate UI's drawn " .. tostring(drawn) .. ", want " .. tostring(w))
         end
     end
     local mf = menuFrame()
     local ours = mf ~= nil and pane ~= nil and pane.icons.menu ~= nil and mf == pane.icons.menu.frame
-    want(ours == (taken and model.iconsAlpha > 0), "the menu button on PinnoUI's icon " .. tostring(ours))
+    want(ours == (taken and model.iconsAlpha > 0), "the menu button on PenUltimate UI's icon " .. tostring(ours))
     if not ours then want(mf == nil, "the menu button on a frame not Daylight UI's") end
     local parts = W.Parts(ns)
     local shellsOk, shellWhy
@@ -463,9 +463,9 @@ local function check()
     want((DUI.APIReport.Owned("chat", "inputs") == true) == field, "the inputs claimed " .. tostring((DUI.APIReport.Owned("chat", "inputs"))))
     local paint = inst and inst.paint
     local alive = type(paint) == "table" and not paint.dead
-    want(alive == taken, "PinnoUI's paint handle alive " .. tostring(alive))
+    want(alive == taken, "PenUltimate UI's paint handle alive " .. tostring(alive))
 
-    -- Every setting PinnoUI holds, exactly: Media's general font, the message kinds its combat text shows, and panelShown while taken
+    -- Every setting PenUltimate UI holds, exactly: Media's general font, the message kinds its combat text shows, and panelShown while taken
     -- and boxInputAt while the field is on. Read from Daylight UI's saved hold list and from
     -- every stored Chat path, so an extra hold fails even at the player's own value.
 
@@ -478,7 +478,7 @@ local function check()
     if field then wantHolds["Chat:boxInputAt"] = true end
     local holds = {}
     local function seen(scope, path)
-        if DUI.APIReport.HeldBy(scope, path) == "PinnoUI" then holds[scope .. ":" .. path] = true end
+        if DUI.APIReport.HeldBy(scope, path) == "PenUltimate UI" then holds[scope .. ":" .. path] = true end
     end
     local root = _G.DaylightUIDB
     local kept = type(root) == "table" and type(root.pluginHolds) == "table" and root.pluginHolds[DUI.DB.ActiveName() or "?"]
@@ -486,11 +486,11 @@ local function check()
         if type(h) == "table" then seen(h.scope, h.path) end
     end
     for path in pairs(paths(db(), nil, {})) do seen("Chat", path) end
-    for k in pairs(holds) do want(wantHolds[k], "held by PinnoUI: " .. k) end
-    for k in pairs(wantHolds) do want(holds[k], "not held by PinnoUI: " .. k) end
+    for k in pairs(holds) do want(wantHolds[k], "held by PenUltimate UI: " .. k) end
+    for k in pairs(wantHolds) do want(holds[k], "not held by PenUltimate UI: " .. k) end
 
     -- The stored Chat settings, whole and nested: the player's, but for the two holds while
-    -- PinnoUI holds them and the style under another plugin's hold.
+    -- PenUltimate UI holds them and the style under another plugin's hold.
 
     local want_db = filled(model.player, nil)
     if taken then want_db.panelShown = HELD.panelShown end
@@ -533,17 +533,17 @@ local HOOKABLE = { "SetInputFrame", "HideTabs", "SetMenuFrame" }
 
 M.EVENTS = {
     { "on", 6, function()
-        world.DUI:Set("PinnoUI", "chat.enabled", true)
+        world.DUI:Set("PenUltimateUI", "chat.enabled", true)
         model.switch = true
     end },
     { "off", 2, function()
-        world.DUI:Set("PinnoUI", "chat.enabled", false)
+        world.DUI:Set("PenUltimateUI", "chat.enabled", false)
         model.switch = false
     end },
     { "offOn", 5, function()
-        world.DUI:Set("PinnoUI", "chat.enabled", false)
+        world.DUI:Set("PenUltimateUI", "chat.enabled", false)
         model.switch, model.sticky, model.fieldBlock = false, nil, nil
-        world.DUI:Set("PinnoUI", "chat.enabled", true)
+        world.DUI:Set("PenUltimateUI", "chat.enabled", true)
         model.switch = true
     end },
     { "classic", 2, function() playerSets("style", "classic") end },
@@ -594,7 +594,7 @@ M.EVENTS = {
         model.foreign, model.foreignOwner = nil, nil
     end },
 
-    -- Another plugin takes Classic from inside one of Daylight UI's own calls that PinnoUI's
+    -- Another plugin takes Classic from inside one of Daylight UI's own calls that PenUltimate UI's
     -- take makes: the typing box's target, the tabs' hide or the menu button's frame.
 
     { "hookedClassic", 1, function()
@@ -634,7 +634,7 @@ M.EVENTS = {
         if model.otherInput then return end
         local h = world.input.ChatInput(world.inputFrame)
         if (h ~= nil) == (model.now.state == "taken" and model.now.field == true) then
-            fail("another plugin's typing box " .. (h and "given while PinnoUI's field holds it" or "refused while free"))
+            fail("another plugin's typing box " .. (h and "given while PenUltimate UI's field holds it" or "refused while free"))
         end
         model.otherInput = h
     end },
@@ -718,7 +718,7 @@ local function wind(label)
     model.log[#model.log + 1] = label
     quiet()
     if model.player.style == "classic" then playerSets("style", "daylight") end
-    world.DUI:Set("PinnoUI", "chat.enabled", false)
+    world.DUI:Set("PenUltimateUI", "chat.enabled", false)
     model.switch = false
     stub.RunTimers()
     settle()
@@ -767,7 +767,7 @@ function M.Run(o)
             -- Each sequence starts with the switch on, so most steps meet a chat to keep.
 
             model.step = 0
-            world.DUI:Set("PinnoUI", "chat.enabled", true)
+            world.DUI:Set("PenUltimateUI", "chat.enabled", true)
             model.switch = true
             stub.RunTimers()
             settle()
@@ -797,7 +797,7 @@ end
 
 -- == Mutations ==
 --
--- Each mutation is a text change to one of PinnoUI's files, compiled in memory in place of
+-- Each mutation is a text change to one of PenUltimate UI's files, compiled in memory in place of
 -- the file for the length of one run: { name, file, from, to }. from must occur once.
 
 local function compiled()
@@ -810,7 +810,7 @@ end
 
 local function keyOf(cache, file)
     for k in pairs(cache) do
-        if k:gsub("\\", "/"):find("PinnoUI/" .. file, 1, true) and not k:find("PinnoUI_Dev", 1, true) then return k end
+        if k:gsub("\\", "/"):find("PenUltimateUI/" .. file, 1, true) and not k:find("PenUltimateUI_Dev", 1, true) then return k end
     end
 end
 
@@ -896,7 +896,7 @@ M.MUTATIONS = {
         to = "function ChatPanel.Request()\n    local h = ns.me.Override(\"Chat\", \"copyButton\", Daylight.Chat.Setting(\"copyButton\"))\n    if h then ns.API.Off(h) end\n    request()\nend" },
     { name = "me.On inside a setting listener", file = "Chat/ChatPanel.lua",
         from = "local function onSetting(scope, path)\n",
-        to = "local function onSetting(scope, path)\n    if scope == \"PinnoUI\" then ns.me.On(\"ChatWhispersChanged\", function() end) end\n" },
+        to = "local function onSetting(scope, path)\n    if scope == \"PenUltimateUI\" then ns.me.On(\"ChatWhispersChanged\", function() end) end\n" },
 
     -- Round five's review: the model's start and the switch across a reload.
 

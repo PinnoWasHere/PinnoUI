@@ -1,6 +1,6 @@
 -- The Tooltips page's Settings Preview (docs/tasks/p3-preview-surfaces.yaml): a made-up item in the
 -- tooltip look the player picked, drawn by Daylight UI's own card and box code (Daylight.Tooltips.DrawSample),
--- wearing PinnoUI's border as a live tooltip does (Tooltips.PaintSample). Exact by D17:
+-- wearing PenUltimate UI's border as a live tooltip does (Tooltips.PaintSample). Exact by D17:
 -- tests/Parity/test_parity_tooltips.lua. No game tooltip is made or touched.
 
 local _, ns = ...

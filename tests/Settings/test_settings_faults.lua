@@ -17,7 +17,7 @@ T.test("faults: the list under More opens over the window", function()
         for _, b in ipairs(tabs.slots) do
             if b:IsShown() and b.more then
                 b:GetScript("OnClick")(b, "LeftButton")
-                local popup = PinnoUIDropdownList
+                local popup = PenUltimateUIDropdownList
                 T.truthy(popup and popup:IsShown(), id .. " / " .. label .. ": it opens")
                 T.eq(popup:GetFrameStrata(), "FULLSCREEN_DIALOG", id .. " / " .. label .. ": over a window at " .. win.p.frame:GetFrameStrata())
                 ns.Controls.ClosePopup()

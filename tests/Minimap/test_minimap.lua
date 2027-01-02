@@ -1,7 +1,7 @@
 local stub = require("stub")
 require("former_look").Use()
 
--- PinnoUI's minimap (PinnoUI/Minimap/Minimap.lua, Study 035) on Daylight UI's real info panel and the
+-- PenUltimate UI's minimap (PenUltimateUI/Minimap/Minimap.lua, Study 035) on Daylight UI's real info panel and the
 -- game's minimap world: its switch, the three holds and their release, the box hidden by drawing,
 -- the strip with Daylight UI's slots, their styling, the dividers and the friends click in a
 -- fight. The fake game lays nothing out, so rects read nil here.
@@ -43,7 +43,7 @@ local function box(DUI)
 end
 
 -- The fake game runs no OnSizeChanged: a resize runs the strip's script (Daylight UI's layout,
--- then PinnoUI's dividers) as the client would.
+-- then PenUltimate UI's dividers) as the client would.
 local function resize(f, w)
     f:SetWidth(w)
     local run = f:GetScript("OnSizeChanged")
@@ -67,7 +67,7 @@ T.test("minimap: off holds nothing and draws nothing", function()
     T.falsy(ns.Minimap.Frames().strip, "no frame made")
 end)
 
-T.test("minimap: on holds its default size, square and the strip off, all PinnoUI's; off gives each back", function()
+T.test("minimap: on holds its default size, square and the strip off, all PenUltimate UI's; off gives each back", function()
     local DUI, ns = load()
     local before = values(DUI)
     T.eq(before["map.size"], 226, "fixture: Daylight UI's default size")
@@ -77,7 +77,7 @@ T.test("minimap: on holds its default size, square and the strip off, all PinnoU
     T.eq(values(DUI)["map.shape"], "square")
     T.eq(values(DUI)["data.enabled"], false)
     T.eq(holders(DUI), 3)
-    for _, path in ipairs(HELD) do T.eq(DUI.APIReport.HeldBy("InfoPanel", path), "PinnoUI", path) end
+    for _, path in ipairs(HELD) do T.eq(DUI.APIReport.HeldBy("InfoPanel", path), "PenUltimate UI", path) end
     local records = 0
     for _, list in pairs(_G.DaylightUIDB.pluginHolds or {}) do
         for _, h in pairs(list) do
@@ -94,7 +94,7 @@ T.test("minimap: on holds its default size, square and the strip off, all PinnoU
     T.deq(values(DUI), before, "every value back")
 end)
 
-T.test("minimap: PinnoUI off gives everything back, on takes it again", function()
+T.test("minimap: PenUltimate UI off gives everything back, on takes it again", function()
     local DUI, ns = load()
     local before = values(DUI)
     switch(ns, true)
@@ -125,7 +125,7 @@ T.test("minimap: the box round the map stays hidden through Daylight UI's own Sh
     for name, s in pairs(box(DUI)) do T.eq(s:IsShown(), was[name], name .. " back as found") end
 end)
 
-T.test("minimap: Daylight UI's four slots on PinnoUI's strip, one data panel across offs and ons", function()
+T.test("minimap: Daylight UI's four slots on PenUltimate UI's strip, one data panel across offs and ons", function()
     local DUI, ns = load()
     switch(ns, true)
     local F = ns.Minimap.Frames()
@@ -136,7 +136,7 @@ T.test("minimap: Daylight UI's four slots on PinnoUI's strip, one data panel acr
     switch(ns, true)
     local order, all = DUI.APIReport.DataPanels()
     T.eq(#order, 1, "registered once")
-    T.truthy(all["PinnoUI:minimap"], "under PinnoUI's one key")
+    T.truthy(all["PenUltimateUI:minimap"], "under PenUltimate UI's one key")
     T.eq(slotKeys(ns), "gold,friends,guild,played")
 end)
 
@@ -199,7 +199,7 @@ T.test("minimap: slot text cream, centered, no color codes, the asked font and s
     T.truthy(file3 ~= file or size3 ~= size, "Daylight UI's font back on its text")
 end)
 
-T.test("minimap: three PinnoUI dividers at the slot edges; Daylight UI's at alpha 0 while on", function()
+T.test("minimap: three PenUltimate UI dividers at the slot edges; Daylight UI's at alpha 0 while on", function()
     local _, ns = load()
     switch(ns, true)
     local strip = ns.Minimap.Frames().strip
@@ -222,7 +222,7 @@ T.test("minimap: three PinnoUI dividers at the slot edges; Daylight UI's at alph
     for _, t in ipairs(theirs) do T.eq(t:GetAlpha(), 1, "Daylight UI's divider back") end
 end)
 
-T.test("minimap: friends opens in a fight through PinnoUI's secure button over the slot", function()
+T.test("minimap: friends opens in a fight through PenUltimate UI's secure button over the slot", function()
     local _, ns = load()
     _G.QuickJoinToastButton = CreateFrame("Button", "QuickJoinToastButton", UIParent)
     local clicked = 0

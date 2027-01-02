@@ -246,7 +246,7 @@ T.test("meter rail fixes: a mode change Daylight UI refuses through the title's 
     local ns, fx, _, p = up()
     ns.API.SetMeterMode = function() return false end
     p.modeButton:GetScript("OnClick")(p.modeButton)
-    local list = _G.PinnoUIDropdownList
+    local list = _G.PenUltimateUIDropdownList
     for _, btn in ipairs(list.buttons) do
         if btn:IsShown() and btn.choice and btn.choice[1] == "healing" then btn:GetScript("OnClick")(btn) break end
     end

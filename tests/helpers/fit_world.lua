@@ -1,7 +1,7 @@
 local stub = require("stub")
 local H = require("pu_harness")
 
--- Daylight UI with every module, at a version PinnoUI was or was not tested on, with one of its internals gone or changed for PinnoUI
+-- Daylight UI with every module, at a version PenUltimate UI was or was not tested on, with one of its internals gone or changed for PenUltimate UI
 -- alone (docs/tasks/newer-daylight.yaml): Daylight UI's own code still finds it, as after a rename, and an API call works as before.
 
 local F = {}
@@ -9,13 +9,13 @@ local F = {}
 local WORLDS = { "npcworld", "charworld", "questworld", "bagworld", "craftworld", "bookworld", "guildworld", "socialworld", "inspectworld",
     "mailworld", "lfgworld", "legacyworld", "panelworld" }
 
--- Whether PinnoUI's code reads the field (the caller of the __index function).
+-- Whether PenUltimate UI's code reads the field (the caller of the __index function).
 local function ours()
     local i = debug.getinfo(3, "S")
     return i ~= nil and H.IsPluginFile(i.source)
 end
 
--- t[key] reads as shape for PinnoUI, nil for gone.
+-- t[key] reads as shape for PenUltimate UI, nil for gone.
 function F.hide(t, key, shape)
     local real = rawget(t, key)
     T.truthy(real ~= nil, key .. " is there")
@@ -45,7 +45,7 @@ end
 -- Module name's namespace, or DUI itself without a name.
 function F.root(DUI, name) return name and DUI:GetModule(name).ns or DUI end
 
--- o: version, on (false: PinnoUI's windows and tooltips stay off), change(DUI) (before PinnoUI loads), db (the saved settings).
+-- o: version, on (false: PenUltimate UI's windows and tooltips stay off), change(DUI) (before PenUltimate UI loads), db (the saved settings).
 function F.load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, actionbars = true, skins = true, bags = true, tooltip = true, qol = true, infopanel = true,
@@ -78,7 +78,7 @@ end
 
 function F.frames(n) for _ = 1, n do stub.RunTimers() end end
 
--- The errors raised, but the one a skin of Daylight UI's raises in these mixed worlds with no PinnoUI there.
+-- The errors raised, but the one a skin of Daylight UI's raises in these mixed worlds with no PenUltimate UI there.
 local OWN = "[/\\]Style%.lua:%d+: attempt to index local 'fs' %(a nil value%)"
 
 function F.errors()
@@ -87,10 +87,10 @@ function F.errors()
     return table.concat(out, "\n")
 end
 
--- The lines PinnoUI wrote in chat about its fit.
+-- The lines PenUltimate UI wrote in chat about its fit.
 function F.said()
     local out = {}
-    for _, m in ipairs(stub.chat) do if tostring(m):find("This PinnoUI was not made for", 1, true) then out[#out + 1] = m end end
+    for _, m in ipairs(stub.chat) do if tostring(m):find("This PenUltimate UI was not made for", 1, true) then out[#out + 1] = m end end
     return out
 end
 

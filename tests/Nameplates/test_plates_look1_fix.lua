@@ -54,7 +54,7 @@ end
 
 local function value(s) return stub.Plain(s.ghostBar:GetValue()) end
 
--- Calls PinnoUI made on a region the client refuses (the stub's "bad self" count).
+-- Calls PenUltimate UI made on a region the client refuses (the stub's "bad self" count).
 local function locked(f)
     local before = stub.lockErrors
     f()
@@ -70,7 +70,7 @@ local function recovers(ns, s, p, what)
     local q = W.show("nameplate1", W.friendPlayer())
     T.eq(q, p, what .. ": the frame reused")
     T.falsy(s.on, what .. ": a friendly player stays native")
-    T.falsy(s.root:IsShown() or s.tex.ghost:IsShown(), what .. ": nothing of PinnoUI's")
+    T.falsy(s.root:IsShown() or s.tex.ghost:IsShown(), what .. ": nothing of PenUltimate UI's")
     W.hide("nameplate1")
     W.show("nameplate1", W.mob("Boar", { health = 60, maxHealth = 100 }))
     T.truthy(s.on, what .. ": a new enemy draws again")
@@ -203,7 +203,7 @@ T.test("look1 fix B2: an old fade's end never ends the next fade", function()
     noErrors()
 end)
 
--- Daylight UI's motion driver and PinnoUI's ghost ease stepped dt seconds, n times.
+-- Daylight UI's motion driver and PenUltimate UI's ghost ease stepped dt seconds, n times.
 local function step(DUI, ns, dt, n)
     for _ = 1, n or 1 do
         local d = DUI.Motion.Driver()
@@ -264,8 +264,8 @@ T.test("look1 fix B2: a finished fade gives the ghost back its set opacity", fun
     noErrors()
 end)
 
-T.test("look1 fix B2: the ghost, the plates or PinnoUI switched off cancels pending work", function()
-    for _, how in ipairs({ "ghost", "plates", "pinno" }) do
+T.test("look1 fix B2: the ghost, the plates or PenUltimate UI switched off cancels pending work", function()
+    for _, how in ipairs({ "ghost", "plates", "puui" }) do
         local _, ns = W.load()
         local timers = heldTimers()
         local p = W.show("nameplate1", W.mob("Boar", { health = 80, maxHealth = 100 }))
@@ -398,7 +398,7 @@ T.test("ghost lifecycle B2: a plate refused mid-fade gets no ghost drawing, its 
 end)
 
 T.test("ghost lifecycle B2: switched off while a refused plate's cleanup waits, the fade draws nothing", function()
-    for _, how in ipairs({ "plates", "pinno" }) do
+    for _, how in ipairs({ "plates", "puui" }) do
         stub.AlphaRule = true
         local DUI, ns = W.load()
         local p, s, timers = fadeUnder(DUI, ns)
@@ -608,7 +608,7 @@ T.test("look1 fix C3: the General tab presents Daylight UI's target highlight ro
     T.truthy(control("Outline color"), "its outline color")
     style.o.set("glow")
     T.eq(DUI:Get("Nameplates", "targetStyle"), "glow", "saved into Daylight UI's own setting")
-    T.isnil(rawget(ns.mod.db.plates, "targetStyle"), "no PinnoUI key for it")
+    T.isnil(rawget(ns.mod.db.plates, "targetStyle"), "no PenUltimate UI key for it")
     T.falsy(control("Outline color").o.disabled() == false and DUI:Get("Nameplates", "targetStyle") ~= "outline",
         "Daylight UI's disabled state kept")
     ns.Workspace.Close()

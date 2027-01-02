@@ -1,10 +1,10 @@
--- Records what a player of a released PinnoUI has, on both games, for tests/Core/test_release_moves.lua: the saved file
+-- Records what a player of a released PenUltimate UI has, on both games, for tests/Core/test_release_moves.lua: the saved file
 -- after a session, every setting's value, and where each frame stands. Run it from the addon's folder on the
 -- release's unpacked zip, as the release script does:
---   luajit tests/release_snapshot.lua <version> <folder>/PinnoUI/PinnoUI.toc
+--   luajit tests/release_snapshot.lua <version> <folder>/PenUltimateUI/PenUltimateUI.toc
 
 local VERSION, TOC = arg[1], arg[2]
-assert(VERSION and TOC, "luajit tests/release_snapshot.lua <version> <the release's PinnoUI.toc>")
+assert(VERSION and TOC, "luajit tests/release_snapshot.lua <version> <the release's PenUltimateUI.toc>")
 
 if jit then jit.off() end
 local path = "tests/pu_harness.lua"

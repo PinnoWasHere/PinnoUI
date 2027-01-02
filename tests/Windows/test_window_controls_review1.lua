@@ -2,7 +2,7 @@ local stub = require("stub")
 local R = require("reach")
 local C = require("controls_world")
 
--- The first review of PinnoUI's controls on Daylight UI's (docs/tasks/global-controls-step2.yaml, fix1): one test a finding.
+-- The first review of PenUltimate UI's controls on Daylight UI's (docs/tasks/global-controls-step2.yaml, fix1): one test a finding.
 
 local load, room, slider, switch, frames, piece, drawn, owned, lit = C.load, C.room, C.slider, C.switch, C.frames, C.piece, C.drawn, C.owned, C.lit
 
@@ -38,7 +38,7 @@ T.test("controls review 1: a list whose owner keeps Daylight UI's look has Dayli
     local function daylight(owner, what)
         open(DUI, owner, "b")
         local _, _, shell = box(ns)
-        T.falsy(ns.Shells.On(shell), what .. ": PinnoUI's box is off")
+        T.falsy(ns.Shells.On(shell), what .. ": PenUltimate UI's box is off")
         T.truthy(shell.bg == nil or shell.bg:IsShown(), what .. ": Daylight UI's background shows")
         DUI.Widgets.CloseMenu()
     end
@@ -63,7 +63,7 @@ T.test("controls review 1: a settings page built for the controller off to the s
     stub.RunTimers()
     for _, c in ipairs({ f.slider, f.box, b }) do
         T.falsy(ns.WindowControls.On(c), "it keeps Daylight UI's look")
-        T.falsy(ns.WindowControls.Of(c).watched, "and nothing of PinnoUI's follows it")
+        T.falsy(ns.WindowControls.Of(c).watched, "and nothing of PenUltimate UI's follows it")
     end
     if button then T.falsy(ns.WindowButtons.On(button), "a button too") end
     page:SetParent(room(ns, "DaylightUIMadeUp"))
@@ -148,7 +148,7 @@ T.test("controls review 1: Daylight UI's own border and background opacity do no
     local b, _, shell = box(ns)
     DUI.Style.PaintShellColors(shell)
     T.truthy(b.top:IsShown() and b.left:IsShown(), "the border shows")
-    T.near(select(4, b.top:GetVertexColor()) or b.top:GetAlpha(), 1, 1e-6, "at PinnoUI's opacity")
+    T.near(select(4, b.top:GetVertexColor()) or b.top:GetAlpha(), 1, 1e-6, "at PenUltimate UI's opacity")
     T.truthy(b.back:IsShown(), "and the background")
     R.set(ns, "fieldEdgeAlpha", 0.3)
     T.near(select(4, b.top:GetVertexColor()), 0.3, 0.005, "its own option sets it")

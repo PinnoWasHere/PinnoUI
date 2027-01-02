@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("chat_art_world")
 
--- Corrections, round four, on Daylight UI's chat art under PinnoUI's chat
+-- Corrections, round four, on Daylight UI's chat art under PenUltimate UI's chat
 -- (docs/tasks/p1-chat-art-hide.yaml, corrections.round4), on Daylight UI's real chat module.
 
 local function state(ns) return ns.ChatPanel.State() end
@@ -22,11 +22,11 @@ T.test("chat art r4: controller mode turned on in a fight stands the chat down o
         T.eq(state(ns), "taken", "fixture: taken")
         W.EnterFight()
         pad(true)
-        T.falsy(ns.ChatPanel.Panel().frame:IsShown(), "PinnoUI's window hidden in the event")
+        T.falsy(ns.ChatPanel.Panel().frame:IsShown(), "PenUltimate UI's window hidden in the event")
         T.falsy(W.FieldShown(ns), "the field hidden in the event")
         stub.RunTimers()
         T.eq(state(ns), "classic", "classic on the next frame")
-        T.falsy(W.EditBoxOn(ns), "the typing box off PinnoUI's slot")
+        T.falsy(W.EditBoxOn(ns), "the typing box off PenUltimate UI's slot")
         T.isnil(DUI.APIReport.HeldBy("Chat", "panelShown"), "panelShown released")
         T.falsy(CH.Box.TabsHidden(), "Daylight UI's tabs back")
         local errors = W.LeaveFight()
@@ -44,7 +44,7 @@ end)
 T.test("chat art r4: a workspace control with a menu change pending only asks; the executor runs on the next frame", function()
     local DUI, ns = W.World()
     local inst = ns.ChatPanel.Instance()
-    T.truthy(ns.ChatIcons.MenuHeld(), "fixture: the menu button on PinnoUI's icon")
+    T.truthy(ns.ChatIcons.MenuHeld(), "fixture: the menu button on PenUltimate UI's icon")
     local calls = {}
     local off = ns.API.Off
     ns.API.Off = function(h, ...)
@@ -88,14 +88,14 @@ T.test("chat art r4: lost and refused clear only when the switch goes off, Dayli
     W.Pass(CH)
     T.eq(state(ns), "lost", "still lost")
 
-    -- PinnoUI switched off as a whole clears it, as the chat switch does.
+    -- PenUltimate UI switched off as a whole clears it, as the chat switch does.
 
-    DUI:Set("PinnoUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", false)
     stub.RunTimers()
     T.eq(state(ns), "off")
-    DUI:Set("PinnoUI", "enabled", true)
+    DUI:Set("PenUltimateUI", "enabled", true)
     stub.RunTimers()
-    T.eq(state(ns), "taken", "PinnoUI off and on: taken")
+    T.eq(state(ns), "taken", "PenUltimate UI off and on: taken")
 
     -- Daylight UI's chat module stopping: not available, so the reason goes.
 
@@ -124,7 +124,7 @@ T.test("chat art r4: lost and refused clear only when the switch goes off, Dayli
     T.eq(state(ns2), "taken", "reload: taken")
 end)
 
-T.test("chat art r4: PinnoUI's chat has no direct apply or off; Request only asks", function()
+T.test("chat art r4: PenUltimate UI's chat has no direct apply or off; Request only asks", function()
     local _, ns = W.World()
     T.isnil(ns.ChatPanel.Apply, "no Apply")
     T.isnil(ns.ChatPanel.Off, "no Off")
@@ -147,13 +147,13 @@ T.test("chat art r4: a field built while another plugin holds the typing box sho
     T.eq(state(ns), "taken")
     T.eq(ns.ChatPanel.InputState(), "refused")
     T.falsy(W.FieldShown(ns), "no field shown")
-    T.falsy(W.EditBoxOn(ns), "the typing box not on PinnoUI's slot")
+    T.falsy(W.EditBoxOn(ns), "the typing box not on PenUltimate UI's slot")
     ns.API.Off(other)
 end)
 
--- == A competing painter that stops while PinnoUI draws ==
+-- == A competing painter that stops while PenUltimate UI draws ==
 
-T.test("chat art r4: a painter that stops while PinnoUI draws keeps its last alpha when PinnoUI gives the line back", function()
+T.test("chat art r4: a painter that stops while PenUltimate UI draws keeps its last alpha when PenUltimate UI gives the line back", function()
     local DUI, ns, CH = W.World()
     local line = CH.Box.main.topLine
     local n = 0
@@ -165,8 +165,8 @@ T.test("chat art r4: a painter that stops while PinnoUI draws keeps its last alp
     DUI.NotifyStyleChanged()
     stub.RunTimers()
     local last = 0.3 + n / 100
-    T.truthy(n >= 2, "fixture: it painted twice while PinnoUI draws")
-    T.eq(line:GetAlpha(), 0, "clear while PinnoUI draws")
+    T.truthy(n >= 2, "fixture: it painted twice while PenUltimate UI draws")
+    T.eq(line:GetAlpha(), 0, "clear while PenUltimate UI draws")
     ns.API.Off(h)
     stub.RunTimers()
     W.Off(DUI, ns)
@@ -175,10 +175,10 @@ end)
 
 -- == Finding 4: the one frame, as the contract's table states it ==
 
-T.test("chat art r4: one frame: a same-value panelShown write leaves PinnoUI's window until the run", function()
+T.test("chat art r4: one frame: a same-value panelShown write leaves PenUltimate UI's window until the run", function()
     local DUI, ns = W.World()
     DUI:Set("Chat", "panelShown", true)
-    T.truthy(ns.ChatPanel.Panel().frame:IsShown(), "the frame before the run: PinnoUI's window still shown")
+    T.truthy(ns.ChatPanel.Panel().frame:IsShown(), "the frame before the run: PenUltimate UI's window still shown")
     stub.RunTimers()
     T.eq(state(ns), "lost", "the run: lost")
     T.falsy(ns.ChatPanel.Panel().frame:IsShown(), "the window gone")
@@ -186,10 +186,10 @@ end)
 
 T.test("chat art r4: one frame: a paint ended out of combat leaves the typing box on the hidden slot until the run", function()
     local DUI, ns = W.World()
-    T.truthy(W.EditBoxOn(ns), "fixture: the typing box on PinnoUI's slot")
+    T.truthy(W.EditBoxOn(ns), "fixture: the typing box on PenUltimate UI's slot")
     ns.API.Off(ns.ChatPanel.Instance().paint)
     T.falsy(W.FieldShown(ns), "the frame before the run: the field hidden")
-    T.truthy(W.EditBoxOn(ns), "the frame before the run: the typing box still on PinnoUI's hidden slot")
+    T.truthy(W.EditBoxOn(ns), "the frame before the run: the typing box still on PenUltimate UI's hidden slot")
     stub.RunTimers()
     T.eq(state(ns), "lost")
     T.falsy(W.EditBoxOn(ns), "the run: the typing box back on Daylight UI's spot")
@@ -200,7 +200,7 @@ T.test("chat art r4: switched off in a fight with the player's background off, t
     local DUI, ns = W.World({ before = function(D) D:Set("Chat", "panelShown", false) end })
     T.eq(state(ns), "taken", "fixture: taken, background held on")
     W.EnterFight()
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     stub.RunTimers()
     T.eq(state(ns), "off")
     T.eq(DUI:Get("Chat", "panelShown"), false, "the player's false back at once, in the fight")

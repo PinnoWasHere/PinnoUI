@@ -115,7 +115,7 @@ end
 
 Daylight.Windows.OnSetting(function(scope, path)
     if type(path) ~= "string" then return end
-    if scope == "PinnoUI" and (path == "enabled" or path:find("^windows%.")) or on and scope == "QoL" and path:find("^lootFeed[BF]") then Feed.Apply() end
+    if scope == "PenUltimateUI" and (path == "enabled" or path:find("^windows%.")) or on and scope == "QoL" and path:find("^lootFeed[BF]") then Feed.Apply() end
 end)
 ns.me.On("Login", Feed.Apply)
 ns.me.On("StyleChanged", Feed.Apply)

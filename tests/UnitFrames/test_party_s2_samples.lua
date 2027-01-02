@@ -128,7 +128,7 @@ end)
 
 T.test("party S2: unlocking during a test respects an unticked Party part", function()
     local DUI, ns = W.Load()
-    local P, key = ns.Party, "plugin.PinnoUI.party"
+    local P, key = ns.Party, "plugin.PenUltimateUI.party"
     DUI.SetTestMode(true)
     local shield = sample(P, 1).frame:GetParent()
     DUI.SetTestPartShown(key, false)
@@ -151,7 +151,7 @@ end)
 
 T.test("party S2: Daylight's test part checkbox restores the live buttons without leaving test mode", function()
     local DUI, ns = W.Load()
-    local P, key = ns.Party, "plugin.PinnoUI.party"
+    local P, key = ns.Party, "plugin.PenUltimateUI.party"
     DUI.SetTestMode(true)
     local f = sample(P, 1)
     local shield = f.frame:GetParent()
@@ -175,7 +175,7 @@ end)
 
 T.test("party S2: enabling while the part is unticked still follows later checkbox changes", function()
     local DUI, ns = W.Load({ on = false })
-    local P, key = ns.Party, "plugin.PinnoUI.party"
+    local P, key = ns.Party, "plugin.PenUltimateUI.party"
     DUI.SetTestPartShown(key, false)
     DUI.SetTestMode(true)
     T.isnil(P.Header())

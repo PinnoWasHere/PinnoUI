@@ -27,7 +27,7 @@ end
 
 local function daylights(fn)
     local src = debug.getinfo(fn, "S").source or ""
-    return src:find("DaylightUI", 1, true) ~= nil and not src:find("PinnoUI", 1, true) and not src:find("[/\\]tests[/\\]")
+    return src:find("DaylightUI", 1, true) ~= nil and not src:find("PenUltimateUI", 1, true) and not src:find("[/\\]tests[/\\]")
 end
 
 -- The functions waiting on the fake game's timers. The harness wraps the stub's runner, so it is looked for in

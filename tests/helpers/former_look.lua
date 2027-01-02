@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- Loads PinnoUI with the settings of the look before the comic look: Former.lua's values, and off
+-- Loads PenUltimate UI with the settings of the look before the comic look: Former.lua's values, and off
 -- every piece that look had not. The tests of a file that asks for it (Look.Use()) check what those
 -- settings draw and how they behave; the comic look has its own tests (test_comic_look.lua).
 

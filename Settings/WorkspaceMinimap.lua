@@ -1,7 +1,7 @@
--- The Minimap page (docs/tasks/p1-minimap.yaml): the switch, then every layer PinnoUI draws
+-- The Minimap page (docs/tasks/p1-minimap.yaml): the switch, then every layer PenUltimate UI draws
 -- round Daylight UI's map, each with its color, opacity and size. The rows of the strip under it are made
 -- here too (WM.StripRows) and stand on the Data texts page: nothing set there changes the map, or the other
--- way round. Every control is one of PinnoUI's own minimap settings through
+-- way round. Every control is one of PenUltimate UI's own minimap settings through
 -- Daylight.SetOwn, with its reset mark. Opening the page writes nothing.
 
 local _, ns = ...
@@ -32,7 +32,7 @@ local function reason()
     return "Daylight UI's info panel and its minimap must be on (Info Panel > Minimap)."
 end
 
--- Daylight UI's own strip is under the map, with its own rows on the Data texts page, while PinnoUI's minimap is off.
+-- Daylight UI's own strip is under the map, with its own rows on the Data texts page, while PenUltimate UI's minimap is off.
 local function away() return not Daylight.Minimap.Held() end
 
 local function switch(parent)
@@ -49,7 +49,7 @@ local function switch(parent)
         return "Daylight UI's map as a square of the size below with a class border, and its data texts on a strip below. "
             .. "Changing the map's size, shape or data strip in Daylight UI, or turning this off, gives yours back."
     end
-    return Controls.Check(parent, { label = "PinnoUI minimap", desc = desc,
+    return Controls.Check(parent, { label = "PenUltimate UI minimap", desc = desc,
         get = function() return get() == true end, set = function(v) set(v == true) end,
         disabled = unavailable, reason = reason, reset = reset })
 end
@@ -81,7 +81,7 @@ local function questRow(parent)
             return "Daylight UI refused: " .. r.by .. " already holds the quest list's " .. r.path .. ". The map stays on."
         end
         return "Joined makes the map, its data texts and Daylight UI's quest list one window, and the damage meter too if you like. "
-            .. "While the list is joined or as wide as the map, PinnoUI holds its width, and joined also its height limit and box. "
+            .. "While the list is joined or as wide as the map, PenUltimate UI holds its width, and joined also its height limit and box. "
             .. "Changing one of them in Daylight UI makes the list separate and keeps yours. "
             .. "Picking either puts a list you moved back under the map; moving a joined list takes it out."
     end
@@ -186,7 +186,7 @@ end
 
 -- == Size, scale and place ==
 --
--- Map size is PinnoUI's held map.size, held again live with each change. Scale, X and Y are
+-- Map size is PenUltimate UI's held map.size, held again live with each change. Scale, X and Y are
 -- Daylight UI's own info panel mover (its piece scale and saved spot), so they read what /dui
 -- unlock's handle shows and sets. Moving or scaling the panel takes everything on it along.
 
@@ -224,7 +224,7 @@ end
 
 local function scaleRow(parent)
     return Controls.Slider(parent, { label = "Scale %", min = 50, max = 200, step = 5,
-        desc = "Daylight UI's info panel scale, the one its handle's mouse wheel sets in /pui unlock. " .. PANEL_NOTE,
+        desc = "Daylight UI's info panel scale, the one its handle's mouse wheel sets in /puui unlock. " .. PANEL_NOTE,
         disabled = function() return offState() or InCombatLockdown() end,
         get = function() return MM.Scale() * 100 end,
         set = function(v) MM.SetScale(v / 100); changed() end, keep = keeping(MM.KeepScale),
@@ -235,7 +235,7 @@ end
 -- Moving waits for the fight's end, and a panel locked in unlock mode stays where it is.
 local function fixed() return offState() or not MM.Movable() end
 
--- X (i 1) or Y (i 2) of the panel's center from the screen's center, as /pui unlock's editor.
+-- X (i 1) or Y (i 2) of the panel's center from the screen's center, as /puui unlock's editor.
 local function axis(label, i)
     return function(parent)
         local function get()
@@ -243,7 +243,7 @@ local function axis(label, i)
             return v and math.floor(v + 0.5) or 0
         end
         return Controls.Slider(parent, { label = label, min = i == 1 and -2560 or -1440, max = i == 1 and 2560 or 1440,
-            step = 1, desc = "The info panel's center from the screen's center, as /pui unlock's X and Y. " .. PANEL_NOTE,
+            step = 1, desc = "The info panel's center from the screen's center, as /puui unlock's X and Y. " .. PANEL_NOTE,
             disabled = fixed, get = get, keep = keeping(MM.KeepSpot),
             set = function(v)
                 local x, y = MM.Position()
@@ -322,7 +322,7 @@ local rows = Rows({
 local WM = { StripActions = B.actions(MM.SECTIONS.strip) }
 ns.WorkspaceMinimap = WM
 
--- The Data texts page's own rows: the strip under PinnoUI's minimap.
+-- The Data texts page's own rows: the strip under PenUltimate UI's minimap.
 WM.StripRows = Rows({
     "Data texts",
     { check("Show the data texts", "strip", nil, nil, nil, away) },

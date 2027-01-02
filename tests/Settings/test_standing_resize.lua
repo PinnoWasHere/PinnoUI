@@ -15,7 +15,7 @@ local function points(t)
     return table.concat(out, ", ")
 end
 
--- PinnoUI with every part on, and what the two functions were given: { frame = true }, { set = shell }.
+-- PenUltimate UI with every part on, and what the two functions were given: { frame = true }, { set = shell }.
 local function world()
     local DUI, ns = W.load(W.file())
     local S = DUI.Style

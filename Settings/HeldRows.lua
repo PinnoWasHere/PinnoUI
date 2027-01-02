@@ -1,5 +1,5 @@
--- The rows of Daylight UI's options that rule something PinnoUI draws in its own way (docs/tasks/lane-final-holds.yaml).
--- A row that changes nothing while PinnoUI draws it is gray, and its tooltip names where PinnoUI has the same
+-- The rows of Daylight UI's options that rule something PenUltimate UI draws in its own way (docs/tasks/lane-final-holds.yaml).
+-- A row that changes nothing while PenUltimate UI draws it is gray, and its tooltip names where PenUltimate UI has the same
 -- setting. One that still rules other frames stays, and its tooltip says which. Daylight.WatchRows puts the answers on
 -- the pages; no setting is read for writing or written here.
 
@@ -11,7 +11,7 @@ local Daylight = ns.Daylight
 local Rows = {}
 ns.HeldRows = Rows
 
--- Pages of PinnoUI's settings, as its list and section tabs name them (tests/Settings/test_held_rows.lua).
+-- Pages of PenUltimate UI's settings, as its list and section tabs name them (tests/Settings/test_held_rows.lua).
 local METER, THREAT, XP, CHAT = "Info & Chat > Damage meters", "Info & Chat > Threat", "Info & Chat > Experience bar", "Info & Chat > Chat"
 local MINIMAP, TEXTS = "Info & Chat > Minimap > General", "Info & Chat > Data texts > Texts"
 local PLATES = "Combat > Enemy nameplates"
@@ -19,8 +19,8 @@ local UNITS = "Unit frames > "
 
 -- An answer is a state and the words for the row's tooltip, or nil for a row left as Daylight UI has it. States:
 -- "gone" (it does nothing now), "hidden" (it does not apply), "partly" (it rules other frames alone) and "live" (it rules
--- PinnoUI's too, which Daylight UI grays with its own switched off).
-local function set(where) return "gone", "PinnoUI draws this in its own way. Set it in /pui: " .. where .. "." end
+-- PenUltimate UI's too, which Daylight UI grays with its own switched off).
+local function set(where) return "gone", "PenUltimate UI draws this in its own way. Set it in /puui: " .. where .. "." end
 
 local function starts(key, prefix) return key:sub(1, #prefix) == prefix end
 
@@ -32,24 +32,24 @@ end
 
 -- == The boxes ==
 
--- The rows of a box in PinnoUI's shared look (Shells.lua), whose settings start with at. Its own values shape that box while it does not follow
+-- The rows of a box in PenUltimate UI's shared look (Shells.lua), whose settings start with at. Its own values shape that box while it does not follow
 -- the shared look. The comic box has no band and square corners.
 local PANELS = "General > Global appearance > Panels"
-local FOLLOWS = "In PinnoUI's look this follows " .. PANELS .. " in /pui while it is on. Turn it off to give this part its own border, shadow and background."
+local FOLLOWS = "In PenUltimate UI's look this follows " .. PANELS .. " in /puui while it is on. Turn it off to give this part its own border, shadow and background."
 
 local function box(key, at)
     if not starts(key, at) or ns.Shells.State() ~= "on" then return nil end
     local name = key:sub(#at + 1)
-    if name == "heavyBorder" or name == "cornerPx" then return "gone", "PinnoUI's boxes have one line and square corners. Their look is in /pui: " .. PANELS .. "." end
+    if name == "heavyBorder" or name == "cornerPx" then return "gone", "PenUltimate UI's boxes have one line and square corners. Their look is in /puui: " .. PANELS .. "." end
     if name == "global" then return "live", FOLLOWS end
 end
 
 -- == Class icons ==
 
-local ART = "Their Art style is in /pui: " .. UNITS .. "Portraits > General."
-local ICONS = "PinnoUI's class portraits show here, not the icons picked under Portrait Icons. " .. ART
+local ART = "Their Art style is in /puui: " .. UNITS .. "Portraits > General."
+local ICONS = "PenUltimate UI's class portraits show here, not the icons picked under Portrait Icons. " .. ART
 
-local SYMBOLS = "PinnoUI's class symbols show here, not the icons picked under Portrait Icons: the player's spec once it is known, their class until then."
+local SYMBOLS = "PenUltimate UI's class symbols show here, not the icons picked under Portrait Icons: the player's spec once it is known, their class until then."
 
 local function icons()
     if Daylight.ClassIconsHeld() then return "live", ICONS end
@@ -65,11 +65,11 @@ end
 
 -- == Meters ==
 
--- What PinnoUI's windows still take from Daylight UI's settings.
+-- What PenUltimate UI's windows still take from Daylight UI's settings.
 local METER_LIVE = keys("enabled", "mode", "session", "header", "classText", "nameColorBy", "nameColor")
 local THREAT_LIVE = keys("enabled", "pullLine", "pullColor", "nameColorBy", "nameColor")
 
--- The section of PinnoUI's page that has the rest; Appearance where none is named.
+-- The section of PenUltimate UI's page that has the rest; Appearance where none is named.
 local SECTION = { rank = "Content", showTotal = "Content", showRate = "Content", showShare = "Content", showMe = "Content",
     headerTotal = "Content", inGroup = "Visibility", inCombat = "Visibility", inInstance = "Visibility", clickThrough = "Visibility", auto = "Visibility",
     rowHeight = "Layout", rowGap = "Layout", width = "Layout", height = "Layout", rows = "Layout", belowRows = "Layout", at = "Layout",
@@ -90,7 +90,7 @@ end
 
 local function meters(key, path)
     if key == "meter.numbers" and anyMeter() then
-        return "partly", "PinnoUI's meters have their own in /pui: " .. METER .. " > Content. This one is for reports and Daylight UI's own windows."
+        return "partly", "PenUltimate UI's meters have their own in /puui: " .. METER .. " > Content. This one is for reports and Daylight UI's own windows."
     end
     if starts(key, "meter.fade.") or key == "meter.ownFade" then
         if anyMeter() and not draws(false) then return set(METER .. " > Visibility") end
@@ -108,7 +108,7 @@ local function meters(key, path)
     end
     if key == "meter.detached" or key == "map.meterSide" then
         if Daylight.Holds("meter:main") and Daylight.Meter.Setting("threat", "enabled") ~= true then
-            return "gone", "PinnoUI's meter is a window of its own. Move it with /pui unlock."
+            return "gone", "PenUltimate UI's meter is a window of its own. Move it with /puui unlock."
         end
         return nil
     end
@@ -129,7 +129,7 @@ local function meters(key, path)
     if not id or not Daylight.Holds("meter:" .. id) then return nil end
     if METER_LIVE[name] then return "live" end
     if id == "main" and name == "width" and Daylight.Setting("Chat", "matchInfo") == true then
-        return "partly", "PinnoUI's meter has its own in /pui: " .. METER .. " > Layout. This one still sizes the chat while it matches the info panel."
+        return "partly", "PenUltimate UI's meter has its own in /puui: " .. METER .. " > Layout. This one still sizes the chat while it matches the info panel."
     end
     return set(METER .. " > " .. (SECTION[name] or "Appearance"))
 end
@@ -151,7 +151,7 @@ local function xp(key)
     if key == "xp.gameBar" then return "hidden" end
     if key == "xpGain" or key == "xp.tipSide" then return "live" end
     if starts(key, "orbs.") then
-        return "gone", "PinnoUI's experience bar shows a gain without orbs. How it does is in /pui: " .. XP .. " > Gains."
+        return "gone", "PenUltimate UI's experience bar shows a gain without orbs. How it does is in /puui: " .. XP .. " > Gains."
     end
     if starts(key, "xp.shell.glow") then return set(XP .. " > Appearance") end
 end
@@ -164,20 +164,20 @@ local DATA_LIVE = keys("data.goldChars", "data.soulBag")
 local function data(key)
     if not Daylight.Minimap.Held() then return nil end
     if key == "media.font" then
-        return "partly", "The strip under PinnoUI's minimap has a font of its own in /pui: " .. TEXTS .. ". This one is for the data bar and the texts on the map."
+        return "partly", "The strip under PenUltimate UI's minimap has a font of its own in /puui: " .. TEXTS .. ". This one is for the data bar and the texts on the map."
     end
     if not starts(key, "data.") or DATA_LIVE[key] then return nil end
-    if starts(key, "data.slot") then return "gone", "PinnoUI's strip is under the map now. Pick its texts in /pui: " .. TEXTS .. "." end
+    if starts(key, "data.slot") then return "gone", "PenUltimate UI's strip is under the map now. Pick its texts in /puui: " .. TEXTS .. "." end
     if key == "data.textSize" or starts(key, "data.number") then return set(TEXTS) end
     if key == "data.ownFade" or starts(key, "data.fade.") then
-        return "gone", "PinnoUI's strip is under the map now. It fades with the info panel."
+        return "gone", "PenUltimate UI's strip is under the map now. It fades with the info panel."
     end
-    return "gone", "PinnoUI's strip is under the map now, with four texts and their labels. Its settings are in /pui: " .. TEXTS .. "."
+    return "gone", "PenUltimate UI's strip is under the map now, with four texts and their labels. Its settings are in /puui: " .. TEXTS .. "."
 end
 
 -- == Cast bars ==
 
--- Each unit's cast bar: the switches that have Daylight UI draw one, the piece PinnoUI holds for it, and its section.
+-- Each unit's cast bar: the switches that have Daylight UI draw one, the piece PenUltimate UI holds for it, and its section.
 local CASTS = {
     player = { on = { "playerCastbar.enabled" }, piece = "playerCastbar", at = UNITS .. "Player frame > Cast bar" },
     target = { on = { "targetCastbar.enabled" }, piece = "targetCastbar", at = UNITS .. "Target frame > Cast bar" },
@@ -186,7 +186,7 @@ local CASTS = {
 }
 local ALL, OWN, OTHERS, ENEMY = { "player", "target", "focus", "party" }, { "player" }, { "target", "focus", "party" }, { "target", "focus" }
 
--- Where PinnoUI has the settings of units' cast bars: nil while Daylight UI draws one of them, or PinnoUI none.
+-- Where PenUltimate UI has the settings of units' cast bars: nil while Daylight UI draws one of them, or PenUltimate UI none.
 local function castsAt(units)
     local out = {}
     for _, unit in ipairs(units) do
@@ -212,8 +212,8 @@ local function casts(key)
     if key == "casts.fill" then return said(ALL) end
     if OWN_COLORS[key] or starts(key, "casts.customGradient.") then return said(OWN) end
     if starts(key, "targetCasts.") or key == "casts.kickStyle" then return said(OTHERS) end
-    if key == "casts.kickMark" then return said(ENEMY, "PinnoUI's cast bars have no such mark.") end
-    if key == "casts.kickedByPos" then return said(OTHERS, "PinnoUI's cast bars say who interrupted on the bar itself.") end
+    if key == "casts.kickMark" then return said(ENEMY, "PenUltimate UI's cast bars have no such mark.") end
+    if key == "casts.kickedByPos" then return said(OTHERS, "PenUltimate UI's cast bars say who interrupted on the bar itself.") end
     if starts(key, "focusCastbar.barFx.") then return said({ "focus" }) end
     if starts(key, "partyCastbar.barFx.") then return said({ "party" }) end
 end
@@ -230,10 +230,10 @@ local function chat(key)
     if BUBBLE[key] and ns.Shells.State() == "on" then return set(CHAT .. " > Speech bubbles") end
     if key == "tileArt" then return icons() end
     if ns.ChatPanel.State() ~= "taken" then return nil end
-    if key == "topLine" then return "gone", "PinnoUI's chat has no such line. Its border is in /pui: " .. CHAT .. " > Appearance." end
+    if key == "topLine" then return "gone", "PenUltimate UI's chat has no such line. Its border is in /puui: " .. CHAT .. " > Appearance." end
     if key == "sideAlphaOwn" or key == "sideAlpha" then return set(CHAT .. " > Appearance") end
 
-    -- The whispers beside the chat have this look too, unless PinnoUI dresses them with its windows.
+    -- The whispers beside the chat have this look too, unless PenUltimate UI dresses them with its windows.
 
     if starts(key, "frameStyle.") and not BOX_LIVE[key] and ns.ModuleOn("windows") then return set(CHAT .. " > Appearance") end
 end
@@ -257,14 +257,14 @@ end
 local function plateCasts(key)
     if not ns.Plates.On() or ns.Plates.Opt("castLook") ~= "comic" then return nil end
     if key == "castFill" or key == "castColor" or starts(key, "castGradient.") or starts(key, "barFx.cast.") or key == "media.cast" then
-        return "partly", "Enemy plates have PinnoUI's in /pui: General > Global appearance > Cast bars." .. OTHERS_TOO, nil, "other plates"
+        return "partly", "Enemy plates have PenUltimate UI's in /puui: General > Global appearance > Cast bars." .. OTHERS_TOO, nil, "other plates"
     end
 end
 
 local CC_SPOT = keys("ccSpot", "ccX", "ccY")
 local function plateAuras(key)
     if CC_SPOT[key] and ns.Plates.On() and ns.Plates.Opt("ccBeside") == true and Daylight.Plates.Setting("debuffs") == true then
-        return "gone", "PinnoUI has crowd control beside your debuffs. Switch that off to place it here, in /pui: " .. PLATES .. " > Auras."
+        return "gone", "PenUltimate UI has crowd control beside your debuffs. Switch that off to place it here, in /puui: " .. PLATES .. " > Auras."
     end
 end
 
@@ -276,19 +276,19 @@ local function plates(key)
     elseif key == "healthColor" or key == "healthCustom" or starts(key, "healthGradient.") then
         if opt("faceAlpha", 0) then return set(PLATES .. " > Body") end
     elseif rail and (NAME[key] or LEVEL[key]) then
-        return "partly", "Enemy plates have PinnoUI's in /pui: " .. PLATES .. " > Rail." .. OTHERS_TOO, nil, "other plates"
+        return "partly", "Enemy plates have PenUltimate UI's in /puui: " .. PLATES .. " > Rail." .. OTHERS_TOO, nil, "other plates"
     elseif BAR[key] then
-        return "partly", "Enemy plates have PinnoUI's in /pui: " .. PLATES .. " > Body." .. OTHERS_TOO, nil, "other plates"
+        return "partly", "Enemy plates have PenUltimate UI's in /puui: " .. PLATES .. " > Body." .. OTHERS_TOO, nil, "other plates"
     elseif OUTLINE[key] and ns.Plates.Opt("targetOutline", "target") ~= true then
-        return "partly", "PinnoUI hides the outline on a targeted enemy's plate. \"Daylight UI's target outline\" shows it, in /pui: "
+        return "partly", "PenUltimate UI hides the outline on a targeted enemy's plate. \"Daylight UI's target outline\" shows it, in /puui: "
             .. PLATES .. " > General."
     end
 end
 
 -- == Tooltips ==
 
--- The rows of Daylight UI's border and of the light along it, which PinnoUI's border takes the place of. The border's thickness and
--- corners shape PinnoUI's too.
+-- The rows of Daylight UI's border and of the light along it, which PenUltimate UI's border takes the place of. The border's thickness and
+-- corners shape PenUltimate UI's too.
 local TIP_BORDER = keys("classBorder", "borderGradient", "qualityBorder", "cardLight", "frameStyle.heavyBorder", "frameStyle.gradientBorder", "frameStyle.borderAlpha", "frameStyle.borderColor", "frameStyle.borderCustom")
 
 local tipIcons = iconsAt("portraits")
@@ -308,7 +308,7 @@ end
 
 local BARS = "Combat > Action bars > Look"
 
--- The rows with nothing to say while PinnoUI draws another: the corners of a square button, and the parts of the glow.
+-- The rows with nothing to say while PenUltimate UI draws another: the corners of a square button, and the parts of the glow.
 local WITH = { corners = "shape", glowPx = "glowPart", glowAlpha = "glowPart", glowColor = "glowPart", glowCustom = "glowPart", glowCustom2 = "glowPart" }
 
 local function bars(key)
@@ -325,14 +325,14 @@ end
 
 local BUFFS = "Buffs & Auras > Buffs > General"
 
--- The texts of both bars, which PinnoUI sizes and outlines itself.
+-- The texts of both bars, which PenUltimate UI sizes and outlines itself.
 local AURA_TEXT = keys("settings.timeSize", "settings.countSize", "settings.textOutline")
 
 local function buffs(key)
     if AURA_TEXT[key] and ns.Buffs.State() == "on" then return set(BUFFS) end
     if (key == "settings.borderPx" or key == "settings.debuff.borderPx") and ns.Buffs.Paper() then return set(BUFFS) end
     if key == "settings.categoryGap" and ns.Buffs.Paper() and Daylight.Buffs.CategoryGapUnset() then
-        return "live", "With PinnoUI's paper tags every gap is the same until you set another value here."
+        return "live", "With PenUltimate UI's paper tags every gap is the same until you set another value here."
     end
 end
 
@@ -346,7 +346,7 @@ local ZONE_LINE = keys("zoneTitleLineColor", "zoneTitleLineColorCustom", "zoneTi
 local function zone(key)
     if ns.Banners.State("zone") ~= "on" then return nil end
     if key == "zoneTitleSubSize" or key == "zoneTitleNameSize" then return set(ZONE) end
-    if ZONE_LINE[key] then return "gone", "PinnoUI's zone title stands on cards, with no line or light. Their colors are in /pui: " .. ZONE .. "." end
+    if ZONE_LINE[key] then return "gone", "PenUltimate UI's zone title stands on cards, with no line or light. Their colors are in /puui: " .. ZONE .. "." end
 end
 
 -- == Flight timer ==
@@ -354,7 +354,7 @@ end
 local LANDING = "Info & Chat > Text banners > Flight landing"
 
 local function flight(key)
-    if key == "flightAccentLine" and ns.FlightLook.On() then return "gone", "PinnoUI's flight timer has no such line." end
+    if key == "flightAccentLine" and ns.FlightLook.On() then return "gone", "PenUltimate UI's flight timer has no such line." end
     if key == "flightWelcomeSize" and ns.Banners.Wanted("flight") then return set(LANDING) end
     return box(key, "flightFrame.")
 end
@@ -369,9 +369,9 @@ local CARD = keys("lootFeedFrame.heavyBorder", "lootFeedFrame.gradientBorder", "
 local function loot(key)
     if not ns.LootFeed.On() then return nil end
     if RIBBON[key] or CARD[key] or starts(key, "lootFeedFrame.glow") then
-        return "gone", "PinnoUI's loot feed is placards of one shape, with a stripe in the item's quality."
+        return "gone", "PenUltimate UI's loot feed is placards of one shape, with a stripe in the item's quality."
     end
-    if key == "lootFeedFrame.global" then return "live", "In PinnoUI's look the feed has its own placards while this is on. Turn it off to set their border, shadow and background." end
+    if key == "lootFeedFrame.global" then return "live", "In PenUltimate UI's look the feed has its own placards while this is on. Turn it off to set their border, shadow and background." end
 end
 
 -- == Loot rolls ==
@@ -379,9 +379,9 @@ end
 local function rolls(key)
     if not ns.RollCards.On() then return nil end
     if key == "rolls.qualityLine" then
-        return "gone", "PinnoUI's cards have one border and no such line. The item's quality is the color of the card's title."
+        return "gone", "PenUltimate UI's cards have one border and no such line. The item's quality is the color of the card's title."
     end
-    if key == "rolls.twins" then return "partly", "PinnoUI's cards have the tags and no line that joins them." end
+    if key == "rolls.twins" then return "partly", "PenUltimate UI's cards have the tags and no line that joins them." end
 end
 
 Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.data"] = data, ["UnitFrames.castbars"] = casts, ["Chat.chat"] = chat, ["Skins.rolls"] = rolls,
@@ -394,6 +394,6 @@ Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.
 function Rows.Install()
     Daylight.WatchRows(Rows.PAGES)
     Daylight.PageNote("UnitFrames.portraits", Daylight.ClassIconsHeld()
-        and "With PinnoUI on, class icons picked here show on Daylight UI's own unit frames alone. Friendly nameplates, meters and lists have PinnoUI's class and spec symbols, and everywhere else its class portraits. " .. ART
+        and "With PenUltimate UI on, class icons picked here show on Daylight UI's own unit frames alone. Friendly nameplates, meters and lists have PenUltimate UI's class and spec symbols, and everywhere else its class portraits. " .. ART
         or nil)
 end

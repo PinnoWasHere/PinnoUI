@@ -1,7 +1,7 @@
 local stub = require("stub")
 local L = require("totems_parity")
 
--- How a thing that runs out goes (PinnoUI/Look/Ending.lua, Study 084), on its own, on the totem timers (Buffs/Totems.lua) and in its
+-- How a thing that runs out goes (PenUltimateUI/Look/Ending.lua, Study 084), on its own, on the totem timers (Buffs/Totems.lua) and in its
 -- settings' preview.
 
 local function load()

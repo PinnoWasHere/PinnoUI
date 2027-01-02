@@ -78,7 +78,7 @@ T.test("raid R1 round 1: a failed header build gives the raid back and the retry
     local R = ns.Raid
     local create, failed = _G.CreateFrame, false
     _G.CreateFrame = function(kind, name, ...)
-        if name == "PinnoUIRaidGroup4Header" and not failed then
+        if name == "PenUltimateUIRaidGroup4Header" and not failed then
             failed = true
             error("injected header failure")
         end
@@ -109,10 +109,10 @@ T.test("raid R1 round 1: with raid frames in a party, Daylight UI's party and ou
     DUI:Set("UnitFrames", "raid.showInParty", true)
     settle()
     T.truthy(R.StoodIn(), R.Why())
-    T.truthy(UF.Party.header:IsVisible(), "PinnoUI's Party off: Daylight UI's party shows")
-    T.falsy(R.Header(1):IsVisible(), "PinnoUI's raid stays out of the party")
+    T.truthy(UF.Party.header:IsVisible(), "PenUltimate UI's Party off: Daylight UI's party shows")
+    T.falsy(R.Header(1):IsVisible(), "PenUltimate UI's raid stays out of the party")
     T.falsy(R.Running())
-    -- PinnoUI's Party takes the party, then the player turns Daylight UI's party back on.
+    -- PenUltimate UI's Party takes the party, then the player turns Daylight UI's party back on.
     ns.Daylight.SetOwn("party.enabled", true)
     settle()
     T.truthy(R.Header(1):IsVisible(), "Party stood in: our raid takes the party")

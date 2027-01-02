@@ -8,7 +8,7 @@ local A = require("angled")
 -- UI border thicknesses of 1, 3 and 8 px. Every one of Daylight UI's regions keeps its place, art,
 -- layer, mask and color (corners, shadow, cut, glow), its border pieces clear. A coverage
 -- model of what draws, sampled over each corner and across each edge, finds the ring W thick
--- along Daylight UI's outer curve and cut, and the background (Daylight UI's own, or PinnoUI's
+-- along Daylight UI's outer curve and cut, and the background (Daylight UI's own, or PenUltimate UI's
 -- skirt beside it) once everywhere inside the ring, with nothing outside the shape.
 
 local Unit = 2
@@ -292,7 +292,7 @@ for _, kind in ipairs(names) do
             -- Given back: Daylight UI's own, exactly.
             off(ns)
             sameLook(native, W.look(frame), "given back")
-            T.eq(W.edge(s).ring, 0, "PinnoUI's ring gone")
+            T.eq(W.edge(s).ring, 0, "PenUltimate UI's ring gone")
             if kind == "pill" then stub.LeaveCombat() end
             noErrors()
         end)

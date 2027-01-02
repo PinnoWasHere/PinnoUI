@@ -13,7 +13,7 @@ local function player()
         maxPower = 100, powerType = 1, powerToken = "RAGE", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login, the player module on, V2 by default, the row picked. o.saved is the player's store as a
+-- PenUltimate UI after login, the player module on, V2 by default, the row picked. o.saved is the player's store as a
 -- reload finds it; o.body picks a body first; o.shipped leaves the arrangement alone.
 local function load(o)
     o = o or {}

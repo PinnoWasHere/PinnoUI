@@ -22,7 +22,7 @@ local AT = { name = { 152, 180, 32 }, warband = { 152, 209, 16 }, back = { 846, 
     heading = { 24, 374, 31, 992 }, card = { x = 27, y = 37, across = 3, wide = 986 / 3 - 40 / 3, high = 124, gap = 20, down = 28, foot = 24, edge = 3,
         name = { 16, 27, 20 }, words = { 16, 50, 16 }, tag = { 5, 10, 15 } } }
 
-local pane                                          -- PinnoUI's pieces on the page
+local pane                                          -- PenUltimate UI's pieces on the page
 local followed = false
 
 local function shown() return rawget(_G, "EncounterJournal").JourneysFrame.JourneyOverview end

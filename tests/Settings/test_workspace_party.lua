@@ -29,12 +29,12 @@ T.test("party page: the switch ships off, stands in on request and returns the p
 end)
 
 local function checkParty(DUI, ns)
-    local changes = DUI.APIReport.Changes("PinnoUI")
+    local changes = DUI.APIReport.Changes("PenUltimateUI")
     T.eq(changes and changes.paints and changes.paints.party or 0, 0)
     T.truthy(DUI.APIReport.StoodIn("party"))
     T.eq(ns.Daylight.Setting("UnitFrames", "party.enabled"), false)
     for _, style in ipairs(DUI.APIReport.FrameStyles()) do
-        T.falsy(style.owner == "PinnoUI", "no Party style registered")
+        T.falsy(style.owner == "PenUltimateUI", "no Party style registered")
     end
 end
 
@@ -43,7 +43,7 @@ T.test("party switch: no paint claims, style registration or unrelated repaint",
     DUI.SetTestMode(true)
     stub.RunTimers()
     -- Taking the party causes Daylight UI to lay out its unit frames. Distinguish
-    -- those native paint notifications from an unrelated PinnoUI repaint.
+    -- those native paint notifications from an unrelated PenUltimate UI repaint.
     local draws, repaint = 0, ns.Frames.Repaint
     ns.Frames.Repaint = function()
         draws = draws + 1
@@ -76,7 +76,7 @@ T.test("party page: a legacy instances.party preset and appearance survive witho
     -- The old page stored flat appearance keys on the first edit. Include retired data and
     -- a saved native geometry different from the old preset's, so a replay is observable.
     local old = {
-        preset = { ["party.width"] = 187, ["party.height"] = 25, ["party.style"] = "PinnoUI:party" },
+        preset = { ["party.width"] = 187, ["party.height"] = 25, ["party.style"] = "PenUltimateUI:party" },
         width = 260, height = 30, bevel = 7, railHeight = 16, stripHeight = 5, stripGap = 3, spacing = 10,
         ["rim.size"] = 2.5, ["rail.level.on"] = false, ["aggro.offset"] = 3, ["shadow.y"] = 2,
         ["fill.source"] = "custom", ["fill.from"] = { 0.2, 0.4, 0.6 }, ["fill.to"] = { 0.1, 0.2, 0.3 },

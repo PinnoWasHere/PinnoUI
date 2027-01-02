@@ -3,7 +3,7 @@
 -- with no strip. "daylight" leaves the bar as it was.
 --
 -- Daylight UI keeps the bar: its place, size, texts, clicks and tooltips, and how it slides in, fades its texts in and glides the light under
--- the pointer. PinnoUI hides its box, middle tab, line and dividers, and draws on the bar's body and on that light. One set of drawings
+-- the pointer. PenUltimate UI hides its box, middle tab, line and dividers, and draws on the bar's body and on that light. One set of drawings
 -- (dress) serves the live bar and the settings' sample.
 
 local _, ns = ...
@@ -86,7 +86,7 @@ local function layLight(p)
         Render.SoftQuad(t, l, W, H, { { x + d - k * y0, y0 }, { W - x + d - k * y0, y0 }, { W - x + d - k * y1, y1 }, { x + d - k * y1, y1 } }, px)
     end
     local lettered = p.look == "lettering"
-    local plate, line = l.pinno.plate, l.pinno.line
+    local plate, line = l.puui.plate, l.puui.line
     if lettered then
         piece(plate, H - L.foot - 2 * L.inset, H, 0)
         piece(line, H - L.foot - L.inset, H - L.inset, L.inset)
@@ -102,12 +102,12 @@ end
 local function light(p, on)
     local l = p.light
     if not l then return end
-    if on and not l.pinno then
-        l.pinno = { plate = Render.Unsnapped(Render.Solid(l, "ARTWORK", 1)), line = Render.Unsnapped(Render.Solid(l, "ARTWORK", 2)) }
+    if on and not l.puui then
+        l.puui = { plate = Render.Unsnapped(Render.Solid(l, "ARTWORK", 1)), line = Render.Unsnapped(Render.Solid(l, "ARTWORK", 2)) }
         l:HookScript("OnSizeChanged", function() layLight(p) end)
     end
-    if not l.pinno then return end
-    for _, t in pairs(l.pinno) do t:SetShown(on) end
+    if not l.puui then return end
+    for _, t in pairs(l.puui) do t:SetShown(on) end
     l.wash:SetShown(not on)
     l.line:SetShown(not on)
     layLight(p)
@@ -129,12 +129,12 @@ end
 local function shield(s, i, h, color)
     local pct, warn, bad = DD.Durability()
     pct = math.max(0, math.min(100, pct or 100))
-    local f = s.pinnoFull
+    local f = s.puuiFull
     if not f then
         f = Render.Area(s, "ARTWORK", 1)
         f:SetPoint("BOTTOMLEFT", s.icon, "BOTTOMLEFT")
         f:SetPoint("BOTTOMRIGHT", s.icon, "BOTTOMRIGHT")
-        s.pinnoFull = f
+        s.puuiFull = f
     end
     local was, share = f.pct, math.max(0.01, pct / 100)
     f.pct = pct
@@ -149,7 +149,7 @@ end
 local function icon(s, color)
     local name = s.key and s.icon:IsShown() and DD.Icon(s.key)
     local i = name and I.at[name]
-    if s.pinnoFull and name ~= "durability" then s.pinnoFull:Hide() end
+    if s.puuiFull and name ~= "durability" then s.puuiFull:Hide() end
     if not i then return end
     local h = s.icon:GetHeight() / Geometry.Px(s, 1)
     picture(s.icon, i, h, 0)
@@ -209,7 +209,7 @@ local function undress(p)
     p.tab:SetShown(DD.Middle())
     each(p, function(s)
         unface(s)
-        if s.pinnoFull then s.pinnoFull:Hide() end
+        if s.puuiFull then s.puuiFull:Hide() end
     end)
 end
 
@@ -298,12 +298,12 @@ local function changed(s)
     if type(now) ~= "string" then return end
     said[s] = { key = s.key, text = now }
     if not was or was.key ~= s.key or was.text == now or words(was.text) == words(now) or not s:IsVisible() then return end
-    local g = s.pinnoGhost
+    local g = s.puuiGhost
     if not g then
         g = Render.Text(s)
         g:SetShadowOffset(0, 0)
         g:SetPoint("CENTER", s.text, "CENTER")
-        s.pinnoGhost = g
+        s.puuiGhost = g
     end
     Passage.End(g)
     Render.Face(g, s.text:GetFont())
@@ -371,7 +371,7 @@ function Look.Draw(s, why)
         ns.XPBar.Redock()
         DD.Again()
 
-        -- Laid by PinnoUI's own call, the bar has Daylight UI's colors where the windows' belong.
+        -- Laid by PenUltimate UI's own call, the bar has Daylight UI's colors where the windows' belong.
 
         ns.Shells.Relight(live.line)
         ns.Shells.Relight(live.tab.fill)

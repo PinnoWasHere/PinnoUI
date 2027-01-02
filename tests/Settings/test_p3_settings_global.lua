@@ -11,7 +11,7 @@ local function player()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440 and UI scale 0.64. o.saved: Daylight UI's saved table to
+-- PenUltimate UI after login at 5120 x 1440 and UI scale 0.64. o.saved: Daylight UI's saved table to
 -- load from; o.player: a saved player store put in place before the frame starts.
 local function load(o)
     o = o or {}

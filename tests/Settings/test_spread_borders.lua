@@ -5,7 +5,7 @@ local settle, step = R.settle, R.step
 -- The borders laid out again after a new scale (Daylight.lua, "A redraw that leaves standing shapes alone") go a few a frame, and
 -- leave the buffs' icons alone once the game locks them.
 
--- PinnoUI with every part on.
+-- PenUltimate UI with every part on.
 local function world()
     local DUI, ns = W.load(W.file())
     DUI:Set("general", "glow", "neon")

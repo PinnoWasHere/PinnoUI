@@ -3,9 +3,9 @@ local R = require("reach")
 local P = require("parity")
 
 -- The Windows page's previews against the live windows (D17, docs/tasks/windows-one-look.yaml). A live piece of
--- Daylight UI's is dressed by PinnoUI; the preview's part of that kind (WindowPreview.Parts) is made on a frame of the
+-- Daylight UI's is dressed by PenUltimate UI; the preview's part of that kind (WindowPreview.Parts) is made on a frame of the
 -- same size and scale and painted from the same settings, and the two are compared piece by piece (parity.lua) at every
--- value of every shared control. Only what PinnoUI draws is compared: its own textures, and Daylight UI's it recolors
+-- value of every shared control. Only what PenUltimate UI draws is compared: its own textures, and Daylight UI's it recolors
 -- (takes). Words, icons and places are the sample's own.
 
 local W = {}

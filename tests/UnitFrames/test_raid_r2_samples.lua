@@ -89,10 +89,10 @@ T.test("raid R2: samples respect the groups shown, the part's checkbox and sorti
             last = rank[fx.role]
         end
     end
-    DUI.SetTestPartShown("plugin.PinnoUI.raid", false)
+    DUI.SetTestPartShown("plugin.PenUltimateUI.raid", false)
     stub.RunTickers()
     T.isnil(R.Sample(1), "unticked part shows no samples")
-    DUI.SetTestPartShown("plugin.PinnoUI.raid", true)
+    DUI.SetTestPartShown("plugin.PenUltimateUI.raid", true)
     test(DUI, false)
     W.Clean()
 end)

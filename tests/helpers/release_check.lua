@@ -2,12 +2,12 @@ local stub = require("stub")
 local W = require("import_world")
 
 -- What a player of a release has: the saved file, every setting's value and where each frame stands. tests/release_snapshot.lua
--- writes it into tests/data/, and test_release_moves.lua checks that today's PinnoUI gives that player the same.
+-- writes it into tests/data/, and test_release_moves.lua checks that today's PenUltimate UI gives that player the same.
 
 local Check = {}
 
--- ready: took PinnoUI's ready-made profile. own: had a Daylight UI profile and changed nothing in PinnoUI. set: the same player with
--- every color and number of PinnoUI's changed, so a setting that is renamed or no longer read shows.
+-- ready: took PenUltimate UI's ready-made profile. own: had a Daylight UI profile and changed nothing in PenUltimate UI. set: the same player with
+-- every color and number of PenUltimate UI's changed, so a setting that is renamed or no longer read shows.
 Check.PLAYERS = { "own", "ready", "set" }
 Check.WHO = { own = "with a profile of their own", ready = "with the ready-made profile", set = "with every color and number changed" }
 
@@ -79,11 +79,11 @@ end
 
 local MORE = { skins = true, tooltip = true, qol = true, quests = true, auctionhouse = true, procs = true }
 
--- Runs fn with the world of game: every module of Daylight UI, PinnoUI as it ships.
+-- Runs fn with the world of game: every module of Daylight UI, PenUltimate UI as it ships.
 local function as(game, fn, ...)
     local load, plugin = stub.Load, stub.LoadPlugin
 
-    -- PinnoUI's own list of files goes by the game too.
+    -- PenUltimate UI's own list of files goes by the game too.
 
     stub.LoadPlugin = function(opts)
         opts.game = game

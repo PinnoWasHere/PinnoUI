@@ -184,7 +184,7 @@ for _, mode in ipairs({ "false", "raise" }) do
     end)
 end
 
--- 7. PinnoUI's switch joins the snapshot: turned off in a fight, the portrait waits with the
+-- 7. PenUltimate UI's switch joins the snapshot: turned off in a fight, the portrait waits with the
 -- frames' layout.
 
 T.test("portraits review2 7: the master switch in a fight waits for its end", function()
@@ -200,7 +200,7 @@ T.test("portraits review2 7: the master switch in a fight waits for its end", fu
     stub.RunTimers()
     T.falsy(box:IsShown(), "gone after the fight")
     ns.Daylight.SetOwn("enabled", true)
-    T.truthy(box:IsShown(), "back with PinnoUI")
+    T.truthy(box:IsShown(), "back with PenUltimate UI")
 end)
 
 -- 8. The Target preview shows the selection's Mage (058-C-R2 pTarget 6), its class pigment on

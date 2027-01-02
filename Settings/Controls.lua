@@ -21,7 +21,7 @@ local function round(n) return floor(n + 0.5) end
 
 -- Workaround, until Daylight UI fixes it (docs/tasks/stuck-options-tooltip.md): an options row
 -- of Daylight UI's keeps its tooltip on leave while the pointer is still inside the row's
--- rectangle, so a window drawn over the row leaves the tooltip stuck. Entering a PinnoUI frame
+-- rectangle, so a window drawn over the row leaves the tooltip stuck. Entering a PenUltimate UI frame
 -- hides a game tooltip whose owner sits outside that frame's window.
 local function windowOf(f)
     local top, root = f, rawget(_G, "UIParent")
@@ -543,7 +543,7 @@ local focusWatch = CreateFrame("Frame")
 focusWatch:SetScript("OnEvent", function()
     local c = focused
     if not c then return end
-    local list = rawget(_G, "PinnoUIDropdownList")
+    local list = rawget(_G, "PenUltimateUIDropdownList")
     if c.frame:IsMouseOver() or (list and list:IsShown() and list:IsMouseOver()) then return end
     Controls.Blur()
 end)
@@ -1567,7 +1567,7 @@ end
 function Controls.WatchPopup(fn) popupWatchers[#popupWatchers + 1] = fn end
 
 -- The one of choices that value stands for and its place, or nil. A pick saved under an old SharedMedia name of
--- PinnoUI's stands for the file's entry (Media.Listed).
+-- PenUltimate UI's stands for the file's entry (Media.Listed).
 local function chosen(choices, value)
     for i, ch in ipairs(choices) do if ch[1] == value then return i, ch end end
     local key, shared = Media.Listed(value)
@@ -1668,7 +1668,7 @@ local function openPopup(c, lit)
     if not popup then
         -- Built whole before any call that may fail: its view, rows and scripts first, the clip
         -- (the unfold's) last and guarded, so a refusal there costs the clip alone.
-        popup = CreateFrame("Frame", "PinnoUIDropdownList", UIParent)
+        popup = CreateFrame("Frame", "PenUltimateUIDropdownList", UIParent)
         popup.view = Render.NewView(popup, { id = "c", level = popup:GetFrameLevel() })
         popup.buttons = {}
         popup:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -2219,7 +2219,7 @@ end
 
 -- == Close: the shared close control ==
 
--- Every PinnoUI window's close control: the close X on its tag (Style.CLOSE, Render.Cross), as on Daylight UI's windows and the game's. ink
+-- Every PenUltimate UI window's close control: the close X on its tag (Style.CLOSE, Render.Cross), as on Daylight UI's windows and the game's. ink
 -- (logical UI units, 10 physical px at 1.2 px per unit) and glyph (that px) are the height a header keeps for it. The colors move over ms,
 -- at once with motion off.
 Controls.CLOSE = { ink = 25 / 3, glyph = 10, ms = 180 }
@@ -2293,7 +2293,7 @@ end
 
 -- == Icon: Precision Line utility icons ==
 
--- Every PinnoUI utility icon (ledger 1.9ak): a glyph from Construct.ICON_INK drawn through
+-- Every PenUltimate UI utility icon (ledger 1.9ak): a glyph from Construct.ICON_INK drawn through
 -- Render by pixel coverage. ink and area are logical UI units: 40/3 and 20 are the reference's
 -- 16 and 24 physical px at 1.2 px per unit. stroke is physical px and stays 1.5 at every scale.
 -- Style.ICON.rest at rest, the class color on hover, the close control's 180 ms color change (none
@@ -3100,11 +3100,11 @@ end
 -- The strip of rays under the cards of a page with room left: x, y, w and h px in parent, h nil for none.
 -- live (a grip step): one that shows keeps its colors.
 local function paintStrip(parent, x, y, w, h, s, live)
-    local e = parent.pinnoStrip
+    local e = parent.puuiStrip
     if not (e or h) then return end
     if not e then
         e = { frame = CreateFrame("Frame", nil, parent), splash = ns.Sheet.Splash(parent, "BACKGROUND", -7) }
-        parent.pinnoStrip = e
+        parent.puuiStrip = e
     end
     if not h then
         ns.Sheet.SplashShown(e.splash, false)
@@ -3149,8 +3149,8 @@ local function cardsOf(parent, rows)
     end
     for _, c in ipairs(loose.items) do
         if isNote(c) or c.shown then
-            parent.pinnoLoose = parent.pinnoLoose or Controls.Section(parent, {})
-            loose.section = parent.pinnoLoose
+            parent.puuiLoose = parent.puuiLoose or Controls.Section(parent, {})
+            loose.section = parent.puuiLoose
             table.insert(cards, 1, loose)
             break
         end
@@ -3250,10 +3250,10 @@ local function scrolled(parent)
     return view and view.GetVerticalScroll and view:GetVerticalScroll() / Geometry.Px(parent, 1) or 0
 end
 
--- parent.pinnoLater: { list (its controls and cards, top first), at (each one still waiting -> x, y, w, or a card's
+-- parent.puuiLater: { list (its controls and cards, top first), at (each one still waiting -> x, y, w, or a card's
 -- height), s, high (px the page shows) }.
 local function layLater(parent)
-    local q = parent.pinnoLater
+    local q = parent.puuiLater
     local ends, top = debugprofilestop() + Controls.LATER_MS, scrolled(parent)
     local function lay(c)
         local at = q.at[c]
@@ -3270,14 +3270,14 @@ local function layLater(parent)
             lay(c)
         end
     end
-    parent.pinnoLater = nil
+    parent.puuiLater = nil
 end
 
 local function runLater(parent)
     C_Timer.After(0, function()
-        if parent.pinnoLater then ns.Daylight.Run(function() ns.Daylight.KeepRows(layLater, parent) end) end
-        if parent.pinnoLater then return runLater(parent) end
-        parent.pinnoRuns = nil
+        if parent.puuiLater then ns.Daylight.Run(function() ns.Daylight.KeepRows(layLater, parent) end) end
+        if parent.puuiLater then return runLater(parent) end
+        parent.puuiRuns = nil
     end)
 end
 
@@ -3306,8 +3306,8 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
     local inset = floor((max(least, cp + 2 * pad) - cp) / 2)
     local fold = Controls.LATER_MS and o and o.least and scrolled(parent) + y + o.least or math.huge
     local later = {}
-    local stripes, n = parent.pinnoStripes or {}, 0
-    parent.pinnoStripes = stripes
+    local stripes, n = parent.puuiStripes or {}, 0
+    parent.puuiStripes = stripes
 
     -- The darker ground of a row.
     local function stripe(sx, sy, sw, h)
@@ -3449,7 +3449,7 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
         return cy - gap, most
     end
 
-    local plan, low, most = parent.pinnoPlan, nil, nil
+    local plan, low, most = parent.puuiPlan, nil, nil
     if cols == 1 then
         plan = nil
         low = draw(stackOf(cards))
@@ -3472,16 +3472,16 @@ function Controls.Grid(parent, rows, x, y, w, s, font, live, o)
         end
         plan.set = set
     end
-    parent.pinnoPlan, rows.regroup = plan, nil
+    parent.puuiPlan, rows.regroup = plan, nil
     for i = n + 1, #stripes do stripes[i]:Hide() end
-    parent.pinnoLater = nil
+    parent.puuiLater = nil
     if next(later) then
         local list = {}
         for c in pairs(later) do list[#list + 1] = c end
         table.sort(list, function(a, b) return a.rowTop < b.rowTop end)
-        parent.pinnoLater = { list = list, at = later, s = s, high = o.least }
-        if not parent.pinnoRuns then
-            parent.pinnoRuns = true
+        parent.puuiLater = { list = list, at = later, s = s, high = o.least }
+        if not parent.puuiRuns then
+            parent.puuiRuns = true
             runLater(parent)
         end
     end

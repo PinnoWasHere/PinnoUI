@@ -4,7 +4,7 @@ local L = require("druid_parity")
 -- test_parity_druid2.lua has the layouts and the player frames.
 
 local PLACE = { "Druid bars [XY]$", "the sample has no place on the screen" }
-local THEIRS = "Daylight UI's look, shown only while PinnoUI's is off"
+local THEIRS = "Daylight UI's look, shown only while PenUltimate UI's is off"
 
 for _, tab in ipairs({ "What shows", "Layout", "Look", "Text" }) do
     T.test("parity: druid bars, every control, " .. tab, function()

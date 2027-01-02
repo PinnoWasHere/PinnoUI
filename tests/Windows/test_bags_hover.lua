@@ -2,9 +2,9 @@ local stub = require("stub")
 local HW = require("hover_world")
 local R = require("reach")
 
--- What the pointer over the bag slots costs PinnoUI, Bags and Tooltips on, 200 slots of which 150 are
+-- What the pointer over the bag slots costs PenUltimate UI, Bags and Tooltips on, 200 slots of which 150 are
 -- filled (docs/tasks/bags-hover-lag.yaml): one slot entered, eased, left and eased back, and a sweep over
--- 20 slots in 10 frames of 1/60 s with its eases run out. Lua instructions in PinnoUI's own files with
+-- 20 slots in 10 frames of 1/60 s with its eases run out. Lua instructions in PenUltimate UI's own files with
 -- the JIT off, and its calls on the client's widgets. Budgets are the measure plus a fifth.
 --
 -- Measured 2026-12-21, before and after:

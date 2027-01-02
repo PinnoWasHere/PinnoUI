@@ -1,29 +1,29 @@
 -- Combo points (Study 042-B C Engraved Register; docs/tasks/p2-combo.yaml): Daylight UI's own
--- target combo row, shown on PinnoUI's Target frame and dressed in C's look. It ships on behind
--- its own switch (combo.enabled) and works only while PinnoUI's Target stands in for Daylight
+-- target combo row, shown on PenUltimate UI's Target frame and dressed in C's look. It ships on behind
+-- its own switch (combo.enabled) and works only while PenUltimate UI's Target stands in for Daylight
 -- UI's.
 --
 -- Daylight UI's row is a child of its target frame, so the Target's stand-in hides it. A wrap on
--- Daylight UI's Combo.Layout (Daylight.Combo.Wrap) lays the row out on PinnoUI's frame instead:
+-- Daylight UI's Combo.Layout (Daylight.Combo.Wrap) lays the row out on PenUltimate UI's frame instead:
 -- Daylight UI's own layout parents it there and applies the attach point (target, player, or on
 -- its own), side, alignment, offsets, stretch, size, height and gap. Daylight UI keeps the count,
--- its events, the full color, the sweep, the spark, the target swap and test mode. PinnoUI
+-- its events, the full color, the sweep, the spark, the target swap and test mode. PenUltimate UI
 -- reads no count; every lit layer follows the fill texture Daylight UI drives.
 --
 -- On its host the row clears the frame's own content: above it, the texts and the rail; below
 -- it, the attached cast bar and swing timer. That room is the same on every target and on none,
 -- and the row draws over the power bar. The Target's aura rows clear the row in turn. A row on
--- its own shows with PinnoUI's Target alone and fades and dims with it.
+-- its own shows with PenUltimate UI's Target alone and fades and dims with it.
 --
 -- The row shows on a target you can attack (D25), as Daylight UI's nameplate row does. On any other
 -- target it is at opacity 0, which works in a fight and moves nothing.
 --
--- The C look on each pip: Daylight UI's shell and empty part hidden, PinnoUI's housing, edge and
+-- The C look on each pip: Daylight UI's shell and empty part hidden, PenUltimate UI's housing, edge and
 -- drop, the fill moved to a track inside the edge with a hatch, and on a lit pip a pigment
 -- stroke. No number is drawn (owner, 2026-12-18). The pigment is Daylight UI's combo color for
 -- that pip. The ends are square while the look is on; Daylight UI's ends come back with it off.
 --
--- Off, or the Target given back: the wrap ends, PinnoUI's pieces hide, Daylight UI's shell and
+-- Off, or the Target given back: the wrap ends, PenUltimate UI's pieces hide, Daylight UI's shell and
 -- empty part show, and Daylight UI lays the row out on its own frame again. The give-back is owed
 -- until every step of it has run, and waits for a layout in progress to unwind. The row may sit
 -- on a protected frame, so every layout waits for the end of a fight.
@@ -67,7 +67,7 @@ local pieces = setmetatable({}, { __mode = "k" }) -- pip -> Render.ComboPieces
 local hooked = setmetatable({}, { __mode = "k" }) -- host frame -> true
 local seen = setmetatable({}, { __mode = "k" })   -- host frame -> { head, foot, k, level } it was laid out with
 
--- PinnoUI's Target frame while it stands in for Daylight UI's, else nil.
+-- PenUltimate UI's Target frame while it stands in for Daylight UI's, else nil.
 local function targetFrame()
     local T = Player.Target
     if not (T and T.StoodIn() == true) then return nil end
@@ -75,7 +75,7 @@ local function targetFrame()
     return f and f.frame or nil
 end
 
--- PinnoUI's player frame while it stands in for Daylight UI's, else nil.
+-- PenUltimate UI's player frame while it stands in for Daylight UI's, else nil.
 local function playerFrame()
     if Player.StoodIn() ~= true then return nil end
     local f = Player.Frame()
@@ -92,7 +92,7 @@ function C.Why()
     local ok, why = Daylight.Combo.Available()
     if not ok then return why end
     if not ns.ModuleOn("combo") then return "Combo points are off." end
-    if not targetFrame() then return "PinnoUI's Target frame is not standing in for Daylight UI's." end
+    if not targetFrame() then return "PenUltimate UI's Target frame is not standing in for Daylight UI's." end
     return "The change waits for the end of the fight."
 end
 
@@ -165,7 +165,7 @@ local function dress(row)
     if on then C.Dress(row, pieces) end
 end
 
--- Daylight UI's own pips back: PinnoUI's pieces hidden, its shell and empty part shown. Each
+-- Daylight UI's own pips back: PenUltimate UI's pieces hidden, its shell and empty part shown. Each
 -- pip on its own, so one that fails leaves the rest done. True when every pip came back.
 local function undress()
     local ok = true
@@ -234,7 +234,7 @@ end
 
 local function relayout() Daylight.AfterCombat(Daylight.Combo.Relayout, "combo") end
 
--- The PinnoUI instance whose frame is frame, or nil.
+-- The PenUltimate UI instance whose frame is frame, or nil.
 local function owner(frame)
     if frame == targetFrame() then return Player.Target end
     if frame == playerFrame() then return Player.Production end
@@ -300,7 +300,7 @@ end
 
 local NONE = {}
 
--- The free row's holder, while it fades with PinnoUI's Target.
+-- The free row's holder, while it fades with PenUltimate UI's Target.
 local function holderKids()
     if not (on and Daylight.Combo.At() == "free") then return NONE end
     local h = Daylight.Combo.Holder()
@@ -358,7 +358,7 @@ local function guestOn(I, isTarget)
     I.SetGuest(guests[I])
 end
 
--- While the row is on its own, the holder has one fade and range owner, PinnoUI's Target: it
+-- While the row is on its own, the holder has one fade and range owner, PenUltimate UI's Target: it
 -- leaves Daylight UI's target pieces and joins the Target's fade area, mouseover included, on the
 -- Target's layer unless the player picked one. Otherwise it goes back to Daylight UI's target, its
 -- layer and its fade.
@@ -421,7 +421,7 @@ local function after(row)
     end
 end
 
--- A row on its own shows and hides with PinnoUI's Target alone, and a stretched row follows a
+-- A row on its own shows and hides with PenUltimate UI's Target alone, and a stretched row follows a
 -- frame that changes width.
 local function hook(frame)
     if not frame or hooked[frame] then return end
@@ -455,7 +455,7 @@ local function giveBack()
     if ok then owed = false end
 end
 
--- Takes the row onto PinnoUI's Target in the C look, or gives it back.
+-- Takes the row onto PenUltimate UI's Target in the C look, or gives it back.
 function C.Apply()
     listen()
     C.PlateApply()
@@ -479,7 +479,7 @@ function C.Apply()
     on, owed = false, true
     unwatch()
 
-    -- A layout in progress keeps PinnoUI's frames in Daylight UI's fields until it unwinds.
+    -- A layout in progress keeps PenUltimate UI's frames in Daylight UI's fields until it unwinds.
 
     Daylight.Combo.Settled(function()
         if on then return end
@@ -505,14 +505,14 @@ end
 
 -- == On the nameplate ==
 --
--- Daylight UI's nameplate combo row, on the target's plate, in PinnoUI's look on every plate it
+-- Daylight UI's nameplate combo row, on the target's plate, in PenUltimate UI's look on every plate it
 -- skins: one look, with no switch of its own (owner, 2026-12-28). The row has its own look values
 -- (the plate* settings, Style.COMBO_PLATE), sized for its small pip: a lit pip is mostly pigment.
 -- Its shadow is drawn at its set spread and drop, over the next pip, the bar or the cast bar when
 -- it reaches them (D14). Daylight UI keeps the count, the height, the gap, the colors, the lights
 -- and whether the row shows.
 --
--- PinnoUI follows its Place, Paint and LayoutRow, gives the row its seat and dresses each pip. The
+-- PenUltimate UI follows its Place, Paint and LayoutRow, gives the row its seat and dresses each pip. The
 -- seat: centered under the body's black border and as wide as it, times plateWidth, moved by plateX
 -- and plateY. Each pip leans as the body's ends do. The row keeps Daylight UI's gap from the bar,
 -- or stands 1 px clear of a wider outer line. Nothing on the row is measured, since the plate hangs
@@ -523,9 +523,9 @@ end
 -- placed waits for the Place to end. A Paint on the placed plate dresses a dressed row again for
 -- its colors. A placement that keeps the plate and the pip shape leaves the dress as it is.
 --
--- With PinnoUI's plates off, or with the row on a plate PinnoUI does not draw, the pieces hide, Daylight UI's border
+-- With PenUltimate UI's plates off, or with the row on a plate PenUltimate UI does not draw, the pieces hide, Daylight UI's border
 -- and empty part show, and Daylight UI lays the pips out and paints them again. Nothing is called
--- on a plate, the row, a pip region or a piece of PinnoUI's the client refuses. The full-row
+-- on a plate, the row, a pip region or a piece of PenUltimate UI's the client refuses. The full-row
 -- callbacks stop the moment the give-back begins. The give-back stays owed until every step of it
 -- runs to its end, and runs again at the next placement, plate draw or setting change. A dress
 -- that fails is given back and not tried again on that plate. With any of the three hooks
@@ -543,7 +543,7 @@ local plateRefused                                     -- the plate a dress fail
 local placedOn                                         -- the plate the last completed placement left the row on
 local following = false                                -- Place, Paint and LayoutRow all hooked
 local hookTried = false                                -- the hooks were asked for since the last setting change
-local seating = false                                  -- Daylight UI's layout under way for PinnoUI's seat
+local seating = false                                  -- Daylight UI's layout under way for PenUltimate UI's seat
 local seat = {}                                        -- { x, y, w, slope } the row was last given
 local standing                                         -- the plate it showed dressed on after the last placement
 
@@ -556,15 +556,15 @@ function C.PlateWhy()
     if plateOn then return nil end
     local ok, why = PC.Available()
     if not ok then return why end
-    if not ns.ModuleOn("plates") then return "PinnoUI's nameplates are off." end
-    if hookTried and not following then return "Daylight UI refused a hook PinnoUI needs for its nameplate combo points." end
-    return "Your target's plate is not one PinnoUI draws."
+    if not ns.ModuleOn("plates") then return "PenUltimate UI's nameplates are off." end
+    if hookTried and not following then return "Daylight UI refused a hook PenUltimate UI needs for its nameplate combo points." end
+    return "Your target's plate is not one PenUltimate UI draws."
 end
 
 -- The nameplate pieces made so far (pip -> pieces). Read only.
 function C.PlatePieces() return platePieces end
 
--- Whether PinnoUI draws plate p now, by Daylight UI's own usable test.
+-- Whether PenUltimate UI draws plate p now, by Daylight UI's own usable test.
 local function skinned(p)
     local P = ns.Plates
     return p ~= nil and P ~= nil and P.Drawn(p) == true and Daylight.Plates.Usable(p) == true
@@ -578,7 +578,7 @@ local function pipAnswers(pip)
 end
 
 -- Whether every region a dress or give-back reaches answers: the row, each of its pips and their
--- regions, and every pip PinnoUI made pieces on.
+-- regions, and every pip PenUltimate UI made pieces on.
 local function answers(row)
     if PC.Refused(row) then return false end
     for _, pip in ipairs(row.pips) do
@@ -681,7 +681,7 @@ local function plateUndress(row)
     if ok and ran and done and laid == true then plateOwed, plateAt = false, nil end
 end
 
--- The row seated and dressed while it sits on a plate PinnoUI draws, else given back. force does it
+-- The row seated and dressed while it sits on a plate PenUltimate UI draws, else given back. force does it
 -- again on the same plate and seat (a layout of Daylight UI's, a paint or a look setting) and asks
 -- for refused hooks again. paintOnly redresses a dressed row and never gives it back.
 local function plateSync(force, paintOnly)
@@ -796,7 +796,7 @@ function C.PlateSample(row, p, s, made)
     return seated
 end
 
--- PinnoUI drew or gave back plate p: the row follows when it sits there. This runs on every
+-- PenUltimate UI drew or gave back plate p: the row follows when it sits there. This runs on every
 -- plate draw, so with the plates off and nothing owed it stops at the first test.
 function C.PlateSeen(p)
     if not (plateOn or plateOwed or C.PlateWanted()) or plateBusy then return end
@@ -809,7 +809,7 @@ function C.PlateSeen(p)
     if PC.Plate(row) == p or plateAt == p then plateSync(false) end
 end
 
--- PinnoUI's plates or a look setting changed: tried again, a refused plate and
+-- PenUltimate UI's plates or a look setting changed: tried again, a refused plate and
 -- refused hooks included.
 function C.PlateApply()
     plateRefused = nil

@@ -1,6 +1,6 @@
 -- The Threat and damage section of the Target's page (docs/tasks/target-extras.yaml): the threat stroke, the threat
 -- percent, and what your damage over time will do. Each card starts with Daylight UI's own settings for it, edited in place
--- (Workspace.Consumed), then has the look of what PinnoUI draws. Opening it writes nothing.
+-- (Workspace.Consumed), then has the look of what PenUltimate UI draws. Opening it writes nothing.
 
 local _, ns = ...
 if not ns.ready then return end

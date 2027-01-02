@@ -44,7 +44,7 @@ T.test("quests review1 1: journal on, details off, a quest opened: the page show
     T.eq(f.bg:IsShown(), true, "Daylight UI's background on the quest page")
     T.eq(f.edge:IsShown(), true, "and its edge")
     local b = ns.Windows.Body(f)
-    T.falsy(b and b:IsShown(), "no PinnoUI body on it")
+    T.falsy(b and b:IsShown(), "no PenUltimate UI body on it")
     T.eq(ns.Windows.Pending(), 0)
     qns.Journal.ShowList()
     Q.settle()
@@ -67,7 +67,7 @@ T.test("quests review1 1: details on, journal off, back to the list: the list sh
     T.eq(f.bg:IsShown(), true, "Daylight UI's background on the list")
     T.eq(f.edge:IsShown(), true, "and its edge")
     local b = ns.Windows.Body(f)
-    T.falsy(b and b:IsShown(), "no PinnoUI body on it")
+    T.falsy(b and b:IsShown(), "no PenUltimate UI body on it")
     T.eq(ns.Windows.Pending(), 0)
     qns.Journal.ShowQuest(3)
     Q.settle()
@@ -111,7 +111,7 @@ end)
 
 -- == 4. Hover washes, frame by frame ==
 
--- The wash's alpha at each frame from the call on: Daylight UI's own (windows off) and PinnoUI's.
+-- The wash's alpha at each frame from the call on: Daylight UI's own (windows off) and PenUltimate UI's.
 local function trace(surface, hoverAt)
     local out = {}
     for _, dressed in ipairs({ false, true }) do
@@ -280,12 +280,12 @@ end)
 
 -- == 7. Footer buttons' hover ==
 
--- Whether PinnoUI's hover tint shows on footer button b.
+-- Whether PenUltimate UI's hover tint shows on footer button b.
 local function tinted(_, b)
     for _, c in ipairs({ b:GetChildren() }) do
         if rawget(c, "tint") then return c.tint:IsShown() and c:IsShown() end
     end
-    error("no PinnoUI housing on the button")
+    error("no PenUltimate UI housing on the button")
 end
 
 T.test("quests review1 7: a footer button's hover is cleared as the page hides and read again as it is reused", function()
@@ -328,7 +328,7 @@ T.test("quests review1 7: a disabled footer button takes no hover tint", functio
     R.noErrors()
 end)
 
--- == 11. Quest callbacks under PinnoUI's guard ==
+-- == 11. Quest callbacks under PenUltimate UI's guard ==
 
 T.test("quests review1 11: a refused header rule height in a tracker paint is tried again", function()
     local _, ns, qns = Q.load()
@@ -355,7 +355,7 @@ T.test("quests review1 11: a refused header rule height in a tracker paint is tr
     wipe(stub.errors)
 end)
 
-T.test("quests review1 11: a raising read of the tracker's content stays inside PinnoUI's guard", function()
+T.test("quests review1 11: a raising read of the tracker's content stays inside PenUltimate UI's guard", function()
     local _, ns, qns = Q.load()
     Q.settle()
     Q.set(ns, "enabled", true)
@@ -438,7 +438,7 @@ end)
 
 -- == 13. The card's shell accessor ==
 
-T.test("quests review1 13: without Style.GetShell the card keeps its own shell and PinnoUI draws nothing on it", function()
+T.test("quests review1 13: without Style.GetShell the card keeps its own shell and PenUltimate UI draws nothing on it", function()
     local _, ns, qns = Q.load()
     Q.settle()
     qns.Clicks.Do("details", Q.trackerRow(qns.Tracker, 1).block.quest)
@@ -450,7 +450,7 @@ T.test("quests review1 13: without Style.GetShell the card keeps its own shell a
     Q.set(ns, "enabled", true)
     T.eq(shell:IsShown(), true, "the shell stays")
     local b = ns.Windows.Body(card)
-    T.falsy(b and b:IsShown(), "no PinnoUI body")
+    T.falsy(b and b:IsShown(), "no PenUltimate UI body")
     for _, r in ipairs({ card:GetRegions() }) do
         T.falsy(r:GetObjectType() == "Texture" and r:IsShown() and r:GetDrawLayer() == "ARTWORK", "no rule")
     end
@@ -471,7 +471,7 @@ T.test("quests review1 14: a hover wash whose alpha is secret as the windows com
     Q.set(ns, "enabled", true)
     T.eq(r.hi:IsShown(), true, "Daylight UI's wash stays")
     local s = ns.Windows.StandIn(r.hi)
-    T.falsy(s and s:IsShown(), "no PinnoUI wash over it")
+    T.falsy(s and s:IsShown(), "no PenUltimate UI wash over it")
     R.noErrors()
 end)
 

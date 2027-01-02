@@ -1,10 +1,10 @@
 -- The Dedicated Settings Workspace, drawn as the comic page (Study 091 A, header Z; WorkspacePage.lua, Style.SHEET):
--- PinnoUI's own settings window, opened from its Daylight UI plugin page. The head holds the logo, the search (WorkspaceSearch.lua) and the
+-- PenUltimate UI's own settings window, opened from its Daylight UI plugin page. The head holds the logo, the search (WorkspaceSearch.lua) and the
 -- profile in use; the Reference Spine is on the left (one accordion of destination groups, WorkspaceSpine.lua); the splash across the top
 -- has the live preview with the page's name, its switch and, beside it, the preview's inputs; under it are the strip of sections and the
 -- section's controls in cards (scrolling); the foot has the status line, the section's actions and Close.
 -- Modules add themselves as data (Workspace.AddModule); the window is shared by all of them.
--- The window has its own size, local scale and place like every PinnoUI component.
+-- The window has its own size, local scale and place like every PenUltimate UI component.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -32,7 +32,7 @@ Workspace.HEADER = { switch = 300, gap = 20 }
 Workspace.PREVIEW = 479
 
 -- The room over and under the spine's rows (px at scale 1), and a search's results: the room round them and between two.
-Workspace.SPINE = { pad = 8 }
+Workspace.SPINE = { top = 59, pad = 8 }
 Workspace.FOUND = { pad = 10, gap = 13 }
 
 -- Frame levels between the preview world and what lies over it, past any preview's own parts.
@@ -109,15 +109,15 @@ function Workspace.AddModule(def)
     if not win then apply(available()) end
 end
 
--- Whether module id draws live now: PinnoUI on and the module's own switch (def.enabled) on.
--- A module with no switch follows PinnoUI's alone. Reads only.
+-- Whether module id draws live now: PenUltimate UI on and the module's own switch (def.enabled) on.
+-- A module with no switch follows PenUltimate UI's alone. Reads only.
 function Workspace.ModuleOn(id)
     local d = id ~= nil and modules[id]
     if not d then return false end
     return (ns.IsOn("enabled") and (not d.enabled or ns.IsOn(d.enabled))) and true or false
 end
 
--- A module's header switch maker for path: off by default, saved as PinnoUI's own through
+-- A module's header switch maker for path: off by default, saved as PenUltimate UI's own through
 -- Daylight.SetOwn, which turns the live frames on or off (Options.lua OnSettingChanged). Daylight
 -- UI's own switch for the piece goes with it (Daylight.SyncNativeSwitch), from this click alone.
 -- A piece with no switch row of its own (the player's cast bar and swing timer, the target's
@@ -131,7 +131,7 @@ function Workspace.ModuleSwitch(path, label, desc, piece)
         local function set(v)
             v = v == true
             -- Order matters, same as WS.Switch: Daylight UI's switch first on a turn-on, since
-            -- turning PinnoUI's own on tries the stand-in at once; last on a turn-off
+            -- turning PenUltimate UI's own on tries the stand-in at once; last on a turn-off
             -- (WorkspaceSecondary.lua carries the full reasoning).
             if what and v then Daylight.SyncNativeSwitch(what, true) end
             Daylight.SetOwn(path, v)
@@ -231,7 +231,7 @@ local function inputsOf(tab, m) return tab and (tab.preview or m and m.preview) 
 local function previewOf() return win and inputsOf(win.pageTab, modules[order[win.module]]) end
 Workspace.PreviewOf = previewOf
 
--- Why the module shown draws nothing live (D15 Q4): "master" while PinnoUI is off, "off" while
+-- Why the module shown draws nothing live (D15 Q4): "master" while PenUltimate UI is off, "off" while
 -- its own switch is, a needed module's own note (needs = { switch, note }) while that one is, what the module says of a switch of
 -- Daylight UI's (off, a function that gives a note or nil), else nil.
 local function offNote()
@@ -739,7 +739,7 @@ function Workspace.Required(st, s)
     local w = math.max(math.max(P(S.column.least), Controls.RowNeed(s)) + P(S.column.bar), headerNeed(s), P(Workspace.PREVIEW) + 2 * P(S.world.pad))
     local lean = P(S.aside.lean)
     local inputs = win and win.inputs:Need(P(S.aside.width) + lean, s, { states = true, class = true, parts = true }, F.font, lean) or 0
-    return Page.Need(s, w, tall + 2 * P(Workspace.SPINE.pad), inputs + P(S.splash.rise))
+    return Page.Need(s, w, tall + P(Workspace.SPINE.top) + P(Workspace.SPINE.pad), inputs + P(S.splash.rise))
 end
 
 -- The window's size as drawn, px at local scale s: the stored size (the grip's size while it
@@ -1071,7 +1071,7 @@ local function build()
     local st = store()
     -- The header drags the window (Panel.New's drag, clamped to the screen and snapped to whole
     -- px); the drop saves the spot in its mover, where unlock mode keeps it too.
-    local p = Panel.New({ name = "PinnoUIWorkspace", title = "", w = st.w, h = st.h,
+    local p = Panel.New({ name = "PenUltimateUIWorkspace", title = "", w = st.w, h = st.h,
         header = Style.SHEET.head, onMoved = function() Daylight.Mover.Save(Layout.MoverKey(Workspace.KEY)) end })
     -- A settings window like Daylight UI's own (DIALOG, toplevel): either comes to the front
     -- when clicked; a click anywhere inside raises it (Workspace.Raise).
@@ -1195,7 +1195,7 @@ local function build()
 
     -- Size, scale and place: Daylight UI's unlock moves and wheel-scales it; the grip at the
     -- bottom right resizes it at any time, down to what its content needs (Workspace.Required).
-    Layout.Mover(p.frame, Workspace.KEY, "PinnoUI settings", { x = 0, y = 0 })
+    Layout.Mover(p.frame, Workspace.KEY, "PenUltimate UI settings", { x = 0, y = 0 })
     Layout.WhileShown(p.frame, Workspace.KEY, function() if win and p.frame:IsShown() then Workspace.Layout() end end)
     -- Layout.Grip gives the grip its art and place; the drag is the window's own (== Resize ==).
     win.grip = Layout.Grip(p.frame, {})
@@ -1264,7 +1264,7 @@ local function build()
             Workspace.News()
             -- A switch that decides what is listed: the open window takes the new list now. Daylight
             -- UI tells the module itself only after a fight; this event comes at once.
-            if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("%.enabled$")) then
+            if scope == "PenUltimateUI" and type(path) == "string" and (path == "enabled" or path:find("%.enabled$")) then
                 Workspace.Relist()
             end
             -- Daylight UI's motion turned off mid-glide puts the marker on its row at once.
@@ -1524,7 +1524,7 @@ local function layoutNow(live)
     if not live then
         layoutHead(s)
         local r = win.pl.rail
-        Spine.Layout(win.spine, { x = r.x, y = r.y + px(Workspace.SPINE.pad), w = r.w, s = s, unit = Geometry.Px(f, 1),
+        Spine.Layout(win.spine, { x = r.x, y = r.y + px(Workspace.SPINE.top), w = r.w, s = s, unit = Geometry.Px(f, 1),
             font = F.font, textPx = px(Style.KIT.text) })
         layoutFooter(s)
     end
@@ -1949,7 +1949,7 @@ local function undoing(back, after)
     end }
 end
 
--- The reset mark of one of PinnoUI's own settings that get() reads and set(v) saves. default is as it is written, and a color at its
+-- The reset mark of one of PenUltimate UI's own settings that get() reads and set(v) saves. default is as it is written, and a color at its
 -- default reads as the color preset's (Palette.Read).
 function Workspace.OwnReset(default, get, set)
     return {
@@ -1961,7 +1961,7 @@ function Workspace.OwnReset(default, get, set)
     }
 end
 
--- One of PinnoUI's own module settings (Daylight.SetOwn). The undo writes only into the table
+-- One of PenUltimate UI's own module settings (Daylight.SetOwn). The undo writes only into the table
 -- the gesture began on, so a profile replaced under it keeps its own.
 function Workspace.OwnKeep(path, after)
     local function holder()
@@ -2770,7 +2770,7 @@ local function theirBar(key)
     return pick and ns.Media.BarFile(pick) or nil
 end
 
--- "scope.path" of each setting a page of PinnoUI's own presents, so the cards of Daylight UI's pages leave it out (WorkspaceTheirs.lua).
+-- "scope.path" of each setting a page of PenUltimate UI's own presents, so the cards of Daylight UI's pages leave it out (WorkspaceTheirs.lua).
 Workspace.Presented = {}
 
 -- The control of src, a source of one of Daylight UI's settings, as Workspace.Consumed describes it: name(), info() (a row as
@@ -2932,7 +2932,7 @@ function Workspace.GradientEnd(row, at, name)
 end
 
 -- X, Y and Reset position for the piece on Daylight UI's mover key: three controls' makers. X and Y are its center from the
--- screen's center, as /pui unlock's editor, and move it as they slide. o: name, what the labels start with; desc, the
+-- screen's center, as /puui unlock's editor, and move it as they slide. o: name, what the labels start with; desc, the
 -- tooltip over X and Y; why(), the page's reason they rest, or nil; moved(), run after each step of a slide. Moving waits for a
 -- fight's end, and a piece locked in unlock mode stays where it is.
 function Workspace.MoverRows(key, o)
@@ -2990,9 +2990,9 @@ end
 
 -- == General (ledger 1.9ah item 1) ==
 
--- PinnoUI's General font, numbers font and heading font (Media.GeneralStore). A change holds the
--- new font on Daylight UI's General font while PinnoUI is on (Media.ApplyGeneral) and redraws
--- every PinnoUI surface, so text set to General follows it.
+-- PenUltimate UI's General font, numbers font and heading font (Media.GeneralStore). A change holds the
+-- new font on Daylight UI's General font while PenUltimate UI is on (Media.ApplyGeneral) and redraws
+-- every PenUltimate UI surface, so text set to General follows it.
 function Workspace.GeneralChanged()
     ns.Media.ApplyGeneral()
     if ns.IsOn("enabled") then

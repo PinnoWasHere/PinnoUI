@@ -31,7 +31,7 @@ local AT = { places = { { 28, 77 }, { 612, 77 }, { 612, 407 } }, slope = { 16, 1
 
 local NAMES = { "Suggestion1", "Suggestion2", "Suggestion3" }
 
-local cards                                         -- PinnoUI's three cards, by the game's names for them
+local cards                                         -- PenUltimate UI's three cards, by the game's names for them
 local followed = false
 
 local function journal() return rawget(_G, "EncounterJournal") end

@@ -3,7 +3,7 @@ local H = require("pu_harness")
 
 -- The measuring, the texture pool, the paint lifecycle, the options module, the media
 -- registry and the look's color specs: the design-independent infrastructure. Nothing here
--- draws a look. PinnoUI draws nothing by default.
+-- draws a look. PenUltimate UI draws nothing by default.
 
 local function fakeFrame(l, r, t, b, scale)
     local f = { l = l, r = r, t = t, b = b }
@@ -234,13 +234,13 @@ T.test("frames: P2 the Enabled toggle asks Daylight UI for one style repaint eac
     local asks = 0
     local notify = DUI.NotifyStyleChanged
     DUI.NotifyStyleChanged = function(...) asks = asks + 1; return notify(...) end
-    DUI:Set("PinnoUI", "enabled", false)
-    DUI:Set("PinnoUI", "enabled", true)
+    DUI:Set("PenUltimateUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", true)
     T.eq(asks, 2, "no painter")
     asks = 0
     local p = ns.Render.AddPainter(function() end)
-    DUI:Set("PinnoUI", "enabled", false)
-    DUI:Set("PinnoUI", "enabled", true)
+    DUI:Set("PenUltimateUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", true)
     ns.Render.RemovePainter(p)
     T.eq(asks, 2, "a painter that claims nothing")
     DUI.NotifyStyleChanged = notify
@@ -257,12 +257,12 @@ T.test("frames: Enabled off hides the view and stops the paint, on brings it bac
     T.truthy(painted > 0, "Repaint draws the live views")
     local v = ns.Frames.Views()[f]
     T.truthy(v.tex.m:IsShown(), "the painter's texture shows")
-    DUI:Set("PinnoUI", "enabled", false)
-    T.falsy(v.tex.m:IsShown(), "off hides PinnoUI's textures at once")
+    DUI:Set("PenUltimateUI", "enabled", false)
+    T.falsy(v.tex.m:IsShown(), "off hides PenUltimate UI's textures at once")
     local n = painted
     ns.Frames.Repaint()
     T.eq(painted, n, "a repaint while off draws nothing")
-    DUI:Set("PinnoUI", "enabled", true)
+    DUI:Set("PenUltimateUI", "enabled", true)
     stub.RunTimers()
     T.truthy(painted > n, "on paints again")
     ns.Render.RemovePainter(p)
@@ -279,7 +279,7 @@ end)
 
 T.test("options: the public page has no Developer Studio entry", function()
     local _, ns = load()
-    T.eq(rawget(_G, "PinnoUI"), ns, "the namespace is the global PinnoUI")
+    T.eq(rawget(_G, "PenUltimateUI"), ns, "the namespace is the global PenUltimate UI")
     T.isnil(ns.DevOpen)
     local fh = assert(io.open((rawget(_G, "PU_ROOT") or "") .. "Options.lua", "rb"))
     local src = fh:read("*a")
@@ -338,7 +338,7 @@ T.test("media: the 005-E bars and the shipped fonts are on disk, Pieces empty, B
     T.eq(ns.Media.BarBack("SoftRelief"), ns.Media.WHITE, "only Porcelain has a track field")
     T.eq(ns.Media.BarFile("Flat"), ns.Media.WHITE, "Flat is the white texture")
     T.eq(ns.Media.BarFile("nothing"), ns.Media.WHITE)
-    T.eq(ns.Media.ROOT, "Interface\\AddOns\\PinnoUI\\")
+    T.eq(ns.Media.ROOT, "Interface\\AddOns\\PenUltimateUI\\")
     T.eq(ns.Media.BarName("SoftRelief"), "Comic Relief")
     T.eq(ns.Media.BarName("Flat"), "Flat")
 end)
@@ -401,8 +401,8 @@ T.test("fonts: text takes a cached font family, never SetFont, and keeps its col
     T.eq(#made, 2, "outline makes its own family")
     local m = made[1].members
     T.eq(m[1].alphabet, "roman")
-    T.eq(m[1].file, ns.Media.Fonts.Pinline600, "Pinno draws Latin")
-    T.eq(m[2].file, ns.Media.ALPHABET_FONTS.russian, "Pinno has no Cyrillic: the game's font draws it")
+    T.eq(m[1].file, ns.Media.Fonts.Pinline600, "Comic Page draws Latin")
+    T.eq(m[2].file, ns.Media.ALPHABET_FONTS.russian, "Comic Page has no Cyrillic: the game's font draws it")
     local sx, sy, sa
     fs.SetShadowOffset = function(_, x, y) sx, sy = x, y end
     fs.SetShadowColor = function(_, _, _, _, a) sa = a end
@@ -449,7 +449,7 @@ end)
 -- == Fonts: Daylight UI's game text pass ==
 
 -- A client font object: GetFont and SetFont as the client's Font. Each SetFont is logged
--- with ours = true when a PinnoUI file made the call.
+-- with ours = true when a PenUltimate UI file made the call.
 local function clientFont(log, face, size, flags)
     local f = { face = face, size = size, flags = flags }
     function f:GetFont() return self.face, self.size, self.flags end
@@ -503,7 +503,7 @@ local function fontClient(reuse)
         _G.STANDARD_TEXT_FONT, _G.GameFontNormal, _G.GetFonts, _G.CreateFontFamily = nil, nil, nil, nil
         for name in pairs(c.objects) do _G[name] = nil end
     end
-    -- SetFont calls on fam or its members since the log was last cleared, by PinnoUI or not.
+    -- SetFont calls on fam or its members since the log was last cleared, by PenUltimate UI or not.
     function c.sets(fam, ours)
         local n = 0
         for _, e in ipairs(c.log) do
@@ -545,8 +545,8 @@ T.test("fonts: families made before Daylight UI's game text pass get their own f
     local reload = gameTextSaved(c)
     local DUI, ns = reload()
     local Media = ns.Media
-    local pinno = Media.Fonts.Pinline600
-    local fam = ns.Render.Family(pinno, 13.333, "OUTLINE")
+    local page = Media.Fonts.Pinline600
+    local fam = ns.Render.Family(page, 13.333, "OUTLINE")
     local tab = ns.Render.Family(Media.Fonts.Pinline450Tabular, 9.167, "")
     local own = DUI.Style.FontFamily(DUI.Style.FONTS.barlow.file, 12, "")
     local ownFace = own.members.roman.face
@@ -555,16 +555,16 @@ T.test("fonts: families made before Daylight UI's game text pass get their own f
     T.eq(c.game.face, fira, "the pass ran: the game's font took Daylight UI's face")
     T.eq(c.game.size, 12, "at its own height")
 
-    holds(fam.members.roman, pinno, 13.333, "OUTLINE", "roman member")
+    holds(fam.members.roman, page, 13.333, "OUTLINE", "roman member")
     holds(fam.members.russian, Media.ALPHABET_FONTS.russian, 13.333, "OUTLINE", "Russian member keeps the game's Cyrillic")
     for _, a in ipairs({ "korean", "simplifiedchinese", "traditionalchinese" }) do
         holds(fam.members[a], Media.ALPHABET_FONTS[a], 13.333, "OUTLINE", a .. " member")
     end
-    holds(fam, pinno, 13.333, "OUTLINE", "the family's own font")
+    holds(fam, page, 13.333, "OUTLINE", "the family's own font")
     holds(tab.members.roman, Media.Fonts.Pinline450Tabular, 9.167, "", "tabular numbers keep their file")
 
-    T.eq(c.sets(c.game, true), 0, "no PinnoUI call reaches the game's font")
-    T.eq(c.sets(own, true), 0, "no PinnoUI call reaches Daylight UI's family")
+    T.eq(c.sets(c.game, true), 0, "no PenUltimate UI call reaches the game's font")
+    T.eq(c.sets(own, true), 0, "no PenUltimate UI call reaches Daylight UI's family")
     T.eq(own.members.roman.face, ownFace, "Daylight UI's family keeps its face")
 
     -- Bounded: restoring again sets nothing, and no ticker or per-frame driver is added.

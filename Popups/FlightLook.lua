@@ -199,7 +199,7 @@ end
 
 Daylight.Windows.OnSetting(function(scope, path)
     if type(path) ~= "string" then return end
-    if scope == "general" or scope == "PinnoUI" and (path == "enabled" or path:find("^windows%.") or path == "banners.flightTimerColor") then
+    if scope == "general" or scope == "PenUltimateUI" and (path == "enabled" or path:find("^windows%.") or path == "banners.flightTimerColor") then
         Look.Apply()
     end
 end)

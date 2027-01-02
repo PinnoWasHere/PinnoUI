@@ -1,5 +1,5 @@
 -- The line along the top of Daylight UI's data bar (D22, docs/tasks/databar-page.yaml): its form, thickness, color and opacity. The rest of the
--- bar is Daylight UI's, and its box is the shared window look's (Shells.lua). The line needs PinnoUI and the bar on, not the windows. While
+-- bar is Daylight UI's, and its box is the shared window look's (Shells.lua). The line needs PenUltimate UI and the bar on, not the windows. While
 -- nothing of it is changed, or another plugin holds it, Daylight UI's line is left alone.
 --
 -- The slanted form is the text banners' line (Render.Slant): its left end bends down and its right end up. On the bar the run lies on the top
@@ -45,7 +45,7 @@ local function picked()
 end
 
 local live                                          -- { body, line, own, ours, inked, tapped }, the bar's parts once it was seen
-local painting = false                              -- PinnoUI is coloring Daylight UI's line
+local painting = false                              -- PenUltimate UI is coloring Daylight UI's line
 
 -- The line's opacity as it is drawn now.
 function DataBar.Alpha()
@@ -144,7 +144,7 @@ local function away(p)
 end
 
 -- Draws the line on p { body, line }, a bar's body and Daylight UI's own line on it. s: the bar's shape. color(): colors that line. False when
--- nothing of it is PinnoUI's to draw.
+-- nothing of it is PenUltimate UI's to draw.
 local function draw(p, s, color)
     if DD.LineClaimed() then return false end
 
@@ -247,7 +247,7 @@ end
 
 -- Daylight UI tells of a setting at once, in a fight too.
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or path:find("^databar%.")) then DataBar.Apply() end
+    if scope == "PenUltimateUI" and type(path) == "string" and (path == "enabled" or path:find("^databar%.")) then DataBar.Apply() end
 end)
 ns.me.On("FramePlaced", function(key) if key == DD.MOVER then drawLive("placed") end end)
 ns.me.On("Login", DataBar.Apply)

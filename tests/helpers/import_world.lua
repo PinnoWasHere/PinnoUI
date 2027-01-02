@@ -1,7 +1,7 @@
 local stub = require("stub")
 local ABW = require("abworld")
 
--- A Daylight UI profile import with PinnoUI installed and without it, on Daylight UI's own profile code
+-- A Daylight UI profile import with PenUltimate UI installed and without it, on Daylight UI's own profile code
 -- (test_import_stand_down.lua). Both start from one saved file.
 
 local W = {}
@@ -14,7 +14,7 @@ local function copy(v)
 end
 W.copy = copy
 
-W.LINE = "PinnoUI is off until you reload to finish the import."
+W.LINE = "PenUltimate UI is off until you reload to finish the import."
 
 local function mob(name, class, player)
     return { name = name, class = class, isPlayer = player, health = 640, maxHealth = 1000, pct = 64, mana = 300,
@@ -48,7 +48,7 @@ local function opts(file)
     return o
 end
 
--- PinnoUI and Daylight UI on a saved file.
+-- PenUltimate UI and Daylight UI on a saved file.
 function W.load(file)
     local DUI, ns = stub.LoadPlugin(opts(file))
     W.settle()
@@ -62,8 +62,8 @@ function W.logout()
     return copy(_G.DaylightUIDB)
 end
 
--- The player's saved file: a profile "Mine" with every PinnoUI module on, and settings of his own in Daylight UI
--- where PinnoUI holds others. Made once.
+-- The player's saved file: a profile "Mine" with every PenUltimate UI module on, and settings of his own in Daylight UI
+-- where PenUltimate UI holds others. Made once.
 local FILE
 function W.file()
     if FILE then return FILE end
@@ -113,11 +113,11 @@ end
 -- An empty table is the same as none: Daylight UI makes them as it reads.
 local function none(v) return v == nil or type(v) == "table" and next(v) == nil end
 
--- PinnoUI's mark of its settings' step in each profile Daylight UI builds (Windows.Upgrade, Tooltips.Upgrade), and all it leaves in one.
+-- PenUltimate UI's mark of its settings' step in each profile Daylight UI builds (Windows.Upgrade, Tooltips.Upgrade), and all it leaves in one.
 local marked
 function marked(at, k, v)
-    if at:find("%.PinnoUI%.%a+%.$") then return k == "schema" end
-    if not (k == "PinnoUI" or at:find("%.PinnoUI%.$")) or type(v) ~= "table" then return false end
+    if at:find("%.PenUltimateUI%.%a+%.$") then return k == "schema" end
+    if not (k == "PenUltimateUI" or at:find("%.PenUltimateUI%.$")) or type(v) ~= "table" then return false end
     for key, x in next, v do if key ~= "schema" and not marked(at .. k .. ".", key, x) then return false end end
     return next(v) ~= nil
 end
@@ -129,15 +129,15 @@ local function differs(got, want, at, out)
             w = v
         end
         if type(v) == "table" and type(w) == "table" then differs(v, w, at .. tostring(k) .. ".", out)
-        elseif v ~= w and not (none(v) and none(w)) then out[#out + 1] = at .. tostring(k) .. " = " .. words(v) .. ", without PinnoUI " .. words(w) end
+        elseif v ~= w and not (none(v) and none(w)) then out[#out + 1] = at .. tostring(k) .. " = " .. words(v) .. ", without PenUltimate UI " .. words(w) end
     end
     for k, w in next, want do
-        if rawget(got, k) == nil and not none(w) then out[#out + 1] = at .. tostring(k) .. " is gone, without PinnoUI " .. words(w) end
+        if rawget(got, k) == nil and not none(w) then out[#out + 1] = at .. tostring(k) .. " is gone, without PenUltimate UI " .. words(w) end
     end
     return out
 end
 
--- The same saved file with PinnoUI not installed: run(DUI), then a logout. Daylight UI repaints once in between, as it
+-- The same saved file with PenUltimate UI not installed: run(DUI), then a logout. Daylight UI repaints once in between, as it
 -- does when a hold on its font ends: its Buffs module fills its lists of defaults then.
 function W.without(run, file)
     local DUI = stub.Load(opts(file or W.file()))
@@ -147,14 +147,14 @@ function W.without(run, file)
     return W.logout()
 end
 
--- Logs out, and every saved profile is the one run(DUI) saves with PinnoUI not installed. The saved file.
+-- Logs out, and every saved profile is the one run(DUI) saves with PenUltimate UI not installed. The saved file.
 function W.same(run, file)
     local got = W.logout()
     local errors = table.concat(stub.errors, "\n")
     local want = W.without(run, file)
     local out = differs(got.profileData, want.profileData, "", {})
     table.sort(out)
-    T.eq(table.concat(out, "\n"), "", "saved as without PinnoUI")
+    T.eq(table.concat(out, "\n"), "", "saved as without PenUltimate UI")
     T.isnil(got.pluginHolds, "no hold is left on record")
     T.eq(errors, "", "no Lua error")
     return got
@@ -171,9 +171,9 @@ function W.saved(file, scope, path)
     return t
 end
 
--- Nothing of PinnoUI's is up.
+-- Nothing of PenUltimate UI's is up.
 function W.down(ns)
-    T.falsy(ns.IsOn("enabled"), "PinnoUI is off")
+    T.falsy(ns.IsOn("enabled"), "PenUltimate UI is off")
     T.falsy(ns.Workspace.IsOpen(), "its settings window is closed")
     T.falsy(ns.Controls.Gesturing(), "no gesture runs")
     for _, what in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "party", "raid", "threat", "meter:main", "xpbar" }) do
@@ -252,10 +252,10 @@ function W.twoMeters()
     return TWO, ID
 end
 
--- shared is imported while PinnoUI runs on file, with during(DUI, ns, brought) round it: brought() imports.
+-- shared is imported while PenUltimate UI runs on file, with during(DUI, ns, brought) round it: brought() imports.
 function W.imports(shared, only, during, file)
     local DUI, ns = W.load(file or W.file())
-    T.truthy(ns.Daylight.Holds("player") and ns.Daylight.Holds("meter:main"), "fixture: PinnoUI holds its pieces")
+    T.truthy(ns.Daylight.Holds("player") and ns.Daylight.Holds("meter:main"), "fixture: PenUltimate UI holds its pieces")
     W.said()
     local function brought()
         W.import(DUI, shared, only)

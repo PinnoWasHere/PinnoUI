@@ -25,7 +25,7 @@ function W.Assign(b, unit)
 end
 
 function W.Header(h)
-    if not h:GetName():find("^PinnoUI") then return end
+    if not h:GetName():find("^PenUltimateUI") then return end
     h:Hide()
     local function update()
         if not h:IsVisible() then return end

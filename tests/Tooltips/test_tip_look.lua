@@ -2,7 +2,7 @@ local stub = require("stub")
 local H = require("pu_harness")
 local W = require("tooltip_world")
 
--- The comic tooltip card (PinnoUI/Tooltips/TipLook.lua): its level's cell and digits wear what the unit's frame shows, and what follows its header
+-- The comic tooltip card (PenUltimateUI/Tooltips/TipLook.lua): its level's cell and digits wear what the unit's frame shows, and what follows its header
 -- stands clear of the band.
 
 local MOB = { name = "Burning Exile", isPlayer = false, reaction = 2, health = 80, maxHealth = 100, pct = 80 }
@@ -449,7 +449,7 @@ T.test("tooltip tiles: a spell's cast/cost/range/cooldown become tags of their o
     TT.RichPanel.Finish(p)
     local item = p.items[p.count]
     T.eq(item.kind, "tags", "fixture: sent through Panel.Tags, not Panel.Tiles")
-    T.truthy(item.pinnoFacts, "fixture: marked as a spell's facts")
+    T.truthy(item.puuiFacts, "fixture: marked as a spell's facts")
     T.eq(#item.list, 3, "fixture: one tag a fact")
     local widths = {}
     for i, t in ipairs(item.list) do
@@ -516,7 +516,7 @@ T.test("tooltip tiles: Rupture's own cast, cost (both halves) and range show in 
     local p = TT.RichPanel.Get(tip)
     local item
     for i = 1, p.count do
-        if p.items[i].kind == "tags" and p.items[i].pinnoFacts then item = p.items[i] end
+        if p.items[i].kind == "tags" and p.items[i].puuiFacts then item = p.items[i] end
     end
     T.truthy(item, "fixture: Rupture's facts went through Panel.Tags")
     T.eq(#item.list, 4, "fixture: cast, the cost's two halves and range, four tags")
@@ -571,7 +571,7 @@ T.test("tooltip tiles: an ability that awards combo points keeps that line as a 
     local item, fact
     for i = 1, p.count do
         local it = p.items[i]
-        if it.kind == "tags" and it.pinnoFacts then item = it end
+        if it.kind == "tags" and it.puuiFacts then item = it end
         if it.fs and it.fs.GetText and (it.fs:GetText() or ""):find("Combo", 1, true) then fact = it end
     end
     T.truthy(item, "fixture: Sinister Strike's facts went through Panel.Tags")
@@ -607,7 +607,7 @@ T.test("tooltip tiles: Eviscerate at 0 Energy still tags its combo-point cost", 
     local p = TT.RichPanel.Get(tip)
     local item
     for i = 1, p.count do
-        if p.items[i].kind == "tags" and p.items[i].pinnoFacts then item = p.items[i] end
+        if p.items[i].kind == "tags" and p.items[i].puuiFacts then item = p.items[i] end
     end
     T.truthy(item, "fixture: Eviscerate's facts went through Panel.Tags")
     local combo
@@ -643,14 +643,14 @@ T.test("tooltip tags: a pooled frame switching role vacates its other store's ce
     local p = TT.RichPanel.Get(tip)
     local item
     for i = 1, p.count do
-        if p.items[i].kind == "tags" and p.items[i].pinnoFacts then item = p.items[i] end
+        if p.items[i].kind == "tags" and p.items[i].puuiFacts then item = p.items[i] end
     end
     T.truthy(item and item.list[1], "fixture: Pyroblast has a fact tag to reuse")
     local t = item.list[1]
     T.truthy(ns.TipLook.TagOf(t).fact ~= nil and ns.TipLook.TagOf(t).fact.ink ~= nil, "it starts chipped as a fact")
     T.truthy(ns.TipLook.TagOf(t).header == nil, "fixture: nothing has chipped it as a header yet")
 
-    -- The same frame, handed back as a header tag (pinnoFacts unset) on the next row, as
+    -- The same frame, handed back as a header tag (puuiFacts unset) on the next row, as
     -- Daylight UI's pool would when it reuses a frame across cards.
     p.items[p.count + 1] = { kind = "tags", list = { t } }
     p.count = p.count + 1

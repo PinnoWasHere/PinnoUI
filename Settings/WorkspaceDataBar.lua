@@ -1,5 +1,5 @@
 -- The Data bar page (D22, docs/tasks/databar-page.yaml). Every setting Daylight UI has for its data bar is here and edited in place
--- (Workspace.Consumed), its switch in the header. PinnoUI's own are the bar's look with every part the comic looks draw (DataBarLook.lua), and
+-- (Workspace.Consumed), its switch in the header. PenUltimate UI's own are the bar's look with every part the comic looks draw (DataBarLook.lua), and
 -- for the look "Daylight UI's" the line's form, thickness, color, opacity and bent ends. X and Y are the
 -- bar's own mover in Daylight UI. "Data bar border" is a windows setting (Shells.lua). Opening the page writes nothing.
 
@@ -34,7 +34,7 @@ local function plain(key, label, kind, desc)
         reason = function() return why() or "For the look Daylight UI's." end })
 end
 
--- == PinnoUI's own ==
+-- == PenUltimate UI's own ==
 
 local function own(key)
     local path, default = "databar." .. key, ns.DEFAULTS.databar[key]
@@ -106,7 +106,7 @@ end
 local function whyLook() return unfit() or DD.LineClaimed() and "Another addon draws on this bar." or nil end
 local function noLook() return whyLook() ~= nil end
 
--- The comic look the player chose, or nil. PinnoUI switched off changes no choice, so its parts can be set then too.
+-- The comic look the player chose, or nil. PenUltimate UI switched off changes no choice, so its parts can be set then too.
 local function chosen()
     local look = get("look")
     return look ~= "daylight" and not DD.LineClaimed() and look or nil
@@ -184,7 +184,7 @@ local parts = {
 -- == Place ==
 
 local barX, barY, resetPosition = Workspace.MoverRows(DD.MOVER, { name = "Data bar", why = why, moved = ns.DataBar.Apply,
-    desc = "The bar's center from the screen's center, as /pui unlock's X and Y. Pieces grouped with the bar there follow once the number is "
+    desc = "The bar's center from the screen's center, as /puui unlock's X and Y. Pieces grouped with the bar there follow once the number is "
         .. "entered or the slider let go. A bar that was moved leaves no room for itself under chat and the action bars." })
 
 -- == The border ==

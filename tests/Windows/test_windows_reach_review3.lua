@@ -35,9 +35,9 @@ local function fakeEncoding()
     }
 end
 
--- Daylight UI and PinnoUI on the saved variables saved, with the Character window's and the
+-- Daylight UI and PenUltimate UI on the saved variables saved, with the Character window's and the
 -- bags' worlds. opts.version: Daylight UI's version; opts.after(DUI): runs once Daylight UI is
--- loaded, before PinnoUI.
+-- loaded, before PenUltimate UI.
 local function loadSaved(saved, opts)
     opts = opts or {}
     local DUI, ns = stub.LoadPlugin({ module = true, bags = true, before = function()
@@ -178,8 +178,8 @@ local function oldImportedOn(opts, what, refused)
     local DUI, ns = loadSaved(nil, opts)
     R.set(ns, "enabled", true)
     local snap = DUI.Profiles.Snapshot()
-    snap.modules.PinnoUI.start = nil
-    local w = snap.modules.PinnoUI.windows
+    snap.modules.PenUltimateUI.start = nil
+    local w = snap.modules.PenUltimateUI.windows
     w.schema = nil
     for _, win in ipairs(ns.Style.WINDOW.windows) do w[win[1] .. "On"] = nil end
     w.enabled = true
@@ -214,12 +214,12 @@ for _, bad in ipairs({ false, "windows" }) do
     T.test(("windows reach review 3: an imported windows value of %s is a fresh profile's"):format(type(bad)), function()
         local DUI, ns = loadSaved(nil)
         local snap = DUI.Profiles.Snapshot()
-        snap.modules.PinnoUI.windows = bad
+        snap.modules.PenUltimateUI.windows = bad
         local txt = DUI.Profiles.Encode(snap)
         importLater(DUI, txt)
         local _, ns2 = loadSaved(logout())
         T.eq(stored(ns2, "schema"), ns2.Windows.SCHEMA, "marked")
-        click(general(ns2)["PinnoUI windows"])
+        click(general(ns2)["PenUltimate UI windows"])
         T.eq(stored(ns2, "enabled"), true, "fixture: on")
         everyWindow(ns2, "turned on after the reload")
         R.noErrors()

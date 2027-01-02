@@ -3,7 +3,7 @@ local W = require("plates_world")
 require("former_look").Use()
 
 -- Enemy nameplates, the lifecycle redesign (docs/tasks/p2-plates.yaml "Redesign"; Codex round 2,
--- temp/reviews/p2-plates-round2.md, B1 to B5): PinnoUI looks again whenever Daylight UI
+-- temp/reviews/p2-plates-round2.md, B1 to B5): PenUltimate UI looks again whenever Daylight UI
 -- rechecks or lays a plate out, a skin belongs to one lifecycle of its frame, the rail and its
 -- texts stand on the combo row at their set sizes (D14), and the crest follows the rank.
 
@@ -148,7 +148,7 @@ T.test("redesign B2: one refused texture at removal leaves the rest undone; the 
     T.truthy(s.rail:IsShown())
     W.forbid(s.tex.well)
     W.hide("nameplate1")
-    T.falsy(s.rail:IsVisible() or s.body:IsVisible(), "every frame of PinnoUI's hidden")
+    T.falsy(s.rail:IsVisible() or s.body:IsVisible(), "every frame of PenUltimate UI's hidden")
     T.eq(p.body.holder:GetAlpha(), 1, "border alpha back first")
     T.eq(p.name:GetAlpha(), 1, "name alpha back first")
     T.eq(p.level:GetAlpha(), 1, "level alpha back first")

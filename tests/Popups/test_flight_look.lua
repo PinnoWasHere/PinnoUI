@@ -155,7 +155,7 @@ T.test("flight timer: the settings page shows the timer", function()
     noErrors()
 end)
 
-T.test("flight timer: the loot and flight pages draw their samples with PinnoUI's windows off", function()
+T.test("flight timer: the loot and flight pages draw their samples with PenUltimate UI's windows off", function()
     local w = load()
     w.ns.Daylight.SetOwn("windows.enabled", false)
     w:settle()

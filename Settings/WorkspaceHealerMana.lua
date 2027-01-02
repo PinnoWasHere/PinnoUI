@@ -43,7 +43,7 @@ local function scale(parent)
 end
 
 local x, y, resetPosition = Workspace.MoverRows(MOVER, { name = "List", why = function() end,
-    desc = "The list's center from the screen's center, as /pui unlock's X and Y. It keeps its place as healers come and go: "
+    desc = "The list's center from the screen's center, as /puui unlock's X and Y. It keeps its place as healers come and go: "
         .. "the box there holds three." })
 
 local GROUPS = function() return { { "both", "Parties and raids" }, { "party", "Parties" }, { "raid", "Raids" } } end
@@ -134,7 +134,7 @@ end
 Workspace.AddModule({
     id = "healermana", label = "Healer mana",
     enabled = "healerMana.enabled",
-    switch = Workspace.ModuleSwitch("healerMana.enabled", "PinnoUI healer mana",
+    switch = Workspace.ModuleSwitch("healerMana.enabled", "PenUltimate UI healer mana",
         "A mana bar for each healer in your group, in place of Daylight UI's list. Off gives Daylight UI's back as you had it.", HM.KEY),
     subtitle = "The mana of your group's healers",
     preview = { note = "healermana", parts = parts }, tabs = tabs,

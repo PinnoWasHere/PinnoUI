@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- Healer Mana (PinnoUI/UnitFrames/HealerMana.lua): PinnoUI's own rows standing in for Daylight
+-- Healer Mana (PenUltimateUI/UnitFrames/HealerMana.lua): PenUltimate UI's own rows standing in for Daylight
 -- UI's healer mana list while its switch is on (owner approval 2026-12-29). These
 -- tests flip ns.mod.db.healerMana.enabled and call Apply() directly, as target_world's
 -- own load() does for the target.
@@ -51,7 +51,7 @@ local function member(name, class, role, manaPct)
         powerType = 0, powerToken = "MANA", health = 10, maxHealth = 10, isPlayer = true, reaction = 5 }
 end
 
--- PinnoUI logged in with a healer mana switch on and a 3-healer, 1-tank party (a 40-slot raid
+-- PenUltimate UI logged in with a healer mana switch on and a 3-healer, 1-tank party (a 40-slot raid
 -- when raid is true): Kaladin tanks, Lift, Rock and Peet heal at 82%, 41% and 12% mana.
 local function load(raid)
     local DUI, ns = stub.LoadPlugin({ module = true, game = "retail", before = function()
@@ -117,7 +117,7 @@ end)
 T.test("healer mana: off on Forever, where Daylight UI has its list off", function()
     local _, ns = stub.LoadPlugin({ module = true, game = "forever" })
     T.falsy(ns.IsOn("healerMana.enabled"))
-    T.isnil(_G.PinnoUIHealerMana, "nothing is made while off")
+    T.isnil(_G.PenUltimateUIHealerMana, "nothing is made while off")
 end)
 
 T.test("healer mana: a profile from before gets it with its group frames, once", function()

@@ -24,7 +24,7 @@ end
 --
 -- The client fades each nameplate as a whole: its occluded alpha and its distance alphas move
 -- with the camera (the plate-alpha probe saw the game plate at 1, 0.6 and 0.24 on one walk,
--- PinnoUIDevDB 2026-12-16 21:29). Every region under the plate takes that alpha on its own, so
+-- PenUltimateUIDevDB 2026-12-16 21:29). Every region under the plate takes that alpha on its own, so
 -- a layer under another shows through it in proportion. Here a point of the plate is a stack of
 -- regions, bottom first, and each region's share of what the eye sees is its opacity times the
 -- clearness of everything over it.
@@ -53,8 +53,8 @@ local function daylight(s)
     return list
 end
 
--- The stack at a point of the fill: Daylight UI's back, PinnoUI's well, Daylight UI's fill and
--- class layers, then top, PinnoUI's layer there (the veil above the track, the face on it).
+-- The stack at a point of the fill: Daylight UI's back, PenUltimate UI's well, Daylight UI's fill and
+-- class layers, then top, PenUltimate UI's layer there (the veil above the track, the face on it).
 local function fillStack(s, top)
     local d = daylight(s)
     local st = { d[1], s.tex.well }

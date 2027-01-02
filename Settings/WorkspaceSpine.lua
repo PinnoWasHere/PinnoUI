@@ -18,7 +18,7 @@ ns.WorkspaceSpine = Spine
 local floor, ceil, max, min, abs = math.floor, math.ceil, math.max, math.min, math.abs
 
 -- 059-J's destination groups in its order (059-J.html and 059-D-R3.html, const N). Each item is
--- a module id. An id no module registers is a destination PinnoUI has not built: it is hidden,
+-- a module id. An id no module registers is a destination PenUltimate UI has not built: it is hidden,
 -- and a group with nothing shown is hidden. Portraits, Totems and Druid bars have no
 -- 059-J destination of their own; they stay reachable after the unit frames.
 Spine.GROUPS = {

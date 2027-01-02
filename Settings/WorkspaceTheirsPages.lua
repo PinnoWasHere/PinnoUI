@@ -1,4 +1,4 @@
--- Settings pages made of Daylight UI's settings (WorkspaceTheirs.lua), for the parts PinnoUI has few or no settings of its own for:
+-- Settings pages made of Daylight UI's settings (WorkspaceTheirs.lua), for the parts PenUltimate UI has few or no settings of its own for:
 -- what every unit frame shares, the Cooldown Manager, the personal display, proc alerts, data texts, loot and the
 -- flight timer, quests, windows and the small helpers. Each has its preview (DECISIONS D15).
 
@@ -118,14 +118,14 @@ Workspace.AddModule({
     },
 })
 
--- PinnoUI's look on the personal display (Personal.lua): its switch, and each layer PinnoUI draws.
+-- PenUltimate UI's look on the personal display (Personal.lua): its switch, and each layer PenUltimate UI draws.
 
 local PB = Workspace.ModuleBinder("personal", Workspace.Refresh)
 
 local function personalSwitch(parent)
     local get, set = PB.bind("enabled")
-    return Controls.Check(parent, { label = "PinnoUI personal display",
-        desc = "Daylight UI's personal display in PinnoUI's look: your class's color for health, your resource's for power, in one leaning "
+    return Controls.Check(parent, { label = "PenUltimate UI personal display",
+        desc = "Daylight UI's personal display in PenUltimate UI's look: your class's color for health, your resource's for power, in one leaning "
             .. "border. Off gives Daylight UI's look back.",
         get = function() return get() == true end, set = function(v) set(v == true) end, reset = PB.reset("enabled"),
         disabled = function() return not Daylight.Personal.Available() end,

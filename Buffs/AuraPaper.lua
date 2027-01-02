@@ -165,13 +165,19 @@ local function ease(btn, m, h, ms)
 end
 
 -- Btn's text fs in the look's face, px tall, its own kept for AuraPaper.Away. A nameplate's text answers no size of its own.
+-- Daylight UI casts a shadow from its texts and puts it back as it draws them. Under dark letters it only smears them.
 -- Setting a font is slow, so a text that has it already is left alone.
 local function face(btn, m, fs, P, px, outline)
     m.was = m.was or {}
     local want, tall = Media.FontFile(P.font), Geometry.Px(btn, math.max(1, px))
     local file, size, flags = fs:GetFont()
     if not (secret(file) or secret(size) or secret(flags)) and type(file) == "string" then
-        m.was[fs] = m.was[fs] or { file, size, flags or "" }
+        if not m.was[fs] then
+            local x, y = fs:GetShadowOffset()
+            if secret(x) or secret(y) then x, y = nil, nil end
+            m.was[fs] = { file, size, flags or "", x or 0, y or 0 }
+        end
+        fs:SetShadowOffset(0, 0)
         if file == want and math.abs(size - tall) < 0.001 and (flags or "") == (outline or "") then return end
     end
     Render.FontFace(fs, want, tall, outline)
@@ -485,6 +491,9 @@ function AuraPaper.Away(btn, q, o)
         o.count:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -d, d)
         o.count:SetJustifyH("RIGHT")
     end
-    for fs, was in pairs(m.was or {}) do Render.FontFace(fs, was[1], was[2], was[3]) end
+    for fs, was in pairs(m.was or {}) do
+        Render.FontFace(fs, was[1], was[2], was[3])
+        fs:SetShadowOffset(was[4], was[5])
+    end
     m.was = nil
 end

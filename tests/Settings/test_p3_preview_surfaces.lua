@@ -6,9 +6,9 @@ local stub = require("stub")
 -- the parity files'.
 
 local PAGES = {
-    { "plates", "Body", os.getenv("PINNOUI_GAME") == "retail" and 1008000 or 930000, function() return require("plates_parity").load() end },
+    { "plates", "Body", os.getenv("PENULTIMATEUI_GAME") == "retail" and 1008000 or 930000, function() return require("plates_parity").load() end },
     -- 527700 on retail before each read of a bar's spacing was made whole px for even gaps (2026-12-31): 586100.
-    { "buffs", nil, os.getenv("PINNOUI_GAME") == "retail" and 597800 or 555000, function() return require("buffs_parity").load() end },
+    { "buffs", nil, os.getenv("PENULTIMATEUI_GAME") == "retail" and 597800 or 555000, function() return require("buffs_parity").load() end },
     { "actionbars", "Look", 1330000, function() return require("bars_parity").load() end },
     { "tooltips", nil, 573400, function() return require("tooltips_parity").load("rich") end },
     { "banners", "Reputation", 200000, function() return require("banners_parity").load() end },

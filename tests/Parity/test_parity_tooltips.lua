@@ -1,10 +1,10 @@
 local L = require("tooltips_parity")
 
--- The Tooltips page's preview is what a live tooltip draws in PinnoUI's border (D17; tooltips_parity.lua): every
+-- The Tooltips page's preview is what a live tooltip draws in PenUltimate UI's border (D17; tooltips_parity.lua): every
 -- control in each of Daylight UI's three looks, and its own tooltip settings with them.
 
 local PLACE = "Style and place"
-local GONE = "gray: PinnoUI draws the border"
+local GONE = "gray: PenUltimate UI draws the border"
 local HELD = { { "^Borders and background / Heavy border$", GONE }, { "^Borders and background / Accent gradient border$", GONE },
     { "^Borders and background / Border opacity$", GONE }, { "^Borders and background / Border color$", GONE },
     { "^Borders and background / Custom border color$", GONE }, { "^Look / Class%-colored border$", GONE }, { "^Look / Gradient border$", GONE },
@@ -101,7 +101,7 @@ T.test("tooltips preview: off and with the windows off it says so, and makes no 
     w.ns.Daylight.SetOwn("tooltips.enabled", true)
     w.ns.Daylight.SetOwn("windows.enabled", false)
     w:open("tooltips", PLACE)
-    T.truthy(w:note():find("PinnoUI windows are off", 1, true), w:note())
+    T.truthy(w:note():find("PenUltimate UI windows are off", 1, true), w:note())
     T.eq(w.ns.Workspace.Window().world.frame:GetAlpha(), w.ns.Workspace.OFF.alpha, "dimmed")
 end)
 

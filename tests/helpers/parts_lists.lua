@@ -46,7 +46,7 @@ function L.section(ns, p, what)
     L.paints(ns.Windows.Overlay(p.line), R.classColor(ns), 0.40, what .. ": rule")
 end
 
--- PinnoUI's housing on a Daylight UI button.
+-- PenUltimate UI's housing on a Daylight UI button.
 function L.housing(b)
     for _, c in ipairs({ b:GetChildren() }) do if rawget(c, "tint") then return c end end
 end

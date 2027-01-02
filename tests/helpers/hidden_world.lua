@@ -61,7 +61,7 @@ end
 function W.Line(ns, t)
     local P = ns.Media.CLASS_LINES
     if t.__texture ~= P.file then return W.Ink(t) end
-    local path = P.file:gsub("\\", "/"):match("PinnoUI/(Media/.*)$")
+    local path = P.file:gsub("\\", "/"):match("PenUltimateUI/(Media/.*)$")
     local fh = assert(io.open((rawget(_G, "PU_ROOT") or "") .. path, "rb"))
     local s = fh:read("*a")
     fh:close()

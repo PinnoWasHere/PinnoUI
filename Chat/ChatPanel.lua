@@ -1,13 +1,13 @@
 -- The production chat window on the hybrid route (chat contract 6.1): Daylight UI's chat box
 -- keeps the lines, the tabs' data and the game's typing box. Every chat setting Daylight UI has
--- stays its own and is presented in PinnoUI Settings, never copied or held: size, font, text
+-- stays its own and is presented in PenUltimate UI Settings, never copied or held: size, font, text
 -- size, outline, tab text size, line spacing, alignment (ledger 1.9ah item 4; owner, 2026-12-08).
--- PinnoUI hides Daylight UI's own chat art by drawing only, through the public "chat" paint,
+-- PenUltimate UI hides Daylight UI's own chat art by drawing only, through the public "chat" paint,
 -- and draws its window round the lines frame, API.ChatLines("main"), which it never moves: the
 -- rail window (Study 037 D R2, Panel.RailWindow) by default, the Architectural Tonal window
 -- (C3-R2) by choice. Two plain settings are held: "Chat background" on, and while the field is
 -- on, "Chat input position" at "below" (Under the panel). Daylight UI then raises no footer and
--- lifts no lines under PinnoUI's field (ledger 1.9aj item 4), and its holder keeps a strip
+-- lifts no lines under PenUltimate UI's field (ledger 1.9aj item 4), and its holder keeps a strip
 -- under the panel (Chat.lua 688-690) that holds the field's strip, so the window stays inside
 -- the holder at a screen edge (docs/tasks/chat-edge.yaml). The game's chat frames are never
 -- touched.
@@ -26,7 +26,7 @@ ChatPanel.TICK = 0.1        -- seconds between follows of Daylight UI's chat (pl
 ChatPanel.INPUT_AT = "boxInputAt"
 ChatPanel.INPUT_VALUE = "below"
 
--- PinnoUI's own settings (px at local scale 1). The copies earlier builds stored of Daylight
+-- PenUltimate UI's own settings (px at local scale 1). The copies earlier builds stored of Daylight
 -- UI's settings (w, h, matchInfo, font, textSize, outline, tabSize, lineSpacing, align) stay in
 -- the store, unread: Daylight UI's own are presented on the chat page. pad is
 -- the header's padding above and below the tab row and tabRow the row's configured height (it
@@ -144,8 +144,8 @@ function ChatPanel.RailKey(v)
     return table.concat(out, ";")
 end
 
--- Daylight UI's chat font as a PinnoUI font key: its "general" is Daylight UI's General font
--- as drawn now, PinnoUI's General font while PinnoUI holds it (Media.ApplyGeneral).
+-- Daylight UI's chat font as a PenUltimate UI font key: its "general" is Daylight UI's General font
+-- as drawn now, PenUltimate UI's General font while PenUltimate UI holds it (Media.ApplyGeneral).
 function ChatPanel.Font()
     local key = Daylight.Chat.Setting("media.font")
     if key == nil or key == "general" then
@@ -183,8 +183,8 @@ function ChatPanel.LineText()
 end
 
 -- The tab labels' and unread counts' text at local scale s: the labels in Daylight UI's chat
--- font at its tab text size; the counts in unreadFont (PinnoUI's General numbers font, chat
--- contract 4.3) at unreadSize, PinnoUI's own (Daylight UI has no unread count text).
+-- font at its tab text size; the counts in unreadFont (PenUltimate UI's General numbers font, chat
+-- contract 4.3) at unreadSize, PenUltimate UI's own (Daylight UI has no unread count text).
 function ChatPanel.TabText(st, s)
     local tabSize = Daylight.Chat.Setting("tabSize")
     tabSize = type(tabSize) == "number" and tabSize or 13
@@ -252,7 +252,7 @@ function ChatPanel.Edit() return inst and inst.store or ChatPanel.Store() end
 
 -- == Daylight UI's chat art ==
 --
--- While PinnoUI draws the chat, Daylight UI's chat art is hidden by drawing only. No setting is
+-- While PenUltimate UI draws the chat, Daylight UI's chat art is hidden by drawing only. No setting is
 -- held or written for it (owner, 2026-12-14; docs/tasks/p1-chat-art-hide.yaml).
 --
 -- - The shells of the corner panel, the second panel and every window's own panel (parts panel,
@@ -263,16 +263,16 @@ function ChatPanel.Edit() return inst and inst.store or ChatPanel.Store() end
 --   line are set to alpha 0. Daylight UI colors them and never sets their alpha (Box.lua
 --   1528-1529, 1812-1816; Convo.lua 227-228, 277-278). The three accent lines are hidden too,
 --   because a gradient accent draws through alpha 0 in the client.
--- - While PinnoUI's field holds the typing box, every input shell is hidden and set to alpha 0.
+-- - While PenUltimate UI's field holds the typing box, every input shell is hidden and set to alpha 0.
 --   The shell lies over the field, and a gradient on it draws through alpha 0. No channel is read.
 --
 -- Each piece is covered after every chat paint, after each paint pass once every painter has
 -- run, after a new painter's first paint, after Daylight UI dresses a window (each pass, and as a
 -- window or typing box is made) and after the conversation card opens. Each shell's shown state
 -- is kept the first time. Each alpha to give back is the piece's own, or the last one another
--- painter drew over PinnoUI's 0.
+-- painter drew over PenUltimate UI's 0.
 
-local shells = {}           -- shell or accent line -> whether it was shown before PinnoUI hid it
+local shells = {}           -- shell or accent line -> whether it was shown before PenUltimate UI hid it
 local hidden = {}           -- piece -> the alpha to give back
 
 local function plain(v)
@@ -296,7 +296,7 @@ local function showShells()
     wipe(shells)
 end
 
--- Sets piece to alpha 0. An alpha that no longer reads PinnoUI's 0 was drawn by another
+-- Sets piece to alpha 0. An alpha that no longer reads PenUltimate UI's 0 was drawn by another
 -- painter since, and becomes the one to give back.
 local function hide(piece)
     if type(piece) ~= "table" or not (piece.SetAlpha and piece.GetAlpha) then return end
@@ -305,7 +305,7 @@ local function hide(piece)
     piece:SetAlpha(0)
 end
 
--- Gives each alpha back where the piece still reads PinnoUI's 0. A piece another painter drew
+-- Gives each alpha back where the piece still reads PenUltimate UI's 0. A piece another painter drew
 -- since keeps what it drew.
 local function unhide()
     for piece, a in pairs(hidden) do
@@ -349,18 +349,18 @@ end
 
 -- == The chat's state ==
 --
--- One pure function, ChatPanel.Want, says what PinnoUI's chat should be from plain facts
+-- One pure function, ChatPanel.Want, says what PenUltimate UI's chat should be from plain facts
 -- (ChatPanel.Facts). One executor, reconcile, makes the pieces match it, and it is the only code
 -- that takes, releases, shows or hides any of them: the paint claim, the three hooks, the two
--- holds, the shells and cleared alphas, PinnoUI's window, the field and the game's typing box,
+-- holds, the shells and cleared alphas, PenUltimate UI's window, the field and the game's typing box,
 -- the tabs and the icons. It never runs inside one of Daylight UI's callbacks. A callback
--- records what it saw, hides PinnoUI's own frames when the chat must stand down, and asks for
+-- records what it saw, hides PenUltimate UI's own frames when the chat must stand down, and asks for
 -- a run on the next frame (request). So no me.Override, API.Off, unhook or paint call of
--- PinnoUI's nests inside one of Daylight UI's.
+-- PenUltimate UI's nests inside one of Daylight UI's.
 --
--- - "taken": PinnoUI draws the chat. Every other state draws and holds nothing of PinnoUI's,
---   so Daylight UI's chat is whole, as with PinnoUI's chat off.
--- - "off": the chat switch is off, PinnoUI is off or Daylight UI's chat is gone.
+-- - "taken": PenUltimate UI draws the chat. Every other state draws and holds nothing of PenUltimate UI's,
+--   so Daylight UI's chat is whole, as with PenUltimate UI's chat off.
+-- - "off": the chat switch is off, PenUltimate UI is off or Daylight UI's chat is gone.
 -- - "classic": Daylight UI's chat is not on its Daylight style, by its setting or controller
 --   mode (internal Box.On, which places the game's typing box), or its box is not drawn in that
 --   style yet (in a fight Daylight UI redraws at the fight's end, Core.lua 1001-1004).
@@ -369,23 +369,23 @@ end
 -- - "lost": a piece was ended from outside: the paint, a hook, or the background hold, which the
 --   player's own change or another plugin's write ends (API.lua 3004-3013; their value stands).
 --
--- "refused" and "lost" stay until the chat switch goes off (PinnoUI or its chat switched off),
+-- "refused" and "lost" stay until the chat switch goes off (PenUltimate UI or its chat switched off),
 -- Daylight UI's chat stops being available (its module off or its holder gone), or the UI
 -- reloads. Nothing retakes on a timer. The state table and its tests are in the task file.
 
 local state, because = "off", nil
 local sticky                -- { reason = "refused" | "lost", item } until the switch goes off
 local fieldBlock            -- "yielded" or "refused": the field stays off until the switch goes off
-local us                    -- PinnoUI's name in Daylight UI's hold list (HeldBy), once read
+local us                    -- PenUltimate UI's name in Daylight UI's hold list (HeldBy), once read
 local drawing = false       -- the executor's target is taken: the callbacks cover the art
-local concealed = false     -- a callback hid PinnoUI's own frames until the next run
+local concealed = false     -- a callback hid PenUltimate UI's own frames until the next run
 
--- Holds Daylight UI's "Chat background" on while PinnoUI draws the chat: PinnoUI's tabs and
+-- Holds Daylight UI's "Chat background" on while PenUltimate UI draws the chat: PenUltimate UI's tabs and
 -- icons and Daylight UI's whisper tiles live on the panel it shows (owner, 2026-12-03). A plain
 -- scalar with no side copy; Daylight UI keeps the player's value and puts it back on release.
 ChatPanel.ART_HOLDS = { panelShown = true }
 
--- Whether PinnoUI's chat is switched on: PinnoUI on, its chat module on, Daylight UI's chat up.
+-- Whether PenUltimate UI's chat is switched on: PenUltimate UI on, its chat module on, Daylight UI's chat up.
 local function wanted()
     return ns.ModuleOn("chat") and Daylight.Available("chat")
         and Daylight.Chat.Holder() ~= nil
@@ -393,7 +393,7 @@ end
 
 -- The facts ChatPanel.Want reads, all plain: switch (the chat switch on and Daylight UI's chat
 -- available), classic (Daylight UI's chat off its drawn Daylight style), standIn (another plugin
--- stands in for the chat; PinnoUI never does), refused and lost (the sticky reason's item) and
+-- stands in for the chat; PenUltimate UI never does), refused and lost (the sticky reason's item) and
 -- field (the field not yielded or refused).
 function ChatPanel.Facts()
     local on = wanted()
@@ -407,7 +407,7 @@ function ChatPanel.Facts()
     }
 end
 
--- The state PinnoUI's chat should be in for facts f: { state, item, field }. Pure.
+-- The state PenUltimate UI's chat should be in for facts f: { state, item, field }. Pure.
 function ChatPanel.Want(f)
     if not f.switch then return { state = "off" } end
     if f.refused then return { state = "refused", item = f.refused } end
@@ -417,14 +417,14 @@ function ChatPanel.Want(f)
     return { state = "taken", field = f.field == true }
 end
 
--- Whether Daylight UI holds chat setting key at value for PinnoUI: the value reads back and
--- Daylight UI's hold list names PinnoUI. Before PinnoUI's name is read the value decides.
+-- Whether Daylight UI holds chat setting key at value for PenUltimate UI: the value reads back and
+-- Daylight UI's hold list names PenUltimate UI. Before PenUltimate UI's name is read the value decides.
 local function holding(key, value)
     if Daylight.Chat.Setting(key) ~= value then return false end
     return not us or Daylight.HeldBy("Chat", key) == us
 end
 
--- Reads PinnoUI's name off a hold it just took.
+-- Reads PenUltimate UI's name off a hold it just took.
 local function learn(key)
     if us then return end
     local who = Daylight.HeldBy("Chat", key)
@@ -725,7 +725,7 @@ local function plan(st, area, s, unit, strip, side, holder)
     return p
 end
 
--- The window as a Settings page describes it: the live one while PinnoUI draws the chat, else the one
+-- The window as a Settings page describes it: the live one while PenUltimate UI draws the chat, else the one
 -- it would draw round Daylight UI's lines now, with where it would be (rect: l, r, t, b in screen px)
 -- in place of a frame. Nil while Daylight UI's chat is not there. Reads only.
 function ChatPanel.Shown()
@@ -747,7 +747,7 @@ end
 -- client runs from its own frame update, outside every addon's call). Requests coalesce to one
 -- run. A request during a run runs once more after it; past MAX_RUNS in a row the rest waits for
 -- the next frame. The executor runs only from that timer, the follow's ticker and the end of a
--- fight. Every other entry, PinnoUI's own controls included, asks: a control runs inside
+-- fight. Every other entry, PenUltimate UI's own controls included, asks: a control runs inside
 -- Daylight UI's widget callback, so it must never run the executor itself.
 
 local reconcile             -- forward: the executor
@@ -769,9 +769,9 @@ local function request()
     C_Timer.After(0, serve)
 end
 
--- == PinnoUI's own frames ==
+-- == PenUltimate UI's own frames ==
 
--- Hides PinnoUI's window, field, tabs and icons at once, touching no Daylight UI call. A
+-- Hides PenUltimate UI's window, field, tabs and icons at once, touching no Daylight UI call. A
 -- callback runs this when the chat must stand down, so the one frame before the executor's run
 -- shows none of them; the executor shows them again if it takes the chat.
 local function hideOwn()
@@ -790,7 +790,7 @@ end
 -- Each records what it saw and asks for a run. While the executor's target is taken it covers
 -- Daylight UI's art again: Hide and SetAlpha on Daylight UI's own pieces, no Daylight UI call.
 
--- In a callback: hides PinnoUI's own frames when the chat must stand down now (its style
+-- In a callback: hides PenUltimate UI's own frames when the chat must stand down now (its style
 -- left Daylight, the paint ended, the background written off), and asks for a run. Inside the
 -- executor's own run the callback comes from its own step, and the run looks again itself.
 local function noticed()
@@ -827,24 +827,24 @@ ChatPanel.Clear = painted
 -- stand-in is taken or given back (StandInChanged) and after the game's controller mode turns on
 -- or off (PadChanged: Box.On reads it at once, so the chat leaves or meets Classic then).
 local function seen()
-    -- PinnoUI's own hooks and its group aura painter claim nothing and paint no chat piece.
+    -- PenUltimate UI's own hooks and its group aura painter claim nothing and paint no chat piece.
     if Daylight.OwnPaintStarting() then return end
     if covering() then cover(Daylight.Chat.Parts()) end
     noticed()
 end
 
 -- The settings listener. The chat switch going off clears refused and lost. Any other chat
--- setting is Daylight UI's own (size, text, tabs): PinnoUI's window is redrawn round its lines
+-- setting is Daylight UI's own (size, text, tabs): PenUltimate UI's window is redrawn round its lines
 -- at once, drawing only, and the run follows. The speech bubbles are no part of the window.
 local function onSetting(scope, path)
     if scope == "Chat" and type(path) == "string" and path:find("^bubble") then return end
-    if scope == "PinnoUI" and (path == "party.enabled" or path == "raid.enabled") then return end
-    if scope == "PinnoUI" and (path == "enabled" or path == "chat.enabled") and not wanted() then
+    if scope == "PenUltimateUI" and (path == "party.enabled" or path == "raid.enabled") then return end
+    if scope == "PenUltimateUI" and (path == "enabled" or path == "chat.enabled") and not wanted() then
         sticky, fieldBlock = nil, nil
         hideOwn()
     end
     if scope == "Chat" and not running and drawing and not concealed then ChatPanel.Layout() end
-    if scope == "Chat" or scope == "PinnoUI" then noticed() end
+    if scope == "Chat" or scope == "PenUltimateUI" then noticed() end
 end
 
 local listening = false
@@ -887,7 +887,7 @@ local function owns(inputs)
 end
 
 -- Ends handle h (a hold of chat setting key, or a paint or hook) and says whether it is gone.
--- A hold no longer PinnoUI's (the player's write ended it) is forgotten, never released, so
+-- A hold no longer PenUltimate UI's (the player's write ended it) is forgotten, never released, so
 -- their value stands. One Daylight UI still runs is kept and tried again on the next run.
 local stuck = false
 local function ended(h, key, value)
@@ -961,7 +961,7 @@ end
 local function followSide()
     local panel, area = Daylight.Chat.SidePanel()
     if not (panel and panel:IsVisible()) then return end
-    if not inst.side then inst.side = ChatPanel.NewWindow(panel, "PinnoUIChatSide") end
+    if not inst.side then inst.side = ChatPanel.NewWindow(panel, "PenUltimateUIChatSide") end
     inst.side.frame:Show()
     lay(inst.side, area, false, true)
 end
@@ -1016,7 +1016,7 @@ end
 
 -- == The executor ==
 
--- Records a loss from outside: a piece PinnoUI holds that Daylight UI has ended. The input
+-- Records a loss from outside: a piece PenUltimate UI holds that Daylight UI has ended. The input
 -- position written by the player or another plugin yields the field and keeps the chat.
 local function noticeLosses(on)
     if not (inst and on) or sticky then return end
@@ -1041,10 +1041,10 @@ end
 
 -- Gives everything back: the icons and tabs, the input position before the typing box (so
 -- Daylight UI places the box on its own spot for the player's position at once), the field,
--- the hooks, every shell as found, every alpha still PinnoUI's 0, the claim (so Daylight UI's
+-- the hooks, every shell as found, every alpha still PenUltimate UI's 0, the claim (so Daylight UI's
 -- repaint and every other painter draw over it), the background hold and the window. A piece
 -- Daylight UI will not let go stays recorded and is tried again on the next frame.
-local quiet = false         -- the last give left nothing of PinnoUI's: the next can be skipped
+local quiet = false         -- the last give left nothing of PenUltimate UI's: the next can be skipped
 local function give(w)
     if quiet and state == w.state and not stuck then
         because = w.item
@@ -1199,7 +1199,7 @@ local function take(w)
     end
     if not claim() then return end
 
-    -- The tabs (Daylight UI's leave their strip; with no rail PinnoUI's step aside) and the
+    -- The tabs (Daylight UI's leave their strip; with no rail PenUltimate UI's step aside) and the
     -- header icons, then the window, tabs and icons drawn.
 
     local bare = ChatPanel.RailBare()
@@ -1228,7 +1228,7 @@ local function once()
         local store = ChatPanel.Store()
         if not store then return end
         inst = { store = store }
-        inst.win = ChatPanel.NewWindow(UIParent, "PinnoUIChat")
+        inst.win = ChatPanel.NewWindow(UIParent, "PenUltimateUIChat")
         inst.win.frame:Hide()
     end
     local on = wanted()
@@ -1258,24 +1258,24 @@ end
 
 -- == Lifecycle ==
 
--- Whether PinnoUI draws the chat now.
+-- Whether PenUltimate UI draws the chat now.
 function ChatPanel.Wants() return state == "taken" and wanted() end
 
 -- "taken", "classic", "refused", "lost" or "off".
 function ChatPanel.State() return state end
 
--- Why PinnoUI's chat stands down, for the settings page, or nil while it draws or is off.
+-- Why PenUltimate UI's chat stands down, for the settings page, or nil while it draws or is off.
 local WHY = {
-    classic = "Daylight UI's chat is on its Classic style, which PinnoUI's window does not frame. "
-        .. "PinnoUI's chat comes back with the Daylight style.",
-    background = "Daylight UI's Chat background was turned off, so PinnoUI's chat stood down and Daylight UI's "
-        .. "own chat shows. Switch PinnoUI chat off and on to draw it again; that turns the background back on.",
-    paint = "Daylight UI ended or refused PinnoUI's hold on the chat's look (another addon may hold it), so "
-        .. "Daylight UI's own chat shows. Switch PinnoUI chat off and on to try again.",
-    hook = "Daylight UI refused a hook PinnoUI's chat needs, so Daylight UI's own chat shows. Switch "
-        .. "PinnoUI chat off and on to try again.",
-    standin = "Another addon draws Daylight UI's chat its own way, so PinnoUI's chat stood down. Switch "
-        .. "PinnoUI chat off and on to try again once that addon lets go.",
+    classic = "Daylight UI's chat is on its Classic style, which PenUltimate UI's window does not frame. "
+        .. "PenUltimate UI's chat comes back with the Daylight style.",
+    background = "Daylight UI's Chat background was turned off, so PenUltimate UI's chat stood down and Daylight UI's "
+        .. "own chat shows. Switch PenUltimate UI chat off and on to draw it again; that turns the background back on.",
+    paint = "Daylight UI ended or refused PenUltimate UI's hold on the chat's look (another addon may hold it), so "
+        .. "Daylight UI's own chat shows. Switch PenUltimate UI chat off and on to try again.",
+    hook = "Daylight UI refused a hook PenUltimate UI's chat needs, so Daylight UI's own chat shows. Switch "
+        .. "PenUltimate UI chat off and on to try again.",
+    standin = "Another addon draws Daylight UI's chat its own way, so PenUltimate UI's chat stood down. Switch "
+        .. "PenUltimate UI chat off and on to try again once that addon lets go.",
 }
 WHY.dress, WHY.card, WHY.pass = WHY.hook, WHY.hook, WHY.hook
 WHY.input = WHY.paint
@@ -1291,7 +1291,7 @@ function ChatPanel.Request() request() end
 -- Runs the executor at once, for Daylight.WatchImports only: the holds go back before Daylight UI reads its settings.
 function ChatPanel.Settle() reconcile() end
 
--- Sets one of PinnoUI's chat settings and redraws PinnoUI's window, drawing only; nothing
+-- Sets one of PenUltimate UI's chat settings and redraws PenUltimate UI's window, drawing only; nothing
 -- is written to Daylight UI. A piece the redraw changes waits for the next frame's run. While
 -- the chat is not taken the value is only stored, for the next take. False when it cannot be stored.
 function ChatPanel.Set(key, value)
@@ -1315,7 +1315,7 @@ ns.Links.REDRAW[ChatPanel.KEY] = function(k, force)
     return true
 end
 
--- Puts a group of PinnoUI's own settings back: "text" (the unread count's font, size, color
+-- Puts a group of PenUltimate UI's own settings back: "text" (the unread count's font, size, color
 -- and opacity), "window" (the look and every rail window setting), "icons" (the header icons) or
 -- "field" (the typing field's highlight).
 local PARTS = { text = ChatPanel.TEXT_KEYS, window = ChatPanel.WINDOW_KEYS, icons = ChatPanel.ICON_KEYS,

@@ -1,5 +1,5 @@
 -- The Buffs page's Settings Preview (docs/tasks/p3-preview-surfaces.yaml): a buff bar and a debuff bar Daylight
--- UI's own bar code builds and styles (Daylight.Buffs.NewSample), dressed by PinnoUI's live paint
+-- UI's own bar code builds and styles (Daylight.Buffs.NewSample), dressed by PenUltimate UI's live paint
 -- (Buffs.PaintSample), on fixture auras. Only the client's part is played here, as the client does it:
 -- which auras a group takes, their order, their times and stacks, and the flow of the row. Exact by D17:
 -- tests/Parity/test_parity_buffs.lua compares it with the live bars. No unit or aura is read.
@@ -91,7 +91,7 @@ local function assigned(g, list, harmful)
     return out
 end
 
--- Gives view v's buttons their auras and places. PinnoUI's paint comes between, as Daylight UI's does,
+-- Gives view v's buttons their auras and places. PenUltimate UI's paint comes between, as Daylight UI's does,
 -- so the times and stacks are written into the texts it leaves the client.
 local function fill(v)
     local c, harmful = v.frame, v.scope == "debuff"

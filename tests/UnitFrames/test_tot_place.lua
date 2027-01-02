@@ -7,7 +7,7 @@ local load, ally = W.load, W.ally
 -- from the Target and scaled on its page; every layer it draws has a control with a reset.
 
 local REF = 1.2
-local KEY = "plugin.PinnoUI.targettarget"
+local KEY = "plugin.PenUltimateUI.targettarget"
 
 local function near(a, b, what, tol)
     T.truthy(math.abs(a - b) <= (tol or 1e-6), (what or "") .. ": " .. tostring(a) .. " vs " .. tostring(b))
@@ -37,12 +37,12 @@ end)
 
 T.test("tot place: the Target's saved spot places the first use; moving the Target later leaves it", function()
     local DUI, ns = load({ on = false, tot = ally(), target = true })
-    DUI.DB.Positions()["plugin.PinnoUI.target"] = { 100, -200 }
+    DUI.DB.Positions()["plugin.PenUltimateUI.target"] = { 100, -200 }
     ns.mod.db.targettarget.enabled = true
     ns.Player.TargetTarget.Apply()
     near(select(1, ns.TargetTarget.Offset()), 380, "beside the saved spot", 1e-6)
     local home = ns.Layout.Peek("targettarget").home
-    DUI.DB.Positions()["plugin.PinnoUI.target"] = { 300, -200 }
+    DUI.DB.Positions()["plugin.PenUltimateUI.target"] = { 300, -200 }
     near(select(1, ns.TargetTarget.Offset()), 380 - 200 * REF, "its own spot stays where it was", 1e-6)
     T.eq(ns.Layout.Peek("targettarget").home, home)
 end)
@@ -54,7 +54,7 @@ T.test("tot place: X and Y move it from the Target and save the spot; in a fight
     near(x, 400, "x, to the pixel", 1)
     near(y, -12, "y, to the pixel", 1)
     T.truthy(DUI.DB.Positions()[KEY], "saved as a move by hand")
-    T.isnil(DUI.DB.Positions()["plugin.PinnoUI.target"], "the Target's spot untouched")
+    T.isnil(DUI.DB.Positions()["plugin.PenUltimateUI.target"], "the Target's spot untouched")
     stub.EnterCombat()
     T.falsy(ns.TargetTarget.SetOffset(10, 10), "refused in a fight")
     near(select(1, ns.TargetTarget.Offset()), x, "unmoved", 1e-6)
@@ -68,7 +68,7 @@ T.test("tot place: its scale is its own mover's", function()
     local DUI, ns = load({ tot = ally() })
     T.truthy(ns.Daylight.Mover.SetPieceScale(KEY, 1.5))
     near(DUI.Movers.PieceScale(KEY), 1.5, "the target of target's")
-    near(DUI.Movers.PieceScale("plugin.PinnoUI.target"), 1, "the Target's unchanged")
+    near(DUI.Movers.PieceScale("plugin.PenUltimateUI.target"), 1, "the Target's unchanged")
     T.truthy(ns.Player.TargetTarget.ResetPart("scale"))
     near(DUI.Movers.PieceScale(KEY), 1)
 end)
@@ -99,7 +99,7 @@ T.test("tot page: every layer it draws has its color, opacity and size, each cha
     visit(ns, function(c, tab)
         local o = c.o
         if o.label then labels[o.label] = tab end
-        if not (o.get and o.set and o.reset) or o.label == "PinnoUI target of target" or off(c) then return end
+        if not (o.get and o.set and o.reset) or o.label == "PenUltimate UI target of target" or off(c) then return end
         T.truthy(o.reset.isDefault(), "at its default: " .. o.label)
         local v = o.get()
         if type(v) == "boolean" then
@@ -118,7 +118,7 @@ T.test("tot page: every layer it draws has its color, opacity and size, each cha
         T.truthy(o.reset.isDefault(), "reset: " .. o.label)
         swept = swept + 1
     end)
-    for _, label in ipairs({ "PinnoUI target of target", "Width (px)", "Height (px)", "Scale %", "X from target (px)",
+    for _, label in ipairs({ "PenUltimate UI target of target", "Width (px)", "Height (px)", "Scale %", "X from target (px)",
         "Y below target's top (px)", "Name color", "Name opacity (%)", "Name size (px)", "Percent color",
         "Percent opacity (%)", "Percent size (px)", "Caption color", "Caption opacity (%)", "Caption size (px)",
         "Border color", "Border opacity", "Border thickness (px)", "Bloom color", "Bloom opacity", "Bloom spread (px)",
@@ -140,7 +140,7 @@ end)
 T.test("tot page: the switch turns it on and off; Daylight UI's comes back", function()
     local DUI, ns = load({ on = false, tot = ally() })
     local sw
-    visit(ns, function(c) if c.o.label == "PinnoUI target of target" then sw = sw or c end end)
+    visit(ns, function(c) if c.o.label == "PenUltimate UI target of target" then sw = sw or c end end)
     T.truthy(sw, "the switch")
     ns.Workspace.Open("targettarget")
     sw.o.set(true)

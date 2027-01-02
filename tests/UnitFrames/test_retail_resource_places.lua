@@ -1,7 +1,7 @@
 local stub = require("stub")
 local RW = require("retailworld")
 
--- Where retail's class resources stand on PinnoUI's Player under the health (UnitFrames Resources.lua).
+-- Where retail's class resources stand on PenUltimate UI's Player under the health (UnitFrames Resources.lua).
 
 local function load(class, opts)
     opts = opts or {}
@@ -26,7 +26,7 @@ local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 local function box(ns, r)
     local u = ns.Geometry.Px(ns.Player.Frame().frame, 1)
     local point, _, at, x, y = r:GetPoint(1)
-    T.eq(point .. " " .. at, "TOPLEFT TOPLEFT", r.id .. " is placed by PinnoUI")
+    T.eq(point .. " " .. at, "TOPLEFT TOPLEFT", r.id .. " is placed by PenUltimate UI")
     return x / u, -y / u, (x + r:GetWidth()) / u, (r:GetHeight() - y) / u
 end
 

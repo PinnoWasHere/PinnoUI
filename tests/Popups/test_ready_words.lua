@@ -61,7 +61,7 @@ local function report(words)
 end
 local function clean() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 
-local CASES = os.getenv("PINNOUI_GAME") == "retail" and { { "PALADIN", 24275, "Hammer of Wrath" }, { "HUNTER", 53351, "Kill Shot" } }
+local CASES = os.getenv("PENULTIMATEUI_GAME") == "retail" and { { "PALADIN", 24275, "Hammer of Wrath" }, { "HUNTER", 53351, "Kill Shot" } }
     or { { "ROGUE", 14251, "Riposte" }, { "WARRIOR", 7384, "Overpower" }, { "WARRIOR", 6572, "Revenge" }, { "WARRIOR", 34428, "Victory Rush" },
         { "HUNTER", 1495, "Mongoose Bite" }, { "HUNTER", 19306, "Counterattack" }, { "PALADIN", 24275, "Hammer of Wrath" } }
 
@@ -132,7 +132,7 @@ if #CASES > 0 then
         clean()
     end)
 
-    T.test("ready words: the game's report and PinnoUI's word are one line, whichever comes first", function()
+    T.test("ready words: the game's report and PenUltimate UI's word are one line, whichever comes first", function()
         local _, _, stage = load(class, { [id] = name })
         report(name)
         T.eq(#stage.streams.notes.live, 1, "the report")

@@ -33,7 +33,7 @@ for _, kind in ipairs({ "PvPMatch", "Encounter", "Map", "ChallengeMode" }) do
         local add, blocked = C_UnitAuras.AddPrivateAuraAnchor, 0
         local function record(a)
             local id = add(a)
-            local header = _G.PinnoUIPartyHeader
+            local header = _G.PenUltimateUIPartyHeader
             if header and stub.AurasRestricted() and W.Private(header)[id] then blocked = blocked + 1 end
             return id
         end

@@ -4,12 +4,12 @@
 -- where your threat would pull (owner, 2026-12-03). It sizes for its Rows count and shrinks to
 -- the rows it shows, as Daylight UI's own window does (owner, 2026-12-12).
 --
--- It stands free, or docks beside or below a meter window of PinnoUI's and slides out of the
+-- It stands free, or docks beside or below a meter window of PenUltimate UI's and slides out of the
 -- meter's edge through a clip, as Daylight UI's own threat window slides from its panel
 -- (DaylightUI_InfoPanel/ThreatMeter.lua, TM.ApplySlide). A tab on the meter's edge slides it by
 -- hand until the next fight starts or ends.
 --
--- Daylight UI keeps the data, the secret-safe order and when the window shows; PinnoUI stands
+-- Daylight UI keeps the data, the secret-safe order and when the window shows; PenUltimate UI stands
 -- in for its threat window (Daylight.Take "threat") while this one is up. Settings:
 -- docs/specs/threat-parity.md.
 
@@ -23,7 +23,7 @@ local Threat = {}
 ns.Threat = Threat
 
 Threat.ID = "threat"        -- Daylight UI's built-in threat window
-Threat.KEY = "threat"       -- PinnoUI's instance key (no dot: the fade engine splits on dots)
+Threat.KEY = "threat"       -- PenUltimate UI's instance key (no dot: the fade engine splits on dots)
 Threat.HOVER_EVERY = 0.05   -- seconds between looks for the pointer near the edge tab
 Threat.TICK = 0.2           -- seconds between reads while it shows, as Daylight UI's
 Threat.PULL_PX = 2          -- the pull line, physical px (Structural Weight Standard)
@@ -53,8 +53,8 @@ Threat.ROW_STYLES = {
         textSize = 11, valueSize = 10, material = "Porcelain" },
 }
 
--- PinnoUI's own settings (px at local scale 1). Panel and row values as the meter's. rows is
--- the row count the window is sized for; it is PinnoUI's own, never Daylight UI's threat.rows.
+-- PenUltimate UI's own settings (px at local scale 1). Panel and row values as the meter's. rows is
+-- the row count the window is sized for; it is PenUltimate UI's own, never Daylight UI's threat.rows.
 local CHROMATIC = Threat.ROW_STYLES.chromatic
 Threat.DEFAULTS = {
     w = 280, rows = Threat.ROWS, header = 18, pad = 6, primaryV = 15, secondaryV = 10,
@@ -125,14 +125,14 @@ Threat.CONTENT_KEYS = { "header", "pad", "rowHeight", "rowGap", "trackHeight", "
     "numberFont", "outline", "shadow", "titleCase" }
 Threat.MIN_W, Threat.MAX_W = 100, 1200
 
--- While PinnoUI's threat window exists: { store, host, clip, p, grip, pull, held, live, dock,
+-- While PenUltimate UI's threat window exists: { store, host, clip, p, grip, pull, held, live, dock,
 -- slide, manual, tab, driver }.
 local inst
 local ticker, events, handles
 
 -- == Settings ==
 
--- The size rule, once per store (owner, 2026-12-12): a window starts at PinnoUI's width and
+-- The size rule, once per store (owner, 2026-12-12): a window starts at PenUltimate UI's width and
 -- Threat.ROWS rows, never at Daylight UI's threat window's size. A store whose size an earlier
 -- build copied from Daylight UI (its mark inherited) drops its height and the old mark, so it
 -- takes the default Rows count; its width stays. A height set by hand on such a store cannot be
@@ -754,7 +754,7 @@ function Threat.OutState(wanted, manual, unlocked, shown)
     return wanted == true
 end
 
--- Shown: PinnoUI's switch for the window, then Daylight UI's own rule (always in unlock).
+-- Shown: PenUltimate UI's switch for the window, then Daylight UI's own rule (always in unlock).
 function Threat.Wanted()
     if not inst then return false end
     return Threat.OutState(rule(), nil, Layout.Unlocked(), inst.store.shown)
@@ -942,18 +942,18 @@ end
 -- clip covers the mover frame and clips nothing; docked, it grows out of the meter's edge.
 local function build()
     local st = inst.store
-    local host = CreateFrame("Frame", "PinnoUIThreat", UIParent)
+    local host = CreateFrame("Frame", "PenUltimateUIThreat", UIParent)
     host:SetFrameStrata("MEDIUM")
     host:SetClampedToScreen(true)
     host:EnableMouse(false)
     inst.host = host
-    local clip = CreateFrame("Frame", "PinnoUIThreatDock", UIParent)
+    local clip = CreateFrame("Frame", "PenUltimateUIThreatDock", UIParent)
     clip:SetFrameStrata("MEDIUM")
     clip:EnableMouse(false)
     inst.clip = clip
     inst.level = clip:GetFrameLevel()
     inst.heights = {}
-    local p = Panel.New({ name = "PinnoUIThreatPanel", parent = clip, title = "", preset = Construct.PANEL.preset,
+    local p = Panel.New({ name = "PenUltimateUIThreatPanel", parent = clip, title = "", preset = Construct.PANEL.preset,
         w = st.w, h = Threat.SizesFor(st, 1).h, noDrag = true })
     inst.p = p
     local f = p.frame
@@ -969,7 +969,7 @@ local function build()
     inst.driver = CreateFrame("Frame", nil, UIParent)
     inst.driver:Hide()
     inst.driver:SetScript("OnUpdate", slideStep)
-    local tab = CreateFrame("Button", "PinnoUIThreatTab", UIParent)
+    local tab = CreateFrame("Button", "PenUltimateUIThreatTab", UIParent)
     tab:SetFrameStrata("MEDIUM")
     tab:SetAlpha(0)
     tab:Hide()
@@ -981,7 +981,7 @@ local function build()
     inst.watcher = CreateFrame("Frame", nil, tab)
     inst.watcher:SetScript("OnUpdate", watch)
 
-    -- Where it goes first: left of PinnoUI's main meter, else under the middle.
+    -- Where it goes first: left of PenUltimate UI's main meter, else under the middle.
     local home = { x = 0, y = -200 }
     local meter = ns.Meter.Panel and ns.Meter.Panel("main")
     if meter and meter.frame.GetCenter then
@@ -992,7 +992,7 @@ local function build()
             home = { x = math.floor((cx * r - ux) - meter.frame:GetWidth() * r + 0.5), y = math.floor((cy * r - uy) + 0.5) }
         end
     end
-    Layout.Mover(host, Threat.KEY, "PinnoUI threat", home)
+    Layout.Mover(host, Threat.KEY, "PenUltimate UI threat", home)
 
     -- The grip stores the width and the nearest whole row count, and the frame snaps to it
     -- (Daylight UI's TM.Resized, ThreatMeter.lua:771-782).
@@ -1005,7 +1005,7 @@ local function build()
             Threat.Layout()
         end,
     })
-    Daylight.RegisterFade({ key = Threat.KEY, scope = "PinnoUI", path = "instances." .. Threat.KEY .. ".fade",
+    Daylight.RegisterFade({ key = Threat.KEY, scope = "PenUltimateUI", path = "instances." .. Threat.KEY .. ".fade",
         frames = function() return inst and inst.live and inst.p.frame:IsShown() and { inst.p.frame } or {} end }, "InfoPanel.threat")
 end
 
@@ -1044,7 +1044,7 @@ local function unlisten()
     handles = nil
 end
 
--- Whether PinnoUI draws the threat window: PinnoUI on, its threat module on, the source up.
+-- Whether PenUltimate UI draws the threat window: PenUltimate UI on, its threat module on, the source up.
 function Threat.Wants()
     return ns.ModuleOn("threat") and Daylight.Available("threat")
 end
@@ -1057,7 +1057,7 @@ local function unresolved()
     return not Daylight.Meter.RestorePrior(Threat.ID, saved)
 end
 
--- PinnoUI's window hidden, its updates, watchers and mover handle let go. The tab's manual
+-- PenUltimate UI's window hidden, its updates, watchers and mover handle let go. The tab's manual
 -- choice stays until a fight starts or ends, which the boundary listener still hears.
 local function stop()
     unlisten()
@@ -1080,7 +1080,7 @@ local function watchMeterList()
     ns.Meter.Listen(soon)
 end
 
--- Takes the threat window or gives it back, as the settings say. PinnoUI's window shows only
+-- Takes the threat window or gives it back, as the settings say. PenUltimate UI's window shows only
 -- while it stands in for Daylight UI's.
 function Threat.Apply()
     local open = unresolved()
@@ -1110,13 +1110,13 @@ function Threat.Apply()
     Threat.Layout()
 end
 
--- Removes PinnoUI's window and its updates and gives Daylight UI its threat window back.
+-- Removes PenUltimate UI's window and its updates and gives Daylight UI its threat window back.
 function Threat.Off()
     stop()
     Daylight.Give("threat")
 end
 
--- Sets one of PinnoUI's threat settings and redraws. While the window is off the value is only
+-- Sets one of PenUltimate UI's threat settings and redraws. While the window is off the value is only
 -- stored, for the next Apply. False when it cannot be stored.
 function Threat.Set(key, value)
     local store = Threat.Edit()

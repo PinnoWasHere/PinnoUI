@@ -4,7 +4,7 @@ local S = require("secondary_world")
 local G = require("party_world")
 require("former_look").Use()
 
--- Who interrupted a cast, on PinnoUI's cast bars (docs/tasks/kicked-by.yaml).
+-- Who interrupted a cast, on PenUltimate UI's cast bars (docs/tasks/kicked-by.yaml).
 
 local KICKER = "Player-1-0000KICK"
 local NAMED = "Kicked by Valeera"

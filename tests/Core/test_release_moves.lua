@@ -23,8 +23,13 @@ local function meant(game, name, to, new)
     return false
 end
 
+-- A release before the rename (docs/DECISIONS.md D46) recorded its places under the old name. Each has to stand under the new one.
+local function named(text) return (text:gsub("PinnoUI", "PenUltimateUI")) end
+
 local function moved(game, was, now, out)
-    for name, v in pairs(was) do
+    for old, v in pairs(was) do
+        local name = named(old)
+        v = named(v)
         local is = now[name] or "gone"
         if is ~= v and not meant(game, name, is) then out[#out + 1] = ("  %s: %s -> %s"):format(name, v, is) end
     end

@@ -4,7 +4,7 @@ local C = require("controls_world")
 local L = require("parts_lists")
 require("former_look").Use()
 
--- The 14 windows' field, chip and tab line on every other one Daylight UI draws (PinnoUI/Windows/WindowControls.lua, D22;
+-- The 14 windows' field, chip and tab line on every other one Daylight UI draws (PenUltimateUI/Windows/WindowControls.lua, D22;
 -- docs/tasks/global-controls-step3.yaml), on Daylight UI's real builders in a fake game.
 
 local room, piece, drawn = C.room, C.piece, C.drawn
@@ -99,7 +99,7 @@ T.test("fields: a game's box the Skins dress is covered as wide as Daylight UI's
     local r, s = ns.WindowControls.Of(e), Kit.InputOf(e)
     T.truthy(r.on and off(s.bg, s.edge, s.lit), "it wears the look")
     T.eq(select(2, r.box.well:GetPoint(1)), s.bg, "its background covers Daylight UI's, which reaches past the box")
-    T.eq(#{ e:GetChildren() }, 0, "with no frame of PinnoUI's on it")
+    T.eq(#{ e:GetChildren() }, 0, "with no frame of PenUltimate UI's on it")
     R.noErrors()
 end)
 
@@ -153,7 +153,7 @@ T.test("chips: in the Auction House only Usable has a box, its fields and tabs w
     local ok, _, A = pcall(AHW.Load, { auctions = {} }, { before = function() stub.addonMeta.DaylightUI = { Version = "3.4" } end })
     stub.Load = real
     T.truthy(ok, tostring(_))
-    local ns = stub.plugin or _G.PinnoUI
+    local ns = stub.plugin or _G.PenUltimateUI
     L.ns = ns
     stub.RunTimers()
     R.set(ns, "enabled", true)
@@ -262,7 +262,7 @@ T.test("tabs: one with no word has the button's box, and the tab line along its 
     R.noErrors()
 end)
 
-T.test("fields, chips and tabs: Daylight UI's settings, a window switched off and PinnoUI's chat keep theirs, and a fight waits for nothing", function()
+T.test("fields, chips and tabs: Daylight UI's settings, a window switched off and PenUltimate UI's chat keep theirs, and a fight waits for nothing", function()
     local DUI, ns = load()
     local WC = ns.WindowControls
     local function made(name)
@@ -286,7 +286,7 @@ T.test("fields, chips and tabs: Daylight UI's settings, a window switched off an
     ns.ChatPanel.State = function() return "taken" end
     ns.Shells.Stale("chat")
     stub.RunTimers()
-    chat(false, "PinnoUI's chat, whose one chip is the Newest pill", true)
+    chat(false, "PenUltimate UI's chat, whose one chip is the Newest pill", true)
     ns.ChatPanel.State = state
     ns.Shells.Stale("chat")
     stub.RunTimers()
@@ -349,7 +349,7 @@ T.test("fields: the group finder's note, drawn by hand there, is a field too, an
     R.noErrors()
 end)
 
-T.test("fields: the check boxes of unlock mode's and test mode's box are PinnoUI's switch", function()
+T.test("fields: the check boxes of unlock mode's and test mode's box are PenUltimate UI's switch", function()
     local DUI, ns = load()
     local shown = { a = true, b = false }
     local U = DUI.TestBox.Unlock

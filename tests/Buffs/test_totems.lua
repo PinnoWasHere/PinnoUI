@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- PinnoUI's totem timers in the graphite housing (PinnoUI/Buffs/Totems.lua, Study 042-B B Graphite Instrument; Paper tags are
+-- PenUltimate UI's totem timers in the graphite housing (PenUltimateUI/Buffs/Totems.lua, Study 042-B B Graphite Instrument; Paper tags are
 -- test_totems_paper.lua's;
 -- docs/tasks/p2-totems.yaml) on Daylight UI's real action bars module, which moves the game's
 -- TotemFrame above its player frame and dresses each timer (Totems.lua). The fake TotemFrame is
@@ -100,7 +100,7 @@ local function gradient(t)
     return { g[2].r, g[2].g, g[2].b }, { g[3].r, g[3].g, g[3].b }
 end
 
--- Everything drawn on a timer except PinnoUI's housing (h's frames): each region's shown
+-- Everything drawn on a timer except PenUltimate UI's housing (h's frames): each region's shown
 -- state, alpha, colors and points, each frame's level and parent.
 local function snap(f, h)
     local skip = {}
@@ -215,7 +215,7 @@ T.test("totems: the housing sets nothing on the game's timers or Daylight UI's d
     local p1, rel1, rp1, x1, y1 = tf:GetPoint(1)
     local scale, parent = tf:GetScale(), tf:GetParent()
 
-    -- Every call that changes a frame, on the game's frames, counted while PinnoUI runs.
+    -- Every call that changes a frame, on the game's frames, counted while PenUltimate UI runs.
 
     local METHODS = { "SetPoint", "ClearAllPoints", "SetParent", "SetWidth", "SetHeight", "SetSize", "SetScale",
         "SetAttribute", "SetScript", "HookScript", "SetFrameLevel", "SetFrameStrata", "Show", "Hide", "SetShown",
@@ -302,7 +302,7 @@ T.test("totems: a recycled timer takes its new element; a new timer is housed af
 end)
 
 -- Daylight UI's first dress of a timer sets every texture under it to alpha 0 (Totems.lua
--- skinTotem hideArt), PinnoUI's housing included when it came first.
+-- skinTotem hideArt), PenUltimate UI's housing included when it came first.
 T.test("totems: a timer housed before Daylight UI first dresses it keeps its housing drawn", function()
     local _, ns = load({ alpha = true })
     switch(ns, true)
@@ -316,7 +316,7 @@ T.test("totems: a timer housed before Daylight UI first dresses it keeps its hou
     b.slot = 4
     ns.Totems.Apply()
     local _, h = houseOf(ns, b)
-    T.truthy(h, "housed by PinnoUI's own pass")
+    T.truthy(h, "housed by PenUltimate UI's own pass")
     gameUpdate()
     local S = ns.Style.TOTEMS
     local want = { [h.edge.top] = 1, [h.edge.left] = 1, [h.glow.top] = S.glowAlpha, [h.shadow.bottom] = S.shadowAlpha }
@@ -400,7 +400,7 @@ T.test("totems: off gives Daylight UI's look back and stops following its passes
     T.truthy(houseOf(ns, timers()[1]):IsShown(), "on again")
     ns.mod.db.enabled = false
     ns.Totems.Apply()
-    T.falsy(houseOf(ns, timers()[1]):IsShown(), "PinnoUI off takes it too")
+    T.falsy(houseOf(ns, timers()[1]):IsShown(), "PenUltimate UI off takes it too")
     noErrors()
 end)
 
@@ -478,7 +478,7 @@ T.test("totems: the shadow draws at its own opacity, after every update", functi
     noErrors()
 end)
 
-T.test("totems: a refused hook leaves PinnoUI off and nothing drawn", function()
+T.test("totems: a refused hook leaves PenUltimate UI off and nothing drawn", function()
     local _, ns = load()
     local hook = ns.me.Hook
     ns.me.Hook = function() return false end
@@ -703,8 +703,8 @@ end)
 T.test("totems: a reload in combat takes the timers once the fight ends, in each timer's element then", function()
     local DUI, ns = load({ login = false })
     local modules = DUI.DB.Active().modules
-    modules.PinnoUI = modules.PinnoUI or {}
-    modules.PinnoUI.totems = { enabled = true, look = "graphite" }
+    modules.PenUltimateUI = modules.PenUltimateUI or {}
+    modules.PenUltimateUI.totems = { enabled = true, look = "graphite" }
     stub.combat = true
     stub.FireEvent("PLAYER_LOGIN")
     stub.FireEvent("PLAYER_ENTERING_WORLD")
@@ -814,7 +814,7 @@ T.test("totems: an icon width not yet laid out bounds the housing as the settled
                 local tag = ("scale %s, size %d%%, icon width %s"):format(scale, size, bad)
                 local settled = sideways(DUI, ns, list)
 
-                -- PinnoUI's pass while every icon reads unsettled, then the icons settle.
+                -- PenUltimate UI's pass while every icon reads unsettled, then the icons settle.
 
                 local width = { zero = 0, negative = -22, secret = stub.Secret(22) }
                 for _, b in ipairs(list) do

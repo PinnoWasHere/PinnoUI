@@ -1,7 +1,7 @@
 local stub = require("stub")
 local PW = require("plates_world")
 
--- PinnoUI's combat text (CombatText.lua) beside the target's nameplate, which nothing may measure, and around the character.
+-- PenUltimate UI's combat text (CombatText.lua) beside the target's nameplate, which nothing may measure, and around the character.
 
 stub.onReset = stub.onReset or {}
 table.insert(stub.onReset, function() _G.C_CVar = nil end)
@@ -434,7 +434,7 @@ T.test("combat text: at logout the game's switches are as they were", function()
     T.eq(cvars.floatingCombatTextPetSpellDamage_v2, "0")
 end)
 
-T.test("combat text: Daylight UI leaves out what PinnoUI shows, and has it back after", function()
+T.test("combat text: Daylight UI leaves out what PenUltimate UI shows, and has it back after", function()
     local DUI, ns = load()
     local function read(kind) return DUI.API.GetSetting("general", "sct.kinds." .. kind .. ".on") end
     T.eq(read("hit"), false)
@@ -473,7 +473,7 @@ T.test("combat text: what Glowey's Essentials shows is left to it, and none of i
 end)
 
 -- Glowey's Essentials as NameplateText.lua ApplyReplace works: on, it keeps what the game's switches said and turns them off (on in a group),
--- off, it puts them back. Its handler runs before PinnoUI's.
+-- off, it puts them back. Its handler runs before PenUltimate UI's.
 T.test("combat text: Glowey's Essentials going on and off never leaves the game's numbers doubled or gone", function()
     local NAME = "floatingCombatTextCombatDamage_v2"
     local theirs, saved = {}, nil
@@ -491,7 +491,7 @@ T.test("combat text: Glowey's Essentials going on and off never leaves the game'
         stub.RunTimers()
     end
 
-    -- It is on as PinnoUI's comes up, as at a login.
+    -- It is on as PenUltimate UI's comes up, as at a login.
 
     glowey(true)
     turn(ns, true)
@@ -500,10 +500,10 @@ T.test("combat text: Glowey's Essentials going on and off never leaves the game'
     T.eq(cvars[NAME], "0")
     glowey(false)
     hit("nameplate1", "WOUND", "", 412)
-    T.eq(#lines(L), 1, "PinnoUI's alone")
+    T.eq(#lines(L), 1, "PenUltimate UI's alone")
     T.eq(cvars[NAME], "0")
     glowey(true)
-    T.eq(cvars[NAME], "0", "PinnoUI does not put the game's back under it")
+    T.eq(cvars[NAME], "0", "PenUltimate UI does not put the game's back under it")
     glowey(false)
     T.eq(cvars[NAME], "0")
     glowey(true)
@@ -519,7 +519,7 @@ T.test("combat text: Glowey's Essentials going on and off never leaves the game'
     clean()
 end)
 
-T.test("combat text: where Glowey's Essentials leaves you to Daylight UI's text, PinnoUI shows you", function()
+T.test("combat text: where Glowey's Essentials leaves you to Daylight UI's text, PenUltimate UI shows you", function()
     local theirs = { ["plateText.enabled"] = true, ["plateText.replace"] = false }
     local DUI, ns, L = load()
     local leave = essentials(ns, theirs)
@@ -826,7 +826,7 @@ T.test("combat text: a changed setting shows on every line of the preview at onc
     clean()
 end)
 
-T.test("combat text: Daylight UI's settings that do nothing meanwhile have no row, and are back with PinnoUI's off", function()
+T.test("combat text: Daylight UI's settings that do nothing meanwhile have no row, and are back with PenUltimate UI's off", function()
     local DUI, ns = load()
     local function shown()
         local out = {}
@@ -875,7 +875,7 @@ T.test("combat text: the sample of Daylight UI's messages has no gap for a kind 
         local before = #got
         sample.Next()
         T.truthy(#got > before, "message " .. i)
-        T.falsy(got[#got] == "hit" or got[#got] == "heal", "PinnoUI's own are not in it")
+        T.falsy(got[#got] == "hit" or got[#got] == "heal", "PenUltimate UI's own are not in it")
     end
     clean()
 end)

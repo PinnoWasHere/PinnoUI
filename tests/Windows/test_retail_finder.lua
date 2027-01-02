@@ -3,7 +3,7 @@ local R = require("reach")
 local LR = require("lfgretail")
 local FW = require("lfgfind")
 
--- Retail's group finder in PinnoUI's look (Study 078), on Daylight UI's real window and its fake game: the list of pages, Mythic+ and
+-- Retail's group finder in PenUltimate UI's look (Study 078), on Daylight UI's real window and its fake game: the list of pages, Mythic+ and
 -- Find a group. Each is opened, used and given back.
 
 local G = FW.G

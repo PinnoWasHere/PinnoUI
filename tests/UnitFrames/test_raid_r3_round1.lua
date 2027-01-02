@@ -69,11 +69,11 @@ T.test("raid R3 round 1: reticking the part on another size keeps the samples fr
     local R = ns.Raid
     test(DUI, true)
     T.eq(count(R), 20)
-    DUI.SetTestPartShown("plugin.PinnoUI.raid", false)
+    DUI.SetTestPartShown("plugin.PenUltimateUI.raid", false)
     stub.RunTickers()
     T.eq(count(R), 0)
     T.truthy(R.SetEditing(40))
-    DUI.SetTestPartShown("plugin.PinnoUI.raid", true)
+    DUI.SetTestPartShown("plugin.PenUltimateUI.raid", true)
     for tick = 1, 3 do
         stub.RunTickers()
         T.eq(count(R), 40, "after ticker callback " .. tick)

@@ -96,7 +96,7 @@ T.test("windows reach: the bags keep their function: clean up sorts, the slots a
     stub.RunTimers()
     T.eq(BW.Calls("SortBags"), 1, "clean up asked the game to sort")
     local b = ns.Windows.Body(f)
-    T.falsy(b:IsMouseEnabled(), "PinnoUI's body takes no clicks")
+    T.falsy(b:IsMouseEnabled(), "PenUltimate UI's body takes no clicks")
     R.under(b, f, f:GetName())
     R.noErrors()
 end)

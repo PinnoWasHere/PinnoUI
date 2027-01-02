@@ -28,7 +28,7 @@ local AT = { list = { x = 24, y = 65, over = 8, right = 1006, foot = 5 }, scroll
 -- The part of the game's encounter button that is its picture, as shares of the button.
 local PICTURE = { left = 0.5, right = 0.95, top = 0.1, bottom = 0.79 }
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
 local followed = false
 
 local function journal() return rawget(_G, "EncounterJournal") end

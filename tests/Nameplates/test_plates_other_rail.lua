@@ -4,7 +4,7 @@ require("former_look").Use()
 
 -- Enemy nameplates at the owner's settings (docs/tasks/p2-plates.yaml "other rail", 2026-12-17).
 -- Daylight UI: height 13, width 140, scale 1.2, other plates 0.85, the target 1.2 tall and 1.3
--- large. PinnoUI: rail 13, level 10 in a compartment 17 wide, both sets Fit name, length 170,
+-- large. PenUltimate UI: rail 13, level 10 in a compartment 17 wide, both sets Fit name, length 170,
 -- no overhangs. The rail stands down only off "above" or under another addon's claim; the level
 -- is drawn at its set size (D14) and a long name is cut off. A name the client keeps secret fits
 -- by anchors.

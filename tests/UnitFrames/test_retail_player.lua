@@ -2,7 +2,7 @@ local stub = require("stub")
 local RW = require("retailworld")
 require("former_look").Use()
 
--- PinnoUI on Daylight UI's fake retail game: what differs from Forever for every class.
+-- PenUltimate UI on Daylight UI's fake retail game: what differs from Forever for every class.
 
 local function load(class, opts)
     opts = opts or {}
@@ -36,14 +36,14 @@ local function place(r)
 end
 
 for class in pairs(RW.CLASSES) do
-    T.test("retail: a " .. class .. "'s resources show on PinnoUI's Player, clear of its body, and go back", function()
+    T.test("retail: a " .. class .. "'s resources show on PenUltimate UI's Player, clear of its body, and go back", function()
         local DUI, ns = load(class)
         stand(ns, true)
         above(ns)
         local u, mine = frames(DUI), ns.Player.Frame().frame
         for _, r in ipairs(u.Resources.order) do
             if r.at == "player" then
-                T.eq(r:GetParent(), mine, r.id .. " hangs on PinnoUI's frame")
+                T.eq(r:GetParent(), mine, r.id .. " hangs on PenUltimate UI's frame")
                 T.eq(r:IsVisible(), r.shown, r.id .. " is seen when Daylight UI shows it")
                 local edge, at, y = place(r)
                 T.eq(edge .. " " .. at, "BOTTOM TOP", r.id .. " stands on the frame's top")

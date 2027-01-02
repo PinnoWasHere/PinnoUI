@@ -1,8 +1,8 @@
 local stub = require("stub")
 local W = require("target_world")
 
--- The PvP frames' test world (PinnoUI/UnitFrames/Carriers.lua): the Target's world with enemy players on arena1 to arena3. o.units: how
--- many are there at login (0); o.on: false leaves PinnoUI's off.
+-- The PvP frames' test world (PenUltimateUI/UnitFrames/Carriers.lua): the Target's world with enemy players on arena1 to arena3. o.units: how
+-- many are there at login (0); o.on: false leaves PenUltimate UI's off.
 
 local NAMES = { { "Dalinar", "WARRIOR", 1, "RAGE" }, { "Vivenna", "DRUID", 0, "MANA" }, { "Kelsier", "ROGUE", 3, "ENERGY" } }
 
@@ -35,6 +35,6 @@ local function load(o)
     return DUI, ns
 end
 
-local function button(i) return _G["PinnoUIArenaFrame" .. i] end
+local function button(i) return _G["PenUltimateUIArenaFrame" .. i] end
 
 return { load = load, carrier = carrier, seen = seen, button = button, setting = W.setting }

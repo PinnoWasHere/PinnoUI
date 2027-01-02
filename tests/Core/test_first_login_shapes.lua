@@ -3,7 +3,7 @@ local W = require("import_world")
 local F = require("first_login")
 local NAME, login, playNow = F.NAME, F.login, F.playNow
 
--- The setup guide opens on PinnoUI's card, and its button brings the whole look, with every piece on the screen and clear of the others.
+-- The setup guide opens on PenUltimate UI's card, and its button brings the whole look, with every piece on the screen and clear of the others.
 
 local SCREENS = { ["16:9"] = { 1920, 1080, 0.71 }, ["21:9"] = { 3440, 1440, 0.64 }, ["32:9"] = { 5120, 1440, 0.64 } }
 
@@ -27,36 +27,36 @@ local function pieces(DUI)
     return out
 end
 
--- Pieces that never show together: Daylight UI's own group frames PinnoUI's stand in for, the party and a raid, and one
+-- Pieces that never show together: Daylight UI's own group frames PenUltimate UI's stand in for, the party and a raid, and one
 -- raid size at a time (Daylight UI's spots stay as its fit leaves them). The reminders are off, and the welcome line, the notes and K.O.! come and go over the empty middle.
-local GROUPS = { "^unitframes%.arena$", "^unitframes%.party$", "^unitframes%.raid", "^plugin%.PinnoUI%.party$", "^plugin%.PinnoUI%.raid" }
-local PASSING = { ["buffs.reminders"] = true, welcome = true, ["combattext.notes"] = true, ["plugin.PinnoUI.bossdown"] = true }
+local GROUPS = { "^unitframes%.arena$", "^unitframes%.party$", "^unitframes%.raid", "^plugin%.PenUltimateUI%.party$", "^plugin%.PenUltimateUI%.raid" }
+local PASSING = { ["buffs.reminders"] = true, welcome = true, ["combattext.notes"] = true, ["plugin.PenUltimateUI.bossdown"] = true }
 local function group(key)
     for _, p in ipairs(GROUPS) do if key:find(p) then return true end end
     return false
 end
 
--- The healers' mana list is PinnoUI's or Daylight UI's, both at one spot. The other's empty holder stays shown.
-local HEALERS = { ["unitframes.healermana"] = true, ["plugin.PinnoUI.healermana"] = true }
+-- The healers' mana list is PenUltimate UI's or Daylight UI's, both at one spot. The other's empty holder stays shown.
+local HEALERS = { ["unitframes.healermana"] = true, ["plugin.PenUltimateUI.healermana"] = true }
 
--- Bosses and PvP opponents never come together, and Daylight UI's boss frames step aside for PinnoUI's.
-local PVP_OR_BOSS = { ["unitframes.arena"] = true, ["unitframes.boss"] = true, ["plugin.PinnoUI.boss"] = true, ["plugin.PinnoUI.arena"] = true }
+-- Bosses and PvP opponents never come together, and Daylight UI's boss frames step aside for PenUltimate UI's.
+local PVP_OR_BOSS = { ["unitframes.arena"] = true, ["unitframes.boss"] = true, ["plugin.PenUltimateUI.boss"] = true, ["plugin.PenUltimateUI.arena"] = true }
 
 local function apart(a, b)
     if HEALERS[a.key] and HEALERS[b.key] then return true end
     if a.key:find("^unitframes%.") and group(a.key) or b.key:find("^unitframes%.") and group(b.key) then return true end
-    if group(a.key) and (group(b.key) or b.key == "plugin.PinnoUI.arena") or group(b.key) and a.key == "plugin.PinnoUI.arena" then return true end
+    if group(a.key) and (group(b.key) or b.key == "plugin.PenUltimateUI.arena") or group(b.key) and a.key == "plugin.PenUltimateUI.arena" then return true end
     if PVP_OR_BOSS[a.key] and PVP_OR_BOSS[b.key] then return true end
     if PASSING[a.key] and PASSING[b.key] then return true end
     return a.l >= b.r - 1 or b.l >= a.r - 1 or a.b >= b.t - 1 or b.b >= a.t - 1
 end
 
 for shape, screen in pairs(SCREENS) do
-    T.test("first login at " .. shape .. ": one button brings the PinnoUI look, all of it on the screen", function()
+    T.test("first login at " .. shape .. ": one button brings the PenUltimate UI look, all of it on the screen", function()
         W.screen = screen
         local DUI = login()
         local page = DUI.Installer.pages.welcome
-        T.eq(page.picked, "pack:" .. NAME, "PinnoUI's card is picked")
+        T.eq(page.picked, "pack:" .. NAME, "PenUltimate UI's card is picked")
         T.truthy(page.go:IsShown(), "with its button")
         local file = playNow(DUI)
         local ns

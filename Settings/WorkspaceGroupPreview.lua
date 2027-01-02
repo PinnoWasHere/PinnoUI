@@ -498,8 +498,8 @@ GP.RAID = {
 }
 ns.WorkspaceIcons.Places("raid", GP.RAID)
 
--- entry (WorkspaceTheirs.Rows) with Daylight UI's lists of spells that scope's auras, "party" or "raid", hide or keep to. PinnoUI's rows
--- follow the lists, so while PinnoUI draws the group they show as they would with Daylight UI's frames on and as many icons as here.
+-- entry (WorkspaceTheirs.Rows) with Daylight UI's lists of spells that scope's auras, "party" or "raid", hide or keep to. PenUltimate UI's rows
+-- follow the lists, so while PenUltimate UI draws the group they show as they would with Daylight UI's frames on and as many icons as here.
 function GP.Lists(scope, B, entry)
     local of = {}
     entry.only = {}
@@ -519,7 +519,7 @@ function GP.Lists(scope, B, entry)
     return entry
 end
 
--- An entry with Daylight UI's switch for its raid frames in a party, which PinnoUI's raid follows too.
+-- An entry with Daylight UI's switch for its raid frames in a party, which PenUltimate UI's raid follows too.
 function GP.InParty()
     return { "UnitFrames.raid", "Frame", only = { ["raid.showInParty"] = true },
         as = function() return ns.Daylight.Holds("raid") and { ["raid.enabled"] = true } or nil end }
@@ -714,7 +714,7 @@ end
 
 -- == Portraits ==
 
--- The page's settings with the portraits on, whatever PinnoUI's and the page's switches say:
+-- The page's settings with the portraits on, whatever PenUltimate UI's and the page's switches say:
 -- the window dims the preview of a module that is off. over replaces some of them.
 local function portraitSettings(over)
     local t = Portrait.Read()

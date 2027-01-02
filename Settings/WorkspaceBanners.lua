@@ -1,6 +1,6 @@
 -- The Text banners page (D21, docs/tasks/text-banners.yaml): the switch, what all share, then a section a banner, its controls made
 -- from its layers in Style.BANNERS. Fonts, colors and times Daylight UI has settings for are those settings (Workspace.Consumed). Every
--- other control is one of PinnoUI's own banners settings, with its reset mark. Opening the page writes nothing.
+-- other control is one of PenUltimate UI's own banners settings, with its reset mark. Opening the page writes nothing.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -84,7 +84,7 @@ local function tint(b, l)
     }
 end
 
--- One row: the color's square where the color is PinnoUI's, and on a banner of its own the opacity where the layer has one.
+-- One row: the color's square where the color is PenUltimate UI's, and on a banner of its own the opacity where the layer has one.
 local function paint(b, l)
     return function(parent)
         local color, resetColor, desc
@@ -133,7 +133,7 @@ end
 local function zoneColor(l)
     local kept = l[1] == "Sub" and "One color shows as it is, and Same as the name shows the zone's PvP color when the name does."
         or "The zone's PvP color and One color show as they are."
-    return { consumed("QoL", l.setting, l[2] .. " color", "dropdown", l[1] ~= "Pvp" and kept .. " The others are PinnoUI's." or nil), consumed("QoL", l.setting .. "Custom", "Custom " .. l[2]:lower() .. " color", "color") }
+    return { consumed("QoL", l.setting, l[2] .. " color", "dropdown", l[1] ~= "Pvp" and kept .. " The others are PenUltimate UI's." or nil), consumed("QoL", l.setting .. "Custom", "Custom " .. l[2]:lower() .. " color", "color") }
 end
 
 -- The size of Daylight UI's talking head. Its public API finds no row that has a get of its own, so this is the row of its page.
@@ -169,7 +169,7 @@ local function section(b)
     local id = b[1]
     local rows = { { id == "boss" and check("bossOn", "Boss down", "K.O.! with the boss's name after a dungeon or raid boss dies, in place of the game's banner. "
         .. "The game's list of who got what stays.", {})
-        or check(id .. "On", "PinnoUI's look", "PinnoUI's font, cards and colors on this banner. Off gives Daylight UI's back at once.", { "banner." .. id }) } }
+        or check(id .. "On", "PenUltimate UI's look", "PenUltimate UI's font, cards and colors on this banner. Off gives Daylight UI's back at once.", { "banner." .. id }) } }
     if SIZES[id] then
         rows[#rows + 1] = "Size"
         rows[#rows + 1] = SIZES[id]
@@ -245,9 +245,9 @@ end
 Workspace.AddModule({
     id = "banners", label = "Text banners",
     enabled = "banners.enabled",
-    switch = check("enabled", "PinnoUI text banners", "Daylight UI's level up, zone title, quest progress, pull timer, reputation, death and landing "
-        .. "banners and its crowd control alert on PinnoUI's cards, in its font and colors. When they show, where and how they move stay Daylight UI's. "
+    switch = check("enabled", "PenUltimate UI text banners", "Daylight UI's level up, zone title, quest progress, pull timer, reputation, death and landing "
+        .. "banners and its crowd control alert on PenUltimate UI's cards, in its font and colors. When they show, where and how they move stay Daylight UI's. "
         .. "Off gives Daylight UI's look back at once.", IDS),
-    subtitle = "Daylight UI's banners on PinnoUI's cards",
+    subtitle = "Daylight UI's banners on PenUltimate UI's cards",
     tabs = tabs,
 })

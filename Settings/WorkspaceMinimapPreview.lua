@@ -1,4 +1,4 @@
--- The Minimap page's Settings Preview (docs/tasks/p3-preview-surfaces.yaml): PinnoUI's map border, shadow and
+-- The Minimap page's Settings Preview (docs/tasks/p3-preview-surfaces.yaml): PenUltimate UI's map border, shadow and
 -- strip drawn by the live code (Minimap.PaintSample, DressSample) on a frame of the map's size, with the texts
 -- picked for the strip in a sample's values (Daylight.Minimap.SampleTexts). The game has one map and draws it in
 -- one place, so a still stands in for it, and another for Daylight UI's meter while it docks between the map
@@ -18,7 +18,7 @@ ns.WorkspaceMinimapPreview = MP
 MP.ARROW = 32
 
 -- The map has the scale of Daylight UI's info panel, General's in it (PanelScale). The strip, the border and
--- the shadow are PinnoUI's own on the screen, at its scale.
+-- the shadow are PenUltimate UI's own on the screen, at its scale.
 local stage = ns.WorkspacePreview.NewStage({ "infopanel" }, true)
 local map, meter, set
 local texts = {}        -- Daylight UI's texts on the map: location, coords, clock and fps

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local R = require("reach")
 
--- Every shell Daylight UI makes in the fake game with all its modules, walked with each of PinnoUI's modules on and off and each stand-in
+-- Every shell Daylight UI makes in the fake game with all its modules, walked with each of PenUltimate UI's modules on and off and each stand-in
 -- taken and given back (docs/tasks/global-shell.yaml, fix1). Each box wears the shared look once, or is left out by a row with its reason:
 -- never both, never neither. A box of a maker MAKERS does not name fails the walk, so a new kind of box is looked at before it ships.
 
@@ -119,7 +119,7 @@ local function theirs(s)
     return n
 end
 
--- How many of PinnoUI's pieces show on shell s.
+-- How many of PenUltimate UI's pieces show on shell s.
 local function ours(ns, s)
     local b, n = ns.Shells.Box(s), 0
     if not b then return 0 end
@@ -167,7 +167,7 @@ T.test("walk: every box is dressed once or left out with a reason, through every
     local names = {}
     for key, d in pairs(ns.DEFAULTS) do if type(d) == "table" and d.enabled ~= nil and key ~= "windows" then names[#names + 1] = key end end
     table.sort(names)
-    T.truthy(#names >= 18, "PinnoUI's modules")
+    T.truthy(#names >= 18, "PenUltimate UI's modules")
     local function switch(key, v)
         ns.Daylight.SetOwn(key .. ".enabled", v)
         stub.RunTimers()
@@ -182,10 +182,10 @@ T.test("walk: every box is dressed once or left out with a reason, through every
         end
     end
 
-    -- Each stand-in: the player switches Daylight UI's own back on, then PinnoUI takes it again.
+    -- Each stand-in: the player switches Daylight UI's own back on, then PenUltimate UI takes it again.
     local stood = 0
     for what, path in pairs({ threat = "threat.enabled", ["meter:main"] = "meter.enabled", xpbar = "xp.enabled" }) do
-        T.truthy(ns.Daylight.Holds(what), "PinnoUI holds " .. what)
+        T.truthy(ns.Daylight.Holds(what), "PenUltimate UI holds " .. what)
         DUI:Set("InfoPanel", path, true)
         stub.RunTimers()
         T.falsy(ns.Daylight.Holds(what), what .. " given back")
@@ -207,15 +207,15 @@ T.test("walk: every box is dressed once or left out with a reason, through every
         end
     end
     R.set(ns, "otherOn", false)
-    for s in DUI.Style.Shells() do T.eq(ours(ns, s), 0, "off: nothing of PinnoUI's on " .. tostring(made[s])) end
+    for s in DUI.Style.Shells() do T.eq(ours(ns, s), 0, "off: nothing of PenUltimate UI's on " .. tostring(made[s])) end
     for _, id in ipairs({ "slots", "window", "pretty", "options", "units", "panels", "actions", "buffs", "chat", "threat", "meter", "minimap" }) do
         T.truthy(seen[id], "a box left out by " .. id .. " was walked")
     end
     for i = before + 1, #stub.errors do error(tostring(stub.errors[i]), 0) end
 end)
 
--- Whether the box button b sits in wears PinnoUI's look as it is drawn now, by the nearest frame with one: a window's body (Windows.lua) or a
--- shell (Shells.lua), and that frame's name. A piece inside a window goes by the window. nil: another part of PinnoUI holds the box, or it is
+-- Whether the box button b sits in wears PenUltimate UI's look as it is drawn now, by the nearest frame with one: a window's body (Windows.lua) or a
+-- shell (Shells.lua), and that frame's name. A piece inside a window goes by the window. nil: another part of PenUltimate UI holds the box, or it is
 -- Daylight UI's settings or setup, whose window wears the look and whose controls do not, or b is on the page the journal does not show (the
 -- journal has one body, the shown page's).
 local function boxWorn(DUI, ns, b, page)
@@ -260,7 +260,7 @@ T.test("walk: every button wears the look of the box it sits in, with each windo
                 local worn, name = boxWorn(DUI, ns, f, page)
                 seen[name or "none"] = (seen[name or "none"] or 0) + 1
                 if worn ~= nil and ns.WindowButtons.On(f) ~= worn then
-                    wrong[#wrong + 1] = ("%s: a button in %s is %s"):format(when, tostring(name), worn and "Daylight UI's" or "PinnoUI's")
+                    wrong[#wrong + 1] = ("%s: a button in %s is %s"):format(when, tostring(name), worn and "Daylight UI's" or "PenUltimate UI's")
                 end
             end
             f = EnumerateFrames(f)

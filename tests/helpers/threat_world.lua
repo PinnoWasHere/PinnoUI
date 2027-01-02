@@ -17,7 +17,7 @@ local SIX = {
     { name = "Navani", class = "PRIEST", value = 3224, scaled = 20 },
 }
 
--- PinnoUI with a stand-in for Daylight UI's threat module (as test_threat.lua's): o.list the
+-- PenUltimate UI with a stand-in for Daylight UI's threat module (as test_threat.lua's): o.list the
 -- rows, o.secret secret values, o.noMob no target. fx.wanted is Daylight UI's rule.
 local function fake(o)
     o = o or {}
@@ -49,14 +49,14 @@ local function fake(o)
     DUI.Set = function(_, scope, path, value)
         fx.writes[#fx.writes + 1] = scope .. ":" .. path .. "=" .. tostring(value)
         if scope == "InfoPanel" then fx.settings[path] = value end
-        if scope == "PinnoUI" and path == "threat.enabled" then ns.mod.db.threat.enabled = value; ns.Threat.Apply() end
+        if scope == "PenUltimateUI" and path == "threat.enabled" then ns.mod.db.threat.enabled = value; ns.Threat.Apply() end
         if scope == "InfoPanel" then DUI.Fire("SettingChanged", scope, path, value) end
         return true
     end
     return ns, fx
 end
 
--- PinnoUI on Daylight UI's real info panel with its main meter on: PinnoUI's meter and threat
+-- PenUltimate UI on Daylight UI's real info panel with its main meter on: PenUltimate UI's meter and threat
 -- window taken. o.before(DUI, ns) runs before they are applied.
 local function real(o)
     o = o or {}

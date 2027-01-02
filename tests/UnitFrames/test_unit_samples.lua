@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("target_world")
 
--- /dui test's samples of PinnoUI's Target, Focus, Pet, Target of target and Focus target (UnitSamples.lua, docs/tasks/test-samples.yaml).
+-- /dui test's samples of PenUltimate UI's Target, Focus, Pet, Target of target and Focus target (UnitSamples.lua, docs/tasks/test-samples.yaml).
 
 local KEYS = { "target", "focus", "pet", "targettarget", "focustarget" }
 local INST = { target = "Target", focus = "Focus", pet = "Pet", targettarget = "TargetTarget", focustarget = "FocusTarget" }
@@ -13,7 +13,7 @@ local function settle()
     for _ = 1, 3 do stub.RunTimers() end
 end
 
--- PinnoUI with the frames of on (all of them when nil), and no unit but the player. o: target_world's.
+-- PenUltimate UI with the frames of on (all of them when nil), and no unit but the player. o: target_world's.
 local function load(on, o)
     o = o or {}
     o.on = false
@@ -220,15 +220,15 @@ T.test("unit samples: the test box's own checkboxes hold", function()
     DUI.SetTestMode(true)
     local hidden = DUI.DB.Root().testHidden
     local s = sample(ns, "target")
-    hidden["plugin.PinnoUI.target.cast"], hidden.auras = true, true
+    hidden["plugin.PenUltimateUI.target.cast"], hidden.auras = true, true
     settle()
     T.falsy(s.cast.holder:IsShown(), "cast bar")
     T.eq(s.AuraSet().buff:GetAlpha(), 0, "auras")
-    hidden["plugin.PinnoUI.target.cast"], hidden.auras = nil, nil
+    hidden["plugin.PenUltimateUI.target.cast"], hidden.auras = nil, nil
     settle()
     T.truthy(s.cast.holder:IsVisible())
     T.truthy(s.AuraSet().buff:GetAlpha() > 0)
-    hidden["plugin.PinnoUI.pet"] = true
+    hidden["plugin.PenUltimateUI.pet"] = true
     settle()
     T.isnil(sample(ns, "pet"))
     T.truthy(visible(ns, "target"))

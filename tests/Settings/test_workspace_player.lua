@@ -1,13 +1,13 @@
 local stub = require("stub")
 
--- The player frame's page in PinnoUI Settings (PinnoUI/Settings/WorkspacePlayer.lua) on the real pinned
+-- The player frame's page in PenUltimate UI Settings (PenUltimateUI/Settings/WorkspacePlayer.lua) on the real pinned
 -- Daylight UI unit frames: listed whether the module is on or off, its tabs and sections, every
 -- control writing its own key through Player.Set and resetting it, a store round trip, combat
 -- (a size waits for the fight's end, a color applies at once), and the Settings Preview, an
 -- instance of its own on fixture values with no secure button and no unit events.
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Swing timer" }
-if os.getenv("PINNOUI_GAME") == "retail" then TABS[#TABS] = "Class resources" end
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then TABS[#TABS] = "Class resources" end
 
 local function unit()
     return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,

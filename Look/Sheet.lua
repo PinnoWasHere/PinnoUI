@@ -1,9 +1,9 @@
--- The comic page (Study 091; Style.SHEET): what a large window of PinnoUI's own stands on. The settings window and the first-time setup
+-- The comic page (Study 091; Style.SHEET): what a large window of PenUltimate UI's own stands on. The settings window and the first-time setup
 -- draw with it.
 --
 --   Sheet.Box      the window's box: its ink border, the white line round it and its flat shadow
 --   Sheet.Page     the paper between the head and the foot
---   Sheet.Head     the strip on top, with the logo in its warm red corner
+--   Sheet.Head     the strip on top, with the logo over its warm red corner
 --   Sheet.Foot     the strip along the bottom
 --   Sheet.Panel    a panel with an ink line round it, from its four corners, so any side may slant
 --   Sheet.Splash   a panel with rays and dots in the class's color, its foot rising to the right
@@ -75,12 +75,16 @@ function Sheet.PagePaint(o, W, H, s)
     Render.Paint(o.fill, S.paper, 1)
 end
 
-function Sheet.Head(host)
+-- lift: how many frame levels over host the logo lies, which hangs over the head's foot (nil: 9).
+function Sheet.Head(host, lift)
+    local over = CreateFrame("Frame", nil, host)
+    over:SetAllPoints(host)
+    over:SetFrameLevel(host:GetFrameLevel() + (lift or 9))
     local sun, dots = Media.COMIC.sun.file, Media.COMIC.inkDots.file
     local function art(sub, file) return tiled(host, "BACKGROUND", sub, file) end
     return { host = host, fill = solid(host, -6), rays = art(-5, sun), dots = art(-4, dots),
         corner = solid(host, -3), left = art(-2, sun), right = art(-2, sun), cornerDots = art(-1, dots),
-        ink = solid(host, 0), white = solid(host, 1), rule = solid(host, 2), logo = Render.Logo(host) }
+        ink = solid(host, 0), white = solid(host, 1), rule = solid(host, 2), logo = Render.Logo(over) }
 end
 
 -- The head of a W by H px window. live (a grip drag step at one scale): only the strip's rays and dots, which are cut anew as it widens. The
@@ -129,7 +133,7 @@ function Sheet.HeadPaint(o, W, H, s, live)
     patch(o.rule, square(e, foot, W - 2 * e, rule), C.ink)
     Render.SizeLogo(o.logo, host, px(L.high, s))
     o.logo:ClearAllPoints()
-    o.logo:SetPoint("LEFT", host, "TOPLEFT", px(L.x, s) * unit, -cy * unit)
+    o.logo:SetPoint("TOPLEFT", host, "TOPLEFT", px(L.x, s) * unit, -px(L.y, s) * unit)
 end
 
 -- The px from the window's left where the head is free, past the logo's corner.

@@ -3,14 +3,14 @@ local W = require("import_world")
 local F = require("first_login")
 local NAME, login, playNow, daylightOnly = F.NAME, F.login, F.playNow, F.daylightOnly
 
--- A player's first login with PinnoUI (Preset.lua, Daylight.OfferProfile and LeadGuide; Setup/; Former.Keep): the setup guide's
--- button brings the whole look (test_first_login_shapes.lua) and goes on into PinnoUI's own setup, and a profile the player has is
+-- A player's first login with PenUltimate UI (Preset.lua, Daylight.OfferProfile and LeadGuide; Setup/; Former.Keep): the setup guide's
+-- button brings the whole look (test_first_login_shapes.lua) and goes on into PenUltimate UI's own setup, and a profile the player has is
 -- never touched.
 
 T.test("first login: the ready-made profile shows class and spec icons over friendly names and on the meter", function()
     local DUI, ns = login(playNow((login())))
     T.eq(DUI.DB.ActiveName(), NAME)
-    T.truthy(ns.Daylight.ClassIconsHeld(), "PinnoUI's icons")
+    T.truthy(ns.Daylight.ClassIconsHeld(), "PenUltimate UI's icons")
     T.eq(DUI:GetModule("Nameplates").db.friendly.classIcon, "above")
     local badge = ns.Meter.Panel("main").o.badge
     T.truthy(badge and badge.size >= 16 and badge.alpha == 1, "a meter row has room for one")
@@ -18,7 +18,7 @@ T.test("first login: the ready-made profile shows class and spec icons over frie
     T.eq(table.concat({ DUI.Style.ClassIcon("MAGE", 64) }, " "), table.concat({ ns.Media.ClassSymbol("MAGE", px, 64) }, " "), "the guild's list")
 end)
 
-T.test("PinnoUI on a character already set up: its setup opens by itself, and closing it changes nothing and ends the asking", function()
+T.test("PenUltimate UI on a character already set up: its setup opens by itself, and closing it changes nothing and ends the asking", function()
     local DUI, ns = login(daylightOnly())
     T.falsy(DUI.InstallerUI.IsShown(), "Daylight UI's own guide stays closed")
     T.truthy(ns.Setup.IsOpen())
@@ -28,19 +28,19 @@ T.test("PinnoUI on a character already set up: its setup opens by itself, and cl
     T.eq(after.profileData["DPS/Tank"].modules.ActionBars.look.border, 4, "the player's own profile is as it was")
     DUI, ns = login(after)
     T.eq(DUI.DB.ActiveName(), "DPS/Tank")
-    T.falsy(ns.IsOn("enabled"), "PinnoUI draws nothing")
+    T.falsy(ns.IsOn("enabled"), "PenUltimate UI draws nothing")
     T.falsy(ns.Setup.IsOpen())
-    SlashCmdList.PINNOUI("setup")
-    T.truthy(ns.Setup.IsOpen(), "/pui setup brings it back")
+    SlashCmdList.PENULTIMATEUI("setup")
+    T.truthy(ns.Setup.IsOpen(), "/puui setup brings it back")
 end)
 
-T.test("after the guide's one button PinnoUI's setup goes on at its first question, once", function()
+T.test("after the guide's one button PenUltimate UI's setup goes on at its first question, once", function()
     local DUI, ns = login(playNow((login())))
     T.eq(DUI.DB.ActiveName(), NAME)
     T.truthy(ns.IsOn("enabled"), "it is on already")
     T.truthy(ns.Setup.IsOpen())
     T.eq(ns.Setup.Window().page, "colors")
-    T.eq(#ns.Setup.Window().steps, 3, "its places are PinnoUI's already")
+    T.eq(#ns.Setup.Window().steps, 3, "its places are PenUltimate UI's already")
     ns.Setup.Close()
     DUI, ns = login(W.logout())
     T.truthy(ns.IsOn("enabled"))
@@ -56,7 +56,7 @@ local function dark(ns)
     return table.concat(out, " ")
 end
 
-T.test("every window is dressed for a Daylight UI player new to PinnoUI and with the one-button setup, and after a reload", function()
+T.test("every window is dressed for a Daylight UI player new to PenUltimate UI and with the one-button setup, and after a reload", function()
     for who, file in pairs({ ["his own profile"] = daylightOnly(), ["the one button"] = playNow((login())) }) do
         for _, when in ipairs({ "the first login", "the next" }) do
             local DUI, ns = login(file)
@@ -73,7 +73,7 @@ T.test("a tester whose windows a test version turned off gets them back once; an
     local clean = login(daylightOnly()) and W.logout()
     local function tested(start, change)
         local file = W.copy(clean)
-        local mod = file.profileData["DPS/Tank"].modules.PinnoUI
+        local mod = file.profileData["DPS/Tank"].modules.PenUltimateUI
         mod.start, mod.windows = start, { schema = 7 }
         for id in SAVED:gmatch("%a+") do mod.windows[id .. "On"] = false end
         if change then change(mod.windows) end
@@ -82,7 +82,7 @@ T.test("a tester whose windows a test version turned off gets them back once; an
 
     local DUI, ns = login(tested(1))
     T.eq(dark(ns), "", "all on again")
-    for id in ALL:gmatch("%a+") do DUI:Set("PinnoUI", "windows." .. id .. "On", false) end
+    for id in ALL:gmatch("%a+") do DUI:Set("PenUltimateUI", "windows." .. id .. "On", false) end
     DUI, ns = login(W.logout())
     T.eq(dark(ns), ALL, "turned off after it: they stay off")
 
@@ -96,7 +96,7 @@ end)
 
 T.test("a player from before the new defaults keeps every part as it was, and is asked nothing", function()
     local file = daylightOnly()
-    file.profileData["DPS/Tank"].modules.PinnoUI = { player = { enabled = true }, comic = 1 }
+    file.profileData["DPS/Tank"].modules.PenUltimateUI = { player = { enabled = true }, comic = 1 }
     local DUI, ns = login(file)
     T.falsy(DUI.InstallerUI.IsShown())
     T.falsy(ns.Setup.IsOpen())
@@ -104,5 +104,5 @@ T.test("a player from before the new defaults keeps every part as it was, and is
     for _, k in ipairs({ "target", "party", "raid", "plates", "actionbars", "minimap", "buffs", "windows", "tooltips" }) do
         T.falsy(ns.IsOn(k .. ".enabled"), k .. " stays off")
     end
-    T.eq(DUI:Get("PinnoUI", "minimap.size"), 250)
+    T.eq(DUI:Get("PenUltimateUI", "minimap.size"), 250)
 end)

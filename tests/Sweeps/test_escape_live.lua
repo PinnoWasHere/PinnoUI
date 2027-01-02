@@ -28,11 +28,11 @@ T.test("escape live: the Player frame itself is as wide as before", function()
             if type(c) == "table" and c.kind == "slider" and c.o.label == "Width" then box = c.field end
         end
     end
-    local before = _G.PinnoUIPlayerFrame:GetWidth()
+    local before = _G.PenUltimateUIPlayerFrame:GetWidth()
     box:SetFocus()
     box:SetText("420")
     box:GetScript("OnTextChanged")(box, true)
-    T.truthy(_G.PinnoUIPlayerFrame:GetWidth() > before, "the typing drew")
+    T.truthy(_G.PenUltimateUIPlayerFrame:GetWidth() > before, "the typing drew")
     box:GetScript("OnEscapePressed")(box)
-    T.eq(_G.PinnoUIPlayerFrame:GetWidth(), before)
+    T.eq(_G.PenUltimateUIPlayerFrame:GetWidth(), before)
 end)

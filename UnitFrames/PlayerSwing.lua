@@ -21,8 +21,8 @@
 -- secret; grace and late waits; the cast hold; weapons by slot; the client's range check and the
 -- range text; queued attack colors; Auto Shot's wind-up line and "Stop moving"; weapon icons;
 -- visibility modes. There is no combat log: a parried swing follows the client's re-report.
--- Daylight UI's swing.* rows are refused while PinnoUI stands in, so their meanings are
--- PinnoUI's replacements, adopted once (ledger 1.9ap). Each lane's OnUpdate runs only while its
+-- Daylight UI's swing.* rows are refused while PenUltimate UI stands in, so their meanings are
+-- PenUltimate UI's replacements, adopted once (ledger 1.9ap). Each lane's OnUpdate runs only while its
 -- swing runs or waits out its grace, and the reveal's only while it moves; nothing runs at rest.
 
 local _, ns = ...
@@ -585,7 +585,7 @@ function PS.New(I, o)
         if holder then return end
         local pf = I.Frame()
         local parent = pf and pf.frame:GetParent() or UIParent
-        local group = CreateFrame("Frame", live and "PinnoUIPlayerSwing" or nil, parent)
+        local group = CreateFrame("Frame", live and "PenUltimateUIPlayerSwing" or nil, parent)
         group:SetClipsChildren(true)
         group:EnableMouse(false)
         group:Hide()
@@ -1137,7 +1137,7 @@ function PS.New(I, o)
             state.movers[key] = true
             frame:ClearAllPoints()
             frame:SetPoint("CENTER", UIParent, "CENTER", home.x, home.y)
-            Layout.Mover(frame, key, "PinnoUI " .. key:gsub("^player%.", "player "), home)
+            Layout.Mover(frame, key, "PenUltimate UI " .. key:gsub("^player%.", "player "), home)
         end
         active(key, on == true)
     end
@@ -1663,7 +1663,7 @@ function PS.New(I, o)
             local lane = S.lanes[h.key]
             if alone(lane) and on and usable(lane) then
                 if not lane.pod then
-                    lane.pod = CreateFrame("Frame", live and ("PinnoUISwing" .. h.key) or nil, holder:GetParent() or UIParent)
+                    lane.pod = CreateFrame("Frame", live and ("PenUltimateUISwing" .. h.key) or nil, holder:GetParent() or UIParent)
                     lane.pod:SetSize(1, 1)
                     lane.pod:SetFrameLevel(lane.pod:GetFrameLevel() + Player.BODY_RISE)
                 end
@@ -1777,7 +1777,7 @@ function PS.New(I, o)
         if not (o.fade and me) then return end
         if not state.fadeOn then
             local list = {}
-            state.fadeOn = Daylight.RegisterFade({ key = PS.MOVER, scope = "PinnoUI", path = "instances." .. I.key .. ".swingFade",
+            state.fadeOn = Daylight.RegisterFade({ key = PS.MOVER, scope = "PenUltimateUI", path = "instances." .. I.key .. ".swingFade",
                 frames = function()
                     for i = 1, 4 do list[i] = nil end
                     if not state.taken then return list end

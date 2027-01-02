@@ -3,13 +3,13 @@
          client makes a TextureCoordTranslation only from XML. One whole tile a loop, so it loops
          with no seam; the speed is set with SetDuration. Daylight UI v2.8.2 BarFxSoft.xml lines
          6-15, reused under ledger 1.9bk. -->
-    <AnimationGroup name="PinnoUIDriftRight" looping="REPEAT" virtual="true">
+    <AnimationGroup name="PenUltimateUIDriftRight" looping="REPEAT" virtual="true">
         <TextureCoordTranslation duration="10" offsetU="-1" offsetV="0"/>
     </AnimationGroup>
-    <AnimationGroup name="PinnoUIDriftLeft" looping="REPEAT" virtual="true">
+    <AnimationGroup name="PenUltimateUIDriftLeft" looping="REPEAT" virtual="true">
         <TextureCoordTranslation duration="10" offsetU="1" offsetV="0"/>
     </AnimationGroup>
-    <AnimationGroup name="PinnoUIRise" looping="REPEAT" virtual="true">
+    <AnimationGroup name="PenUltimateUIRise" looping="REPEAT" virtual="true">
         <TextureCoordTranslation duration="10" offsetU="0" offsetV="1"/>
     </AnimationGroup>
 </Ui>

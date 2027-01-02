@@ -1,6 +1,6 @@
 local sweep = require("escape_sweep")
 
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
 
 sweep("portraits", 24)
 sweep("totems", 23)

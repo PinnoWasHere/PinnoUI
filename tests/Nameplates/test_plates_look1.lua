@@ -243,14 +243,14 @@ end)
 
 -- == Daylight UI's target highlight ==
 
-T.test("look1: the white target glow is Daylight UI's own ring; PinnoUI never writes its setting", function()
+T.test("look1: the white target glow is Daylight UI's own ring; PenUltimate UI never writes its setting", function()
     local DUI, ns = W.load()
     DUI:Set("Nameplates", "targetStyle", "glow")
     local p = W.show("nameplate1", W.mob())
     W.target("nameplate1")
     local s = skin(ns, p)
     T.truthy(p.glow:IsShown(), "Daylight UI's glow ring round the target")
-    T.falsy(ns.Plates.States()[p] and s.housing.under == p.glow, "not PinnoUI's bloom")
+    T.falsy(ns.Plates.States()[p] and s.housing.under == p.glow, "not PenUltimate UI's bloom")
     T.eq(DUI:Get("Nameplates", "targetStyle"), "glow", "left as the player set it")
     noErrors()
 end)
@@ -310,6 +310,6 @@ T.test("look1: a quest mob takes Daylight UI's quest tint, the unit's pair or th
     p.kind, p.questUnit = nil, nil
     ns.Plates.Repaint()
     sameColor((lo()), ns.Style.M028.reactions.HOSTILE[1], "not a quest mob: the pair")
-    T.eq(ns.Get("Nameplates.questColor"), nil, "no PinnoUI key named for Daylight UI's")
+    T.eq(ns.Get("Nameplates.questColor"), nil, "no PenUltimate UI key named for Daylight UI's")
     noErrors()
 end)

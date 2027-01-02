@@ -3,7 +3,7 @@
 --
 -- The housing is the 14 windows' own (Windows.lua drawButton) with their values: background, border, the primary action's top edge and the
 -- hover edge and tint, as textures of the button. Daylight UI's outline, band and fill are hidden under it. Its hover trace and glow stay
--- out while PinnoUI moves the button (ButtonMotion.lua), and else take the hover edge's color (Buttons.Ink). Its words, icon, sounds and clicks stay. No script or frame of PinnoUI's sits on a
+-- out while PenUltimate UI moves the button (ButtonMotion.lua), and else take the hover edge's color (Buttons.Ink). Its words, icon, sounds and clicks stay. No script or frame of PenUltimate UI's sits on a
 -- button, so it may run in a fight and on a protected one.
 
 local _, ns = ...
@@ -48,9 +48,9 @@ WindowButtons.LEFT_OUT = {
     { id = "drawn", why = "Windows.lua or WindowLists.lua draws it: a footer button, field, chip or tab of one of the 14 windows.", test = byWindows },
     { id = "window", why = "In one of the 14 windows whose own switch is off.", test = windowOff },
     { id = "claimed", why = "Another plugin draws the windows' tabs.", kinds = { tab = true }, test = claimed },
-    { id = "own", why = "PinnoUI's own frames, and the samples in its settings.", names = { "^PinnoUI" } },
+    { id = "own", why = "PenUltimate UI's own frames, and the samples in its settings.", names = { "^PenUltimateUI" } },
     { id = "options", why = "Daylight UI's settings and setup keep its own controls.", names = { "^DaylightUIOptions$", "^DaylightUIInstaller$" } },
-    { id = "chat", why = "While PinnoUI's chat is drawn, it hides these or draws them itself.", kinds = WindowButtons.CHAT,
+    { id = "chat", why = "While PenUltimate UI's chat is drawn, it hides these or draws them itself.", kinds = WindowButtons.CHAT,
         names = { "^DaylightUIChat$", "^DaylightUIChatPanel", "^DaylightUIChatSide" }, but = Shells.Whisper,
         held = function() return ns.ChatPanel.State() == "taken" end },
 }
@@ -69,7 +69,7 @@ local values                                        -- the shared look (Windows.
 local known = setmetatable({}, WEAK)                -- the frame a button's look is on -> its record (add)
 local ofShell = setmetatable({}, WEAK)              -- a Kit shell -> its record
 
--- A close button takes PinnoUI's X while the windows' look is on and nothing leaves its button out.
+-- A close button takes PenUltimate UI's X while the windows' look is on and nothing leaves its button out.
 DB.Crosses(function(b, x)
     local r = { d = { frame = b } }
     Motion.Cross(b, x, function() return on and WindowButtons.LeftOut(r) == nil end)
@@ -199,7 +199,7 @@ end
 local function add(d)
     local r = known[d.frame]
     if not r then
-        r = { d = d, on = false, over = false, hid = {} }   -- hid: the pieces Daylight UI last asked to show; o: PinnoUI's pieces, once drawn
+        r = { d = d, on = false, over = false, hid = {} }   -- hid: the pieces Daylight UI last asked to show; o: PenUltimate UI's pieces, once drawn
         known[d.frame] = r
         if d.shell then ofShell[d.shell] = r end
         DB.Watch(d, hears)
@@ -362,7 +362,7 @@ listen = function()
     listening = DW.OnSetting(function(scope, path)
         if type(path) ~= "string" then return end
         if on and path:lower():find("scale$") then Daylight.AfterCombat(rescale, "buttons.scale") end
-        if scope ~= "PinnoUI" then return end
+        if scope ~= "PenUltimateUI" then return end
         local fight = InCombatLockdown()
         if fight and LIT[path] then return relight() end
         if not isSwitch(path) then return end

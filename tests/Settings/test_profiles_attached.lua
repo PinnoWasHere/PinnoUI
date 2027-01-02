@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- What a look carries, setting by setting (PinnoUI/Settings/Profiles.lua carries). profiles_frames.lua compares the screen.
+-- What a look carries, setting by setting (PenUltimateUI/Settings/Profiles.lua carries). profiles_frames.lua compares the screen.
 
 local function errors() T.eq(table.concat(stub.errors, "\n"), "", "no Lua error") end
 

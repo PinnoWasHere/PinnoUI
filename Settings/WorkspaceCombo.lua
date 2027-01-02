@@ -1,6 +1,6 @@
 -- The Target page's Combo points tab (docs/tasks/p2-combo.yaml): for the Target's row, then the
--- nameplate's, the switch, the pips' width, height, spacing and place, then each layer PinnoUI
--- draws with its color, opacity and size. PinnoUI's controls go through Daylight.SetOwn with a
+-- nameplate's, the switch, the pips' width, height, spacing and place, then each layer PenUltimate UI
+-- draws with its color, opacity and size. PenUltimate UI's controls go through Daylight.SetOwn with a
 -- reset mark. The pips' size, spacing and place and the fill's colors are Daylight UI's own
 -- settings, shown here as its rows; the side, stretch and full color stay on its page. Opening the
 -- tab writes nothing.
@@ -30,8 +30,8 @@ end
 
 local function switch(parent)
     local get, set, reset = own("enabled")
-    return Controls.Check(parent, { label = "PinnoUI combo points",
-        desc = "Daylight UI's combo points on PinnoUI's Target frame, in PinnoUI's look: dark pips that "
+    return Controls.Check(parent, { label = "PenUltimate UI combo points",
+        desc = "Daylight UI's combo points on PenUltimate UI's Target frame, in PenUltimate UI's look: dark pips that "
             .. "fill with the combo color as they light. On from the start. Their size, place and colors are Daylight UI's combo "
             .. "point settings (Unit frames, Combo Points & Range), shown on this tab. "
             .. "Changes wait for the end of a fight. Off, this frame has no combo points.",
@@ -84,9 +84,9 @@ end
 -- One of Daylight UI's combo settings, the same row its own page shows (Workspace.Consumed): the
 -- pips' size, which is the housing's, and the fill's colors, which are the track's. Each is
 -- marked as Daylight UI's, with a line on what else it changes.
-local SIZE_REACH = "Daylight UI's setting: it stays when PinnoUI's combo points are off."
+local SIZE_REACH = "Daylight UI's setting: it stays when PenUltimate UI's combo points are off."
 local COLOR_REACH = "Daylight UI's setting: it also colors the combo points on the personal display "
-    .. "and on your target's nameplate, and stays when PinnoUI's combo points are off."
+    .. "and on your target's nameplate, and stays when PenUltimate UI's combo points are off."
 
 local function native(path, label, kind, desc, scope, range)
     return Workspace.Consumed(scope or "UnitFrames", path, { label = label, kind = kind or "slider", range = range,
@@ -110,7 +110,7 @@ local function rowRange(lo, hi)
     return Daylight.Combo.Limits(now("anchor"), now("side"), lo, hi)
 end
 
-local PLATE_REACH = "Daylight UI's nameplate setting: it stays when PinnoUI's nameplates are off."
+local PLATE_REACH = "Daylight UI's nameplate setting: it stays when PenUltimate UI's nameplates are off."
 
 local GLOW = function() return { { "pigment", "Combo point color (Daylight UI)" }, { "custom", "Custom" } } end
 
@@ -125,8 +125,8 @@ local function platePigmentGlow() return ns.Get("combo." .. K.glowSource) ~= "cu
 -- The nameplate rows, a fresh set for each page that shows them, in the Target's order: the
 -- Daylight UI's switch for the row; its width, height, spacing and place; then the fill, housing, edge,
 -- shadow and stroke. Daylight UI's own settings drive what it has (whether the row shows, the pips'
--- height and spacing, the fill's colors); PinnoUI's plate* settings the rest. The Enemy
--- nameplates page shows them too, so they are there with PinnoUI's Target off.
+-- height and spacing, the fill's colors); PenUltimate UI's plate* settings the rest. The Enemy
+-- nameplates page shows them too, so they are there with PenUltimate UI's Target off.
 
 -- Retail's row is your class's resource, whose colors are Daylight UI's own on its Class resources page.
 

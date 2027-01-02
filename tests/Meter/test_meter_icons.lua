@@ -26,7 +26,7 @@ end
 
 -- The file of a class's portrait n px high in collection (the shipped one when nil).
 local function art(ns, token, n, collection)
-    return "Interface\\AddOns\\PinnoUI\\Media\\PortraitIcons\\" .. (collection or ns.DEFAULTS.portraits.collection) .. "\\" .. token .. "-" .. n .. ".tga"
+    return "Interface\\AddOns\\PenUltimateUI\\Media\\PortraitIcons\\" .. (collection or ns.DEFAULTS.portraits.collection) .. "\\" .. token .. "-" .. n .. ".tga"
 end
 
 -- Whether badge shows the symbol of token (of its spec when given) at the size it is drawn.
@@ -196,7 +196,7 @@ T.test("meter icons: a file no smaller than the icon is drawn, so it stays sharp
     for _, c in ipairs(M.PORTRAIT_COLLECTIONS) do
         for _, token in ipairs(M.PORTRAIT_CLASSES) do
             for _, n in ipairs(M.PORTRAIT_ICONS) do
-                local path = M.PortraitIcon(c, token, n):gsub("^Interface\\AddOns\\PinnoUI\\", stub.PLUGIN_DIR):gsub("\\", "/")
+                local path = M.PortraitIcon(c, token, n):gsub("^Interface\\AddOns\\PenUltimateUI\\", stub.PLUGIN_DIR):gsub("\\", "/")
                 local fh = io.open(path, "rb")
                 T.truthy(fh, path)
                 T.eq(fh:seek("end"), 18 + 4 * n * n, path)

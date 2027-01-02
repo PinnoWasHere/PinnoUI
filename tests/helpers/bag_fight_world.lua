@@ -52,7 +52,7 @@ local function fight(during)
     local calls = Rec.Stop()
     stub.secure = false
     T.truthy(ok, tostring(err))
-    T.eq(table.concat(Rec.Bad(calls), "\n"), "", "PinnoUI on a slot in a fight")
+    T.eq(table.concat(Rec.Bad(calls), "\n"), "", "PenUltimate UI on a slot in a fight")
     T.eq(stub.lockErrors, 0, "nothing blocked: " .. tostring(next(stub.lockSites)))
     R.noErrors()
     return calls

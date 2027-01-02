@@ -1,9 +1,9 @@
--- PinnoUI's own profiles (docs/tasks/p3-settings-profiles.yaml, D20): several looks kept side by side, a switch
--- between them at the click, and a way back from the last switch. /pui and its words are here too.
+-- PenUltimate UI's own profiles (docs/tasks/p3-settings-profiles.yaml, D20): several looks kept side by side, a switch
+-- between them at the click, and a way back from the last switch. /puui and its words are here too.
 --
--- They live in PinnoUI's settings, so each Daylight UI profile has its own list:
+-- They live in PenUltimate UI's settings, so each Daylight UI profile has its own list:
 --   db.profiles = { id, active = id, saved = { [id] = { name, kind = "look" | "full", settings, places, once } } }
--- settings is an exact copy of PinnoUI's settings, places of what Daylight UI saves for its movers. Both are
+-- settings is an exact copy of PenUltimate UI's settings, places of what Daylight UI saves for its movers. Both are
 -- written when the profile is left, whatever its kind; the one in use holds neither. once = true on the one in use says
 -- that its look alone is used, and it then holds its own setup for the next time.
 --
@@ -11,8 +11,8 @@
 --   { guid, back = { daylight, list, id, entry, settings, places } }
 -- It is for the Daylight UI profile of that name with that list in it (db.profiles.id), and entry is the profile that was in use.
 --
--- A switch turns PinnoUI off (Daylight.StandDown), puts every setting in place at once and asks for a reload.
--- PinnoUI stays off until then, so no module runs on settings that were replaced under it.
+-- A switch turns PenUltimate UI off (Daylight.StandDown), puts every setting in place at once and asks for a reload.
+-- PenUltimate UI stays off until then, so no module runs on settings that were replaced under it.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -82,7 +82,7 @@ local function records(settings, live)
 end
 
 -- What a profile saves, as it stands: every setting but the profiles and the Settings window's own, and what each
--- table of Daylight UI's holds for each of PinnoUI's movers.
+-- table of Daylight UI's holds for each of PenUltimate UI's movers.
 local function take(db)
     local settings, places = {}, {}
     for k, v in next, db do
@@ -102,7 +102,7 @@ local function take(db)
 end
 
 -- The writes ({ table, key, value }) that put a copy in place of the live settings db and of the places.
--- A list can come in with a stranger's Daylight UI profile, so places go to PinnoUI's own movers alone, in the
+-- A list can come in with a stranger's Daylight UI profile, so places go to PenUltimate UI's own movers alone, in the
 -- tables Daylight UI has for them.
 local function putting(db, settings, places)
     local writes, new = {}, copy(settings)
@@ -197,7 +197,7 @@ local function carried(id, key, v, d, spec)
     return v ~= nil, v
 end
 
--- Store id's defaults, the keys that follow one and the values it declares. Nil for no store PinnoUI has.
+-- Store id's defaults, the keys that follow one and the values it declares. Nil for no store PenUltimate UI has.
 local function kindOf(id)
     local module = ({ party = ns.Party, raid = ns.Raid, raid10 = ns.Raid, raid20 = ns.Raid, [ns.XPBar.KEY] = ns.XPBar,
         [ns.Threat.KEY] = ns.Threat, [ns.ChatPanel.KEY] = ns.ChatPanel, [ns.MeterDetails.KEY] = ns.MeterDetails })[id]
@@ -220,7 +220,7 @@ local function upgrade(held)
     local settings = copy(held.settings)
     ns.Former.Keep(settings)
     ns.Former.Bring(settings)
-    local whole = { modules = { PinnoUI = settings } }
+    local whole = { modules = { PenUltimateUI = settings } }
     ns.Windows.Upgrade(whole)
     ns.Tooltips.Upgrade(whole)
     if type(settings.minimap) == "table" then ns.Minimap.Migrate(settings.minimap) end
@@ -456,7 +456,7 @@ local function returning(list, back, now)
 end
 
 local GONE = "That profile is gone."
-local LOADING = "PinnoUI's settings are not ready yet."
+local LOADING = "PenUltimate UI's settings are not ready yet."
 
 -- Runs change(list), which refuses or edits the list and can give more writes, and saves it all.
 local function save(db, change)
@@ -468,7 +468,7 @@ local function save(db, change)
     return true
 end
 
--- An edit of the list: true, or false and why. While PinnoUI is down nothing is saved, and Daylight.StoodDown says why.
+-- An edit of the list: true, or false and why. While PenUltimate UI is down nothing is saved, and Daylight.StoodDown says why.
 local function edit(change)
     if Daylight.StoodDown() then return false end
     local db = live()
@@ -583,9 +583,9 @@ end
 
 -- == Switching ==
 
--- Turns PinnoUI off, saves what is in use into its profile and puts in place what to(list, now, back) gives:
+-- Turns PenUltimate UI off, saves what is in use into its profile and puts in place what to(list, now, back) gives:
 -- the settings, the places, the id of the profile in use then and its entry. Every new table is whole before the first
--- write. PinnoUI stays off until the reload, or is back on the next frame when nothing was changed.
+-- write. PenUltimate UI stays off until the reload, or is back on the next frame when nothing was changed.
 local function switch(to)
     if Daylight.StoodDown() then return false end
     if InCombatLockdown() then return false, "You can switch profiles after the fight." end
@@ -606,7 +606,7 @@ local function switch(to)
             return writes
         end)
     end)
-    if ok then Daylight.AskReload("PinnoUI uses " .. name .. " after a reload. Reload now?") end
+    if ok then Daylight.AskReload("PenUltimate UI uses " .. name .. " after a reload. Reload now?") end
     return ok or false, why
 end
 
@@ -660,11 +660,15 @@ function Profiles.BackSays()
     return says or why
 end
 
--- == /pui and /pinline: the settings window, back, or unlock and test mode (Unlock.lua) ==
+-- == /puui, and the addon's names as commands: the settings window, back, or unlock and test mode (Unlock.lua) ==
 
-SLASH_PINNOUI1 = "/pui"
-SLASH_PINNOUI2 = "/pinline"
-SlashCmdList.PINNOUI = function(text)
+SLASH_PENULTIMATEUI1 = "/puui"
+SLASH_PENULTIMATEUI2 = "/pui"
+SLASH_PENULTIMATEUI3 = "/penultimate"
+SLASH_PENULTIMATEUI4 = "/pinno"
+SLASH_PENULTIMATEUI5 = "/pinnoui"
+SLASH_PENULTIMATEUI6 = "/pinline"
+SlashCmdList.PENULTIMATEUI = function(text)
     local words = (text or ""):lower():match("^%s*(.-)%s*$"):gsub("%s+", " ")
     if words == "" then return ns.Workspace.Toggle() end
     if words == "setup" then return ns.Setup.Open() end

@@ -13,7 +13,7 @@ local function player()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login, the player module on, V2 by default. o.saved is the player's store as a
+-- PenUltimate UI after login, the player module on, V2 by default. o.saved is the player's store as a
 -- reload finds it.
 local function load(o)
     o = o or {}

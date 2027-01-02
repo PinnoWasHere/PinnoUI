@@ -1,4 +1,4 @@
--- The short messages of Daylight UI's combat text, such as a spell that is ready or low health, in PinnoUI's comic letters (Study 096, C).
+-- The short messages of Daylight UI's combat text, such as a spell that is ready or low health, in PenUltimate UI's comic letters (Study 096, C).
 --
 -- Daylight UI still decides what is said, where, how large and for how long. This gives each line it draws the letters and the color, and
 -- has it pop up and swell away. The name of an ability that is ready stands on a beating burst (PowBurst.lua). The words may be hidden from
@@ -14,7 +14,7 @@ local M = S.note
 local Messages = {}
 ns.ShortMessages = Messages
 
--- Daylight UI's kinds of message -> how PinnoUI colors them, own for the color it has. One not named here, such as mana gained, keeps its color
+-- Daylight UI's kinds of message -> how PenUltimate UI colors them, own for the color it has. One not named here, such as mana gained, keeps its color
 -- and has no movement: it may come many times a second.
 local KINDS = { proc = "note", other = "note", buff = "note", combat = "note", rep = "note", honor = "note", shield = "own", low = "warn", debuff = "warn" }
 
@@ -102,9 +102,9 @@ local function onBurst(key, fs, size, lasts)
     Messages.Burst(key, key, fs, size, lasts)
 end
 
-local dressed = {}                  -- the texts in PinnoUI's letters -> what puts Daylight UI's back: { stream, critical }
+local dressed = {}                  -- the texts in PenUltimate UI's letters -> what puts Daylight UI's back: { stream, critical }
 
--- What a warning says of itself when it was drawn before PinnoUI asked to paint.
+-- What a warning says of itself when it was drawn before PenUltimate UI asked to paint.
 local WARNING = { kind = "low", stream = "notes", warning = true }
 
 -- A line just made has no info: it says nothing yet. A warning is its own text.
@@ -149,7 +149,7 @@ DC.OnCast(function(line, stream)
     if size then onBurst(line.frame, line.fs, size, lasts) end
 end)
 
--- Whether PinnoUI draws them.
+-- Whether PenUltimate UI draws them.
 function Messages.On() return ns.ModuleOn("combattext") and Text.Get("notes") end
 
 function Messages.Apply()
@@ -170,6 +170,6 @@ local READS = { enabled = true, notes = true, words = true, noteSource = true, N
     WordBurstColor = true }
 
 Daylight.Windows.OnSetting(function(scope, path)
-    if scope == "PinnoUI" and type(path) == "string" and (path == "enabled" or READS[path:match("^combattext%.(%w+)")]) then Messages.Apply() end
+    if scope == "PenUltimateUI" and type(path) == "string" and (path == "enabled" or READS[path:match("^combattext%.(%w+)")]) then Messages.Apply() end
 end)
 ns.me.On("Login", Messages.Apply)

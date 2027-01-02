@@ -17,7 +17,7 @@ end
 local attribute = GroupHeader.Attribute
 
 -- o: key (layout store, mover and test part), piece (Daylight UI's stand-in), switch
--- (PinnoUI's own setting), label (test part), reasons { master (PinnoUI's Enabled is off;
+-- (PenUltimate UI's own setting), label (test part), reasons { master (PenUltimate UI's Enabled is off;
 -- off when missing), off, refused, slots, cast, preferences, start }, unit(token) (a plain member token or nil), settings(),
 -- prepare(s) (true once every slot has its tile), visibility() (driver and why),
 -- preference(scope, path) (true when a Daylight UI setting needs a fresh apply),
@@ -296,6 +296,9 @@ function GroupHeader.MemberProps(prop, DEFAULTS, SETTINGS, follow)
     end
 end
 
+-- The sizes the Power tab holds.
+local POWER_SIZE = { stripHeight = true, stripGap = true }
+
 -- A group's sections for Follow global and Reset section (Links.lua), under each of its store ids:
 -- its Health, Edges, Rail or Text, and Power tabs. props are its settings, and health the groups its Health tab
 -- shows beside the fill, the well and the underline.
@@ -305,7 +308,7 @@ function GroupHeader.Sections(ids, props, health)
     for _, group in ipairs(health or {}) do section[group] = "health" end
     local keys = { health = { "lean" }, edges = {}, power = {}, rail = {}, text = {} }
     for _, p in ipairs(props) do
-        local list = keys[section[p[2]]]
+        local list = keys[POWER_SIZE[p[1]] and "power" or section[p[2]]]
         if list then list[#list + 1] = p[1] end
     end
     for _, id in ipairs(ids) do
@@ -674,9 +677,9 @@ end
 
 -- == The rows' icon look (Study 041-C B Quiet Helpful; docs/tasks/p2-group-auras.yaml) ==
 --
--- Daylight UI builds the live icons of a member's rows (me.AuraRow). PinnoUI paints them
+-- Daylight UI builds the live icons of a member's rows (me.AuraRow). PenUltimate UI paints them
 -- after each of Daylight UI's paints through a public "aura" painter that claims nothing and
--- returns at once for any button outside a PinnoUI row. A debuff's edge and halo stay the
+-- returns at once for any button outside a PenUltimate UI row. A debuff's edge and halo stay the
 -- client's and Daylight UI's.
 
 -- The look from settings s, or false while the Quiet look is off.
@@ -808,7 +811,7 @@ local function rescaled(at, was)
     return math.abs(at - was) > 1e-6 * was
 end
 
--- me.AuraRow builds a row's first buttons before PinnoUI gets its holder, so the painter keeps
+-- me.AuraRow builds a row's first buttons before PenUltimate UI gets its holder, so the painter keeps
 -- the parts of every container's buttons until its row is tracked: container -> { button -> parts }.
 local seen = setmetatable({}, { __mode = "k" })
 

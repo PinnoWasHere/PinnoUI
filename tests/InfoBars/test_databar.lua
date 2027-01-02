@@ -2,8 +2,8 @@ local stub = require("stub")
 local L = require("databar_parity")
 local A = require("angled")
 
--- PinnoUI on Daylight UI's data bar (PinnoUI/InfoBars/DataBar.lua, WorkspaceDataBar.lua; docs/tasks/databar-page.yaml): the line's form, thickness,
--- color and opacity, the length, the place, and Daylight UI's line back when PinnoUI or the bar is off or a plugin claims it.
+-- PenUltimate UI on Daylight UI's data bar (PenUltimateUI/InfoBars/DataBar.lua, WorkspaceDataBar.lua; docs/tasks/databar-page.yaml): the line's form, thickness,
+-- color and opacity, the length, the place, and Daylight UI's line back when PenUltimate UI or the bar is off or a plugin claims it.
 
 local LINE = "Line and border"
 
@@ -221,7 +221,7 @@ T.test("data bar: the length is Daylight UI's width, 30 to 100 percent, reset an
     o.reset.run()
     stub.RunTimers()
     T.eq(saved(w, "widthPct"), 60)
-    T.eq(w.ns.DEFAULTS.databar.length, nil, "PinnoUI has no length of its own")
+    T.eq(w.ns.DEFAULTS.databar.length, nil, "PenUltimate UI has no length of its own")
     clean()
 end)
 
@@ -242,7 +242,7 @@ T.test("data bar: Daylight UI's own width is in place through each layout, and a
         w.DUI.Movers.Apply("infopanel.databar")
         w.DUI.API.Off(handle)
         stub.RunTimers()
-        T.eq(saved(w, "widthPct"), 60, "PinnoUI " .. (on and "on" or "off"))
+        T.eq(saved(w, "widthPct"), 60, "PenUltimate UI " .. (on and "on" or "off"))
         T.eq(w.bar.frame:GetWidth(), math.floor(UIParent:GetWidth() * 0.6))
     end
 
@@ -422,7 +422,7 @@ T.test("data bar: an angle picked in a fight waits with the bar it is on", funct
     clean()
 end)
 
-T.test("data bar: PinnoUI off and on again makes no new pieces", function()
+T.test("data bar: PenUltimate UI off and on again makes no new pieces", function()
     local w = L.load()
     own(w, "lineForm", "slanted")
     local piece = slant(w).own
@@ -473,7 +473,7 @@ T.test("data bar: in a fight the line changes at once and the length waits, the 
     clean()
 end)
 
-T.test("data bar: PinnoUI off gives Daylight UI's line back at once in a fight", function()
+T.test("data bar: PenUltimate UI off gives Daylight UI's line back at once in a fight", function()
     local w = L.load()
     own(w, "lineForm", "slanted")
     own(w, "lineSize", 8)
@@ -481,7 +481,7 @@ T.test("data bar: PinnoUI off gives Daylight UI's line back at once in a fight",
     T.truthy(w.ns.Daylight.SetOwn("enabled", false))
     daylightLine(w, "off")
     T.truthy(w.ns.Daylight.SetOwn("enabled", true))
-    T.truthy(slant(w), "and PinnoUI's again")
+    T.truthy(slant(w), "and PenUltimate UI's again")
     stub.LeaveCombat()
     stub.RunTimers()
     T.truthy(slant(w))
@@ -679,6 +679,6 @@ T.test("data bar: a text at Daylight UI's accent has the class color, and any ot
     T.truthy(same({ DT.Ink({ ink = "white" }) }, S.INK.VALUE), "white")
     w.ns.Daylight.SetOwn("enabled", false)
     stub.RunTimers()
-    T.falsy(same({ DT.Ink({ ink = "accent", spot = 0.5 }) }, class), "the player's own with PinnoUI off")
+    T.falsy(same({ DT.Ink({ ink = "accent", spot = 0.5 }) }, class), "the player's own with PenUltimate UI off")
     clean()
 end)

@@ -1,9 +1,9 @@
 local stub = require("stub")
 local W = require("import_world")
 
--- A player's first login with PinnoUI and Daylight UI's setup guide (test_first_login, test_first_login_shapes).
+-- A player's first login with PenUltimate UI and Daylight UI's setup guide (test_first_login, test_first_login_shapes).
 
-local F = { NAME = "PinnoUI" }        -- the ready-made profile's
+local F = { NAME = "PenUltimateUI" }        -- the ready-made profile's
 
 local function press(b) b:GetScript("OnClick")(b, "LeftButton") end
 
@@ -28,7 +28,7 @@ function F.playNow(DUI)
     return W.logout()
 end
 
--- A profile the player set up in Daylight UI before PinnoUI came.
+-- A profile the player set up in Daylight UI before PenUltimate UI came.
 function F.daylightOnly()
     return W.without(function(D)
         D.Installer.Install("DPS/Tank")

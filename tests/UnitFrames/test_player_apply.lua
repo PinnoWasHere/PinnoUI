@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- PinnoUI's player frame (PinnoUI/UnitFrames/Player.lua), split from test_player.lua: the live frame's
+-- PenUltimate UI's player frame (PenUltimateUI/UnitFrames/Player.lua), split from test_player.lua: the live frame's
 -- bindings, start-up failures, and switches during Apply (player-apply-hardening).
 
 local function player(o)
@@ -12,7 +12,7 @@ local function player(o)
         leader = o.leader, pvp = o.pvp, level = o.level or 60 }
 end
 
--- PinnoUI on Daylight UI's unit frames after login, at 5120 x 1440 and UI scale 0.64. o.on
+-- PenUltimate UI on Daylight UI's unit frames after login, at 5120 x 1440 and UI scale 0.64. o.on
 -- turns the player module on (the Developer Studio's switch) and applies it.
 local function load(o)
     o = o or {}
@@ -39,7 +39,7 @@ end
 
 -- The live frame is nowhere: hidden, nothing held, Daylight UI's frame the player's again.
 local function givenBack(DUI, ns, what)
-    T.falsy(shown(ns), what .. ": PinnoUI's frame is not shown")
+    T.falsy(shown(ns), what .. ": PenUltimate UI's frame is not shown")
     T.falsy(ns.Player.StoodIn(), what .. ": no stand-in held")
     T.falsy(DUI.APIReport.StoodIn("player"), what .. ": Daylight UI records none")
     T.eq(setting(DUI, "player.enabled"), true, what .. ": Daylight UI's frame is the player's")
@@ -125,7 +125,7 @@ T.test("player A4: the reason names what is off", function()
     ns.mod.db.player.enabled = true
     ns.mod.db.enabled = false
     ns.Player.Apply()
-    T.truthy(tostring(ns.Player.Why()):find("Enabled", 1, true), "PinnoUI's own switch: " .. tostring(ns.Player.Why()))
+    T.truthy(tostring(ns.Player.Why()):find("Enabled", 1, true), "PenUltimate UI's own switch: " .. tostring(ns.Player.Why()))
     ns.mod.db.enabled = true
     DUI:Set("UnitFrames", "player.enabled", false)
     ns.Player.Apply()
@@ -189,7 +189,7 @@ T.test("player hardening: Daylight UI's frame taken back from a callback inside 
     end
     ns.mod.db.player.enabled = true
     ns.Player.Apply()
-    T.falsy(shown(ns), "PinnoUI's frame is not shown")
+    T.falsy(shown(ns), "PenUltimate UI's frame is not shown")
     T.falsy(ns.Player.StoodIn(), "no stand-in held")
     T.falsy(DUI.APIReport.StoodIn("player"), "Daylight UI records none")
     T.eq(setting(DUI, "player.enabled"), true, "Daylight UI's frame is the player's")
@@ -411,7 +411,7 @@ T.test("player hardening: a listener that fails to register leaves the first one
     T.truthy(shown(ns), "a clean retry")
 end)
 
--- Another plugin's SettingChanged callback switches Daylight UI's frame back on while PinnoUI's
+-- Another plugin's SettingChanged callback switches Daylight UI's frame back on while PenUltimate UI's
 -- stand-in is being taken, then asks for Apply (Codex round two): the take yields for good.
 for _, how in ipairs({ "player", "plugin" }) do
     T.test("player hardening: Daylight UI's frame switched back on during the take is a yield (" .. how .. ")", function()
@@ -448,7 +448,7 @@ for _, how in ipairs({ "player", "plugin" }) do
     end)
 end
 
-T.test("player hardening: a switch back on during a take PinnoUI started through me.Set names nobody", function()
+T.test("player hardening: a switch back on during a take PenUltimate UI started through me.Set names nobody", function()
     local DUI, ns = load({ on = false })
     local other = ns.API.For("OtherPlugin")
     local h
@@ -463,7 +463,7 @@ T.test("player hardening: a switch back on during a take PinnoUI started through
     ns.Player.Apply()
     givenBack(DUI, ns, "switched on during the take")
     local why = tostring(ns.Player.Why())
-    T.falsy(why:find("PinnoUI", 1, true), "PinnoUI is never who switched it back: " .. why)
+    T.falsy(why:find("PenUltimateUI", 1, true), "PenUltimate UI is never who switched it back: " .. why)
     T.truthy(why:find("something switched Daylight UI's player frame back on", 1, true), why)
 end)
 
@@ -533,14 +533,14 @@ local function playerSees(DUI, ns, what)
     local f = ns.Player.Frame().frame
     T.truthy(f:IsShown() and math.abs(f:GetScale() - DUI.Movers.Scale(key)) < 1e-6 and f:GetScale() > 1.2,
         what .. ": the mover's scale reaches the frame that shows (" .. f:GetScale() .. ")")
-    T.eq(rawget(_G, "PinnoUIPlayerFrame"), f, what .. ": the button's global name is the frame that shows")
+    T.eq(rawget(_G, "PenUltimateUIPlayerFrame"), f, what .. ": the button's global name is the frame that shows")
     ns.Daylight.Mover.SetPieceScale(key, 1)
 end
 
 T.test("player hardening: a layout listener that fails unwinds start-up, and the retry is laid out", function()
     local DUI, ns = load({ on = false })
-    DUI:Set("PinnoUI", "xp.enabled", false)
-    DUI:Set("PinnoUI", "healerMana.enabled", false)
+    DUI:Set("PenUltimateUI", "xp.enabled", false)
+    DUI:Set("PenUltimateUI", "healerMana.enabled", false)
     ns.Daylight.SetOwn("focustarget.enabled", false)
     if ns.Player.Boss then ns.Daylight.SetOwn("boss.enabled", false) end
     T.falsy(ns.Layout.Listening(), "nothing listens before the frame")

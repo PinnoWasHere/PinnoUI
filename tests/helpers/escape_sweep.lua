@@ -34,8 +34,8 @@ local function world(module, off)
     local DUI, ns = stub.LoadPlugin(opts)
     if off then
         local modules = DUI.DB.Active().modules
-        modules.PinnoUI = modules.PinnoUI or {}
-        DUI.DB.SetPath(modules.PinnoUI, off, false)
+        modules.PenUltimateUI = modules.PenUltimateUI or {}
+        DUI.DB.SetPath(modules.PenUltimateUI, off, false)
         stub.FireEvent("PLAYER_LOGIN")
     end
     DUI:Set("InfoPanel", "meter.enabled", true)
@@ -46,7 +46,7 @@ local function world(module, off)
     end
     if UNITS[module] then ns.Daylight.SetOwn(module .. ".enabled", true) end
 
-    -- The first time a bar loses a button, Daylight UI hides an empty frame on it for good, with PinnoUI off too.
+    -- The first time a bar loses a button, Daylight UI hides an empty frame on it for good, with PenUltimate UI off too.
 
     if module == "actionbars" then
         local all = DUI:Get("ActionBars", "bars.main.icons")
@@ -100,7 +100,7 @@ local function changes(a, b, path, out)
 end
 
 -- Settings Daylight UI 3.4 draws again one repaint late: a frame it sizes before its new scale or corners are on it keeps
--- the last size. Its own DUI:Set, with PinnoUI off, leaves the same widgets, so only what is saved is compared.
+-- the last size. Its own DUI:Set, with PenUltimate UI off, leaves the same widgets, so only what is saved is compared.
 local LATE = { ["general / Daylight UI scale"] = true, ["general / Corner rounding"] = true }
 
 local TYPED = { slider = true, stepper = true }

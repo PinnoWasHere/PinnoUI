@@ -43,7 +43,7 @@ end
 -- == B1: Daylight UI's three-color health gradient ==
 --
 -- Style.PaintBarStops lays four pieces of its own over the whole fill, one sublevel over it
--- (Style.lua:4221-4241, 4273-4289). PinnoUI cannot reach them, so the veil stays over them
+-- (Style.lua:4221-4241, 4273-4289). PenUltimate UI cannot reach them, so the veil stays over them
 -- above the track while they show.
 
 local function pieces(p)

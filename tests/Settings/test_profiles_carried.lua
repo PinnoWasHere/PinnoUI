@@ -1,11 +1,11 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- PinnoUI's saved profiles inside a Daylight UI profile that Daylight UI copies, shares, imports or resets, by
+-- PenUltimate UI's saved profiles inside a Daylight UI profile that Daylight UI copies, shares, imports or resets, by
 -- its own functions (DaylightUI/Profiles.lua Create, Snapshot, Encode, Decode, ImportInto, ResetPreset), and shared by
 -- two characters.
 
-local PLAYER = "plugin.PinnoUI.player"
+local PLAYER = "plugin.PenUltimateUI.player"
 
 local function errors() T.eq(table.concat(stub.errors, "\n"), "", "no Lua error") end
 
@@ -41,7 +41,7 @@ T.test("profiles carried: an export between a switch and its reload is the new s
     local DUI, ns = two()
     T.eq(ns.Profiles.Use(W.id(ns, "Raid")), true)
     local shared = export(DUI)
-    T.eq(shared.modules.PinnoUI.minimap.textSize, 11)
+    T.eq(shared.modules.PenUltimateUI.minimap.textSize, 11)
     T.eq(shared.positions[PLAYER][1], 40)
 
     -- Imported over it by another character, with the places kept, before the first one's next load.
@@ -141,7 +141,7 @@ T.test("profiles carried: what an earlier build has to give back to Daylight UI 
     errors()
 end)
 
-T.test("profiles carried: Daylight UI's export takes PinnoUI's settings, places and list whole", function()
+T.test("profiles carried: Daylight UI's export takes PenUltimate UI's settings, places and list whole", function()
     local DUI, ns = two()
     ns.Daylight.Mover.SetPieceScale(PLAYER, 1.5)
     local want, list = W.state(DUI, ns), W.text(ns.mod.db.profiles.saved)
@@ -155,11 +155,11 @@ T.test("profiles carried: Daylight UI's export takes PinnoUI's settings, places 
     errors()
 end)
 
-T.test("profiles carried: a stranger's list places PinnoUI's own frames alone", function()
+T.test("profiles carried: a stranger's list places PenUltimate UI's own frames alone", function()
     local DUI, ns = two()
     local shared = W.deep(DUI.Profiles.Decode(DUI.Profiles.Encode(DUI.Profiles.Snapshot())))
     local places
-    for _, e in pairs(shared.modules.PinnoUI.profiles.saved) do if e.name == "Raid" then places = e.places end end
+    for _, e in pairs(shared.modules.PenUltimateUI.profiles.saved) do if e.name == "Raid" then places = e.places end end
     places.gradients = { [PLAYER] = { 1, 0, 0 } }
     places.positions["unitframes.player"] = { 1, 1 }
     places.positions[5] = { 1, 1 }

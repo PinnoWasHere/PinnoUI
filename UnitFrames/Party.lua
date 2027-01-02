@@ -319,13 +319,13 @@ local function build(i, b, art, unit)
 end
 
 local function create()
-    holder = CreateFrame("Frame", "PinnoUIPartyHolder", UIParent)
+    holder = CreateFrame("Frame", "PenUltimateUIPartyHolder", UIParent)
     local w = Geometry.SizePx(UIParent)
     local home = { x = w and -Geometry.Px(UIParent, w * 0.35) or -460, y = 80 }
     holder:SetPoint("CENTER", UIParent, "CENTER", home.x, home.y)
     holder:SetSize(active.w, (PA.rail.h + PA.body.h + PA.strip.h + PA.strip.gap) * 4 / REF)
-    Layout.Mover(holder, "party", "PinnoUI party", home)
-    header = CreateFrame("Frame", "PinnoUIPartyHeader", holder, "SecureGroupHeaderTemplate")
+    Layout.Mover(holder, "party", "PenUltimate UI party", home)
+    header = CreateFrame("Frame", "PenUltimateUIPartyHeader", holder, "SecureGroupHeaderTemplate")
     header:Hide()
     header:SetAttribute("template", "SecureUnitButtonTemplate, PingableUnitFrameTemplate")
     header:SetAttribute("showParty", true)
@@ -339,7 +339,7 @@ local function create()
     header:SetAttribute("xOffset", 0)
     -- The header applies its sort to *every* included unit. Give self one
     -- fixed button outside the sorted slots, under the same visibility driver.
-    ownButton = CreateFrame("Button", "PinnoUIPartySelf", header, attribute(header, "template"))
+    ownButton = CreateFrame("Button", "PenUltimateUIPartySelf", header, attribute(header, "template"))
     ownButton:Hide()
     group.Adopt(header)
 end
@@ -415,7 +415,7 @@ local function preference(scope, path)
 end
 
 -- Daylight UI's raid frames in a party take it from us while that raid is on.
--- A stand-in turns Daylight UI's raid off, so PinnoUI's running raid counts too.
+-- A stand-in turns Daylight UI's raid off, so PenUltimate UI's running raid counts too.
 local function visibility()
     local prefer = Daylight.Setting("UnitFrames", "raid.showInParty")
     local enabled = Daylight.Setting("UnitFrames", "raid.enabled")
@@ -556,9 +556,9 @@ local function placePortraits()
 end
 
 group = ns.GroupHeader.New({
-    key = "party", piece = "party", switch = "party.enabled", label = "PinnoUI party", portraits = true,
+    key = "party", piece = "party", switch = "party.enabled", label = "PenUltimate UI party", portraits = true,
     reasons = {
-        master = "PinnoUI is turned off (Enabled, on PinnoUI's page in Daylight UI's options).",
+        master = "PenUltimate UI is turned off (Enabled, on PenUltimate UI's page in Daylight UI's options).",
         off = "The party is off.",
         refused = "Daylight UI's party is off or another owner controls it.",
         slots = "The party header could not prepare all five buttons.",

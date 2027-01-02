@@ -1,6 +1,6 @@
--- The combat text page: PinnoUI's own text (CombatText.lua), its look, what it shows and where, its size and time and each layer's color, made
+-- The combat text page: PenUltimate UI's own text (CombatText.lua), its look, what it shows and where, its size and time and each layer's color, made
 -- from Style.COMBAT_TEXT. Then what is left to Daylight UI: its other messages, and the game's own numbers. A setting of theirs that does
--- nothing while PinnoUI shows the same has no row meanwhile. Another addon that shows the same numbers is
+-- nothing while PenUltimate UI shows the same has no row meanwhile. Another addon that shows the same numbers is
 -- named, and its settings are never changed. Opening the page writes nothing.
 
 local _, ns = ...
@@ -36,7 +36,7 @@ local function others()
         local shows = { "your hits on enemies" }
         if theirs.hurt then shows[#shows + 1] = "the damage you take" end
         if theirs.heal then shows[#shows + 1] = "your healing" end
-        out[1] = ("%s is on and shows %s. PinnoUI leaves those out, so no number shows twice. To have them in PinnoUI's look, turn it off in /dui, "
+        out[1] = ("%s is on and shows %s. PenUltimate UI leaves those out, so no number shows twice. To have them in PenUltimate UI's look, turn it off in /dui, "
             .. "Plugins, Glowey's Essentials, Nameplate Damage."):format(ESSENTIALS, joined(shows))
     end
     if list[1] then
@@ -63,7 +63,7 @@ local function taken(id) return Text.Waits()[id] and ESSENTIALS .. " shows these
 
 local function switch(parent)
     local set, reset = own("enabled")
-    return Controls.Check(parent, { label = "PinnoUI combat text",
+    return Controls.Check(parent, { label = "PenUltimate UI combat text",
         desc = "Your hits beside your target's nameplate, and the damage and healing you take scrolling around your character, in a comic look. Daylight UI's combat text "
             .. "leaves those out meanwhile and keeps its other messages. Off gives them back at once.",
         get = function() return get("enabled") end, set = function(v) set(v == true) end, reset = reset })
@@ -104,7 +104,7 @@ local function try(parent)
         desc = "Plays made-up numbers where the real ones come. Target an enemy with a nameplate to see your hits beside it." })
 end
 
--- Shows the handles of what PinnoUI draws, those of these texts too.
+-- Shows the handles of what PenUltimate UI draws, those of these texts too.
 local function move(label, desc)
     return function(parent)
         return Controls.Action(parent, { label = label, desc = desc .. " Click again when you are done.", run = function() ns.Unlock.Toggle() end })
@@ -143,7 +143,7 @@ local text = {
     { amount("alpha", "Combat text opacity", { 0, 1 }, 100, 1, "%"),
         check("misses", "Show misses", "Dodges, parries, blocks and the like, on you and on enemies.") },
     { Workspace.Consumed("general", "damage.sctFont", { name = "Combat text font", kind = "dropdown", fonts = true,
-            desc = "Of every number and short message. Automatic is PinnoUI's comic letters. Words and numbers on a burst keep the burst's own." }),
+            desc = "Of every number and short message. Automatic is PenUltimate UI's comic letters. Words and numbers on a burst keep the burst's own." }),
         Workspace.Consumed("general", "sct.signs", { name = "Plus and minus signs", kind = "toggle",
             desc = "A - before the damage you take and a + before healing." }) },
     { check("schools", "Color hits by magic school", "Fire, Frost, Shadow and the others each have a color, on what you deal and what you take. "
@@ -191,12 +191,12 @@ local rows = Workspace.Binder({ store = function() return {} end, missing = func
 local Theirs, CP = ns.WorkspaceTheirs, ns.WorkspaceCombatTextPreview
 local draw, REST = CP.Draw, Theirs.REST
 
--- Whether PinnoUI's text is on, so Daylight UI leaves out your hits, the damage you take and your healing.
+-- Whether PenUltimate UI's text is on, so Daylight UI leaves out your hits, the damage you take and your healing.
 local function ours() return ns.ModuleOn("combattext") end
 
 -- == What of Daylight UI's own settings does something meanwhile ==
 
--- Its places, by its name for each: where that is, and what PinnoUI calls the settings of one there.
+-- Its places, by its name for each: where that is, and what PenUltimate UI calls the settings of one there.
 local PLACES = { notes = { card = CARD.above, "above you" }, heals = { card = CARD.right, "right of you" }, hits = { card = CARD.left, "left of you" } }
 local NAMES = { on = "Show messages", motion = "Movement", size = "Text size", critSize = "Ready spell size", align = "Alignment",
     life = "Time on screen", dist = "Travel distance", lines = "Most at once" }
@@ -219,7 +219,7 @@ local function anywhere(...)
     return false
 end
 
--- By key, or by label where a row has none: whether it does something while PinnoUI shows the numbers. One not named here does.
+-- By key, or by label where a row has none: whether it does something while PenUltimate UI shows the numbers. One not named here does.
 local function never() return false end
 local function plain() return not (get("notes") and ns.Render.Speaks(Text.Face())) end          -- in Daylight UI's own letters
 local function readied() return not get("notes") and anywhere("proc") end                   -- a ready spell comes as its critical ones do
@@ -248,7 +248,7 @@ local function comes(id)
     end
 end
 
--- The game's switches for what you hit are PinnoUI's while it shows that, or has the game show it in a group.
+-- The game's switches for what you hit are PenUltimate UI's while it shows that, or has the game show it in a group.
 local GAMES = { ["Damage you deal"] = true, ["Your pet's damage"] = true }
 local function free(row) return not (GAMES[row.item.label] and ours() and get("foes") ~= "off" and not taken("foe")) end
 
@@ -282,7 +282,7 @@ Workspace.AddModule({
                     Numbers = "Amounts" },
                 notes = { ["Top stream"] = comes("notes"), ["Right stream"] = comes("heals"), ["Left stream"] = comes("hits") } } }) },
         { id = "damage", label = "Game's numbers", specimen = draw.game, specimenHeight = CP.Px, preview = { note = "combatgame" },
-            rows = Theirs.Rows(nil, { { "damage", REST, shown = free, notes = { Style = "The game's own numbers over what you hit. While PinnoUI's text is on, "
+            rows = Theirs.Rows(nil, { { "damage", REST, shown = free, notes = { Style = "The game's own numbers over what you hit. While PenUltimate UI's text is on, "
                 .. "you see them in a group or an instance only." } } }) },
     },
     preview = { note = "combattext", parts = numberParts },

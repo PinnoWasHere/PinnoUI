@@ -10,7 +10,7 @@ local drawn = require("drawn")
 local PLAYER = { name = "Pinno", class = "DRUID", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,
     maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 
--- Loads PinnoUI, noting each file a texture asks to block for.
+-- Loads PenUltimate UI, noting each file a texture asks to block for.
 local function load(o)
     o = o or {}
     local asked = {}
@@ -135,7 +135,7 @@ T.test("immediate: every file of ours that a page with a preview names was loade
     local real = { SetTexture = W.SetTexture, SetStatusBarTexture = W.SetStatusBarTexture }
     for name, fn in pairs(real) do
         W[name] = function(self, file, ...)
-            if type(file) == "string" and file:find("PinnoUI", 1, true) and not held[file] then missing[file] = true end
+            if type(file) == "string" and file:find("PenUltimateUI", 1, true) and not held[file] then missing[file] = true end
             return fn(self, file, ...)
         end
     end
@@ -356,7 +356,7 @@ T.test("immediate: a section that comes back keeps its rows and its preview, unt
         W.Pick("general")
         T.truthy(ns.Player.Set("health.custom", { 0.1, 0.8, 0.3 }), "stored by no control of the page")
         stub.RunTimers()
-        T.truthy(work(ns, function() W.Pick("party"); stub.RunTimers() end) > 0, "one of PinnoUI's own is too")
+        T.truthy(work(ns, function() W.Pick("party"); stub.RunTimers() end) > 0, "one of PenUltimate UI's own is too")
 
         -- A new layout of the window lays every page out again.
 

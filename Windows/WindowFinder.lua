@@ -122,7 +122,7 @@ local function rail(n)
     end
 end
 
--- The shade of the card or filters beside the open page, whose ground PinnoUI draws.
+-- The shade of the card or filters beside the open page, whose ground PenUltimate UI draws.
 local function beside(n)
     local f = n.frame
     local p = f.pages[f.current]

@@ -1,8 +1,8 @@
--- PinnoUI's action button border (Study 033): Daylight UI's own action bar look settings held
--- at a flat edge, black ink by default, while the switch is on. PinnoUI paints nothing on the buttons, so
+-- PenUltimate UI's action button border (Study 033): Daylight UI's own action bar look settings held
+-- at a flat edge, black ink by default, while the switch is on. PenUltimate UI paints nothing on the buttons, so
 -- proc, pressed, hover, form, cooldown, range and charge effects stay Daylight UI's. The hold
 -- lives in the adapter (Daylight.ActionBars); this file picks the values and the lifecycle.
--- While held, the bar panel's fill can be held too, and a PinnoUI border drawn round each
+-- While held, the bar panel's fill can be held too, and a PenUltimate UI border drawn round each
 -- panel Daylight UI shows.
 
 local _, ns = ...
@@ -178,7 +178,7 @@ local function paged(style) return (style or styleOf()) == "page" end
 
 -- == The panel border ==
 
--- One PinnoUI border per Daylight UI bar panel: a plain frame of ours, the panel's child,
+-- One PenUltimate UI border per Daylight UI bar panel: a plain frame of ours, the panel's child,
 -- on all its points. The client carries it through the panel's show, hide, move, resize and
 -- fade, and Daylight UI's grouping hides the panels it folds into another. It is painted
 -- again after each Daylight UI paint of its panel and on its own size change.
@@ -293,7 +293,7 @@ local function follow(on)
     end)
 end
 
--- Holds the look while PinnoUI and the switch are on; gives the player's values back
+-- Holds the look while PenUltimate UI and the switch are on; gives the player's values back
 -- otherwise. A missing or refused hold writes nothing and the switch reads off again.
 local function hold()
     local on = ns.IsOn("enabled") and ns.IsOn("actionbars.enabled")
@@ -381,7 +381,7 @@ end
 local B = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = function() Workspace.Refresh() end, set = function() end, defaults = {} })
 
--- One of PinnoUI's own action bar settings: get, set, and its reset mark back to the
+-- One of PenUltimate UI's own action bar settings: get, set, and its reset mark back to the
 -- shipped default (nil for the fill: the player's own Daylight UI value).
 local function own(key)
     local path = "actionbars." .. key
@@ -398,7 +398,7 @@ local function borderOff() return noPanels() or not ns.IsOn("actionbars.panelBor
 
 local function noPanelsReason()
     if noHold() then return "Daylight UI does not offer the hold this needs." end
-    return "Daylight UI's bar panels cannot be found, so PinnoUI cannot draw round them."
+    return "Daylight UI's bar panels cannot be found, so PenUltimate UI cannot draw round them."
 end
 
 local function noFill() return noHold() or paged() end
@@ -426,7 +426,7 @@ end
 
 local function borderCheck(parent)
     local get, set, reset = own("panelBorder")
-    return Controls.Check(parent, { label = "PinnoUI panel border",
+    return Controls.Check(parent, { label = "PenUltimate UI panel border",
         desc = "A border round each bar panel Daylight UI draws (its Bar background). It shows while the action bar border is on.",
         get = function() return get() == true end, set = function(v) set(v == true) end,
         disabled = noPanels, reason = noPanelsReason, reset = reset })
@@ -566,12 +566,12 @@ end
 
 -- The page's switch, in its header.
 function ActionBars.Switch(parent)
-    return Controls.Check(parent, { label = "PinnoUI action bar border", desc = checkDesc,
+    return Controls.Check(parent, { label = "PenUltimate UI action bar border", desc = checkDesc,
         get = function() return ns.IsOn("actionbars.enabled") end,
         set = function(v) Daylight.SetOwn("actionbars.enabled", v == true); Workspace.Refresh() end,
         disabled = noHold,
         reason = function() return "Daylight UI does not offer the hold this needs." end,
-        reset = Workspace.DaylightReset("PinnoUI", "actionbars.enabled") })
+        reset = Workspace.DaylightReset("PenUltimateUI", "actionbars.enabled") })
 end
 
 -- The Action bars page (Workspace.lua).

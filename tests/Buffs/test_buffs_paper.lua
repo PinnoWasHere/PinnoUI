@@ -1,7 +1,7 @@
 local stub = require("stub")
 local H = require("pu_harness")
 
--- The buff and debuff bars beside the minimap under Paper tags (PinnoUI/Buffs/Buffs.lua, AuraPaper.lua), on Daylight UI's real Buffs
+-- The buff and debuff bars beside the minimap under Paper tags (PenUltimateUI/Buffs/Buffs.lua, AuraPaper.lua), on Daylight UI's real Buffs
 -- module.
 
 local function load(look)
@@ -43,6 +43,33 @@ T.test("buffs paper: the tag is the default, and every icon of both bars has one
         for i, v in ipairs({ r, g, b }) do T.near(v, ns.Style.AURA.paper.text[i], 1e-3) end
     end) > 0)
     T.truthy(kinds.buffs and kinds.debuffs, "both bars")
+end)
+
+T.test("buffs paper: a time and a stack count are dark letters with small ones and no shadow, and Daylight UI's shadow comes back", function()
+    local DUI, ns = load()
+    function stub.Widget:GetShadowOffset() return unpack(rawget(self, "__shadowOffset") or { 0, 0 }) end
+    table.insert(stub.onReset, function() stub.Widget.GetShadowOffset = nil end)
+    DUI:GetModule("Buffs").ns.Preview.Set(1, 12)
+    stub.RunTimers()
+    local M, seen, kept = ns.Media, 0, {}
+    local function shadow(fs)
+        local x, y = fs:GetShadowOffset()
+        return x .. " " .. y
+    end
+    each(ns, function(btn, rec)
+        if rec.parts.cooldown then return end
+        seen = seen + 1
+        kept[#kept + 1] = rec.parts
+        for _, fs in ipairs({ rec.parts.duration, rec.parts.count }) do
+            T.eq(fs:GetFont(), M.Fonts[M.SLANT], "the letters")
+            T.eq(shadow(fs), "0 0", "no shadow")
+        end
+    end)
+    T.truthy(seen > 0, "fixture: icons whose texts are Daylight UI's own")
+    ns.mod.db.buffs.enabled = false
+    ns.Buffs.Apply()
+    stub.RunTimers()
+    for _, parts in ipairs(kept) do T.eq(shadow(parts.duration), "1 -1", "Daylight UI's shadow") end
 end)
 
 T.test("buffs paper: a row has room for the tags, and Daylight UI's own back without them", function()
@@ -245,7 +272,7 @@ local function reloadedInRaid(saved)
         CreateFrame("Frame", "DebuffFrame", UIParent)
         stub.SetUnits({ player = { name = "Me", class = "ROGUE" } })
         stub.SetRestriction("Map", true)
-        _G.DaylightUIDB = { profileData = { Default = { modules = { PinnoUI = saved } } } }
+        _G.DaylightUIDB = { profileData = { Default = { modules = { PenUltimateUI = saved } } } }
     end })
     stub.RunTimers()
     return DUI, ns

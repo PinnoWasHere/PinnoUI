@@ -1,7 +1,7 @@
 local A = require("all_settings")
 local HOME, OWN, HIDES, load, built = A.HOME, A.OWN, A.HIDES, A.load, A.built
 
--- Every page of Daylight UI's that lives in PinnoUI whole has each of its rows there once. part of 2: the pages this file takes.
+-- Every page of Daylight UI's that lives in PenUltimate UI whole has each of its rows there once. part of 2: the pages this file takes.
 return function(part)
     local ids = {}
     for id in pairs(HOME) do ids[#ids + 1] = id end
@@ -9,7 +9,7 @@ return function(part)
     for i, id in ipairs(ids) do
         local at = HOME[id]
         if i % 2 == part % 2 then
-            T.test("all settings: " .. id .. ": each row is on PinnoUI's page once, hidden and at rest as it should be", function()
+            T.test("all settings: " .. id .. ": each row is on PenUltimate UI's page once, hidden and at rest as it should be", function()
                 local ns, DUI = load()
                 local O, R = DUI.Options, ns.Daylight.Rows
                 local times, controls = built(ns, at, id)

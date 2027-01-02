@@ -3,8 +3,8 @@ local W = require("chat_art_world")
 local E = require("chat_art_edges")
 
 -- The chat at a screen edge (docs/tasks/chat-edge.yaml), on Daylight UI's real chat module.
--- PinnoUI holds Daylight UI's "Chat input position" at "Under the panel", so Daylight UI's
--- holder keeps a strip under its panel (Chat.lua 688-690) and PinnoUI's field strip sits in
+-- PenUltimate UI holds Daylight UI's "Chat input position" at "Under the panel", so Daylight UI's
+-- holder keeps a strip under its panel (Chat.lua 688-690) and PenUltimate UI's field strip sits in
 -- it. Measured with the lines at the size the client lays them out (chat_art_edges, client).
 
 local SIDES = { "bottom", "right", "top", "left" }
@@ -12,7 +12,7 @@ local SIDES = { "bottom", "right", "top", "left" }
 -- UIParent scales: 1.406 and 1.2 physical px per UI unit on the fake 1080-high screen.
 local SCALES = { 1, 0.8533333 }
 
-T.test("chat edge: docked at each screen edge, PinnoUI's window and typing slot stay on the screen", function()
+T.test("chat edge: docked at each screen edge, PenUltimate UI's window and typing slot stay on the screen", function()
     local lines = {}
     for _, scale in ipairs(SCALES) do
         for _, edge in ipairs(SIDES) do
@@ -22,7 +22,7 @@ T.test("chat edge: docked at each screen edge, PinnoUI's window and typing slot 
                 for _, side in ipairs(SIDES) do
                     T.eq(m.holder[side], 0, what .. ": Daylight UI's holder inside the " .. side)
                     T.eq(m.lines[side], 0, what .. ": Daylight UI's lines inside the " .. side)
-                    T.truthy(m.window[side] < 1e-6, what .. ": PinnoUI's window inside the " .. side .. ", " .. m.window[side] .. " past")
+                    T.truthy(m.window[side] < 1e-6, what .. ": PenUltimate UI's window inside the " .. side .. ", " .. m.window[side] .. " past")
                     T.truthy(m.slot[side] < 1e-6, what .. ": the typing slot inside the " .. side .. ", " .. m.slot[side] .. " past")
                 end
                 local r = m.rects
@@ -34,7 +34,7 @@ T.test("chat edge: docked at each screen edge, PinnoUI's window and typing slot 
     io.write("    edges, past the edge docked at (UI units): " .. table.concat(lines, "; ") .. "\n")
 end)
 
--- Daylight UI places its lines. With PinnoUI's chat on they sit where Daylight UI's own chat
+-- Daylight UI places its lines. With PenUltimate UI's chat on they sit where Daylight UI's own chat
 -- puts them for the player's "Under the panel", and switching it off puts them back where the
 -- player's own input position puts them.
 
@@ -53,15 +53,15 @@ T.test("chat edge: the lines sit where Daylight UI's own chat puts them, on and 
     local own = rectOf(ns)
     T.truthy(under.b - own.b > 27.9, "fixture: Under the panel raises Daylight UI's panel by its strip")
 
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.RunTimers()
-    T.eq(ns.ChatPanel.State(), "taken", "PinnoUI draws the chat")
-    T.eq(DUI.APIReport.HeldBy("Chat", "boxInputAt"), "PinnoUI", "the input position held")
+    T.eq(ns.ChatPanel.State(), "taken", "PenUltimate UI draws the chat")
+    T.eq(DUI.APIReport.HeldBy("Chat", "boxInputAt"), "PenUltimate UI", "the input position held")
     T.eq(DUI:Get("Chat", "boxInputAt"), "below", "held Under the panel")
     same(rectOf(ns), under, "on: the lines where Daylight UI's own Under the panel puts them")
     same(E.Rect(W.Parts(ns).area), under, "on: the lines on Daylight UI's own spot for them")
 
-    DUI:Set("PinnoUI", "chat.enabled", false)
+    DUI:Set("PenUltimateUI", "chat.enabled", false)
     stub.RunTimers()
     T.isnil(DUI.APIReport.HeldBy("Chat", "boxInputAt"), "off: the hold released")
     T.eq(DUI:Get("Chat", "boxInputAt"), "bottom", "off: the player's own value")

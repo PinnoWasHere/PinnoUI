@@ -147,7 +147,7 @@ T.test("page cards: the strip of rays fills the room under the cards, and goes w
     local ns = O.world("player.enabled", true)
     local parent, _, _, lay = page(ns, { 3, 3 })
     T.eq(lay(700), 700)
-    local strip = parent.pinnoStrip
+    local strip = parent.puuiStrip
     local unit = ns.Geometry.Px(strip.frame, 1)
     local _, _, _, x, y = strip.frame:GetPoint(2)
     T.eq(math.floor(x / unit + 0.5), 900)
@@ -194,7 +194,7 @@ T.test("page cards: rows under what the page shows are drawn just after it, wher
         end
         local was = places(page.rows)
         stub.RunTimers()
-        T.isnil(page.child.pinnoLater, "none is left waiting")
+        T.isnil(page.child.puuiLater, "none is left waiting")
         for _, row in ipairs(page.rows) do
             if row.section and row.section.frame:IsShown() then T.truthy(row.section.drawn, "every card is drawn") end
             for _, c in ipairs(row.controls or {}) do

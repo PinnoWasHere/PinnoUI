@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("raid_world")
 
 -- R3: the rows that edit no setting key. Each tab but General opens on the size pick.
-local UNKEYED = { ["PinnoUI raid"] = true, ["Raid size"] = true, ["Copy from"] = true, action = true,
+local UNKEYED = { ["PenUltimate UI raid"] = true, ["Raid size"] = true, ["Copy from"] = true, action = true,
     ["Target outline"] = true, ["Target outline color"] = true, ["Custom target outline color"] = true }
 
 -- Whether label on tab is Daylight UI's own setting: its raid switch, the lists of spells, and all of Pets.
@@ -81,13 +81,13 @@ T.test("raid R1 page: the switch turns the raid on and off, opening tabs is pass
     T.eq(R.Settings().width, 160)
     T.isnil(ns.Layout.Peek("party"))
     visit(ns, function(c)
-        if c.o.label == "PinnoUI raid" then c.o.set(true) end
+        if c.o.label == "PenUltimate UI raid" then c.o.set(true) end
     end)
     T.eq(ns.Get("raid.enabled"), true)
     T.truthy(R.StoodIn(), R.Why())
     T.truthy(DUI.APIReport.StoodIn("raid"))
     visit(ns, function(c)
-        if c.o.label == "PinnoUI raid" then c.o.reset.run() end
+        if c.o.label == "PenUltimate UI raid" then c.o.reset.run() end
     end)
     T.eq(ns.Get("raid.enabled"), false)
     T.falsy(DUI.APIReport.StoodIn("raid"))

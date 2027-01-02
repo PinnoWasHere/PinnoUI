@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("player_world")
 local player, load, setting, shown = W.player, W.load, W.setting, W.shown
 
--- The player frame's appearance (PinnoUI/UnitFrames/Player.lua), split from test_player.lua to keep each
+-- The player frame's appearance (PenUltimateUI/UnitFrames/Player.lua), split from test_player.lua to keep each
 -- file under the runner's CPU budget: instances, presets as recipes and resets (P4a), the
 -- property groups (P4b), and the textures.
 
@@ -546,7 +546,7 @@ T.test("player P4b: the frame's fade area registers paint, wake and whole, float
     ns.mod.db.player.enabled = true
     ns.Player.Apply()
     local d = defs.player
-    T.eq(d.scope .. " " .. d.path, "PinnoUI instances.player.fade", "the store's fade table")
+    T.eq(d.scope .. " " .. d.path, "PenUltimateUI instances.player.fade", "the store's fade table")
     T.eq(type(d.paint), "function", "paint: the full-health and full-mana waits")
     T.eq(type(d.wake), "function", "wake")
     T.eq(d.whole, true, "whole")
@@ -675,7 +675,7 @@ T.test("player P4b: fonts, the class and custom health sources, the name color, 
     T.isnil(s["health.custom"], "no custom color outside custom mode")
     T.eq(s["name.source"], "class", "the name in its class color")
     T.isnil(s["powerText.align"], "inner is Daylight UI's default: nothing adopted")
-    T.eq(ns.Player.DEFAULTS["powerText.align"], "RIGHT", "and PinnoUI's default is the same end placement")
+    T.eq(ns.Player.DEFAULTS["powerText.align"], "RIGHT", "and PenUltimate UI's default is the same end placement")
     T.truthy(near3(s["missing.color"], { 0.1, 0.2, 0.3 }), "the missing region's color")
     T.eq(s["missing.alpha"], 0.4)
     T.truthy(near3(s["track.color"], { 0.4, 0.5, 0.6 }), "the track's color")
@@ -841,7 +841,7 @@ T.test("player P4b: detached power takes its own mover and width, draws no signa
     T.eq(f.power:GetParent(), h, "the power bar on it")
     T.eq(f.text.powerText:GetParent(), f.powerLayer, "its value text too")
     T.eq(f.px.total, H, "the frame keeps only the health")
-    T.truthy(DUI.Movers.Get(ns.Layout.MoverKey(P.POWER_MOVER)), "its own PinnoUI mover")
+    T.truthy(DUI.Movers.Get(ns.Layout.MoverKey(P.POWER_MOVER)), "its own PenUltimate UI mover")
     local own = {}
     for _, it in ipairs(f.list) do
         if it.host == "player:power" then own[#own + 1] = ("%s %d,%d,%d,%d"):format(it.key, it.x, it.y, it.w, it.h) end
@@ -993,7 +993,7 @@ T.test("player P4b: detached power and its fade adopt once from Daylight UI's ro
     T.eq(s.powerWidth, 150)
     T.eq(s.powerOwnFade, true)
     T.eq(s.powerFade.empty, true)
-    T.eq(s.powerFade.mode, "never", "the rest of its fade at PinnoUI's defaults")
+    T.eq(s.powerFade.mode, "never", "the rest of its fade at PenUltimate UI's defaults")
     T.eq(setting(DUI, "player.powerAt"), "free", "Daylight UI untouched")
 end)
 
@@ -1065,7 +1065,7 @@ T.test("player P4b: the flow look plays its template's motion, and draws still w
     T.truthy(t:IsShown(), "the arrows over the heal")
     T.truthy(t:GetHorizTile(), "tiled along the fill")
     local g = t.drift
-    T.truthy(g, "the drift from PinnoUI's Motion.xml")
+    T.truthy(g, "the drift from PenUltimate UI's Motion.xml")
     local anim = g:GetAnimations()
     T.eq(anim:GetObjectType(), "TextureCoordTranslation")
     T.eq(anim:GetOffset(), -1, "one tile a loop")
@@ -1078,7 +1078,7 @@ T.test("player P4b: the flow look plays its template's motion, and draws still w
     P.DriveLook()
     T.falsy(g:IsPlaying(), "motion off: still")
     local _, ns2 = load()
-    ns2.Render.DRIFT = "PinnoUINoSuchTemplate"
+    ns2.Render.DRIFT = "PenUltimateUINoSuchTemplate"
     T.truthy(ns2.Player.Set("predict.look", "flow"))
     local k2 = ns2.Player.Frame().predict.lookParts
     T.isnil(k2.arrows.drift, "no template: no motion")
@@ -1134,7 +1134,7 @@ local function appearanceControl(ns, label)
     end
 end
 
-T.test("player textures: each picker lists every PinnoUI material and every SharedMedia bar, health's curated three first", function()
+T.test("player textures: each picker lists every PenUltimate UI material and every SharedMedia bar, health's curated three first", function()
     local ok, err = pcall(function()
         local _, ns = load({ before = function()
             _G.LibStub = function(name)

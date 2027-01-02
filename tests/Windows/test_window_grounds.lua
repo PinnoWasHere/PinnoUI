@@ -18,7 +18,7 @@ local function made(fn)
         local f = create(...)
         local at = debug.traceback("", 2)
         if at:find("Windows/Windows.lua", 1, true) or at:find("Windows/WindowLists.lua", 1, true) then
-            if at:find("PinnoUI[/\\]Windows[/\\]Window") then out[#out + 1] = f end
+            if at:find("PenUltimateUI[/\\]Windows[/\\]Window") then out[#out + 1] = f end
         end
         return f
     end

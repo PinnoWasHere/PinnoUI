@@ -5,7 +5,7 @@ local W = require("plates_world")
 -- region anchored to the game's nameplate, GetPoint included ("StatusBar:GetPoint():
 -- Action[FrameMeasurement] failed because[Can't measure restricted regions]", seen in game on
 -- Forever 2026-12-16). The test world refuses every measurement Daylight UI's own nameplate code
--- never makes (plates_world.lua, "Restricted plates"); PinnoUI draws with none of them.
+-- never makes (plates_world.lua, "Restricted plates"); PenUltimate UI draws with none of them.
 
 local function skin(ns, p) return ns.Plates.States()[p] end
 local function noErrors(what) T.eq(table.concat(stub.errors, "\n"), "", what) end
@@ -37,16 +37,16 @@ end
 T.test("native1: the test world refuses addon code's GetPoint on a plate, as the client does", function()
     W.load()
     local p = W.show("nameplate1", W.mob("Duskbat"))
-    local probe = assert(loadstring("local bar = ... local pt = bar:GetPoint(1) return pt", "@PinnoUI/Probe.lua"))
+    local probe = assert(loadstring("local bar = ... local pt = bar:GetPoint(1) return pt", "@PenUltimateUI/Probe.lua"))
     local ok, err = pcall(probe, p.health)
     T.falsy(ok, "refused")
     T.truthy(tostring(err):find("StatusBar:GetPoint(): Action[FrameMeasurement] failed because[Can't measure "
         .. "restricted regions]", 1, true), tostring(err))
-    local own = assert(loadstring("local f = ... local pt = f:GetPoint(1) return pt", "@PinnoUI/Probe.lua"))
+    local own = assert(loadstring("local f = ... local pt = f:GetPoint(1) return pt", "@PenUltimateUI/Probe.lua"))
     T.truthy(pcall(own, CreateFrame("Frame", nil, UIParent)), "a frame off the plate answers")
-    local width = assert(loadstring("local f = ... local w = f:GetWidth() return w", "@PinnoUI/Probe.lua"))
+    local width = assert(loadstring("local f = ... local w = f:GetWidth() return w", "@PenUltimateUI/Probe.lua"))
     T.truthy(pcall(width, p.health), "a width Daylight UI reads itself answers")
-    local text = assert(loadstring("local f = ... local w = f:GetWidth() return w", "@PinnoUI/Probe.lua"))
+    local text = assert(loadstring("local f = ... local w = f:GetWidth() return w", "@PenUltimateUI/Probe.lua"))
     T.falsy(pcall(text, p.name), "a plate text's width is refused")
 end)
 
@@ -221,7 +221,7 @@ end)
 -- == The rail and Daylight UI's aura rows (Codex review of native fix 1, B1) ==
 --
 -- The rail stands across the bar, where Daylight UI centers its debuff row above the bar. These
--- read the debuff row's own anchor, placed by Daylight UI apart from PinnoUI.
+-- read the debuff row's own anchor, placed by Daylight UI apart from PenUltimate UI.
 
 local LONG = "Greater Duskbat of the Long Shadowed Vale"
 

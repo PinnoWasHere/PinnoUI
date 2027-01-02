@@ -38,7 +38,7 @@ T.test("tot: the switch takes Daylight UI's target of target; a secure button th
     T.eq(setting(DUI, "target.enabled"), true)
     local f = inst.Frame()
     local b = f.frame
-    T.eq(b:GetName(), "PinnoUITargetTargetFrame")
+    T.eq(b:GetName(), "PenUltimateUITargetTargetFrame")
     T.truthy(b:IsProtected())
     T.eq(b:GetAttribute("unit"), "targettarget")
     T.eq(b:GetAttribute("*type1"), "target")

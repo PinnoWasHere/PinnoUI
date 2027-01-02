@@ -5,9 +5,9 @@
 --
 -- windows.dataBarBorder gives the data bar's box the shared border, which Daylight UI leaves off it.
 --
--- Daylight UI's own pieces of a shell are hidden, PinnoUI's box (Render.Box) lies in their place on the shell's own frame, and nothing is
+-- Daylight UI's own pieces of a shell are hidden, PenUltimate UI's box (Render.Box) lies in their place on the shell's own frame, and nothing is
 -- moved. After each of Daylight UI's layouts the box is laid and painted, after each recolor its edge alone
--- (Daylight.Shells.Hook). A resting or accent border is PinnoUI's color, any other color stays (Daylight.Shells.Signal). Off shows Daylight
+-- (Daylight.Shells.Hook). A resting or accent border is PenUltimate UI's color, any other color stays (Daylight.Shells.Signal). Off shows Daylight
 -- UI's pieces again at once, in a fight too.
 
 local _, ns = ...
@@ -26,7 +26,7 @@ local WEAK = { __mode = "k" }
 --
 -- One row a kind of box, the first that matches. A box is known by who made it: its frame, the frames it sits in, the shell's options.
 -- why: the reason. names: patterns for the global name of the shell's frame or a frame it sits in. test(s, frame, chain): anything else
--- (chain: Daylight.Shells.Chain). held(chain): the row counts only while this holds, asked each time. It changes with PinnoUI's module of the
+-- (chain: Daylight.Shells.Chain). held(chain): the row counts only while this holds, asked each time. It changes with PenUltimate UI's module of the
 -- row's id, or the one module names. early(s): asked first, with no call on the shell or its frame. but(chain): not this one after all.
 
 -- Whether a shell sits inside a frame of that name and is not that frame's own.
@@ -64,7 +64,7 @@ function Shells.Window(chain)
 end
 
 -- Whether a box or control is Daylight UI's whispers': a tile, the conversation that slides out of the chat, or a new line's preview, a headed
--- button. They hang on the chat, and nothing of PinnoUI's stands in for them. The second answer: a frame of theirs cuts it at its edge.
+-- button. They hang on the chat, and nothing of PenUltimate UI's stands in for them. The second answer: a frame of theirs cuts it at its edge.
 function Shells.Whisper(chain)
     for _, name in ipairs(chain.names) do
         if name == "DaylightUIChatTiles" or name == "DaylightUIChatDrawer" then return true, true end
@@ -72,7 +72,7 @@ function Shells.Whisper(chain)
     return DS.Headed(chain[1]) and DS.IsButton(chain[1]), false
 end
 
--- Whether a box is a part of one of Daylight UI's unit frames that PinnoUI has none of its own for: Pet Target, and while PinnoUI's are off the
+-- Whether a box is a part of one of Daylight UI's unit frames that PenUltimate UI has none of its own for: Pet Target, and while PenUltimate UI's are off the
 -- personal display's bars, Focus Target and the flag and orb carriers with their name tab. Its combo points and what docks to it are not.
 local LONE = { "^DaylightUIFrame_focustarget$", "^DaylightUIFrame_pettarget$", "^DaylightUIFrame_arena%d+$" }
 
@@ -97,7 +97,7 @@ Shells.LEFT_OUT = {
     { id = "slots", why = "A bag or bank slot. WindowBags.lua draws it, and touches a secure slot only out of a fight.", early = DS.Slot },
     { id = "window", why = "One of the 14 windows, or a piece inside one. Windows.lua draws it, behind that window's own switch.",
         test = function(_, _, chain) return Shells.Window(chain) ~= nil or Style.WINDOW.hosts[chain.own] ~= nil end },
-    { id = "own", why = "PinnoUI's own frames, and the samples in its settings.", names = { "^PinnoUI" } },
+    { id = "own", why = "PenUltimate UI's own frames, and the samples in its settings.", names = { "^PenUltimateUI" } },
     { id = "pretty", why = "PrettyTooltip's panels and Equipped tabs. Their border is the item's or both spell schools' color.",
         test = function(_, frame, chain) return DS.Pretty(frame, chain[2]) end },
     { id = "tooltip", why = "Tooltips take the border alone, behind their own switch (Tooltips.lua).",
@@ -106,43 +106,43 @@ Shells.LEFT_OUT = {
         test = function(s) return select(2, DS.Section(s)) == true end },
     { id = "options", why = "Inside Daylight UI's settings and setup: its controls, and samples of its own look. The window itself is not left out.",
         test = function(_, _, chain) return inside(chain, "^DaylightUIOptions$") or inside(chain, "^DaylightUIInstaller$") end },
-    { id = "arena", why = "PinnoUI's PvP frames stand in for them.", names = { "^DaylightUIFrame_arena%d+$" },
+    { id = "arena", why = "PenUltimate UI's PvP frames stand in for them.", names = { "^DaylightUIFrame_arena%d+$" },
         held = function() return Daylight.Holds("arena") end },
-    { id = "focustarget", why = "PinnoUI's focus target stands in for it.", names = { "^DaylightUIFrame_focustarget$" },
+    { id = "focustarget", why = "PenUltimate UI's focus target stands in for it.", names = { "^DaylightUIFrame_focustarget$" },
         held = function() return Daylight.Holds("focustarget") end },
-    { id = "personal", why = "The personal display's bars, which PinnoUI draws in a shell of their own.", test = personalBars,
+    { id = "personal", why = "The personal display's bars, which PenUltimate UI draws in a shell of their own.", test = personalBars,
         held = function() return ns.Personal.State() == "on" end },
-    { id = "units", why = "PinnoUI has its own for these, or they stand on one. Party pets, party targets and raid pets stay as Daylight UI has them.",
+    { id = "units", why = "PenUltimate UI has its own for these, or they stand on one. Party pets, party targets and raid pets stay as Daylight UI has them.",
         names = { "^DaylightUIFrame_", "^DaylightUIPortrait_", "^DaylightUIThreatTag_", "^DaylightUIParty", "^DaylightUIRaid", "^DaylightUIArena",
             "^DaylightUIPersonal", "^DaylightUICastBar_", "^DaylightUIPowerBar_", "^DaylightUIDruidBars", "^DaylightUIComboPoints", "^DaylightUISwing",
             "^DaylightUISweep" }, but = loneUnit },
-    { id = "plates", why = "A nameplate's border is its threat, and a crowd repaints them all the time. PinnoUI has nameplates of its own.",
+    { id = "plates", why = "A nameplate's border is its threat, and a crowd repaints them all the time. PenUltimate UI has nameplates of its own.",
         names = { "^NamePlate%d" }, test = function(s) return DS.Section(s) == "Nameplates" end },
     { id = "ccalert", why = "The crowd control alert's icon. The Text banners page draws it.",
         test = function(_, frame) return Daylight.Banners.IsAlert(frame) end },
     { id = "icons", why = "A buff, cooldown or totem icon's thin ring. The client may own the button and hide its state.",
         names = { "^DaylightUIBuffReminder", "CooldownViewer$", "^DaylightUICdmLayout" }, test = function(s) return DS.Lean(s) end },
-    { id = "panels", why = "A background behind an action bar. PinnoUI's Action bars page sets its border and fill while it holds them.",
+    { id = "panels", why = "A background behind an action bar. PenUltimate UI's Action bars page sets its border and fill while it holds them.",
         test = function(_, frame) return DS.BarPanel(frame) end, module = "actionbars",
         held = function() return ns.ActionBars.State() == "held" end },
-    { id = "actions", why = "The action bars' buttons. PinnoUI's Action bars page sets their border. The pet, stance and bag bars and the micro menu are not left out.",
+    { id = "actions", why = "The action bars' buttons. PenUltimate UI's Action bars page sets their border. The pet, stance and bag bars and the micro menu are not left out.",
         names = { "^DaylightUIBar%d", "^DaylightUIPadBars" } },
-    { id = "buffs", why = "PinnoUI's buff bars draw them.", test = function(s) return DS.Section(s) == "Buffs" end,
+    { id = "buffs", why = "PenUltimate UI's buff bars draw them.", test = function(s) return DS.Section(s) == "Buffs" end,
         held = function() return ns.Buffs.State() == "on" end },
-    { id = "chat", why = "While PinnoUI's chat is drawn, it hides these or keeps them as its own look has them.",
+    { id = "chat", why = "While PenUltimate UI's chat is drawn, it hides these or keeps them as its own look has them.",
         names = { "^DaylightUIChat$", "^DaylightUIChatPanel", "^DaylightUIChatSide", "^ChatFrame%d+EditBox$" },
         test = function(s) return DS.Section(s) == "Chat" end,
         but = Shells.Whisper, held = function() return ns.ChatPanel.State() == "taken" end },
-    { id = "threat", why = "PinnoUI's threat window stands in for it.", names = { "^DaylightUIThreatMeter" },
+    { id = "threat", why = "PenUltimate UI's threat window stands in for it.", names = { "^DaylightUIThreatMeter" },
         held = function() return Daylight.Holds("threat") end },
-    { id = "meter", why = "PinnoUI's meter stands in for this window.", names = { "^DaylightUIMeterWindow_", "^DaylightUIDamageMeter$" }, held = meterHeld },
+    { id = "meter", why = "PenUltimate UI's meter stands in for this window.", names = { "^DaylightUIMeterWindow_", "^DaylightUIDamageMeter$" }, held = meterHeld },
     { id = "rep", why = "The reputation bar wears the experience bar's look (RepBar.lua).", names = { "^DaylightUIReputationBar$" },
         held = function() return ns.RepBar.On() end },
     { id = "loot", why = "The loot feed's ribbons are placards (LootFeed.lua).", names = { "^DaylightUILootFeed$" },
         held = function() return ns.LootFeed.On() end },
     { id = "head", why = "Retail's talking head is a placard of its own (HeadLook.lua).", test = function(_, frame) return Daylight.Head.Owns(frame) end,
         held = function() return ns.HeadLook.On() end },
-    { id = "minimap", why = "PinnoUI's minimap hides the box round the map.",
+    { id = "minimap", why = "PenUltimate UI's minimap hides the box round the map.",
         test = function(s, _, chain) return inside(chain, "^DaylightUIInfoPanel$") and DS.MapBox(s) end,
         held = function() return ns.Minimap.State() == "on" end },
 }
@@ -202,7 +202,7 @@ function Shells.State() return on and "on" or "off" end
 -- Whether shell s wears the look now. Read only.
 function Shells.On(s) return boxes[s] ~= nil and boxes[s].on == true end
 
--- The box PinnoUI draws on frame f and its border's px, or nil: none, a button's, or one whose right corners are cut. Read only.
+-- The box PenUltimate UI draws on frame f and its border's px, or nil: none, a button's, or one whose right corners are cut. Read only.
 function Shells.Corner(f)
     local s = DS.Of(f)
     local r = s and boxes[s]
@@ -210,10 +210,10 @@ function Shells.Corner(f)
     return s, r.box.edge or 0
 end
 
--- PinnoUI's box on shell s, or nil. Read only.
+-- PenUltimate UI's box on shell s, or nil. Read only.
 function Shells.Box(s) return boxes[s] and boxes[s].box end
 
--- PinnoUI's drawing (ns.Bubble) of the speech bubble shell s is, or nil. Read only.
+-- PenUltimate UI's drawing (ns.Bubble) of the speech bubble shell s is, or nil. Read only.
 function Shells.Bubble(s)
     local b = boxes[s] and boxes[s].bubble
     return b and b.on and b.ours or nil
@@ -358,7 +358,7 @@ draw = function(s, r)
     local d, v = DS.Read(s, r.drawn), lookOf(s)
     if not r.sample and not worn[s] and takeBubble(s, r) then return end
 
-    -- own: the border is PinnoUI's alone, whatever Daylight UI has there. In a look of its own the background is too.
+    -- own: the border is PenUltimate UI's alone, whatever Daylight UI has there. In a look of its own the background is too.
 
     r.own = worn[s] ~= nil or (not d.border and (r.sample or dataBar(s)) and ns.Switch("windows.dataBarBorder", false))
     if r.own then d.border = true end
@@ -469,7 +469,7 @@ local function lineLook(row)
 end
 
 local tapped = setmetatable({}, WEAK)               -- line -> true once its setters are watched
-local mine = false                                  -- PinnoUI is writing to a line
+local mine = false                                  -- PenUltimate UI is writing to a line
 
 local function noteColor(r, ...)
     local at = lines[r]
@@ -527,7 +527,7 @@ local function putLine(r, at)
     if at.spot then Render.HangUnder(r, at.spot, -math.huge) end
 end
 
--- Whether a line is PinnoUI's to color: its box is not left out and no other plugin holds it.
+-- Whether a line is PenUltimate UI's to color: its box is not left out and no other plugin holds it.
 local function free(at) return not Shells.Why(at.s) and DW.Claimed(at.row[1], at.kind) == false end
 
 local function paintLine(r, at)
@@ -600,7 +600,7 @@ function Shells.PaintSample(s, line, tab)
     return look
 end
 
--- PinnoUI's box on the sample's shell s, or nil. Read only.
+-- PenUltimate UI's box on the sample's shell s, or nil. Read only.
 function Shells.SampleBox(s) return samples[s] and samples[s].box end
 
 local asked = {}                                    -- a box whose answer may have changed -> true (settle)
@@ -725,7 +725,7 @@ soon = function()
     C_Timer.After(0, settle)
 end
 
--- PinnoUI's module of that name took or gave back what it draws. On the next frame the boxes its rows can leave out are asked again, and one
+-- PenUltimate UI's module of that name took or gave back what it draws. On the next frame the boxes its rows can leave out are asked again, and one
 -- whose answer changed is drawn.
 function Shells.Stale(module)
     if module == "chat" then ns.WindowControls.Stale() end
@@ -780,7 +780,7 @@ end
 local function listen()
     if listening then return end
     listening = DW.OnSetting(function(scope, path)
-        if not (on and scope == "PinnoUI") then return end
+        if not (on and scope == "PenUltimateUI") then return end
         if not wanted() then return stop() end
         if path == "windows.dataBarBorder" then drawDataBar() end
     end)

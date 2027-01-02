@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("plates_world")
 
--- The buffs and debuffs round an enemy's nameplate under Paper tags (PinnoUI/Nameplates/PlateAuras.lua), on Daylight UI's real
+-- The buffs and debuffs round an enemy's nameplate under Paper tags (PenUltimateUI/Nameplates/PlateAuras.lua), on Daylight UI's real
 -- Nameplates module.
 
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
@@ -86,7 +86,7 @@ T.test("plate debuffs: the rows make room for the tags under them", function()
     local size = DUI:Get("Nameplates", "debuffSize")
     local P = ns.PlayerAuras.PaperLook(function(_, d) return d end, { tagged = true })
     T.near(yOf(p.auras.debuffs) - p.spotAt.debuffs.L.y, ns.AuraPaper.Drop(P, size), 1e-6)
-    DUI:Set("PinnoUI", "plates.ccBeside", false)
+    DUI:Set("PenUltimateUI", "plates.ccBeside", false)
     frames()
     T.near(yOf(p.auras.buffs) - p.spotAt.buffs.L.y, ns.AuraPaper.Drop(P, DUI:Get("Nameplates", "buffSize")), 1e-6)
     noErrors()
@@ -101,10 +101,10 @@ T.test("plate debuffs: crowd control stands after your debuffs, the feet of thei
     T.truthy(x > 0)
     local P = ns.PlayerAuras.PaperLook(function(_, d) return d end, { tagged = true })
     T.near(y, ns.AuraPaper.Drop(P, DUI:Get("Nameplates", "ccSize")) - ns.AuraPaper.Drop(P, DUI:Get("Nameplates", "debuffSize")), 1e-6)
-    DUI:Set("PinnoUI", "plates.ccBeside", false)
+    DUI:Set("PenUltimateUI", "plates.ccBeside", false)
     frames()
     T.eq(select(2, p.auras.cc:GetPoint(1)), p.spotAt.cc.rel, "at Daylight UI's place")
-    DUI:Set("PinnoUI", "plates.ccBeside", true)
+    DUI:Set("PenUltimateUI", "plates.ccBeside", true)
     DUI:Set("Nameplates", "debuffs", false)
     frames()
     T.eq(select(2, p.auras.cc:GetPoint(1)), p.spotAt.cc.rel, "no debuffs to stand after")
@@ -143,7 +143,7 @@ T.test("plate debuffs: a row beside the bar stands clear of the skull there", fu
     DUI:Set("Nameplates", "dotSkull", false)
     frames()
     T.near(xOf(), 4, 1e-6, "no gap where the crowd control was")
-    DUI:Set("PinnoUI", "plates.ccBeside", false)
+    DUI:Set("PenUltimateUI", "plates.ccBeside", false)
     frames()
     T.near(xOf(), p.spotAt.defensives.L.x, 1e-6, "after the crowd control")
     noErrors()
@@ -162,7 +162,7 @@ T.test("plate debuffs: Daylight UI's look and places come back, and a fight hold
     T.truthy(rec.paper.on)
     T.truthy(yOf(p.auras.debuffs) > y)
     stub.SetRestriction("Map", true)
-    DUI:Set("PinnoUI", "plates.auraLook", "daylight")
+    DUI:Set("PenUltimateUI", "plates.auraLook", "daylight")
     frames()
     T.truthy(rec.paper.on, "held")
     stub.SetRestriction("Map", false)

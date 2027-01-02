@@ -10,7 +10,7 @@ local function player()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440, UI scale 0.64, Player and Target listed, Daylight UI's
+-- PenUltimate UI after login at 5120 x 1440, UI scale 0.64, Player and Target listed, Daylight UI's
 -- motion on unless o.motion is false.
 local function load(o)
     o = o or {}
@@ -265,7 +265,7 @@ T.test("controls hinge: keys open, move (wrapping), jump and pick; Escape closes
     local ns, parent = load()
     local b = bound("graphite")
     local c = make(ns, parent, "Dropdown", { label = "Edge", get = b.get, set = b.set, choices = CHOICES })
-    local list = function() return _G.PinnoUIDropdownList end
+    local list = function() return _G.PenUltimateUIDropdownList end
     c.hit:GetScript("OnClick")(c.hit)
     T.truthy(ns.Controls.PopupShown(), "a click opens it")
     T.truthy(c.arrowView.jk.chL0 ~= nil, "its chevron is drawn")
@@ -310,7 +310,7 @@ T.test("controls hinge: the list unfolds from the field over 320 ms and at once 
         local b = bound("class")
         local c = make(ns, parent, "Dropdown", { label = "Edge", get = b.get, set = b.set, choices = CHOICES })
         c.hit:GetScript("OnClick")(c.hit)
-        local l = _G.PinnoUIDropdownList
+        local l = _G.PenUltimateUIDropdownList
         local full = l.full
         if on then
             T.truthy(l.unfold ~= nil, "motion on: it unfolds")

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local C = require("chat_art_world")
 
--- The Chat page's preview (PinnoUI/Settings/WorkspaceChat.lua): its people talk as the page's settings have the real chat write it, and
+-- The Chat page's preview (PenUltimateUI/Settings/WorkspaceChat.lua): its people talk as the page's settings have the real chat write it, and
 -- the Message colors page shows each kind of message in its color.
 
 local INFO = { SAY = { r = 1, g = 1, b = 1 }, GUILD = { r = 0.25, g = 1, b = 0.25 }, CHANNEL2 = { r = 1, g = 0.75, b = 0.75 },

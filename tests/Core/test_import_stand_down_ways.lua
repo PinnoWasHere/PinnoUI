@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("import_world")
 
--- PinnoUI stands down (test_import_stand_down.lua) for each other way its settings in use are replaced, and not for one that is
+-- PenUltimate UI stands down (test_import_stand_down.lua) for each other way its settings in use are replaced, and not for one that is
 -- cancelled or refused. test_import_stand_down_guide.lua has Daylight UI's setup guide.
 
 -- == In a fight ==
@@ -9,9 +9,9 @@ local W = require("import_world")
 T.test("import (2.11): in a fight it touches no protected frame, and what is saved is the import", function()
     local file = W.twoMeters()
     local p = W.shared(function(m) m.UnitFrames.target = { enabled = false } end)
-    for _, only in ipairs({ false, { PinnoUI = true } }) do
+    for _, only in ipairs({ false, { PenUltimateUI = true } }) do
         local DUI, ns = W.load(file)
-        local g = W.grip("PinnoUIThreat")
+        local g = W.grip("PenUltimateUIThreat")
         W.grab(g, 300, 400)
         stub.secure = true
         stub.FireEvent("PLAYER_REGEN_DISABLED")
@@ -49,10 +49,10 @@ end)
 
 -- == A new profile ==
 
-T.test("import (3.7): one made a new profile keeps the player's own parts, and a refused name leaves PinnoUI up", function()
-    local p = W.shared(function(m) m.PinnoUI.instances.meter_main.rowHeight = 31 end)
+T.test("import (3.7): one made a new profile keeps the player's own parts, and a refused name leaves PenUltimate UI up", function()
+    local p = W.shared(function(m) m.PenUltimateUI.instances.meter_main.rowHeight = 31 end)
     local function as(D, name)
-        local take = { PinnoUI = true }
+        local take = { PenUltimateUI = true }
         local shared = D.Profiles.Take(D.Profiles.Fit(W.copy(p), take), take)
         local made = D.Profiles.Create(name, shared)
         if made then D.Profiles.Choose("character", made) end
@@ -63,7 +63,7 @@ T.test("import (3.7): one made a new profile keeps the player's own parts, and a
     T.isnil(as(DUI, "mine"), "fixture: the name is taken")
     W.settle()
     T.eq(W.said(), 0)
-    T.truthy(ns.Daylight.Holds("player") and ns.Player.Frame().frame:IsShown(), "PinnoUI runs on")
+    T.truthy(ns.Daylight.Holds("player") and ns.Player.Frame().frame:IsShown(), "PenUltimate UI runs on")
     T.truthy(as(DUI, "Theirs"))
     T.eq(W.said(), 1)
     W.down(ns)
@@ -75,7 +75,7 @@ T.test("import (3.7): one made a new profile keeps the player's own parts, and a
     W.name = nil
 end)
 
-T.test("import: a ready-made profile's reset and a pack's update stand PinnoUI down as well", function()
+T.test("import: a ready-made profile's reset and a pack's update stand PenUltimate UI down as well", function()
     local function pack(D, version)
         D.RegisterPack("TestPack", { label = "Test UI", author = "Someone", version = version, updates = "offer",
             profiles = { { name = "Test UI", data = { modules = { InfoPanel = { map = { size = 150 + version } } } } } } })
@@ -93,7 +93,7 @@ T.test("import: a ready-made profile's reset and a pack's update stand PinnoUI d
     }
     for _, c in ipairs(cases) do
         local DUI, ns = W.load(c[1])
-        DUI:Set("PinnoUI", "enabled", true)
+        DUI:Set("PenUltimateUI", "enabled", true)
         W.said()
         T.eq(c[2](DUI), true, "fixture: replaced")
         T.eq(W.said(), 1)
@@ -103,7 +103,7 @@ T.test("import: a ready-made profile's reset and a pack's update stand PinnoUI d
     end
 end)
 
-T.test("import: another profile reset leaves PinnoUI up", function()
+T.test("import: another profile reset leaves PenUltimate UI up", function()
     local DUI, ns = W.load(W.file())
     W.said()
     T.eq(DUI.Profiles.ResetPreset("DPS/Tank"), true)
@@ -112,7 +112,7 @@ T.test("import: another profile reset leaves PinnoUI up", function()
     T.truthy(ns.Daylight.Holds("player"))
 end)
 
-T.test("import: one refused or failed leaves PinnoUI running", function()
+T.test("import: one refused or failed leaves PenUltimate UI running", function()
     local DUI, ns = W.load(W.file())
     W.said()
     DUI.Plugins.KeepsProfiles = function() return "refused" end
@@ -124,10 +124,10 @@ T.test("import: one refused or failed leaves PinnoUI running", function()
     T.eq(ns.mod.db.instances.threat.rows, 9)
 end)
 
-T.test("import: from another screen its frames are fitted as without PinnoUI", function()
+T.test("import: from another screen its frames are fitted as without PenUltimate UI", function()
     local p = W.shared(function(m, all)
         all.positions["unitframes.player"] = { -500, -200 }
-        all.positions["plugin.PinnoUI.player"] = { -480, -180 }
+        all.positions["plugin.PenUltimateUI.player"] = { -480, -180 }
         all.general.scale = 1.1
     end)
     W.screen = { 1920, 1200, 0.8 }
@@ -136,36 +136,36 @@ T.test("import: from another screen its frames are fitted as without PinnoUI", f
     if not ok then error(why, 0) end
 end)
 
-T.test("import: /pui and PinnoUI's rows in Daylight UI's options answer with the line and change nothing", function()
+T.test("import: /puui and PenUltimate UI's rows in Daylight UI's options answer with the line and change nothing", function()
     local p = W.shared()
     W.imports(p, nil, function(DUI, ns, brought)
         brought()
-        for _, f in ipairs({ function() SlashCmdList.PINNOUI("") end, function()
-            local page = DUI.Options.GetPage("PinnoUI.main")
+        for _, f in ipairs({ function() SlashCmdList.PENULTIMATEUI("") end, function()
+            local page = DUI.Options.GetPage("PenUltimateUI.main")
             DUI.Options.Set(page, page.groups[1].items[4], false)
-        end, function() DUI.Options.ResetPage(DUI.Options.GetPage("PinnoUI.main")) end }) do
+        end, function() DUI.Options.ResetPage(DUI.Options.GetPage("PenUltimateUI.main")) end }) do
             stub.SetTime(nil, GetTime() + 1)
             f()
             W.said()
             T.falsy(ns.Workspace.IsOpen())
         end
         stub.SetTime(nil, GetTime() + 1)
-        SlashCmdList.PINNOUI("")
+        SlashCmdList.PENULTIMATEUI("")
         T.eq(W.said(), 1)
     end)
 end)
 
-T.test("import: the reload brings PinnoUI back whole on the imported settings", function()
-    local p = W.shared(function(m) m.PinnoUI.instances.threat.rows = 9 end)
+T.test("import: the reload brings PenUltimate UI back whole on the imported settings", function()
+    local p = W.shared(function(m) m.PenUltimateUI.instances.threat.rows = 9 end)
     local file = W.imports(p)
     local _, ns = W.load(file)
     T.truthy(ns.IsOn("enabled"))
     for _, what in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "party", "raid", "threat", "meter:main", "xpbar" }) do
-        local stays = what == "arena" and os.getenv("PINNOUI_GAME") == "retail"        -- Daylight UI's arena frames stay on retail
-        T.eq(ns.Daylight.Holds(what), not stays, what .. " is PinnoUI's")
+        local stays = what == "arena" and os.getenv("PENULTIMATEUI_GAME") == "retail"        -- Daylight UI's arena frames stay on retail
+        T.eq(ns.Daylight.Holds(what), not stays, what .. " is PenUltimate UI's")
     end
     T.eq(ns.Threat.Instance().store.rows, 9)
     T.truthy(ns.ChatPanel.Wants() and ns.Player.Frame().frame:IsShown())
-    SlashCmdList.PINNOUI("")
+    SlashCmdList.PENULTIMATEUI("")
     T.truthy(ns.Workspace.IsOpen())
 end)

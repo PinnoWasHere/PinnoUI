@@ -58,7 +58,7 @@ local function oldText(DUI, ns, on)
     R.set(ns, "bodyAlpha", 0.34)
     local P = DUI.Profiles
     local snap = P.Snapshot()
-    local w = snap.modules.PinnoUI.windows
+    local w = snap.modules.PenUltimateUI.windows
     T.truthy(type(w) == "table", "fixture: the shared windows settings")
     w.schema = nil
     for _, win in ipairs(ns.Style.WINDOW.windows) do w[win[1] .. "On"] = nil end
@@ -66,7 +66,7 @@ local function oldText(DUI, ns, on)
     return P.Encode(snap)
 end
 
--- A shared profile carrying one Chat setting and nothing of PinnoUI's.
+-- A shared profile carrying one Chat setting and nothing of PenUltimate UI's.
 local function chatText(DUI)
     local P = DUI.Profiles
     local snap = P.Snapshot()
@@ -94,7 +94,7 @@ end
 local function clickSwitch(ns)
     ns.Workspace.Open("windows")
     local c = ns.Workspace.Window().switch
-    if not c then error("no PinnoUI windows switch in the header") end
+    if not c then error("no PenUltimate UI windows switch in the header") end
     c.hit:GetScript("OnClick")(c.hit)
     stub.RunTimers()
 end
@@ -146,7 +146,7 @@ T.test("windows reach review 2: an old profile imported off takes every window w
     R.noErrors()
 end)
 
--- A shared profile with no PinnoUI settings is a fresh one for the windows.
+-- A shared profile with no PenUltimate UI settings is a fresh one for the windows.
 
 T.test("windows reach review 2: a profile imported with only a Chat setting takes every window when turned on", function()
     local DUI = loadSaved(nil)
@@ -166,7 +166,7 @@ T.test("windows reach review 2: a new profile made from an old one's text is rea
     local P = DUI.Profiles
     local name = P.Create("Shared", (P.Decode(text)))
     T.truthy(name, "fixture: created")
-    local w = DaylightUIDB.profileData[name].modules.PinnoUI.windows
+    local w = DaylightUIDB.profileData[name].modules.PenUltimateUI.windows
     T.eq(w.schema, ns.Windows.SCHEMA, "marked as it is made")
     for _, s in ipairs(ns.Style.WINDOW.switches) do
         T.eq(w[s[1] .. "On"], s[1] == "character" or s[1] == "other", s[2] .. "'s switch")
@@ -234,7 +234,7 @@ T.test("windows reach review 2: the Windows page and its tracker tab read secret
     w.trackerTagColor = { 0.1, stub.Secret(0.2), 0.3 }
 
     local page = openTab(ns, 1)
-    checkPlain(ns, { ["PinnoUI windows"] = "enabled", ["Bags and bank"] = "bagsOn", ["Window opacity (%)"] = "bodyAlpha" }, page)
+    checkPlain(ns, { ["PenUltimate UI windows"] = "enabled", ["Bags and bank"] = "bagsOn", ["Window opacity (%)"] = "bodyAlpha" }, page)
     R.noErrors()
 
     checkPlain(ns, {

@@ -1,5 +1,5 @@
 -- The game's Professions overview (retail's ProfessionsBookFrame) in the look of Daylight UI's windows (Study 079). Shells.lua draws its box
--- and its title's tag and says when it stands in PinnoUI's look (Book.Stand).
+-- and its title's tag and says when it stands in PenUltimate UI's look (Book.Stand).
 --
 -- - Header: a strip with a line under it.
 -- - A main profession: a box with its name on the title strip, an Unlearn button at that strip's end, its icon, its skill bar and its spells in
@@ -37,7 +37,7 @@ local place, blank, face = page.Place, page.Blank, page.Face
 local on, wanted = false, false
 local hooked = false
 local font                                          -- the windows' font it was dressed in
-local made = {}                                     -- PinnoUI's pieces: { header, line and dots (GamePage.lua), [panel] = pieces }
+local made = {}                                     -- PenUltimate UI's pieces: { header, line and dots (GamePage.lua), [panel] = pieces }
 
 -- == The game's own pieces, kept ==
 
@@ -315,7 +315,7 @@ local function settle()
     if not Daylight.Run(dress, f) then away() end
 end
 
--- The overview f stands in PinnoUI's look, or no more.
+-- The overview f stands in PenUltimate UI's look, or no more.
 function Book.Stand(f, now)
     wanted = now
     if InCombatLockdown() then return Daylight.AfterCombat(settle, "windowprofessions") end
@@ -325,5 +325,5 @@ end
 -- Whether it is dressed now. Read only.
 function Book.On() return on end
 
--- PinnoUI's pieces on region r. Read only.
+-- PenUltimate UI's pieces on region r. Read only.
 function Book.Of(r) return made[r] end

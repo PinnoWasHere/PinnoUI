@@ -1,12 +1,12 @@
 local stub = require("stub")
 
 -- Shared checks for the Chromatic window on Daylight UI's other windows (docs/tasks/p3-window-reach.yaml):
--- load a fake world with PinnoUI, switch the windows, and compare a window as Daylight UI drew it
--- with the window after PinnoUI gives it back.
+-- load a fake world with PenUltimate UI, switch the windows, and compare a window as Daylight UI drew it
+-- with the window after PenUltimate UI gives it back.
 
 local R = {}
 
--- Daylight UI and PinnoUI loaded on before (a world's setup); version is DUI.VERSION.
+-- Daylight UI and PenUltimate UI loaded on before (a world's setup); version is DUI.VERSION.
 function R.load(before, opts)
     opts = opts or {}
     local DUI, ns = stub.LoadPlugin({ module = true, bags = opts.bags, game = opts.game, before = function()
@@ -100,7 +100,7 @@ function R.sameSnap(before, after, what)
     end
 end
 
--- The window as Daylight UI drew it, PinnoUI's body left out.
+-- The window as Daylight UI drew it, PenUltimate UI's body left out.
 function R.snapOf(ns, f)
     local b = ns.Windows.Body(f)
     return R.snap(f, b and { [b] = true } or nil)
@@ -125,7 +125,7 @@ function R.dressedAs(DUI, ns, f, want, what)
     what = what or (f:GetName() or "window")
     T.eq(R.shell(DUI, f):IsShown(), false, what .. ": Daylight UI's shell hidden")
     local b = ns.Windows.Body(f)
-    T.truthy(b and b:IsShown(), what .. ": PinnoUI's body")
+    T.truthy(b and b:IsShown(), what .. ": PenUltimate UI's body")
     R.under(b, f, what)
     T.falsy(b:IsMouseEnabled(), what .. ": the body takes no clicks")
     local well = R.vc(b.housing.well)
@@ -147,11 +147,11 @@ function R.classColor(ns)
     return ns.Style.WindowValues(function() end, class).rule.color
 end
 
--- Daylight UI's look on window f, as found: the shell shown, PinnoUI's body hidden.
+-- Daylight UI's look on window f, as found: the shell shown, PenUltimate UI's body hidden.
 function R.native(DUI, ns, f, what)
     T.eq(R.shell(DUI, f):IsShown(), true, what .. ": Daylight UI's shell")
     local b = ns.Windows.Body(f)
-    T.truthy(b == nil or not b:IsShown(), what .. ": no PinnoUI body")
+    T.truthy(b == nil or not b:IsShown(), what .. ": no PenUltimate UI body")
 end
 
 -- A closed host window is dressed as it shows (docs/tasks/p3-window-reach.yaml design 5): window
@@ -161,7 +161,7 @@ function R.dressedOnShow(DUI, ns, o, what)
     if not was then o:Show() end
     T.eq(R.shell(DUI, o):IsShown(), false, what .. ": the shell hidden")
     local b = ns.Windows.Body(o)
-    T.truthy(b and b:IsShown(), what .. ": PinnoUI's body")
+    T.truthy(b and b:IsShown(), what .. ": PenUltimate UI's body")
     local a = R.vc(b.housing.well)[4]
     if not was then o:Hide() end
     return a

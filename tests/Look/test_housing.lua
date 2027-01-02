@@ -4,7 +4,7 @@ local stub = require("stub")
 -- shadow with no status bar, one cut on either end or none, each layer off at its endpoints,
 -- and its art pooled across a release.
 
--- PinnoUI at 5120 x 1440 and UI scale 0.64 (1.2 px a unit), and a 124 x 21 px plain frame.
+-- PenUltimate UI at 5120 x 1440 and UI scale 0.64 (1.2 px a unit), and a 124 x 21 px plain frame.
 local function load(w, h)
     local _, N = stub.LoadPlugin({ module = true, before = function() stub.SetScreen(5120, 1440, 0.64) end })
     local f = CreateFrame("Frame", nil, UIParent)

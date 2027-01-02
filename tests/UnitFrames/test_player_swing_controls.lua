@@ -99,7 +99,7 @@ local function snapshot(ns)
         end
         ::next::
     end
-    local fade = { DUI.Fade.Read({ scope = "PinnoUI", path = "instances." .. ns.Player.KEY .. ".swingFade" }) }
+    local fade = { DUI.Fade.Read({ scope = "PenUltimateUI", path = "instances." .. ns.Player.KEY .. ".swingFade" }) }
 
     -- A fade that never fades applies its opacity only.
 

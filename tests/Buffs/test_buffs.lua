@@ -1,7 +1,7 @@
 local stub = require("stub")
 require("former_look").Use()
 
--- PinnoUI's buff bars (PinnoUI/Buffs/Buffs.lua, Study 041-A B; docs/tasks/p2-buffs.yaml) on Daylight
+-- PenUltimate UI's buff bars (PenUltimateUI/Buffs/Buffs.lua, Study 041-A B; docs/tasks/p2-buffs.yaml) on Daylight
 -- UI's real Buffs module and unit frames: the switch, the paint on the bars' buttons only, the
 -- edge claim, restrictions and the restore. The aura kind is shared, so every unit-frame and
 -- group aura icon (the target's, focus's, pet's, party's and raid's rows) is checked untouched.
@@ -48,7 +48,7 @@ end
 -- Every aura icon by what its info says: the bars' buttons, and the rest (unit frames, tiles).
 local function auraFrames(DUI)
     local bars, others = {}, {}
-    local h = DUI.API.For("PinnoUIProbe").Paint("aura", function(b, parts, info)
+    local h = DUI.API.For("PenUltimateUIProbe").Paint("aura", function(b, parts, info)
         if type(info) == "table" and (info.bar == "buffs" or info.bar == "debuffs") then
             bars[b] = { parts = parts, info = info }
         else
@@ -70,8 +70,8 @@ end
 local function vc(t) return { t:GetVertexColor() } end
 
 -- Everything drawn on a button: each region's shown state, alpha, colors and font, each child
--- cooldown's sweep, the number of regions. skip: a region left out (PinnoUI's hidden drop);
--- skipFrame: a child frame left out (PinnoUI's hidden text layer).
+-- cooldown's sweep, the number of regions. skip: a region left out (PenUltimate UI's hidden drop);
+-- skipFrame: a child frame left out (PenUltimate UI's hidden text layer).
 local function snap(f, skip, skipFrame)
     local out = {}
     local function region(r, path)
@@ -99,7 +99,7 @@ local function snap(f, skip, skipFrame)
     return out
 end
 
--- A button's text layer (PinnoUI's Buffs.Layer), or nil.
+-- A button's text layer (PenUltimate UI's Buffs.Layer), or nil.
 local function layerOf(ns, b) return ns.Buffs.Layer and ns.Buffs.Layer(b) end
 
 local function snapAll(list, ns)
@@ -235,7 +235,7 @@ T.test("buffs: off gives every bar button back exactly as Daylight UI drew it", 
     ns.mod.db.enabled = false
     ns.Buffs.Apply()
     stub.RunTimers()
-    T.eq(ns.Buffs.State(), "off", "PinnoUI off takes it down too")
+    T.eq(ns.Buffs.State(), "off", "PenUltimate UI off takes it down too")
     noErrors()
 end)
 
@@ -276,7 +276,7 @@ T.test("buffs: a restore queued while locked does nothing once the switch is bac
     noErrors()
 end)
 
-T.test("buffs: settings repaint the bars, and Daylight UI's restyles keep PinnoUI's look", function()
+T.test("buffs: settings repaint the bars, and Daylight UI's restyles keep PenUltimate UI's look", function()
     local DUI, ns = load()
     local bars = auraFrames(DUI)
     local b, parts = firstOf(bars, "buffs", true)
@@ -292,7 +292,7 @@ T.test("buffs: settings repaint the bars, and Daylight UI's restyles keep PinnoU
     local want = select(2, parts.count:GetFont())
     DUI:Set("Buffs", "settings.iconSize", 28)
     stub.RunTimers()
-    T.eq(select(2, parts.count:GetFont()), want, "the stacks keep PinnoUI's size after Daylight UI's restyle")
+    T.eq(select(2, parts.count:GetFont()), want, "the stacks keep PenUltimate UI's size after Daylight UI's restyle")
     T.truthy(size and size > 0)
     T.truthy(ns.Render.AuraDropOf(b):IsShown())
     noErrors()
@@ -478,7 +478,7 @@ T.test("buffs: the timer and stacks draw over the sweep at 100% at every timer p
             T.deq(points(L.time), points(parts.duration), pos .. ": the timer where Daylight UI places its own")
             T.deq(points(L.count), points(parts.count), pos .. ": the stacks where Daylight UI places its own")
             T.eq(L.time:IsShown(), parts.duration:IsShown(), pos .. ": the timer shown as Daylight UI's")
-            T.deq({ L.time:GetFont() }, { parts.duration:GetFont() }, pos .. ": the timer in PinnoUI's font")
+            T.deq({ L.time:GetFont() }, { parts.duration:GetFont() }, pos .. ": the timer in PenUltimate UI's font")
             local ours, own = { L.count:GetTextColor() }, { parts.count:GetTextColor() }
             T.deq({ ours[1], ours[2], ours[3] }, { own[1], own[2], own[3] }, pos .. ": the stacks' color")
             T.eq(parts.duration:GetAlpha(), 0, pos .. ": Daylight UI's timer hidden")
@@ -590,7 +590,7 @@ T.test("buffs: a button that refuses the text layer keeps its texts under the sw
     T.eq(rp.count:GetAlpha(), 1, "its stacks shown")
     T.truthy(rp.cooldown:GetDrawSwipe(), "its sweep on")
     if rp.shade then T.eq(rp.shade:GetAlpha(), 0, "the paint ran to its end") end
-    T.near(select(2, rp.duration:GetFont()), ns.Get("buffs.timeSize"), 1e-3, "its timer in PinnoUI's size")
+    T.near(select(2, rp.duration:GetFont()), ns.Get("buffs.timeSize"), 1e-3, "its timer in PenUltimate UI's size")
     T.eq(ns.Buffs.Refused(), 1, "one button refused")
     local lifted = 0
     for b in pairs(list) do

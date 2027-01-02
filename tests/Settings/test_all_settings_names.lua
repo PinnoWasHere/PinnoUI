@@ -1,7 +1,7 @@
 local A = require("all_settings")
 
--- On PinnoUI's pages no row of Daylight UI's has the name of one of PinnoUI's (WorkspaceTheirs.lua, HeldRows.lua): two rows that read the
--- same do the same. Here with every PinnoUI part on.
+-- On PenUltimate UI's pages no row of Daylight UI's has the name of one of PenUltimate UI's (WorkspaceTheirs.lua, HeldRows.lua): two rows that read the
+-- same do the same. Here with every PenUltimate UI part on.
 
 local PARTS = { "meter", "threat", "chat", "xp", "party", "raid", "minimap", "buffs", "totems", "plates", "combo", "actionbars", "player",
     "target", "targettarget", "focus", "focustarget", "pet", "arena", "portraits", "windows", "tooltips", "druidBars" }
@@ -12,14 +12,14 @@ local PAGES = { "allunits", "player", "target", "party", "raid", "druidbars", "a
 -- Where one name in two sections is of two pieces, by Daylight UI's page and the row's name ("*": every one).
 local APART = {
     ["UnitFrames.partyTarget"] = { ["*"] = "the party targets' own frames, in a section of their own" },
-    ["InfoPanel.meter"] = { ["*"] = "the windows PinnoUI does not draw, in a section of their own" },
+    ["InfoPanel.meter"] = { ["*"] = "the windows PenUltimate UI does not draw, in a section of their own" },
     ["Nameplates.bars"] = { ["Settings for"] = "which bar's animation, under its card's title" },
     ["Buffs.buffs"] = { ["Text outline"] = "the buff bar's; General's is every bar's" },
     ["appearance"] = { ["Glow color"] = "the border's, under its card's title; Cast bars has a cast's" },
     ["Buffs.debuffs"] = { ["Text outline"] = "the debuff bar's; General's is every bar's" },
 }
 
-T.test("all settings: a row has a name of its own beside PinnoUI's rows", function()
+T.test("all settings: a row has a name of its own beside PenUltimate UI's rows", function()
     local ns = A.load()
     for _, part in ipairs(PARTS) do ns.Daylight.SetOwn(part .. ".enabled", true) end
     local from, K = {}, ns.WorkspaceTheirs.KINDS
@@ -76,16 +76,16 @@ T.test("all settings: a bar's look rows show where they do something", function(
             for _, item in ipairs(group.items) do if item.label == "Settings for" then item.set(bar) end end
         end
     end
-    T.truthy(shown("Border thickness") and shown("Corners"), "PinnoUI's look off")
+    T.truthy(shown("Border thickness") and shown("Corners"), "PenUltimate UI's look off")
     ns.Daylight.SetOwn("actionbars.enabled", true)
     ns.Daylight.SetOwn("actionbars.style", "lean")
     T.falsy(shown("Border thickness"))
     T.falsy(shown("Button shape"))
-    T.truthy(shown("Icon zoom"), "PinnoUI's keys take it")
+    T.truthy(shown("Icon zoom"), "PenUltimate UI's keys take it")
     pick("bar5")
-    T.falsy(shown("Border thickness"), "PinnoUI's keys are over each bar's own look")
+    T.falsy(shown("Border thickness"), "PenUltimate UI's keys are over each bar's own look")
     ns.Daylight.SetOwn("actionbars.style", "plain")
     T.falsy(shown("Border thickness"), "the plain border is over each bar's own too")
     pick("all")
-    T.falsy(shown("Border thickness"), "all bars have PinnoUI's")
+    T.falsy(shown("Border thickness"), "all bars have PenUltimate UI's")
 end)

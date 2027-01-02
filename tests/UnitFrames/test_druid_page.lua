@@ -79,7 +79,7 @@ T.test("druid page: numbers take the General numbers font until Daylight UI's ow
     local numbers, own = w.ns.Media.FontFile(w.ns.Media.GENERAL_NUMBERS), w.DUI.Style.FontFile("uf.druid.font")
     T.truthy(numbers ~= own, "fixture: two fonts")
     T.eq((r.value:GetFont()), numbers)
-    T.eq((r.label:GetFont()), own, "the names follow Daylight UI's General font, which PinnoUI holds")
+    T.eq((r.label:GetFont()), own, "the names follow Daylight UI's General font, which PenUltimate UI holds")
     w.DUI:Set("UnitFrames", "druid.media.font", "arial")
     w:tick(1)
     T.eq((r.value:GetFont()), w.DUI.Style.FontFile("uf.druid.font"), "the player's pick in Daylight UI")

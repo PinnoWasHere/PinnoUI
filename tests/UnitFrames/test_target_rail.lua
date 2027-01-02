@@ -441,7 +441,7 @@ end)
 T.test("target rails: every status icon ships at every size, a tinted one with its three tones", function()
     local _, ns = load({ on = false })
     local function side(file)
-        local fh = io.open((file:gsub("^Interface\\AddOns\\PinnoUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
+        local fh = io.open((file:gsub("^Interface\\AddOns\\PenUltimateUI\\", stub.PLUGIN_DIR):gsub("\\", "/")), "rb")
         if not T.truthy(fh, "ships: " .. file) and not fh then return end
         local head = fh:read(18)
         fh:close()

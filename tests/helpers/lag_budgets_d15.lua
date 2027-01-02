@@ -208,8 +208,8 @@ return {
     ["party / Edges / Thickness|9500"] = 1201800, -- measured 1001500, was 9500
     ["party / General / Body height|9400"] = 1304800, -- measured 1087300, was 9400
     ["party / General / Member spacing|9400"] = 114500, -- measured 112200 with the party's portraits clickable and the look round of 2026-12-26 joined, plus 2 percent
-    ["party / General / Power gap|9400"] = 627400, -- measured 522800 with exact previews, was 2193200
-    ["party / General / Power height|9500"] = 672000, -- measured 560000, was 9500
+    ["party / Power / Power gap|9400"] = 627400, -- measured 522800 with exact previews, was 2193200
+    ["party / Power / Power height|9500"] = 672000, -- measured 560000, was 9500
     ["party / General / Rail height|9400"] = 692900, -- measured 577400, was 9400
     ["party / General / Right angle cut|9400"] = 1547900, -- measured 1289900, was 9400
     ["party / General / Width|9400"] = 3015400, -- measured 2290100, was 9400; 2956200 with last names on the samples
@@ -314,8 +314,8 @@ return {
     ["pet / Text / Percent shadow Y (px)|165000"] = 286400, -- measured 238600, was 165000
     ["pet / Text / Percent shadow opacity (%)|165000"] = 287200, -- measured 239300, was 165000
     ["pet / Text / Percent size (px)|159500"] = 304100, -- measured 253400, was 159500
-    ["plates / Combo points / Plate X (px)|9400"] = 16000, -- measured 15700 with the row seated by PinnoUI, was 15600
-    ["plates / Combo points / Plate Y (px)|9400"] = 16000, -- measured 15700 with the row seated by PinnoUI, was 15600
+    ["plates / Combo points / Plate X (px)|9400"] = 16000, -- measured 15700 with the row seated by PenUltimate UI, was 15600
+    ["plates / Combo points / Plate Y (px)|9400"] = 16000, -- measured 15700 with the row seated by PenUltimate UI, was 15600
     ["plates / Combo points / Plate edge opacity (%)|9400"] = 16400, -- measured 13600 with the surface previews, was 13500
     ["plates / Combo points / Plate edge size (px)|11800"] = 96400, -- measured 80300, was 11800
     ["plates / Combo points / Plate fill height (% of the pip)|9400"] = 15800, -- measured 13100 with the surface previews, was 12800
@@ -325,7 +325,7 @@ return {
     ["plates / Combo points / Plate housing opacity (%)|9400"] = 16400, -- measured 13600 with the surface previews, was 13500
     ["plates / Combo points / Plate shadow drop (px)|11800"] = 96400, -- measured 80300, was 11800
     ["plates / Combo points / Plate shadow opacity (%)|9400"] = 16400, -- measured 13600 with the surface previews, was 13500
-    ["plates / Combo points / Plate shadow spread (px)|9400"] = 16000, -- measured 15700 with the row seated by PinnoUI, was 15600
+    ["plates / Combo points / Plate shadow spread (px)|9400"] = 16000, -- measured 15700 with the row seated by PenUltimate UI, was 15600
     ["plates / Combo points / Plate stroke size (px)|11800"] = 96400, -- measured 80300, was 11800
     ["player / Appearance / Absorbs opacity|14000"] = 256700, -- measured 213900 with the Player, Target and group previews together, was 14000
     ["player / Appearance / Aura shadow opacity|14000"] = 668200, -- measured 556800 with the Player, Target and group previews together, was 14000
@@ -534,7 +534,7 @@ return {
     ["portraits / Player / Gap (px)|9500"] = 268800, -- measured 224000 with exact previews, was 58200
     ["portraits / Player / Portrait X|9500"] = 268800, -- measured 224000 with exact previews, was 58200
     ["portraits / Player / Portrait Y|9500"] = 268800, -- measured 224000 with exact previews, was 58200
-    ["portraits / Player / Size (px)|9500"] = 323300, -- measured 323300 with the color presets
+    ["portraits / Player / Size (px)|9500"] = 539700, -- measured 514000
     ["portraits / Target / Artwork opacity (%)|9500"] = 287800, -- measured 239800 with exact previews, was 56300
     ["portraits / Target / Gap (px)|9500"] = 287200, -- measured 239300 with exact previews, was 55600
     ["portraits / Target / Portrait X|9500"] = 287200, -- measured 239300 with exact previews, was 55600
@@ -580,7 +580,7 @@ return {
     ["raid / General / Groups shown|9600"] = 52800, -- measured 44000 with the Player, Target and group previews together, was 9600
     ["raid / General / Height|9500"] = 824100, -- measured 686700, was 9500
     ["raid / General / Member spacing|9500"] = 65800, -- measured 54800 with exact previews, was 48500
-    ["raid / General / Power height|9500"] = 348800, -- measured 290600, was 9500
+    ["raid / Power / Power height|9500"] = 348800, -- measured 290600, was 9500
     ["raid / General / Right angle cut|9500"] = 974200, -- measured 811800, was 9500
     ["raid / General / Width|9600"] = 1579400, -- measured 1316100, was 9600
     ["raid / Health / Fill opacity (%)|9500"] = 210000, -- measured 175000, was 9500

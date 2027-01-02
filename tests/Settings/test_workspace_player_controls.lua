@@ -1,12 +1,12 @@
 local stub = require("stub")
 
--- The player frame's page (PinnoUI/Settings/WorkspacePlayer.lua): every control, the Visibility tab and
+-- The player frame's page (PenUltimateUI/Settings/WorkspacePlayer.lua): every control, the Visibility tab and
 -- the ones a switch disables included, writes and resets. Split from test_workspace_player.lua to
 -- keep each file under its CPU budget.
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Swing timer" }
 -- Retail has no swing timer. Its class resources stand there, with a test of their own (test_retail_resources_page).
-if os.getenv("PINNOUI_GAME") == "retail" then table.remove(TABS) end
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then table.remove(TABS) end
 
 local function unit()
     return { name = "Pinno", class = "MAGE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, mana = 300,

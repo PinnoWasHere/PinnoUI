@@ -1,21 +1,21 @@
 local stub = require("stub")
 local W = require("chat_art_world")
 
--- Corrections, round three, on Daylight UI's chat art under PinnoUI's chat
+-- Corrections, round three, on Daylight UI's chat art under PenUltimate UI's chat
 -- (docs/tasks/p1-chat-art-hide.yaml, corrections.round3), on Daylight UI's real chat module. One
 -- executor brings every piece to ChatPanel.Want at a safe point; Daylight UI's callbacks only
--- record, hide PinnoUI's own frames and ask for a run.
+-- record, hide PenUltimate UI's own frames and ask for a run.
 
 local function state(ns) return ns.ChatPanel.State() end
 
--- Everything Daylight UI's again: nothing of PinnoUI's drawn, held, claimed or hooked, its
+-- Everything Daylight UI's again: nothing of PenUltimate UI's drawn, held, claimed or hooked, its
 -- tabs and menu button back, and the game's typing box back on Daylight UI's own spot.
 local function whole(DUI, ns, CH, what)
     local inst = ns.ChatPanel.Instance()
-    T.falsy(inst and inst.win.frame:IsShown(), what .. ": PinnoUI's window hidden")
-    T.falsy(W.FieldShown(ns), what .. ": PinnoUI's field hidden")
+    T.falsy(inst and inst.win.frame:IsShown(), what .. ": PenUltimate UI's window hidden")
+    T.falsy(W.FieldShown(ns), what .. ": PenUltimate UI's field hidden")
     T.falsy(ns.ChatPanel.FieldOn(), what .. ": the field off")
-    T.falsy(ns.ChatTabs.On(), what .. ": PinnoUI's tabs off")
+    T.falsy(ns.ChatTabs.On(), what .. ": PenUltimate UI's tabs off")
     T.falsy(CH.Box.TabsHidden(), what .. ": Daylight UI's tabs in their strip")
     T.falsy(W.IconsHeld(ns), what .. ": no Daylight UI icon held")
     T.falsy(ns.ChatIcons.MenuHeld(), what .. ": the chat menu button Daylight UI's")
@@ -26,7 +26,7 @@ local function whole(DUI, ns, CH, what)
     T.isnil(DUI.APIReport.HeldBy("Chat", "boxInputAt"), what .. ": the input position released")
     T.isnil(inst and inst.hooks, what .. ": no hook")
     T.isnil(CH.Box.InputFrame(), what .. ": the typing box on Daylight UI's own target")
-    T.falsy(W.EditBoxOn(ns), what .. ": the typing box not on PinnoUI's slot")
+    T.falsy(W.EditBoxOn(ns), what .. ": the typing box not on PenUltimate UI's slot")
 end
 
 local function taken(DUI, ns, CH, what)
@@ -35,11 +35,11 @@ local function taken(DUI, ns, CH, what)
     T.truthy(ns.ChatPanel.Panel().frame:IsShown(), what .. ": the window shown")
     T.truthy(W.HiddenAll(ns), what .. ": the shells hidden")
     T.eq(W.Drawn(CH.Box.main.topLine), 0, what .. ": the top line clear")
-    T.eq(DUI.APIReport.HeldBy("Chat", "panelShown"), "PinnoUI", what .. ": panelShown held")
-    T.truthy(ns.ChatTabs.On(), what .. ": PinnoUI's tabs on")
+    T.eq(DUI.APIReport.HeldBy("Chat", "panelShown"), "PenUltimate UI", what .. ": panelShown held")
+    T.truthy(ns.ChatTabs.On(), what .. ": PenUltimate UI's tabs on")
     if ns.ChatPanel.FieldOn() then
         T.truthy(W.FieldShown(ns), what .. ": the field shown")
-        T.truthy(W.EditBoxOn(ns), what .. ": the typing box on PinnoUI's slot")
+        T.truthy(W.EditBoxOn(ns), what .. ": the typing box on PenUltimate UI's slot")
     end
 end
 
@@ -51,14 +51,14 @@ end
 
 -- == Finding 1: another plugin's Classic hold ==
 
-T.test("chat art r3: another plugin's Classic hold survives PinnoUI's stand-down; released, the player's style is stored, through logout and reload", function()
+T.test("chat art r3: another plugin's Classic hold survives PenUltimate UI's stand-down; released, the player's style is stored, through logout and reload", function()
     local DUI, ns, CH = W.World()
     local mine = DUI:Get("Chat", "style")
     local other = DUI.API.For("OtherStyle").Override("Chat", "style", "classic")
     T.truthy(other, "fixture: another plugin holds Classic")
     stub.RunTimers()
     T.eq(state(ns), "classic")
-    T.eq(DUI.APIReport.HeldBy("Chat", "style"), "OtherStyle", "its hold survives PinnoUI's stand-down")
+    T.eq(DUI.APIReport.HeldBy("Chat", "style"), "OtherStyle", "its hold survives PenUltimate UI's stand-down")
     T.eq(DUI:Get("Chat", "style"), "classic", "its value")
     whole(DUI, ns, CH, "under the other plugin's Classic")
     ns.API.Off(other)
@@ -123,7 +123,7 @@ T.test("chat art r3: Classic before a fight and the Daylight style in it: window
     for i = 1, 4 do
         local lines = CH.Box.main.frame:IsShown()
         local mine = ns.ChatPanel.Panel().frame:IsShown()
-        T.eq(mine, lines, "pass " .. i .. ": PinnoUI's window with Daylight UI's lines")
+        T.eq(mine, lines, "pass " .. i .. ": PenUltimate UI's window with Daylight UI's lines")
         T.eq(W.FieldShown(ns), lines, "pass " .. i .. ": the field with them")
         T.eq(ns.ChatTabs.On(), lines, "pass " .. i .. ": the tabs with them")
         T.eq(W.EditBoxOn(ns), lines, "pass " .. i .. ": the typing box with them")
@@ -164,7 +164,7 @@ end)
 -- == Finding 6: another plugin stands in for the chat ==
 
 for _, when in ipairs({ "before", "after" }) do
-    T.test("chat art r3: another plugin standing in for the chat " .. when .. " the take stands PinnoUI's down whole as refused", function()
+    T.test("chat art r3: another plugin standing in for the chat " .. when .. " the take stands PenUltimate UI's down whole as refused", function()
         local DUI, ns, CH = W.World(when == "before" and { on = false } or nil)
         T.eq(ns.ChatPanel.State(), when == "before" and "off" or "taken", "fixture: the chat " .. (when == "before" and "off" or "taken") .. " before the stand-in")
         local other = DUI.API.For("OtherChat").StandIn("chat")
@@ -206,7 +206,7 @@ T.test("chat art r3: the input position hold released from outside, its value un
     T.eq(state(ns), "taken", "the chat stays")
     T.falsy(ns.ChatPanel.FieldOn(), "the field off")
     T.eq(ns.ChatPanel.InputState(), "yielded")
-    T.falsy(W.EditBoxOn(ns), "the typing box off PinnoUI's slot")
+    T.falsy(W.EditBoxOn(ns), "the typing box off PenUltimate UI's slot")
     T.isnil(CH.Box.InputFrame(), "on Daylight UI's own target")
 end)
 

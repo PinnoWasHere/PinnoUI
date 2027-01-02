@@ -378,7 +378,7 @@ end)
 
 -- == B6: the name is always readable ==
 
--- The name the player sees: PinnoUI's in the rail at its set size, cut off where it is longer
+-- The name the player sees: PenUltimate UI's in the rail at its set size, cut off where it is longer
 -- than its room (owner, 2026-12-17), or Daylight UI's.
 local function readable(s, p)
     if s.rail:IsShown() and s.nameText:IsShown() then
@@ -433,7 +433,7 @@ local function claimant(level)
     end
 end
 
-T.test("fix1 B7: a painter registered after PinnoUI claiming the level keeps native identity", function()
+T.test("fix1 B7: a painter registered after PenUltimate UI claiming the level keeps native identity", function()
     local _, ns = W.load()
     local p = W.show("nameplate1", W.mob("Shared", { classification = "elite" }))
     local s = skin(ns, p)
@@ -455,11 +455,11 @@ T.test("fix1 B7: a painter registered after PinnoUI claiming the level keeps nat
     T.truthy(s.rail:IsShown(), "the claimant gone: the rail is back")
     T.eq(p.level:GetAlpha(), 0)
     W.switch(ns, false)
-    near(p.level:GetAlpha(), 0.7, "disable puts back the alpha it had before PinnoUI held it")
+    near(p.level:GetAlpha(), 0.7, "disable puts back the alpha it had before PenUltimate UI held it")
     noErrors()
 end)
 
-T.test("fix1 B7: a painter registered before PinnoUI claiming the name", function()
+T.test("fix1 B7: a painter registered before PenUltimate UI claiming the name", function()
     local _, ns = W.load({ on = false })
     local h = W.otherPainter({ "name" }, function(_, parts) if parts.name then parts.name:SetAlpha(0.5) end end)
     stub.RunTimers()
@@ -471,7 +471,7 @@ T.test("fix1 B7: a painter registered before PinnoUI claiming the name", functio
     near(p.name:GetAlpha(), 0.5, "the other painter's name alpha")
     T.eq(p.level:GetAlpha(), 1)
     W.switch(ns, false)
-    near(p.name:GetAlpha(), 0.5, "PinnoUI off writes nothing over it")
+    near(p.name:GetAlpha(), 0.5, "PenUltimate UI off writes nothing over it")
     rawget(_G, "DaylightUI").API.Off(h)
     noErrors()
 end)

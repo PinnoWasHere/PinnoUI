@@ -1,5 +1,5 @@
 -- The Target's threat percent and what your damage over time will do to it (docs/tasks/target-extras.yaml), as Daylight
--- UI's target frame shows them, at the player's Daylight UI settings and on PinnoUI's art. The threat stroke round the
+-- UI's target frame shows them, at the player's Daylight UI settings and on PenUltimate UI's art. The threat stroke round the
 -- body is the unit factory's own (Player.lua I.Threat).
 --
 -- The tag stands off the body's inner end, level with it, where Daylight UI puts it on a frame whose name has a row of its
@@ -93,14 +93,14 @@ function TS.New(I, o)
 
     local function hold(f)
         if holder then return end
-        holder = CreateFrame("Frame", "PinnoUITargetThreat", UIParent)
+        holder = CreateFrame("Frame", "PenUltimateUITargetThreat", UIParent)
         holder:SetFrameStrata(f.frame:GetFrameStrata())
         holder:SetFrameLevel(f.frame:GetFrameLevel() + 15)
         holder:Hide()
         kids[1] = holder
         local home = firstSpot()
         holder:SetPoint("CENTER", UIParent, "CENTER", home.x, home.y)
-        Layout.Mover(holder, TS.MOVER, "PinnoUI target threat", home)
+        Layout.Mover(holder, TS.MOVER, "PenUltimate UI target threat", home)
         f.frame:HookScript("OnShow", follow)
         f.frame:HookScript("OnHide", follow)
     end

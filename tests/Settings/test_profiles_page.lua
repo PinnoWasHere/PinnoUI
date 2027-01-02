@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- The Profiles page (PinnoUI/Settings/WorkspaceProfiles.lua) and the title bar's shortcut, clicked as a player does.
+-- The Profiles page (PenUltimateUI/Settings/WorkspaceProfiles.lua) and the title bar's shortcut, clicked as a player does.
 
 local function open()
     local DUI, ns = W.load()
@@ -54,7 +54,7 @@ T.test("profiles page: create, pick, rename, duplicate and delete by hand", func
     T.falsy(control(win, "Use its look only, this once"), "a look has no more to leave")
     choose(win, "The picked profile saves", "full")
     T.eq(row(win, "Raid").detail:GetText(), "Full setup")
-    says(win, "Using Raid takes its full setup. It changes every setting, which modules are on and where PinnoUI's frames sit.")
+    says(win, "Using Raid takes its full setup. It changes every setting, which modules are on and where PenUltimate UI's frames sit.")
     T.truthy(control(win, "Use its look only, this once"))
     name(win, "Twenty")
     click(win, "Rename")
@@ -96,7 +96,7 @@ T.test("profiles page: Use switches at once and asks for a reload; Go back shows
     DUI.EditMode.AskReload = function(text) asked[#asked + 1] = text end
     T.falsy(control(win, "Go back"))
     T.falsy(said(win):find("Go back", 1, true))
-    says(win, "Daylight UI's profile export. It carries PinnoUI's settings")
+    says(win, "Daylight UI's profile export. It carries PenUltimate UI's settings")
     name(win, "Raid")
     click(win, "Create")
     local fight = _G.InCombatLockdown
@@ -104,15 +104,15 @@ T.test("profiles page: Use switches at once and asks for a reload; Go back shows
     T.eq(control(win, "Use this profile").o.disabled(), true, "not in a fight")
     _G.InCombatLockdown = fight
     click(win, "Use this profile")
-    T.eq(asked[1], "PinnoUI uses Raid after a reload. Reload now?")
-    T.eq(ns.Workspace.IsOpen(), false, "PinnoUI is down, its window too")
+    T.eq(asked[1], "PenUltimate UI uses Raid after a reload. Reload now?")
+    T.eq(ns.Workspace.IsOpen(), false, "PenUltimate UI is down, its window too")
     DUI, ns = W.reload(DUI)
     ns.Workspace.Open("profiles")
     win = ns.Workspace.Window()
     says(win, "You are using Raid. What you change is saved in it. Go back puts everything as it was just before your last switch, when you used Default. Raid keeps what you changed in it.")
     DUI.EditMode.AskReload = function(text) asked[#asked + 1] = text end
     click(win, "Go back")
-    T.eq(asked[2], "PinnoUI uses Default after a reload. Reload now?")
+    T.eq(asked[2], "PenUltimate UI uses Default after a reload. Reload now?")
     DUI, ns = W.reload(DUI)
     T.eq(ns.Profiles.Active(), "Default")
     T.eq(table.concat(stub.errors, "\n"), "")

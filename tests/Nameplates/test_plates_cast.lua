@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("plates_world")
 
--- The cast bar under an enemy's nameplate in PinnoUI's look (PinnoUI/Nameplates/PlateCast.lua), on Daylight UI's real Nameplates module.
+-- The cast bar under an enemy's nameplate in PenUltimate UI's look (PenUltimateUI/Nameplates/PlateCast.lua), on Daylight UI's real Nameplates module.
 
 local function noErrors() T.eq(table.concat(stub.errors, "\n"), "") end
 

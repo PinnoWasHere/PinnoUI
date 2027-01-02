@@ -19,10 +19,10 @@ local PAGES = {
         spec = function(ns) return ns.WorkspaceChat.Specimen().frame end },
 }
 
--- How the module got to be off: its switch or PinnoUI's, from the login or in this session.
+-- How the module got to be off: its switch or PenUltimate UI's, from the login or in this session.
 local WAYS = {
     { "off from the login", world = function(p) return S.world(p.path, false) end, on = function(ns, p) ns.Daylight.SetOwn(p.path, true) end },
-    { "PinnoUI off from the login", world = function(p) return S.world(p.path, true, false) end,
+    { "PenUltimate UI off from the login", world = function(p) return S.world(p.path, true, false) end,
         on = function(ns) ns.Daylight.SetOwn("enabled", true) end },
     { "switched off", met = true, world = function(p)
         local ns, DUI = S.world(p.path, true)
@@ -34,7 +34,7 @@ local WAYS = {
 
 local function settle() for _ = 1, 4 do stub.RunTimers() end end
 
--- Every way PinnoUI takes something of Daylight UI's, counted.
+-- Every way PenUltimate UI takes something of Daylight UI's, counted.
 local function watched(ns)
     local n = { total = 0 }
     local function count(t, name)
@@ -74,7 +74,7 @@ for _, p in ipairs(PAGES) do
             end
             T.eq(S.text(DUI.DB.Active()), saved, "the profile is as it was")
 
-            -- Each of PinnoUI's own rows that takes input now gets another value, the scale of a mover included,
+            -- Each of PenUltimate UI's own rows that takes input now gets another value, the scale of a mover included,
             -- but the chat's look, whose other choice puts most of the page to rest.
 
             local wrote, was = 0, {}
@@ -164,7 +164,7 @@ T.test("settings while off: meter windows are added, set up, hidden, shown and r
     local id = WM.selected
     T.truthy(id ~= "main", "the new window is selected")
     local key = ns.Meter.Key(id)
-    T.isnil(ns.Layout.Peek(key), "nothing of PinnoUI's saved for it yet")
+    T.isnil(ns.Layout.Peek(key), "nothing of PenUltimate UI's saved for it yet")
     ns.Controls.Set(find(ns, "meters", "Layout / Width"), 333)
     ns.Controls.Set(find(ns, "meters", "Windows / Window shown"), false)
     T.eq(ns.Layout.Peek(key).w .. " " .. tostring(ns.Layout.Peek(key).shown), "333 false")

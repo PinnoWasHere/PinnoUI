@@ -1,4 +1,4 @@
--- The meter's details window as a PinnoUI window: a click on a meter row opens the player's
+-- The meter's details window as a PenUltimate UI window: a click on a meter row opens the player's
 -- spells, targets (attackers for damage taken) and death. Daylight UI works out every list
 -- (Daylight.Meter.SpellList, TargetList, DeathList) and finds the player again as the list changes
 -- (Who, Find). When the lists cannot be read, Daylight UI's own window opens.
@@ -75,7 +75,7 @@ function Details.DropCopies(s)
     s.inherited = nil
 end
 
--- The window's saved settings. While none can be made or read (before PinnoUI's settings
+-- The window's saved settings. While none can be made or read (before PenUltimate UI's settings
 -- exist, or a secret store) it is a fresh copy of the defaults, marked spare. A write to it is
 -- dropped, Set refuses it, and the shared defaults never change.
 local spare = setmetatable({}, { __mode = "k" })
@@ -90,7 +90,7 @@ local function store()
     return Layout.Fill(s, Details.DEFAULTS)
 end
 
--- The size keys PinnoUI Settings presents (M14), each with its allowed range in px at scale 1.
+-- The size keys PenUltimate UI Settings presents (M14), each with its allowed range in px at scale 1.
 -- The window's grip clamps width and height to the same bounds.
 Details.SIZE_KEYS = { "w", "h", "side", "tabs", "tabW", "footer", "gap", "title", "nameSize" }
 Details.RANGES = {
@@ -235,7 +235,7 @@ function Details.NewView(parent, o)
 end
 
 local function build()
-    win = Details.NewView(nil, { name = "PinnoUIMeterDetails", state = state,
+    win = Details.NewView(nil, { name = "PenUltimateUIMeterDetails", state = state,
         onMoved = function() Daylight.Mover.Save(Layout.MoverKey(Details.KEY)) end,
         again = function(tab) if tab then Details.Layout() else Details.Refill(true) end end,
         pick = function(rank)
@@ -256,7 +256,7 @@ local function build()
     -- Escape closes it, as it closes Daylight UI's own windows.
     win.esc = Daylight.EscapeFor(function() Details.Close() end)
 
-    Layout.Mover(p.frame, Details.KEY, "PinnoUI meter details", { x = 0, y = 80 })
+    Layout.Mover(p.frame, Details.KEY, "PenUltimate UI meter details", { x = 0, y = 80 })
     Layout.WhileShown(p.frame, Details.KEY, function() if win and ns.Passage.Shown(p.frame) then Details.Layout() end end)
     win.grip = Layout.Grip(p.frame, {
         mover = Details.KEY,
@@ -738,7 +738,7 @@ function Details.Open(inst, rank, row)
     state.info = Daylight.Meter.SourceInfo(inst.id, rank)
     -- Deaths mode opens on the Death tab, others leave it.
     if state.info and state.info.mode == "deaths" then state.tab = 3 elseif state.tab == 3 then state.tab = 1 end
-    Details.via = "pinno"
+    Details.via = "puui"
     local f = win.p.frame
     if not ns.Passage.Shown(f) then ns.Moves.From(f, row) end
     ns.Moves.Frame(f, true, Details.Layout)

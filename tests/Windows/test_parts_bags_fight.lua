@@ -6,7 +6,7 @@ local Rec = require("bag_recorder")
 local F = require("bag_fight_world")
 local VIEWS, load, test, fight, slotAt, item, dressed, watchFill, tinted, plainFill, enter, leave = F.VIEWS, F.load, F.test, F.fight, F.slotAt, F.item, F.dressed, F.watchFill, F.tinted, F.plainFill, F.enter, F.leave
 
--- The bags in a fight (docs/tasks/p3-parts-bags.yaml; test_parts_bags_cost.lua has what 200 slots cost). In a fight PinnoUI may
+-- The bags in a fight (docs/tasks/p3-parts-bags.yaml; test_parts_bags_cost.lua has what 200 slots cost). In a fight PenUltimate UI may
 -- only color, fade, show and hide its own textures on a slot: bag_recorder.lua names every other call.
 
 test("the recorder names each call on a slot, a piece of one, and through a wrapper", function()
@@ -30,7 +30,7 @@ test("the recorder names each call on a slot, a piece of one, and through a wrap
     T.truthy(seen(function() K.Try(b.dluiRow.hi.Hide, b.dluiRow.hi) end):find("piece:Hide by Daylight.lua", 1, true),
         "a piece two frames deep, through its hooks")
     T.truthy(seen(function() K.Try(stub.bags.Items.Ring, stub.bags.Items.Parts(b), { 1, 0, 0 }) end)
-        :find("through another's code", 1, true), "a painter of Daylight UI's called by PinnoUI")
+        :find("through another's code", 1, true), "a painter of Daylight UI's called by PenUltimate UI")
     T.truthy(seen(function() K.Try(b.Cooldown.GetCountdownFontString, b.Cooldown) end)
         :find("piece:GetCountdownFontString", 1, true), "a method stored on a piece")
     b.dluiRow.Mine = function() end
@@ -43,7 +43,7 @@ test("the recorder names each call on a slot, a piece of one, and through a wrap
     T.eq(seen(function()
         stub.bags.Items.Ring(stub.bags.Items.Parts(b), { 1, 0, 0 })
         rec.well:SetAlpha(1)
-    end), "", "Daylight UI's own calls and PinnoUI's colors pass")
+    end), "", "Daylight UI's own calls and PenUltimate UI's colors pass")
 end)
 
 test("loot, hover, a lit bag, a rule's hover, a scroll and a lock only color what is there", function()
@@ -97,7 +97,7 @@ test("loot, hover, a lit bag, a rule's hover, a scroll and a lock only color wha
     end
 end)
 
-test("a list row shows Daylight UI's own hover in the layer's color in a fight, and PinnoUI's before and after", function()
+test("a list row shows Daylight UI's own hover in the layer's color in a fight, and PenUltimate UI's before and after", function()
     for _, open in ipairs({ false, true }) do
         local _, ns = load("list", open)
         R.set(ns, "enabled", true)
@@ -112,7 +112,7 @@ test("a list row shows Daylight UI's own hover in the layer's color in a fight, 
             T.eq(held:IsShown(), true, "the row under the pointer: Daylight UI's wash as the fight starts")
             T.near(held:GetAlpha(), held.lightTop, 1e-6, "at its own strength")
             tinted(held, R.classColor(ns), 0.12, "the row under the pointer")
-            T.eq(ns.Windows.StandIn(held):IsShown(), false, "PinnoUI's gone")
+            T.eq(ns.Windows.StandIn(held):IsShown(), false, "PenUltimate UI's gone")
             leave(under)
             L.frame(30)
             T.eq(held:IsShown(), false, "left")
@@ -121,12 +121,12 @@ test("a list row shows Daylight UI's own hover in the layer's color in a fight, 
             T.eq(hi:IsShown(), true, "Daylight UI's own wash in the fight")
             T.near(hi:GetAlpha(), 1, 1e-6, "eased whole")
             tinted(hi, R.classColor(ns), 0.12, "a row hovered in the fight")
-            T.eq(ns.Windows.StandIn(hi):IsShown(), false, "no wash of PinnoUI's")
+            T.eq(ns.Windows.StandIn(hi):IsShown(), false, "no wash of PenUltimate UI's")
         end)
         T.eq(hi:IsShown(), false, "taken again as the fight ends, the pointer still there")
         plainFill(hi, "after the fight")
         plainFill(held, "after the fight, the other row")
-        L.paints(ns.Windows.StandIn(hi), R.classColor(ns), 0.12, "PinnoUI's wash")
+        L.paints(ns.Windows.StandIn(hi), R.classColor(ns), 0.12, "PenUltimate UI's wash")
         leave(b)
         L.frame(30)
         L.hovers(ns, under, held, "after")

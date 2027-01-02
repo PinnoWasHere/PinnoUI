@@ -7,7 +7,7 @@ local drawn = require("drawn")
 -- (docs/tasks/p3-portraits.yaml): the name, level and crest on the rail, the
 -- bar texts, the aura rows and the Party's dispel cue, with long names. The status icons ride on
 -- the portrait by design (D12), so they are not counted. Nothing moves to keep them clear: a
--- portrait the player sets larger or moves may cover a neighbor. PinnoUI's frames draw no raid
+-- portrait the player sets larger or moves may cover a neighbor. PenUltimate UI's frames draw no raid
 -- marker.
 
 local LONG = "Wolfeschlegelsteinhausenbergerdorff"

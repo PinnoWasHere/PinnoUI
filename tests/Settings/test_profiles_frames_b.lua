@@ -1,6 +1,6 @@
 local W = require("profiles_world")
 
--- PinnoUI/Settings/Profiles.lua: a look moves nothing. The rounds are in profiles_frames.lua.
+-- PenUltimateUI/Settings/Profiles.lua: a look moves nothing. The rounds are in profiles_frames.lua.
 
 -- A cast ships in one color, which one texture draws; three colors take a texture for each half. A look may bring either, so
 -- the round starts from three.

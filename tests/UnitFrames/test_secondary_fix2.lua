@@ -49,7 +49,7 @@ local function settle(Ca)
     end
 end
 
--- How many focus cast bars show the cast: Daylight UI's attached, its detached, PinnoUI's.
+-- How many focus cast bars show the cast: Daylight UI's attached, its detached, PenUltimate UI's.
 local function bars(DUI, inst)
     local uf = DUI:GetModule("UnitFrames").ns
     local function seen(bar)
@@ -68,7 +68,7 @@ for _, other in ipairs({ "free", "below" }) do
         settle(inst.cast)
         local n, _, _, p = bars(DUI, inst)
         T.eq(n, 1, "before the fight: one bar")
-        T.truthy(p, "before the fight: PinnoUI's")
+        T.truthy(p, "before the fight: PenUltimate UI's")
 
         stub.secure = true
         stub.EnterCombat()
@@ -76,7 +76,7 @@ for _, other in ipairs({ "free", "below" }) do
         settle(inst.cast)
         n, _, _, p = bars(DUI, inst)
         T.eq(n, 1, "in the fight after -> " .. other .. ": one bar")
-        T.truthy(p, "in the fight: PinnoUI's keeps it until Daylight UI's layout runs")
+        T.truthy(p, "in the fight: PenUltimate UI's keeps it until Daylight UI's layout runs")
 
         stub.LeaveCombat()
         stub.RunTimers()
@@ -97,7 +97,7 @@ for _, other in ipairs({ "free", "below" }) do
         settle(inst.cast)
         n, _, _, p = bars(DUI, inst)
         T.eq(n, 1, "after the fight: one bar")
-        T.truthy(p, "after the fight: PinnoUI's shows the cast in progress")
+        T.truthy(p, "after the fight: PenUltimate UI's shows the cast in progress")
         stub.secure = false
         T.eq(table.concat(stub.errors, "\n"), "")
     end)
@@ -407,14 +407,14 @@ T.test("fix2 B2: missing health in the percent's place hides at full, as Dayligh
     stub.AlphaRule = false
 end)
 
-T.test("fix2 B2: changes while it shows redraw; PinnoUI's own value wins; reset follows again", function()
+T.test("fix2 B2: changes while it shows redraw; PenUltimate UI's own value wins; reset follows again", function()
     local DUI, _, inst = world("focus")
     local f = inst.Frame()
     T.truthy(f.text.percent:IsShown(), "Daylight UI's focus shows its value by default")
     DUI:Set("UnitFrames", "focus.showPercent", false)
     T.falsy(f.text.percent:IsShown(), "native off while shown: hidden at once")
     T.truthy(inst.Set("showPercent", true))
-    T.truthy(f.text.percent:IsShown(), "PinnoUI's true wins")
+    T.truthy(f.text.percent:IsShown(), "PenUltimate UI's true wins")
     T.truthy(inst.Reset("showPercent"))
     T.falsy(f.text.percent:IsShown(), "reset: follows Daylight UI again")
     DUI:Set("UnitFrames", "focus.nameLimitLen", 4)

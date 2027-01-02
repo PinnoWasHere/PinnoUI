@@ -4,7 +4,7 @@ require("former_look").Use()
 
 -- The player frame's V2 health body (docs/tasks/player-v2-health-plan.md W5): the default
 -- architecture, the material on the live health bar, its levels, the class cases, secret health,
--- the border flash on UNIT_COMBAT, PinnoUI's own ghost, the lifeless states, the predictions and
+-- the border flash on UNIT_COMBAT, PenUltimate UI's own ghost, the lifeless states, the predictions and
 -- texts on the V2 bar, an architecture switch both ways, and D4 on the material's settings.
 
 local function player(o)
@@ -14,7 +14,7 @@ local function player(o)
         powerToken = "MANA", dead = o.dead, ghost = o.ghost, guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440 and UI scale 0.64, the player module on and applied, the
+-- PenUltimate UI after login at 5120 x 1440 and UI scale 0.64, the player module on and applied, the
 -- body left at its default architecture. o.shipped: with nothing stored, for what an untouched profile takes.
 local function load(o)
     o = o or {}
@@ -343,7 +343,7 @@ T.test("player v2: the flash is registered while the frame runs and let go when 
     T.eq(#stub.errors, 0)
 end)
 
-T.test("player v2: PinnoUI's ghost waits and drains on its own keys; Daylight UI's are not read or written", function()
+T.test("player v2: PenUltimate UI's ghost waits and drains on its own keys; Daylight UI's are not read or written", function()
     local DUI, ns = load()
     -- Daylight UI's own ghost is off with a long wait and a fade: none of it applies here.
     DUI:Set("UnitFrames", "colors.ghostDelay", 3)
@@ -352,7 +352,7 @@ T.test("player v2: PinnoUI's ghost waits and drains on its own keys; Daylight UI
     P.Refresh()
     local g = f.health.ghost
     local m = f.health.material
-    T.truthy(g and g.on and g.own, "the material's ghost, on by PinnoUI's ghost.on")
+    T.truthy(g and g.on and g.own, "the material's ghost, on by PenUltimate UI's ghost.on")
     T.eq(g.helper, m.ghostBar, "driving the material's ghost bar")
     T.isnil(g.lift, "no lift")
     T.eq(DUI.API.GetSetting("UnitFrames", "colors.ghost"), "off", "Daylight UI's ghost stays off")
@@ -363,7 +363,7 @@ T.test("player v2: PinnoUI's ghost waits and drains on its own keys; Daylight UI
     T.truthy(m.ghost:IsShown())
     stub.Advance(0.81)
     stub.RunTimers()
-    T.eq(stub.Plain(m.ghostBar:GetValue()), 400, "drained after PinnoUI's 0.8 s, not Daylight UI's 3 s")
+    T.eq(stub.Plain(m.ghostBar:GetValue()), 400, "drained after PenUltimate UI's 0.8 s, not Daylight UI's 3 s")
     T.truthy(m.ghost:IsShown(), "drained, not faded")
     T.truthy(P.Set("ghost.style", "fade"))
     T.truthy(P.Set("ghost.delay", 0.5))
@@ -1239,7 +1239,7 @@ local function color(bar)
     return { r, g, b }, a
 end
 
-T.test("player v2 predictions: PinnoUI's own colors and opacities by default, in tintable stripes", function()
+T.test("player v2 predictions: PenUltimate UI's own colors and opacities by default, in tintable stripes", function()
     local DUI, ns = load({ before = function() stub.HealCalc() end })
     local p, V, P = ns.Player.Frame().predict, ns.Style.PREDICTION_V2, ns.Player
     DUI:Set("UnitFrames", "colors.healAbsorbs", true)

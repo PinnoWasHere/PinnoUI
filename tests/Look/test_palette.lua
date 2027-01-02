@@ -2,7 +2,7 @@ local stub = require("stub")
 local W = require("profiles_world")
 local hidden = require("hidden_world")
 
--- The color presets (PinnoUI/Look/Palette.lua, Study 092): which one a player has, what each sets, a preview that saves nothing, and the
+-- The color presets (PenUltimateUI/Look/Palette.lua, Study 092): which one a player has, what each sets, a preview that saves nothing, and the
 -- colors a player set.
 
 local function hex(c)

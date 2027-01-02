@@ -3,7 +3,7 @@ local S = require("surface_parity")
 local A = require("angled")
 local M = require("minimap_parity")
 
--- The Data bar page's preview against Daylight UI's live data bar with PinnoUI's look and line on it (D17), the values the sample texts show
+-- The Data bar page's preview against Daylight UI's live data bar with PenUltimate UI's look and line on it (D17), the values the sample texts show
 -- given to the game. The bar is in Daylight UI's own look, or the default comic one with o.look "comic". The comparer does not solve a Line, so the bent ends and the border's angled ones are told apart here.
 
 local L = S.class()

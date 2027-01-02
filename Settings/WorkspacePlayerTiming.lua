@@ -1,4 +1,4 @@
--- The player frame's Cast bar and Swing timer pages in PinnoUI Settings (WorkspacePlayer.lua
+-- The player frame's Cast bar and Swing timer pages in PenUltimate UI Settings (WorkspacePlayer.lua
 -- lists them as tabs of the Player page). Every control is the player frame's own setting
 -- (Player.SETTINGS, registered by PlayerTiming.lua and PlayerSwing.lua) with its own reset, or one
 -- of Daylight UI's casts.* rows read and written through its public routes (Workspace.Consumed).

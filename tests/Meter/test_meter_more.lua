@@ -6,7 +6,7 @@ local withBreakdownData, windowLeft, hoverRow = W.withBreakdownData, W.windowLef
 local withDetailsData, clickRow = W.withDetailsData, W.clickRow
 local look009 = W.look009
 
--- The meter windows (PinnoUI/Meter/Meter.lua), split from test_meter.lua to keep each file under the
+-- The meter windows (PenUltimateUI/Meter/Meter.lua), split from test_meter.lua to keep each file under the
 -- runner's CPU budget: the review round, touched-value storage, row styles, the Porcelain
 -- default, the Thin Track, the Personal Readout, text elements and the details sizes.
 
@@ -242,17 +242,17 @@ end)
 T.test("meter: a copied profile migrates on its own; the profile it came from is left as it is", function()
     local ns = load({ rows = ROWS })
     local root = ns.DUI.DB.Root()
-    local other = { modules = { PinnoUI = { instances = { meter_main = { schema = 1, illumination = 0.41, support = 0.75 } } } } }
+    local other = { modules = { PenUltimateUI = { instances = { meter_main = { schema = 1, illumination = 0.41, support = 0.75 } } } } }
     root.profileData = root.profileData or {}
     root.profileData.Other = other
     -- The active profile is a key-by-key copy of it (Daylight UI's DB.Copy).
-    ns.mod.db.instances = { meter_main = rawCopy(other.modules.PinnoUI.instances.meter_main) }
+    ns.mod.db.instances = { meter_main = rawCopy(other.modules.PenUltimateUI.instances.meter_main) }
     ns.Meter.Apply()
     local st = ns.Meter.Instance("main").store
     T.isnil(rawget(st, "illumination"))
     T.eq(rawget(st, "support"), 0.75)
     T.eq(st.schema, ns.Layout.SCHEMA)
-    T.eq(other.modules.PinnoUI.instances.meter_main.illumination, 0.41, "the inactive profile is untouched")
+    T.eq(other.modules.PenUltimateUI.instances.meter_main.illumination, 0.41, "the inactive profile is untouched")
 end)
 
 T.test("meter: names show Daylight UI's configured name color, white included; never written (1.9ai item 2)", function()
@@ -1279,7 +1279,7 @@ T.test("meter details sizes: a size is clamped to its range, the grip's bounds f
 end)
 
 -- Another plugin's one-shot SettingChanged callback switches Daylight UI's piece back on while
--- PinnoUI's stand-in is being taken (its first take yields).
+-- PenUltimate UI's stand-in is being taken (its first take yields).
 local function backOnDuringTake(DUI, ns, scope, path)
     local other = ns.API.For("OtherPlugin")
     local h
@@ -1292,7 +1292,7 @@ local function backOnDuringTake(DUI, ns, scope, path)
     end)
 end
 
--- PinnoUI on Daylight UI's real info panel.
+-- PenUltimate UI on Daylight UI's real info panel.
 local function onInfoPanel()
     local DUI, ns = stub.LoadPlugin({ module = true, infopanel = true })
     return DUI, ns

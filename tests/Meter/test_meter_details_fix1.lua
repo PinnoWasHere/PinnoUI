@@ -39,7 +39,7 @@ T.test("meter details: with its meter closed the window stays, follows the fight
     T.falsy(ns.Meter.Panel("main").frame:IsShown(), "the meter stays closed")
 end)
 
-T.test("meter details: Daylight UI's window opening takes PinnoUI's down", function()
+T.test("meter details: Daylight UI's window opening takes PenUltimate UI's down", function()
     local ns, w, fx = open()
     fx.breakdown.Spells = nil
     W.clickRow(ns, 1)

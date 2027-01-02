@@ -2,8 +2,8 @@ local stub = require("stub")
 local W = require("target_world")
 require("former_look").Use()
 
--- Combo points (PinnoUI/UnitFrames/Combo.lua, Study 042-B C; docs/tasks/p2-combo.yaml) on Daylight UI's
--- real unit frames: the row Daylight UI builds for a rogue, laid out on PinnoUI's Target while
+-- Combo points (PenUltimateUI/UnitFrames/Combo.lua, Study 042-B C; docs/tasks/p2-combo.yaml) on Daylight UI's
+-- real unit frames: the row Daylight UI builds for a rogue, laid out on PenUltimate UI's Target while
 -- it stands in, dressed in the C look, and given back whole.
 
 local function load(o)
@@ -45,7 +45,7 @@ local function nativeBar(pip, border)
     return pts
 end
 
-T.test("combo: ships on, and Daylight UI's row is on PinnoUI's Target with nothing else switched (D28)", function()
+T.test("combo: ships on, and Daylight UI's row is on PenUltimate UI's Target with nothing else switched (D28)", function()
     local DUI, ns = stub.LoadPlugin({ module = true, before = function()
         stub.SetUnits({ player = { name = "Stabby", class = "ROGUE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, power = 60,
             maxPower = 100, powerType = 3, powerToken = "ENERGY", level = 60, guid = "Player-1-0000TEST" }, target = W.mob() })
@@ -53,7 +53,7 @@ T.test("combo: ships on, and Daylight UI's row is on PinnoUI's Target with nothi
     end })
     stub.RunTimers()
     T.eq(ns.Get("combo.enabled"), true)
-    T.eq(ns.Combo.State(), "off", "not without PinnoUI's Target")
+    T.eq(ns.Combo.State(), "off", "not without PenUltimate UI's Target")
     T.eq(uf(DUI).combo:GetParent(), uf(DUI).frames.target)
     ns.Daylight.SetOwn("target.enabled", true)
     stub.RunTimers()
@@ -70,7 +70,7 @@ T.test("combo: an off saved before stays off, and a profile that holds nothing f
             stub.SetUnits({ player = { name = "Stabby", class = "ROGUE", isPlayer = true, health = 620, maxHealth = 1000, pct = 62, power = 60,
                 maxPower = 100, powerType = 3, powerToken = "ENERGY", level = 60, guid = "Player-1-0000TEST" }, target = W.mob() })
             stub.SetScreen(2560, 1440, 0.64)
-            _G.DaylightUIDB = { profileData = { Default = { modules = { PinnoUI = { target = { enabled = true }, combo = saved or nil } } } } }
+            _G.DaylightUIDB = { profileData = { Default = { modules = { PenUltimateUI = { target = { enabled = true }, combo = saved or nil } } } } }
         end })
         stub.RunTimers()
         T.truthy(ns.Player.Target.StoodIn(), "fixture: the saved profile is in use")
@@ -103,7 +103,7 @@ T.test("combo: off leaves the row on Daylight UI's hidden target frame", functio
     noErrors()
 end)
 
-T.test("combo: on lays Daylight UI's row on PinnoUI's Target with Daylight UI's own layout", function()
+T.test("combo: on lays Daylight UI's row on PenUltimate UI's Target with Daylight UI's own layout", function()
     local DUI, ns = load()
     on(ns)
     T.eq(ns.Combo.State(), "on")
@@ -116,7 +116,7 @@ T.test("combo: on lays Daylight UI's row on PinnoUI's Target with Daylight UI's 
     noErrors()
 end)
 
-T.test("combo: stretch fits the pips to PinnoUI's Target, side above, align, offsets", function()
+T.test("combo: stretch fits the pips to PenUltimate UI's Target, side above, align, offsets", function()
     local DUI, ns = load()
     on(ns)
     local row, f = uf(DUI).combo, host(ns)
@@ -233,7 +233,7 @@ T.test("combo: waits for the end of a fight", function()
     noErrors()
 end)
 
-T.test("combo: a row on its own shows and hides with PinnoUI's Target", function()
+T.test("combo: a row on its own shows and hides with PenUltimate UI's Target", function()
     local DUI, ns = load()
     on(ns)
     DUI:Set("UnitFrames", "combo.anchor", "free")
@@ -273,7 +273,7 @@ T.test("combo: the personal display's row is never touched", function()
     noErrors()
 end)
 
-T.test("combo: Attach to Player lays the row on PinnoUI's player frame while it stands in", function()
+T.test("combo: Attach to Player lays the row on PenUltimate UI's player frame while it stands in", function()
     local DUI, ns = load()
     ns.mod.db.player.enabled = true
     ns.Player.Apply()
@@ -285,7 +285,7 @@ T.test("combo: Attach to Player lays the row on PinnoUI's player frame while it 
     local row, pf = uf(DUI).combo, ns.Player.Frame().frame
     T.eq(row:GetParent(), host(ns), "parented as Daylight UI parents it: the target's frame")
     local _, rel = row:GetPoint(1)
-    T.eq(rel, pf, "placed on PinnoUI's player frame")
+    T.eq(rel, pf, "placed on PenUltimate UI's player frame")
     T.truthy(uf(DUI).frames.player ~= pf, "Daylight UI's player frame is its own again")
     noErrors()
 end)
@@ -371,7 +371,7 @@ T.test("combo fix1 B2: switched off inside a hosted layout, the give-back waits 
     noErrors()
 end)
 
-T.test("combo fix1 B3: the free row follows PinnoUI's Target alone, not the player frame", function()
+T.test("combo fix1 B3: the free row follows PenUltimate UI's Target alone, not the player frame", function()
     local DUI, ns = load()
     withPlayer(ns)
     on(ns)
@@ -389,7 +389,7 @@ T.test("combo fix1 B3: the free row follows PinnoUI's Target alone, not the play
     noErrors()
 end)
 
-T.test("combo fix1 B4: the free row fades with PinnoUI's Target and is given back to Daylight UI's fade", function()
+T.test("combo fix1 B4: the free row fades with PenUltimate UI's Target and is given back to Daylight UI's fade", function()
     local DUI, ns = load()
     on(ns)
     DUI:Set("UnitFrames", "combo.anchor", "free")
@@ -408,7 +408,7 @@ T.test("combo fix1 B4: the free row fades with PinnoUI's Target and is given bac
     on(ns, false)
     T.eq(row.holder:GetAlpha(), 1, "off: Daylight UI's fade owns it")
     ns.Player.Target.FadePaint(f, 0.5)
-    T.eq(row.holder:GetAlpha(), 1, "and PinnoUI's fade no longer reaches it")
+    T.eq(row.holder:GetAlpha(), 1, "and PenUltimate UI's fade no longer reaches it")
     noErrors()
 end)
 
@@ -512,7 +512,7 @@ T.test("combo fix1 B7: one pip that fails to undress leaves the others done, and
     stub.errors = {}
 end)
 
--- Whether pip's fill wears PinnoUI's cut under the full row.
+-- Whether pip's fill wears PenUltimate UI's cut under the full row.
 local function cutBy(pip, t)
     local fill = pip.bar:GetStatusBarTexture()
     for i = 1, fill:GetNumMaskTextures() do
@@ -634,7 +634,7 @@ end
 
 local FADE = { mode = "ooc", alpha = 0, delay = 0, mouseover = true, target = false, targetEnemy = false }
 
-local function pinnoFade(ns, t)
+local function puuiFade(ns, t)
     for k, v in pairs(t) do T.truthy(ns.Player.Target.SetFade("fade", k, v), "fixture: fade " .. k) end
 end
 
@@ -648,7 +648,7 @@ local function count(list, v)
     return n
 end
 
-T.test("combo fix2 B4: the free holder fades, rests and wakes with PinnoUI's Target alone", function()
+T.test("combo fix2 B4: the free holder fades, rests and wakes with PenUltimate UI's Target alone", function()
     local DUI, ns = load()
     on(ns)
     DUI:Set("UnitFrames", "combo.anchor", "free")
@@ -656,7 +656,7 @@ T.test("combo fix2 B4: the free holder fades, rests and wakes with PinnoUI's Tar
     local row, f = uf(DUI).combo, host(ns)
     local h = row.holder
     T.eq(count(uf(DUI).frames.target.pieces, h), 0, "out of Daylight UI's target pieces while hosted")
-    pinnoFade(ns, FADE)
+    puuiFade(ns, FADE)
     daylightFade(DUI, FADE)
     stub.RunTimers()
     settle(DUI, 3)
@@ -688,11 +688,11 @@ T.test("combo fix2 B4: Daylight UI's resting fade no longer reaches the hosted h
     local row, f = uf(DUI).combo, host(ns)
     local h = row.holder
     local pieces = uf(DUI).frames.target.pieces
-    pinnoFade(ns, { mode = "never" })
+    puuiFade(ns, { mode = "never" })
     daylightFade(DUI, FADE)
     stub.RunTimers()
     for _ = 1, 4 do settle(DUI, DUI.Fade.REPAINT + 1) end
-    T.eq(stub.Plain(f:GetAlpha()), 1, "fixture: PinnoUI's Target never fades")
+    T.eq(stub.Plain(f:GetAlpha()), 1, "fixture: PenUltimate UI's Target never fades")
     T.eq(stub.Plain(h:GetAlpha()), 1, "the holder stays with it through Daylight UI's resting repaints")
     DUI:Set("UnitFrames", "combo.anchor", "target")
     stub.RunTimers()
@@ -780,7 +780,7 @@ T.test("combo fix2 C4: a clearance that raises changes neither frame and fails t
     local room = P.Room
     P.Room = function() P.Room = room; error("combo fix2 C4 room") end
     T.eq(ns.Daylight.Combo.Relayout(), false, "the failure is reported")
-    T.isnil(f.tab, "no tab left on PinnoUI's Target")
+    T.isnil(f.tab, "no tab left on PenUltimate UI's Target")
     T.isnil(f.foot, "no foot either")
     T.eq(ns.Daylight.Combo.Relayout(), true, "the retry lays it out")
     T.isnil(f.tab); T.isnil(f.foot)

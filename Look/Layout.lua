@@ -1,4 +1,4 @@
--- Shared layout for every PinnoUI production component: per-instance settings by stable id,
+-- Shared layout for every PenUltimate UI production component: per-instance settings by stable id,
 -- size and content sizes in physical px, local scale, position and scale through Daylight
 -- UI's unlock workflow, and a resize grip that shows only while unlocked.
 --
@@ -30,7 +30,7 @@ local function copy(v)
 end
 
 -- The saved settings of instance id (a stable key such as "meter.main"), and whether they
--- were just made. Nil before PinnoUI's module settings exist, and while the settings, their
+-- were just made. Nil before PenUltimate UI's module settings exist, and while the settings, their
 -- container or the instance's own are secret: a secret table is never indexed or replaced.
 function Layout.Store(id)
     local db = ns.mod and ns.mod.db
@@ -143,7 +143,7 @@ end
 -- A store's schema, each step run once in order. 1: followed keys hold only values the player
 -- set (ledger 1.9q). 2: retired keys (follow.retired) are gone, set or not. 3 to 5: keys
 -- followed from that step (follow.since: the row sizes at 3, the material at 4, the corner
--- legs at 5, the header height at 6, chat's construction at 7, the fonts that follow PinnoUI's
+-- legs at 5, the header height at 6, chat's construction at 7, the fonts that follow PenUltimate UI's
 -- General font at 8) hold only values the player set. 9 and 10: retired keys are gone again, for
 -- keys retired after step 2 ran (9: the Settings window's construction; 10: the experience
 -- bar's text size). 11: split keys (follow.split) hand their stored value to each new key.
@@ -368,10 +368,10 @@ end
 
 local movers = {}
 
--- A mover's name on its handle, without PinnoUI's: "PinnoUI player frame" is "Player".
-function Layout.HandleLabel(label) return (label:gsub("^PinnoUI ", ""):gsub(" frame$", ""):gsub("^%l", string.upper)) end
+-- A mover's name on its handle, without PenUltimate UI's: "PenUltimate UI player frame" is "Player".
+function Layout.HandleLabel(label) return (label:gsub("^PenUltimate UI ", ""):gsub(" frame$", ""):gsub("^%l", string.upper)) end
 
--- Registers frame as a mover "plugin.PinnoUI.<key>". home = { x, y }, a CENTER offset in
+-- Registers frame as a mover "plugin.PenUltimateUI.<key>". home = { x, y }, a CENTER offset in
 -- UIParent units, is where it goes until the player moves it and after a position reset.
 -- home may be a function returning that table: the mover then reads it each time it places the
 -- frame (Movers.Apply takes a default function; API.md documents only the table).
@@ -504,7 +504,7 @@ function Layout.Watch(key, fn)
     end
     if not Daylight.Run(listen) then
         if #watchers == 0 then unlisten() end
-        error("PinnoUI: a layout watch could not listen (its error is reported above)", 0)
+        error("PenUltimate UI: a layout watch could not listen (its error is reported above)", 0)
     end
     local list = {}
     for i, x in ipairs(watchers) do list[i] = x end

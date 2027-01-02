@@ -2,7 +2,7 @@ local stub = require("stub")
 local QW = require("questworld")
 local LW = require("locworld")
 
--- Daylight UI's text banners and its crowd control alert in the fake game, with PinnoUI: load(o) -> W { DUI, ns, L (QoL's tables),
+-- Daylight UI's text banners and its crowd control alert in the fake game, with PenUltimate UI: load(o) -> W { DUI, ns, L (QoL's tables),
 -- Q (Quests'), UF, loc (the game's own alert) }.
 
 local W = {}
@@ -21,7 +21,7 @@ local function families()
     table.insert(stub.onReset, function() _G.CreateFontFamily = nil end)
 end
 
--- The client reads a text's shadow back, which PinnoUI's dark letters do (Render.TextColor).
+-- The client reads a text's shadow back, which PenUltimate UI's dark letters do (Render.TextColor).
 local function shadows()
     local Widget = stub.Widget
     function Widget:GetShadowOffset() return unpack(rawget(self, "__shadowOffset") or { 0, 0 }) end
@@ -41,7 +41,7 @@ function W.load(o)
         stub.addonMeta.DaylightUI = { Version = o.version or "3.4" }
         stub.units.player = { name = "Pinno", class = o.class or "PALADIN", isPlayer = true }
         loc = LW.Install()
-        if os.getenv("PINNOUI_GAME") == "retail" then require("bossworld").Install() end
+        if os.getenv("PENULTIMATEUI_GAME") == "retail" then require("bossworld").Install() end
         if o.before then o.before() end
     end })
     stub.RunTimers()

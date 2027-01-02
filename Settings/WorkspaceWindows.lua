@@ -1,7 +1,7 @@
 -- The Windows page (D42): one switch for the ordinary windows and one for each big one (Style.WINDOW.switches), one opacity for them all,
 -- and a switch for each other addon. Their colors, borders and shadow are Global appearance's. The quest tracker is always in sight, so it
 -- keeps its own rows (Style.WINDOW.tracker) in a tab with a preview of its own (WorkspaceWindowPreview.lua). Its font and text sizes are
--- Daylight UI's Quests settings (Workspace.Consumed). Every other control is one of PinnoUI's own windows
+-- Daylight UI's Quests settings (Workspace.Consumed). Every other control is one of PenUltimate UI's own windows
 -- settings through Daylight.SetOwn, with its reset mark. Opening the page writes nothing.
 
 local _, ns = ...
@@ -64,9 +64,9 @@ end
 
 local function switch(parent)
     local get, set, reset = own("enabled")
-    return track("enabled", Controls.Check(parent, { label = "PinnoUI windows",
+    return track("enabled", Controls.Check(parent, { label = "PenUltimate UI windows",
         disabled = function() return Compat.Why("windows") ~= nil end, reason = function() return Compat.Why("windows") end,
-        desc = "Daylight UI's windows in PinnoUI's comic look: the background, border, tabs, rows, buttons, "
+        desc = "Daylight UI's windows in PenUltimate UI's comic look: the background, border, tabs, rows, buttons, "
             .. "fields, item edges and bars. The world map takes the background, border, inner shadow and top line. "
             .. "Items, clicks, dragging and tooltips stay Daylight UI's. While on, these settings replace Daylight "
             .. "UI's window and journal opacity for each window switched on below. Off gives Daylight UI's look back.",

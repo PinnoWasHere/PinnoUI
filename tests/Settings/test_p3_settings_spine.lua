@@ -6,7 +6,7 @@ local stub = require("stub")
 -- same tabs, controls and values, the saved selection, the accent, and the spine's frame costs.
 
 -- Retail has no druid form bars and no flight timer, so no page for either. It alone has boss frames.
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
 local GONE = RETAIL and 1 or 0
 
 local function pages(list)
@@ -18,7 +18,7 @@ local function player()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440 and UI scale o.scale (0.64), the Player and Target
+-- PenUltimate UI after login at 5120 x 1440 and UI scale o.scale (0.64), the Player and Target
 -- listed, Daylight UI's motion on unless o.motion is false.
 local function load(o)
     o = o or {}
@@ -242,7 +242,7 @@ local function allInside(ns, label)
     local sp, f = win.spine, win.p.frame
     local s = ns.Layout.Scale(f)
     local rail = win.pl.rail
-    local top, bottom = rail.y + ns.Layout.Px(W.SPINE.pad, s), rail.y + rail.h
+    local top, bottom = rail.y + ns.Layout.Px(W.SPINE.top, s), rail.y + rail.h
     for _, g in ipairs(S.Shown(sp.items)) do
         local rows = S.Rows(sp.items, g.id, s)
         local last = rows[#rows]
@@ -613,7 +613,7 @@ T.test("spine review 1: asking which modules are listed changes nothing the wind
     ns.Workspace.Open("general")
     T.eq(#spineOf(ns).items, 43 - GONE)
     ns.mod.db.enabled = false
-    T.eq(#ns.Workspace.Listed(), 41 - GONE, "Player and Target are not available with PinnoUI off")
+    T.eq(#ns.Workspace.Listed(), 41 - GONE, "Player and Target are not available with PenUltimate UI off")
     T.eq(#spineOf(ns).items, 43 - GONE, "the open window keeps its list until it is told")
     ns.Workspace.Close()
     ns.Workspace.Open()
@@ -667,10 +667,10 @@ T.test("spine review 1: a module gone shows the fallback's own title and tabs, a
 
     -- While Settings is open: the master switch on lists Player again at once, and off takes
     -- the page shown out and falls back without saving the fallback.
-    DUI:Set("PinnoUI", "enabled", true)
+    DUI:Set("PenUltimateUI", "enabled", true)
     T.eq(sp.items[5], "player", "listed again at once")
     ns.Workspace.Pick("target")
-    DUI:Set("PinnoUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", false)
     T.falsy(rowsText(sp):find("target", 1, true), "Target leaves the open spine")
     T.eq(sp.current, "general", "the page falls back")
     T.eq(win.title:GetText(), ns.Workspace.Label("general"))
@@ -938,14 +938,14 @@ local function modulesOf(ns)
     end
 end
 
-local function popupFrame() return _G.PinnoUIDropdownList end
+local function popupFrame() return _G.PenUltimateUIDropdownList end
 
 T.test("spine review 2: a switch turned off in a fight takes its pages out at once; none can be picked or saved", function()
     local DUI, ns = load({ gated = true })
     ns.Workspace.Open("player")
     local sp, S = spineOf(ns), ns.WorkspaceSpine
     stub.EnterCombat()
-    DUI:Set("PinnoUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", false)
     T.eq(#sp.items, 41 - GONE, "the open spine takes the new list in the fight")
     T.falsy(rowsText(sp):find("target", 1, true), rowsText(sp))
     T.eq(sp.current, "general", "the page falls back")
@@ -1007,7 +1007,7 @@ T.test("spine review 2: a relist is one reflow and one target, glides on, and ke
     local sp, S = spineOf(ns), ns.WorkspaceSpine
     local drawn = span(sp.drawn)
     local n = counting(S, { "Reflow", "Retarget", "SpanOf", "DrawMarker" },
-        function() DUI:Set("PinnoUI", "enabled", false) end)
+        function() DUI:Set("PenUltimateUI", "enabled", false) end)
     T.eq(n.Reflow .. "/" .. n.Retarget .. "/" .. n.SpanOf, "1/1/1", "one reflow and one target")
     T.eq(sp.current, "general")
     T.truthy(gliding(sp), "the marker glides to the fallback")
@@ -1023,11 +1023,11 @@ T.test("spine review 2: a relist is one reflow and one target, glides on, and ke
     T.eq(n.Retarget .. "/" .. n.SpanOf, "1/1", "one target on a reopen with a changed list")
     ns.Workspace.Close()
 
-    -- Chat shown, Unit frames opened by hand: turning PinnoUI off leaves Unit frames open.
+    -- Chat shown, Unit frames opened by hand: turning PenUltimate UI off leaves Unit frames open.
     ns.Workspace.Open("chat")
     S.Toggle(sp, "units")
     T.eq(sp.open, "units")
-    DUI:Set("PinnoUI", "enabled", false)
+    DUI:Set("PenUltimateUI", "enabled", false)
     T.eq(sp.current, "chat")
     T.eq(sp.open, "units", "the group the player opened stays open")
     ns.Workspace.Close()
@@ -1162,7 +1162,7 @@ T.test("spine review 2 fault: a relist that fails to draw never stops the frames
         end
         return place(t, ...)
     end
-    local ok, err = pcall(DUI.Set, DUI, "PinnoUI", "enabled", false)
+    local ok, err = pcall(DUI.Set, DUI, "PenUltimateUI", "enabled", false)
     ns.Geometry.AtUnit = place
     ns.Player.Apply, ns.Player.Target.Apply = pa, ta
     T.truthy(ok, tostring(err))
@@ -1179,7 +1179,7 @@ T.test("spine review 2 fault: a relist asked while a page is built waits until i
     tab.rows = function(page)
         if not fired then
             fired = true
-            DUI:Set("PinnoUI", "enabled", false)
+            DUI:Set("PenUltimateUI", "enabled", false)
         end
         return rows(page)
     end

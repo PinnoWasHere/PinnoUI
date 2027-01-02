@@ -3,7 +3,7 @@ local R = require("reach")
 local W = require("tooltip_world")
 require("former_look").Use()
 
--- The shared window look on every box Daylight UI draws (PinnoUI/Windows/Shells.lua, D19 part 1; docs/tasks/global-shell.yaml), on
+-- The shared window look on every box Daylight UI draws (PenUltimateUI/Windows/Shells.lua, D19 part 1; docs/tasks/global-shell.yaml), on
 -- Daylight UI's real Style.Shell, windows and API.Skin in a fake game.
 
 local function load(on, before)
@@ -33,7 +33,7 @@ local function theirs(s)
     return n
 end
 
--- Shell s wears the look: Daylight UI's pieces hidden, PinnoUI's edge in color c at alpha a.
+-- Shell s wears the look: Daylight UI's pieces hidden, PenUltimate UI's edge in color c at alpha a.
 local function wears(ns, s, what, c, a)
     T.truthy(ns.Shells.On(s), what .. ": on")
     T.eq(theirs(s), 0, what .. ": Daylight UI's pieces hidden")
@@ -55,7 +55,7 @@ T.test("shells: made before or after, by a plugin or a window, each wears the lo
     R.near(R.vc(b.back), ns.Style.Hex("161819"), "the shared background")
     T.near(R.vc(b.back)[4], 0.75, 1e-6, "its opacity")
     T.truthy(b.shade.top:IsShown(), "the inner shadow")
-    T.eq(b.back:GetParent(), early, "PinnoUI's pieces are the shell's own")
+    T.eq(b.back:GetParent(), early, "PenUltimate UI's pieces are the shell's own")
     for i, v in ipairs({ f:GetFrameLevel(), early:GetFrameLevel(), f:GetWidth(), f:GetHeight(), f:GetNumPoints(), #{ f:GetChildren() } }) do
         T.eq(v, was[i], "the frame's " .. i)
     end
@@ -160,7 +160,7 @@ T.test("shells: what Daylight UI does not draw stays away, and a box keeps the o
     R.noErrors()
 end)
 
-T.test("shells: a box PinnoUI cannot draw goes back to Daylight UI's look", function()
+T.test("shells: a box PenUltimate UI cannot draw goes back to Daylight UI's look", function()
     local DUI, ns = load()
     local lay = ns.Render.BoxLay
     ns.Render.BoxLay = function() error("refused") end
@@ -211,7 +211,7 @@ T.test("shells: one table says what is left out and why; each row leaves its she
         return s
     end
     why("DaylightUIQuestTracker", nil, "window")
-    why("PinnoUIWorkspaceSample", nil, "own")
+    why("PenUltimateUIWorkspaceSample", nil, "own")
     why("AnyTooltip", { look = "Tooltip" }, "tooltip")
     why("AThemeCard", { look = DUI.Style.LookDefaults({}) }, "sample")
     why("DaylightUIOptions", nil, "options")
@@ -324,7 +324,7 @@ end)
 T.test("shells: a plugin's shell style steps aside and comes back", function()
     local DUI, ns = load(false)
     ns.me.AddShellStyle("plain", { label = "Plain", hide = { "border", "band" }, layout = function() end })
-    DUI:Set("general", "shellStyle", "PinnoUI:plain")
+    DUI:Set("general", "shellStyle", "PenUltimateUI:plain")
     stub.RunTimers()
     local _, s = box(DUI)
     T.truthy(s.styleLayer and s.styleLayer:IsShown(), "the style draws")

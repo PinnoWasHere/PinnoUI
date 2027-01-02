@@ -381,7 +381,7 @@ end
 -- Tokens and color resolution.
 
 -- Turns a color spec into r, g, b. "accent" is Style.Accent, which Daylight UI's accent is
--- too while PinnoUI is on (Daylight.HoldAccent). "class" is the class color of unit, or the
+-- too while PenUltimate UI is on (Daylight.HoldAccent). "class" is the class color of unit, or the
 -- player's when unit is nil or has none. Anything else gets Daylight UI's accent. A secret class token counts as none.
 function Style.Color(spec, unit)
     if spec == "accent" then
@@ -872,7 +872,7 @@ Style.PREDICTION = {
     overshieldAlpha = 0.55, glowWidth = 10, overflow = 1.25,
 }
 
--- PinnoUI's own prediction colors and opacities under V2 (docs/tasks/predict-colors.yaml).
+-- PenUltimate UI's own prediction colors and opacities under V2 (docs/tasks/predict-colors.yaml).
 -- Full strength, since the owner could not see the paler ones (2026-12-28). Every layer has an ink line on its start, so a green
 -- heal reads against a green class too.
 Style.PREDICTION_V2 = {
@@ -1102,14 +1102,14 @@ Style.MOVES = {
 -- clockwise, as shares of its box (tools/comic_assets.py KEYS).
 --
 -- For a Cooldown Manager icon (CooldownKeys.lua): tab is a buff's time, over how far it starts above the icon's foot, inset how far in
--- from its sides, as shares of the icon, and text the number's size as a share of the tab. beat is how small the rays start, and dip how
+-- from its sides, as shares of the icon, and text the number's size as a share of the tab, in an aura tag's font. beat is how small the rays start, and dip how
 -- small the icon goes as its cooldown starts, and in how many seconds it is back.
 Style.KEYS = {
     font = "pinlineDisplay", dropX = 0.045, dropY = 0.055, empty = 0.5, pagePad = 6, pageInk = 2,
     lean = { wide = 0.1, count = 0.1, lean = 0.13, pad = 0.3, corners = { { 1 / 6, 0 }, { 1, 0 }, { 5 / 6, 1 }, { 0, 1 } } },
     box = { wide = 0, count = 0, lean = 0.13, pad = 0.3 },
     cut = { wide = 0, count = 0.13, lean = 0.13, pad = 0.3, corners = { { 0, 0 }, { 1, 0 }, { 1, 0.76 }, { 0.76, 1 }, { 0, 1 } } },
-    tab = { over = 0.043, inset = 0.05, text = 0.98 },
+    tab = { over = 0.043, inset = 0.05, text = 0.98, font = "pinnoName" },
     beat = 0.9, dip = { to = 0.9, time = 0.2 },
 }
 
@@ -1141,7 +1141,7 @@ Style.COMIC = {
     -- The plate beside a window's tag: tuck is how far it starts under the tag, lead and room its words' distance from the tag and from its
     -- own leaning end, least the shortest its words are cut to. In reference px.
     beside = { high = 27, lean = 0.28, line = 3, size = 16, tuck = 15, lead = 6, room = 8, least = 28 },
-    -- A button's lean as a share of its height, how many times as wide as tall it is at least to lean, and PinnoUI's own buttons' line
+    -- A button's lean as a share of its height, how many times as wide as tall it is at least to lean, and PenUltimate UI's own buttons' line
     -- and colors: at rest, under the pointer, and the primary action's under the pointer.
     button = { lean = 0.3, wide = 2, line = 3, fill = Style.Hex("2a2c35"), lit = Style.Hex("363944"), mainLit = Style.Hex("ffe08a") },
     -- How a button moves (ButtonMotion.lua), sizes in px on a button height px tall. dots: their pitch, where their front starts and how far
@@ -1207,7 +1207,7 @@ do
         paper = C.paper, side = H("1b1c21"), raised = H("22242b"), plate = H("30333d"), row = H("1b1c21"), field = H("0b0c0e"),
         fieldOver = H("2b2d36"), muted = H("bdb7a6"), off = H("6f6e69"),
         mast = { fill = H("30333d"), ray = H("22242b"), dot = H("474b58") },
-        logo = { width = 208, lean = 18, x = 15, high = 42, ray = 92, fill = H("cf3019"), rays = H("8f1c10"), dot = H("f0622c"),
+        logo = { width = 208, lean = 18, x = 1, y = 4, high = 108, ray = 92, fill = H("cf3019"), rays = H("8f1c10"), dot = H("f0622c"),
             dots = 36, ink = { 0, 8.5 }, white = { 1.5, 3.5 } },
         splash = { high = 284, small = 218, rise = 16, x = 0.43, y = 0.56, dots = 0.65, dotAlpha = 0.55, dot = 11,
             scenes = { mid = { 0.62, 0.45 }, dark = { 0.84, 0.74 }, bright = { 0.5, 0.36, bright = true } } },
@@ -1260,7 +1260,7 @@ Style.HARM = Style.Hex("c93a32")
 -- The talent trees (WindowTalents.lua; Study 073). size: a panel's height as a share of Daylight UI's tile, wide and lean shares of that height.
 -- line, thin, halo, ink: px on a panel drawn px high. drop: how far the accent stands out behind one with some points, a share of its height.
 -- crop: the icon's own edge left out. rows and dots: the rows of dots over a locked one, the lowest of their picture, and their opacity. plate: the rank's, in shares of
--- the panel's height, wide in shares of its own. link: tuck is how far a link's ends go under a tile. band: the heading, in Daylight UI's
+-- the panel's height, wide: its least width in shares of its own height, room: px as line's on each side of the widest rank. link: tuck is how far a link's ends go under a tile. band: the heading, in Daylight UI's
 -- units. run: the star along a gold link (Study 079): the seconds it takes, those to the next, and those each row waits after the one over
 -- it; it starts edge of a tile from the tile's middle. star: its radius, turn: radians a second, grow: seconds to its size. tail: how far it
 -- reaches behind, back: from the star's middle, wide and ink: its width at the star and the line round it, px as line's. land: the burst
@@ -1269,7 +1269,7 @@ Style.HARM = Style.Hex("c93a32")
 Style.TALENT = {
     drawn = 52, size = 0.86, wide = 1.17, lean = 0.25, line = 5.5, thin = 3.5, halo = 8, ink = 2.5, drop = 0.19, crop = 0.07, rows = 9, dots = 0.85,
     staged = Style.GOOD, lockedPlate = Style.Hex("1c1d22"), lockedWord = Style.Hex("6b6d78"),
-    plate = { high = 0.42, wide = 1.8, line = 3, word = 0.3, least = 11, x = 0.06, y = 0.2 },
+    plate = { high = 0.42, wide = 1.8, room = 4, line = 3, word = 0.3, least = 10, x = 0.06, y = 0.2 },
     link = { line = 4, ink = 3, tuck = 0.1, off = Style.Hex("5d5f6b") },
     run = { time = 0.8, rest = 1.9, wait = 0.35, ease = 1.6, edge = 0.56, star = 12, turn = 5, grow = 0.1, tail = 30, back = 3, wide = 5.2, ink = 2.25,
         land = { time = 0.3, peak = 0.3, reach = 11 } },
@@ -1550,7 +1550,7 @@ end
 -- is a range { lo, hi }, a list of values, "color" or "switch". own names take the material's
 -- prefix; the rest take the layer prefix (Style.MaterialProps). A default given as a function is
 -- worked out when the settings are listed. The ghost's wait and style default to Daylight UI's
--- (colors.ghostDelay, colors.ghostDrain; owner, 2026-12-12), in PinnoUI's own keys. The fill
+-- (colors.ghostDelay, colors.ghostDrain; owner, 2026-12-12), in PenUltimate UI's own keys. The fill
 -- mode "value" is color by health, a flat curve color. source and custom are the health color
 -- keys Porcelain shares: "custom" draws Chromatic from custom to custom2, anything else the class
 -- pair. Damage flash (hit) and Healing flash (heal) are separate switches. A flash fades over its
@@ -2125,13 +2125,13 @@ Style.AURA.quiet = {
 
 -- Paper tags (Study 071 B), the comic look of every aura row. Sizes are shares of the icon's width, so they follow the icon:
 -- line the ink's thickness, rim the colored or paper one inside it and count the stack plate's height. tag is the paper tag's height as a share of
--- the art's width inside them. The rest are shares of the piece they belong to: lean how far the tag's end leans, textSize the time's
+-- the art's width inside them. font has small letters (Media.NAME): in the comic letters' capitals an "s" reads as a 5. The rest are shares of the piece they belong to: lean how far the tag's end leans, textSize the time's
 -- size, countRoom the room round the stacks' digits, digits a digit's height as a share of its font's size, dots the printed dots under the ink, rise how far over its place an icon starts. ease is the time an icon takes to come in, in ms. dispel and none are a debuff's colors while the player's
 -- Daylight UI colors are its own defaults.
 Style.AURA.paper = {
     ink = Style.COMIC.ink, line = 0.045, rim = 0.07, tag = 0.5, color = Style.COMIC.paper, alpha = 1, text = Style.COMIC.ink,
     count = 0.46, countColor = Style.COMIC.gold, drain = Style.Hex("08090b"), drainAlpha = 0.74, ease = 180,
-    font = "pinlineDisplay", lean = 0.25, textSize = 0.94, countRoom = 0.12, digits = 0.715, dots = 0.26, rise = 0.34,
+    font = "pinnoName", lean = 0.25, textSize = 0.94, countRoom = 0.12, digits = 0.715, dots = 0.26, rise = 0.34,
     none = Style.Hex("ff4b42"),
     dispel = { Magic = Style.Hex("4aa3ff"), Curse = Style.Hex("b06bff"), Poison = Style.Hex("45d06a"), Disease = Style.Hex("d99a4a"),
         Bleed = Style.Hex("ff4b42") },
@@ -2197,7 +2197,7 @@ Style.CHAT_TAG = { lean = 0.28, pad = 5, gap = 6, inset = 4, text = Style.COMIC.
 -- name. line: its ink line, px. slack: how far, in letter heights, the name may measure off the place the game gives for it.
 Style.CHAT_NAME = { lean = 0.12, left = 0.1, right = 0.15, line = 1, slack = 0.25 }
 
--- PinnoUI's own lines in the chat (Say.lua). kinds: the tag's color for each kind of line, and the word that says it where the chat has no
+-- PenUltimate UI's own lines in the chat (Say.lua). kinds: the tag's color for each kind of line, and the word that says it where the chat has no
 -- tags. from, to: the name's first and last letter there. text: the words. edge: the white
 -- line round the tag, px. lean: the tag's, as a share of its height. pad: the room between its leaning ends and the name, px.
 Style.SAY = { from = Style.Hex("ff5a4c"), to = Style.COMIC.gold, text = Style.COMIC.text, edge = 1, lean = 0.25, pad = 2 }
@@ -2346,7 +2346,7 @@ end
 
 -- Typography roles (Study 013, approved 2026-12-04): the one role table, role to font key.
 -- Media.FontFile resolves a key to its file, with the player's font settings, when
--- Render.Font sets it. Body text follows PinnoUI's General font (Asap Condensed 600 by default),
+-- Render.Font sets it. Body text follows PenUltimate UI's General font (Asap Condensed 600 by default),
 -- headings its General heading font (the General font until picked), numbers its General numbers font
 -- (Asap Condensed 500; Media.GENERAL_DEFAULTS).
 -- Defaults only; every component keeps its own font, size, outline and shadow settings.
@@ -2570,7 +2570,7 @@ function Style.HeaderGrounds(under)
     return { ground, Style.Mix(ground, bar.dots.color, bar.alpha * bar.dots.alpha) }
 end
 
--- The accent as words on PinnoUI's panels and their headers. Shared: don't change it. A window asks for it once a word, so it is worked out
+-- The accent as words on PenUltimate UI's panels and their headers. Shared: don't change it. A window asks for it once a word, so it is worked out
 -- again only for another accent or ground. r, g, b: the accent where the caller has it, so the class is not asked again.
 do
 local at, words = {}, nil
@@ -3157,7 +3157,7 @@ Style.PORTRAIT = {
 -- A hunter pet's mood beside the pet (docs/tasks/p2-secondary.yaml), where Daylight UI's pet
 -- frame shows it: a cut-out face (Media.ICONS) in the mood's color (Study
 -- 072's red, gold and green), size px, gap px left of
--- the body. 042-A draws no mood; these are PinnoUI's.
+-- the body. 042-A draws no mood; these are PenUltimate UI's.
 Style.PET_HAPPINESS = { MOODS = { "unhappy", "content", "happy" }, size = 26, gap = 4,
     colors = { Style.Hex("f0453f"), Style.Hex("ffcf49"), Style.GOOD } }
 
@@ -3558,7 +3558,7 @@ Style.WINDOW = {
 
     pages = { CollectionsJournal = true, EncounterJournal = true, HousingDashboardFrame = true },
 
-    -- The windows built to their own drawing: their header and their words' font are PinnoUI's.
+    -- The windows built to their own drawing: their header and their words' font are PenUltimate UI's.
 
     drawn = { character = true, npc = true, craft = true, bank = true, viewer = true, book = true, guild = true, social = true },
 }
@@ -3833,9 +3833,9 @@ end
 --                 width in Daylight UI's units. bar: it fills like one. alert: its bar's height and width and its icon's size, each a setting, in
 --                 those units. An alert's card is a bar
 --                 the client runs down fills it. A tag has an ink line alone and lies over a card's top left corner;
---                 text: words of PinnoUI's own on it, shown while needs has some
+--                 text: words of PenUltimate UI's own on it, shown while needs has some
 --   burst         a star behind text of, tall its half height in shares of the text's
---   pow           words of PinnoUI's own on a beating burst (Look/PowBurst.lua), its size its letters'
+--   pow           words of PenUltimate UI's own on a beating burst (Look/PowBurst.lua), its size its letters'
 --   bar           what fills the card
 -- with: the text a card or tag fades with, where that is another than its own. lead: with Daylight UI's own small words, which do not show.
 -- from: "class" (the class's until a color is picked), "daylight" (Daylight UI's, which says something there) or nil (color).

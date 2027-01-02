@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("banner_world")
 
--- "K.O.!" with the boss's name after a dungeon or raid boss dies (PinnoUI/Popups/BossDown.lua), and the game's own banner out of its way.
+-- "K.O.!" with the boss's name after a dungeon or raid boss dies (PenUltimateUI/Popups/BossDown.lua), and the game's own banner out of its way.
 
 local where
 

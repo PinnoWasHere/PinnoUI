@@ -10,7 +10,7 @@ local P = require("parity")
 local function load(saved)
     local DUI, ns = stub.LoadPlugin({ module = true, before = function()
         stub.addonMeta.DaylightUI = { Version = "3.4" }
-        _G.DaylightUIDB = saved and { profiles = { Default = { modules = { PinnoUI = { windows = saved } } } } } or nil
+        _G.DaylightUIDB = saved and { profiles = { Default = { modules = { PenUltimateUI = { windows = saved } } } } } or nil
     end })
     stub.RunTimers()
     return DUI, ns
@@ -110,13 +110,13 @@ T.test("one look: an older profile keeps its switches, opacity and tracker, lose
 
     -- A profile built from elsewhere, and one with secrets.
 
-    local p = { modules = { PinnoUI = { windows = old() } } }
+    local p = { modules = { PenUltimateUI = { windows = old() } } }
     ns.Windows.Upgrade(p)
-    carried(p.modules.PinnoUI.windows, "built")
-    p.modules.PinnoUI.windows = { schema = 4, hoverAlpha = stub.Secret(0.3), litColor = { stub.Secret(1), 0, 0 } }
+    carried(p.modules.PenUltimateUI.windows, "built")
+    p.modules.PenUltimateUI.windows = { schema = 4, hoverAlpha = stub.Secret(0.3), litColor = { stub.Secret(1), 0, 0 } }
     ns.Windows.Upgrade(p)
-    T.isnil(p.modules.PinnoUI.windows.hoverAlpha, "a secret is dropped unread")
-    T.isnil(p.modules.PinnoUI.windows.litColor)
+    T.isnil(p.modules.PenUltimateUI.windows.hoverAlpha, "a secret is dropped unread")
+    T.isnil(p.modules.PenUltimateUI.windows.litColor)
     R.noErrors()
 end)
 

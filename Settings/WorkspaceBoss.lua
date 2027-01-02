@@ -18,8 +18,8 @@ local B = P.B
 -- Reset position waits for a fight's end and rests while the mover is locked (or its lock cannot be read).
 local function fixed() return P.missing() or InCombatLockdown() or WS.Locked(inst) end
 
-local SWITCH = { "boss.enabled", "PinnoUI boss frames",
-    "PinnoUI's own five boss frames in place of Daylight UI's. Off gives Daylight UI's back as they were." }
+local SWITCH = { "boss.enabled", "PenUltimate UI boss frames",
+    "PenUltimate UI's own five boss frames in place of Daylight UI's. Off gives Daylight UI's back as they were." }
 
 local general = B.rows(WS.General(P, SWITCH[1], SWITCH[2], SWITCH[3], {
     { WS.ResetPosition(P, fixed) },
@@ -124,7 +124,7 @@ local parts = WS.Parts("boss", nil, {
 })
 
 Workspace.AddModule({
-    id = "boss", label = "Boss frames", subtitle = "PinnoUI's five boss frames in place of Daylight UI's",
+    id = "boss", label = "Boss frames", subtitle = "PenUltimate UI's five boss frames in place of Daylight UI's",
     enabled = SWITCH[1], switch = WS.Switch(P, SWITCH[1], SWITCH[2], SWITCH[3]),
     preview = { class = true, states = true, instance = P.sample, parts = parts },
     tabs = {

@@ -1,12 +1,12 @@
 local L = require("bars_parity")
 
--- The Action bars tab's preview is what Daylight UI's live first bar draws in PinnoUI's look (D17;
+-- The Action bars tab's preview is what Daylight UI's live first bar draws in PenUltimate UI's look (D17;
 -- bars_parity.lua): every control, Daylight UI's own bar settings with them, and a bar resized while the tab is open.
 
 T.test("parity: action bars, every control", function()
     local w = L.load()
     w.DUI:Set("ActionBars", "look.back", true)
-    w:whole("actionbars", "Look", { { "PinnoUI action bar border", "off is a test of its own" } })
+    w:whole("actionbars", "Look", { { "PenUltimate UI action bar border", "off is a test of its own" } })
     w:told(L.KNOWN)
     w:clean("Action bars")
 end)
@@ -33,7 +33,7 @@ local BAR = {
 T.test("parity: action bars, Daylight UI's bar settings one after another, with and without the panel border", function()
     local w = L.load()
     w:open("actionbars", "Look")
-    w:pairsOf("bar 1", { page("PinnoUI panel border", true), page("PinnoUI panel border", false) }, BAR)
+    w:pairsOf("bar 1", { page("PenUltimate UI panel border", true), page("PenUltimate UI panel border", false) }, BAR)
     w:clean("Action bars")
 end)
 
@@ -43,7 +43,7 @@ T.test("parity: action bars, class pigments and scales", function()
         w.DUI:Set("ActionBars", "look.back", true)
         w:open("actionbars", "Look")
         w:put("actionbars", "Look", "Border color", "class")
-        w:put("actionbars", "Look", "PinnoUI panel border", true)
+        w:put("actionbars", "Look", "PenUltimate UI panel border", true)
         w:put("actionbars", "Look", "Panel border color", "class")
         for _, k in ipairs({ 0.7, 1.3 }) do
             w:pieceScale("actionbars.main", k)

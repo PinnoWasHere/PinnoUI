@@ -1,6 +1,6 @@
 -- The settings pages show only what the game has (Daylight UI hides the same pages on retail).
 local U = require("unit_parity")
-local RETAIL = os.getenv("PINNOUI_GAME") == "retail"
+local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
 
 local function labels(ns, id)
     local out = {}

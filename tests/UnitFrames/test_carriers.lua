@@ -1,7 +1,7 @@
 local stub = require("stub")
 local W = require("carriers_world")
 
--- PinnoUI's PvP frames (PinnoUI/UnitFrames/Carriers.lua; docs/DECISIONS.md D31), on Daylight UI's real unit frames in a fake game.
+-- PenUltimate UI's PvP frames (PenUltimateUI/UnitFrames/Carriers.lua; docs/DECISIONS.md D31), on Daylight UI's real unit frames in a fake game.
 
 local box = require("anchor_box")
 
@@ -26,15 +26,15 @@ T.test("carriers: off as shipped, on takes Daylight UI's PvP frames, off gives t
     stub.UnitWatch()
     T.eq(W.setting(DUI, "arena.enabled"), true, "the player's switch is back")
     T.truthy(DaylightUIFrame_arena1:IsShown(), "and Daylight UI's frame with it")
-    for i = 1, 3 do T.falsy(W.button(i):IsShown(), "PinnoUI's " .. i .. " is gone") end
+    for i = 1, 3 do T.falsy(W.button(i):IsShown(), "PenUltimate UI's " .. i .. " is gone") end
 end)
 
-T.test("carriers: Daylight UI's off stays off, and its player turning it on again ends PinnoUI's", function()
+T.test("carriers: Daylight UI's off stays off, and its player turning it on again ends PenUltimate UI's", function()
     local DUI, ns = W.load({ units = 1, before = function() end })
     DUI:Set("UnitFrames", "arena.enabled", true)
     stub.UnitWatch()
     T.truthy(DaylightUIFrame_arena1:IsShown(), "theirs is back")
-    for i = 1, 3 do T.falsy(W.button(i):IsShown(), "PinnoUI's " .. i .. " left") end
+    for i = 1, 3 do T.falsy(W.button(i):IsShown(), "PenUltimate UI's " .. i .. " left") end
     T.falsy(ns.Player.Arena.StoodIn())
 end)
 
@@ -121,7 +121,7 @@ end)
 
 T.test("carriers: they start at Daylight UI's top right corner, and stack its way and its gap until the player picks", function()
     local DUI, ns = W.load({ units = 3 })
-    local h, scale = PinnoUIArenaHolder, PinnoUIArenaHolder:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local h, scale = PenUltimateUIArenaHolder, PenUltimateUIArenaHolder:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local home = ns.Player.Arena.Store().home
     T.near(home.x + h:GetWidth() * scale / 2, UIParent:GetWidth() / 2 - 240, 1, "right")
     T.near(home.y + h:GetHeight() * scale / 2, 160, 1, "top")
@@ -187,7 +187,7 @@ T.test("carriers: /dui test shows two in the live frames' places, and a carrier 
 
     -- The mover scales the holder, and the live buttons with it.
 
-    PinnoUIArenaHolder:SetScale(1.5)
+    PenUltimateUIArenaHolder:SetScale(1.5)
     DUI.SetTestMode(false)
     DUI.SetTestMode(true)
     stub.RunTimers()
@@ -204,7 +204,7 @@ T.test("carriers: the windows dress Daylight UI's frames only while they show", 
     ns.Daylight.SetOwn("windows.enabled", true)
     stub.RunTimers()
     local s = DUI.Style.GetShell(DaylightUIFrame_arena1)
-    T.truthy(ns.Shells.On(s), "dressed while PinnoUI's are off")
+    T.truthy(ns.Shells.On(s), "dressed while PenUltimate UI's are off")
     ns.Daylight.SetOwn("arena.enabled", true)
     stub.RunTimers()
     T.falsy(ns.Shells.On(s), "left alone while they are on")

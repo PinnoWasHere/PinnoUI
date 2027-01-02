@@ -1,7 +1,7 @@
 local stub = require("stub")
 local H = require("pu_harness")
 
--- Idle cost. Daylight UI loads with every module and PinnoUI on top, logs in,
+-- Idle cost. Daylight UI loads with every module and PenUltimate UI on top, logs in,
 -- and sits still for a few seconds at 60 frames a second, alone and then in a fight with a
 -- target. Only the plugin's own files count; Daylight UI's per-frame work is its own
 -- tests' business. Fails when:
@@ -136,7 +136,7 @@ end)
 
 T.test("lag: the scan tells the plugin's files from Daylight UI's", function()
     local dir = stub.PLUGIN_DIR
-    T.truthy(H.IsPluginFile("@" .. dir .. "PinnoUI.lua"), "a PinnoUI file counts")
+    T.truthy(H.IsPluginFile("@" .. dir .. "PenUltimateUI.lua"), "a PenUltimate UI file counts")
     T.falsy(H.IsPluginFile("@" .. stub.DUI_ROOT .. "Windows/Follow.lua"), "a Daylight UI file doesn't")
     T.falsy(H.IsPluginFile("@tests/Core/test_lag.lua"), "a test file doesn't")
 end)

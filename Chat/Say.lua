@@ -1,4 +1,4 @@
--- PinnoUI's own lines in the player's chat, the developer addon's too: all of them come through ns.Say. The name is written in the kind's
+-- PenUltimate UI's own lines in the player's chat, the developer addon's too: all of them come through ns.Say. The name is written in the kind's
 -- color and ChatName lays its tag over it. Where the chat has no tags (Daylight UI's chat off or on its Classic style), the name runs from
 -- red to gold and a word says the kind.
 
@@ -24,12 +24,12 @@ end
 
 local function tagged() return ns.ChatPanel.Want(ns.ChatPanel.Facts()).state == "taken" end
 
--- Says text in the chat. kind: a key of Style.SAY.kinds, nil for a plain line. who: the name on the tag, "PinnoUI" when nil.
+-- Says text in the chat. kind: a key of Style.SAY.kinds, nil for a plain line. who: the name on the tag, "PenUltimateUI" when nil.
 function ns.Say(text, kind, who)
     local chat, S = rawget(_G, "DEFAULT_CHAT_FRAME"), Style.SAY
     if not chat then return end
     local k, body, c = S.kinds[kind or "note"], commands(text), S.text
-    who = who or "PinnoUI"
+    who = who or "PenUltimate UI"
     if tagged() then
 
         -- The spaces are the room the tag's leaning ends take.

@@ -1,10 +1,10 @@
 local A = require("all_settings")
 local load, built, section = A.load, A.built, A.section
 
--- Daylight UI's settings on PinnoUI's pages (PinnoUI/Settings/WorkspaceTheirs.lua; docs/tasks/all-settings.yaml), against the pages the
+-- Daylight UI's settings on PenUltimate UI's pages (PenUltimateUI/Settings/WorkspaceTheirs.lua; docs/tasks/all-settings.yaml), against the pages the
 -- pinned Daylight UI registers.
 
--- Daylight UI's pages that PinnoUI's pages take a part of: the settings that part must have. forever: Daylight UI keeps them from retail,
+-- Daylight UI's pages that PenUltimate UI's pages take a part of: the settings that part must have. forever: Daylight UI keeps them from retail,
 -- so none is there.
 local PARTS = {
     { "allunits", "UnitFrames.colors", "colors.healColor colors.absorbColor colors.dispelMagic colors.tapped" },
@@ -96,7 +96,7 @@ T.test("all settings: a message color is the game's own", function()
     T.near(got[4], 0.7, 1e-6)
 end)
 
-T.test("all settings: a list Daylight UI draws works in PinnoUI's window, and the page grows with it", function()
+T.test("all settings: a list Daylight UI draws works in PenUltimate UI's window, and the page grows with it", function()
     local ns, DUI = load()
     local words = section(ns, "chat", "filters")["Words and phrases to hide"]
     T.eq(words.kind, "host")
@@ -125,7 +125,7 @@ T.test("all settings: a button does what it does in Daylight UI's window, at res
     T.eq(asked, "Away message")
 end)
 
-T.test("all settings: a row that does nothing while PinnoUI draws its part is not shown", function()
+T.test("all settings: a row that does nothing while PenUltimate UI draws its part is not shown", function()
     local ns = load()
     local top = section(ns, "chat", "appearance")["Accent line on top"]
     local state = "untaken"
@@ -135,7 +135,7 @@ T.test("all settings: a row that does nothing while PinnoUI draws its part is no
     T.truthy(top.o.hidden())
 end)
 
-T.test("all settings: a row PinnoUI holds is not shown", function()
+T.test("all settings: a row PenUltimate UI holds is not shown", function()
     local ns = load()
     local row
     for _, card in ipairs(ns.Daylight.Rows.Cards("Chat.chat")) do
@@ -161,7 +161,7 @@ T.test("all settings: search finds a moved setting on its page", function()
     T.eq(ns.WorkspaceSearch.Where(S.results[1]), "Chat / Whispers")
 end)
 
-T.test("all settings: a fight summary window is made, named, set and removed on PinnoUI's meters page", function()
+T.test("all settings: a fight summary window is made, named, set and removed on PenUltimate UI's meters page", function()
     local ns, DUI = load()
     local M = ns.Daylight.Meter
     local function page() return section(ns, "meters", "more") end

@@ -5,7 +5,7 @@ require("former_look").Use()
 -- The texts on the map, set on the Minimap page, and on its strip, set on the Data texts page (docs/tasks/lane-map-texts.yaml): Daylight UI's own
 -- settings and picks, changed in place, and a preview that draws them as the map does.
 
-local PANEL = "PinnoUI:minimap"
+local PANEL = "PenUltimateUI:minimap"
 
 local function row(w, label)
     for _, e in ipairs(w:controls()) do if e.label == label then return e.c end end
@@ -113,7 +113,7 @@ T.test("strip texts: the page's choices are the menu's, in its order", function(
     end
 end)
 
-T.test("strip texts: with PinnoUI's minimap off the page has Daylight UI's rows, and with it on PinnoUI's", function()
+T.test("strip texts: with PenUltimate UI's minimap off the page has Daylight UI's rows, and with it on PenUltimate UI's", function()
     local w = L.load({ on = false })
     local function shown(label)
         for _, e in ipairs(w:controls()) do

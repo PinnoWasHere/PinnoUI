@@ -5,7 +5,7 @@
 -- Each stream has a lane as wide as its numbers get, and the picture is as large as the lanes need. So no number covers another or is cut off
 -- at any size, and the window shows the whole of it smaller.
 --
--- Every tab has the same dummy and character: with PinnoUI's numbers, with the messages Daylight UI still says, or with the game's own numbers.
+-- Every tab has the same dummy and character: with PenUltimate UI's numbers, with the messages Daylight UI still says, or with the game's own numbers.
 -- While the pointer is over a card of the page, the place its settings change has a line round it.
 
 local _, ns = ...

@@ -1,7 +1,7 @@
 -- When the name of an ability that is ready comes and goes, such as Riposte after a parry (ShortMessages.lua draws it).
 --
 -- The game reports such an ability each time it becomes usable, also while its cooldown still runs, and hides from addons which one it was.
--- So PinnoUI asks the game about the abilities of your class itself. A word comes once its ability can really be used. It leaves as the
+-- So PenUltimate UI asks the game about the abilities of your class itself. A word comes once its ability can really be used. It leaves as the
 -- ability is used or can no longer be, else after the time messages have. It uses Daylight UI's own lines, so their settings hold.
 -- An ability not listed here keeps the game's report.
 

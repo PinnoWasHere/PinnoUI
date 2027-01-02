@@ -56,7 +56,7 @@ T.test("adapter: threat rows are copied from the backend; chat tabs and pick go 
     T.eq(tabs[2].unread, 3)
     T.truthy(ns.Daylight.Chat.Pick(1))
     T.eq(picked, "api:1")
-    -- Daylight UI 3.0.1 (API 1.32) is the least PinnoUI runs on, so the box's own list is never asked.
+    -- Daylight UI 3.0.1 (API 1.32) is the least PenUltimate UI runs on, so the box's own list is never asked.
     DUI.API.ChatTabs, DUI.API.SelectChatTab = nil, nil
     T.isnil(ns.Daylight.Chat.Tabs(), "no public list: none")
     T.falsy(ns.Daylight.Chat.Pick(1))
@@ -99,7 +99,7 @@ T.test("adapter: a stand-in switches Daylight UI's meter off and keeps its fold 
     local DUI, ns = load()
     local mod, arrow, writes = infoPanel(DUI, true)
     T.truthy(ns.Daylight.Take("meter:main"))
-    T.truthy(DUI.APIReport.StoodIn("meter:main"), "Daylight UI's public stand-in, never a write of PinnoUI's own")
+    T.truthy(DUI.APIReport.StoodIn("meter:main"), "Daylight UI's public stand-in, never a write of PenUltimate UI's own")
     T.eq(mod.db.meter.enabled, false)
     T.falsy(arrow:IsShown(), "the fold arrow stays hidden")
     arrow:Show()
@@ -152,8 +152,8 @@ T.test("panel: M6 the raise listener runs only while a raised panel is open", fu
         made[#made + 1] = f
         return f
     end
-    local p = ns.Panel.New({ name = "PinnoUITestRaiseA", title = "", w = 100, h = 80 })
-    local q = ns.Panel.New({ name = "PinnoUITestRaiseB", title = "", w = 100, h = 80 })
+    local p = ns.Panel.New({ name = "PenUltimateUITestRaiseA", title = "", w = 100, h = 80 })
+    local q = ns.Panel.New({ name = "PenUltimateUITestRaiseB", title = "", w = 100, h = 80 })
     p.frame:Hide()
     q.frame:Hide()
     ns.Panel.RaiseOnClick(p)
@@ -751,7 +751,7 @@ end)
 -- (Render.Material opts.mirror): a white fill painted by SetGradient, with no field texture.
 -- Plates.lua's one is the plate ghost's hidden helper (a white SignalBar at alpha 0), which
 -- follows Daylight UI's reverse fill setting. Druid.lua's and Daylight.lua's two each are Daylight UI's druid rows and
--- their preview's: PinnoUI's face lies over their hidden fills and has no field texture.
+-- their preview's: PenUltimate UI's face lies over their hidden fills and has no field texture.
 -- Render.lua's seventh is a prediction segment's clear gate, which carries no texture of its own.
 local REVERSE_FILL = { ["Buffs/AuraPaper.lua"] = 1, ["UnitFrames/Player.lua"] = 5, ["UnitFrames/PlayerTiming.lua"] = 1, ["Look/Render.lua"] = 7, ["Nameplates/Plates.lua"] = 1, ["UnitFrames/Druid.lua"] = 2, ["Daylight.lua"] = 2 }
 
@@ -811,7 +811,7 @@ end)
 
 T.test("panel: a raise sets the level of the parts that are off it alone", function()
     local _, ns = load()
-    local p = ns.Panel.New({ name = "PinnoUITestRaiseC", title = "", w = 100, h = 80 })
+    local p = ns.Panel.New({ name = "PenUltimateUITestRaiseC", title = "", w = 100, h = 80 })
     local a, b = CreateFrame("Frame", nil, p.frame), CreateFrame("Frame", nil, p.frame)
     a:SetFrameLevel(p.frame:GetFrameLevel() + 3)
     b:SetFrameLevel(p.frame:GetFrameLevel() + 5)

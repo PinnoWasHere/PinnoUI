@@ -22,7 +22,7 @@ local AT = { picture = { 5, 55, 1030, 680, 555, 465 }, cut = 6, tag = { 590, 185
 
 local ART = "adventureguide-tutorial-rpe"
 
-local pane                                          -- PinnoUI's pieces on the page
+local pane                                          -- PenUltimate UI's pieces on the page
 
 function Tutorials.Pane() return pane end
 

@@ -28,8 +28,8 @@ local AT = { pane = 212, line = 4,
     task = { high = 56, child = 48, gap = 10, top = 74, foot = 60, cut = 5, number = 35, points = 23, text = 92, name = 18, sub = 14, apart = 11, right = 19, count = 19,
         more = 26, room = 130, tag = { 15, 16 }, mark = 8 } }
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
-local pane                                          -- PinnoUI's own on the page
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
+local pane                                          -- PenUltimate UI's own on the page
 local followed = false
 local counts, left = {}, 0                          -- how many activities each kind has, and the seconds left of the month
 

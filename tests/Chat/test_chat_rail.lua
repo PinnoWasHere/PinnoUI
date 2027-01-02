@@ -7,7 +7,7 @@ require("former_look").Use()
 -- with the class underline, the stationary field in the body's strip, and the header band look
 -- kept as a choice. Every case runs on Daylight UI's own chat module.
 
--- PinnoUI's chat on Daylight UI's real chat, with one game window and its typing box, its
+-- PenUltimate UI's chat on Daylight UI's real chat, with one game window and its typing box, its
 -- lines 400 x 180. o.tabs adds a tab on the second panel to Daylight UI's own. The game's
 -- EventRegistry is a recorder the test fires.
 local function load(o)
@@ -28,7 +28,7 @@ local function load(o)
     end
     _G.EventRegistry = fx.reg
     if o.motion then ns.API.MotionOn = function() return o.motion() end end
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.FireEvent("PLAYER_LOGIN")
     stub.RunTimers()
     if o.tabs then
@@ -179,7 +179,7 @@ T.test("chat rail: a tab label taller than the rail grows it; Daylight UI's text
     T.eq(win.rail.rects.rail.h, win.geo.tab, "and drawn so")
     T.isnil(rawget(st, "window.tab"), "the saved rail height is not rewritten")
     for _, key in ipairs({ "textSize", "lineSpacing", "tabSize", "font" }) do
-        T.isnil(ns.ChatPanel.DEFAULTS[key], key .. ": PinnoUI keeps no second owner of Daylight UI's text")
+        T.isnil(ns.ChatPanel.DEFAULTS[key], key .. ": PenUltimate UI keeps no second owner of Daylight UI's text")
     end
 end)
 
@@ -226,12 +226,12 @@ local function place(f)
     return table.concat(out, ";") .. " " .. f:GetWidth() .. "x" .. f:GetHeight()
 end
 
-T.test("chat rail: a rail of height 0 draws no tabs and Daylight UI's own come back; a height brings PinnoUI's back whole", function()
+T.test("chat rail: a rail of height 0 draws no tabs and Daylight UI's own come back; a height brings PenUltimate UI's back whole", function()
     local ns, fx = load({ tabs = true })
     local B = fx.DUI:GetModule("Chat").ns.Box
     local strip = ns.Daylight.Chat.Strip(false)
     local before = place(strip)
-    T.truthy(B.TabsHidden(), "PinnoUI draws the tabs")
+    T.truthy(B.TabsHidden(), "PenUltimate UI draws the tabs")
     local d, side = ns.ChatTabs.Strip(false), ns.ChatTabs.Strip(true)
     local want = #d.tabs.buttons
     ns.ChatPanel.Set("window.tab", 0)
@@ -240,8 +240,8 @@ T.test("chat rail: a rail of height 0 draws no tabs and Daylight UI's own come b
     T.eq(win.geo.tab, 0, "no rail")
     T.falsy(win.rail.rail:IsShown(), "the rail's housing hidden")
     T.falsy(B.TabsHidden(), "Daylight UI's own tabs are back")
-    T.truthy(ns.ChatTabs.On() and ns.ChatTabs.Yielded(), "PinnoUI's tabs stand aside, still listening")
-    T.isnil(ns.ChatTabs.Strip(false), "no strip of PinnoUI's")
+    T.truthy(ns.ChatTabs.On() and ns.ChatTabs.Yielded(), "PenUltimate UI's tabs stand aside, still listening")
+    T.isnil(ns.ChatTabs.Strip(false), "no strip of PenUltimate UI's")
     T.isnil(ns.ChatTabs.Strip(true))
     T.falsy(d.frame:IsShown(), "the strip's frame hidden")
     T.falsy(d.plus:IsShown(), "the + hidden")
@@ -257,7 +257,7 @@ T.test("chat rail: a rail of height 0 draws no tabs and Daylight UI's own come b
     T.truthy(B.TabsHidden(), "a rail again: Daylight UI's tabs leave")
     T.falsy(ns.ChatTabs.Yielded())
     local now = ns.ChatTabs.Strip(false)
-    T.truthy(now and now.frame:IsShown() and now.plus:IsShown(), "PinnoUI's strip and + back")
+    T.truthy(now and now.frame:IsShown() and now.plus:IsShown(), "PenUltimate UI's strip and + back")
     T.eq(#now.tabs.buttons, want, "every tab")
     for k, b in ipairs(now.tabs.buttons) do T.truthy(b:IsShown(), "tab " .. k .. " shown") end
     T.eq(now.thick, win.geo.tab)
@@ -265,7 +265,7 @@ T.test("chat rail: a rail of height 0 draws no tabs and Daylight UI's own come b
     T.eq(place(strip), before, "Daylight UI's strip unchanged")
     ns.ChatPanel.Set("window.tab", 0)
     stub.RunTimers()
-    fx.DUI:Set("PinnoUI", "chat.enabled", false)
+    fx.DUI:Set("PenUltimateUI", "chat.enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     T.falsy(B.TabsHidden(), "off from a bare rail: Daylight UI keeps its tabs")
     T.falsy(ns.ChatTabs.On())
@@ -373,7 +373,7 @@ T.test("chat rail: the stationary field sits in the body's strip below the lines
     ns.ChatPanel.Follow()
     T.eq(snap(), rest, "still when closed")
     local was = fx.DUI:Get("Chat", "topLine")
-    fx.DUI:Set("PinnoUI", "chat.enabled", false)
+    fx.DUI:Set("PenUltimateUI", "chat.enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     T.falsy(win.frame:IsShown())
     T.truthy(fx.DUI:Get("Chat", "boxInputAt") ~= "below" or fx.DUI:Get("Chat", "topLine") ~= was,
@@ -505,7 +505,7 @@ T.test("chat rail: a clip round Daylight UI's tab row is read from its frames as
     local ns, fx = load({ tabs = true, clip = true })
     T.truthy(fx.strip:DoesClipChildren(), "the strip clips its children (Box.lua:838)")
     local d = ns.ChatTabs.Strip(false)
-    T.eq(d.frame:GetParent(), fx.row, "PinnoUI's tabs are the row's children")
+    T.eq(d.frame:GetParent(), fx.row, "PenUltimate UI's tabs are the row's children")
     local ct, cb = Clip.Above(ns, fx.strip, fx.area)
     local unit = ns.Geometry.Px(fx.strip, 1)
     T.near(ct * unit, 32, 1e-6, "the clip's top: the 24-unit row and 8 over it")
@@ -550,7 +550,7 @@ T.test("chat rail: a stored gap past the maximum is drawn at it, kept as the pla
     T.eq(win.geo.gap, hi, "drawn at the maximum")
     T.eq(win.rail.rects.body.y - (win.rail.rects.rail.y + win.rail.rects.rail.h), hi, "the housing draws it too")
     inside(ns, fx, "gap 40")
-    T.truthy(B.TabsHidden(), "PinnoUI's tabs hold the strip")
+    T.truthy(B.TabsHidden(), "PenUltimate UI's tabs hold the strip")
     local d = ns.ChatTabs.Strip(false)
     T.truthy(d and d.frame:IsShown() and d.plus:IsShown(), "its tabs and + shown")
     ns.ChatPanel.Follow()
@@ -772,7 +772,7 @@ T.test("chat rail: at the defaults the first tab starts at the rail's left end; 
     T.near(bl, wl, 0.01, "at the rail's left")
     local _, pr = edges(ns, d.plus)
     local stop = wl + ns.ChatIcons.Stop(false, win.frame)
-    T.truthy(pr <= stop + 0.01 and pr > stop - 1, ("the + ends where PinnoUI's header icons leave off, to the whole px: %.2f of %.2f"):format(pr, stop))
+    T.truthy(pr <= stop + 0.01 and pr > stop - 1, ("the + ends where PenUltimate UI's header icons leave off, to the whole px: %.2f of %.2f"):format(pr, stop))
     T.truthy(pr <= c.r + 0.01, "before Daylight UI's strip ends")
     T.truthy(wr - c.r > win.geo.pad, "the clip ends short of the rail's right, where Daylight UI's header icons were")
 end)
@@ -968,7 +968,7 @@ end)
 
 -- == Another plugin holding the tabs ==
 
--- Counts PinnoUI's claims of the tabs and Daylight UI's conflict lines.
+-- Counts PenUltimate UI's claims of the tabs and Daylight UI's conflict lines.
 local function watchClaims(ns, fx)
     local w = { calls = 0, lines = 0 }
     local hide = ns.me.HideChatTabs
@@ -990,7 +990,7 @@ T.test("chat rail: a refused claim is made once; no tick retries it; the tabs co
     local other = fx.DUI.API.For("OtherTabs")
     ns.ChatPanel.Set("window.tab", 0)
     stub.RunTimers()
-    T.truthy(other.HideChatTabs(true), "another plugin takes the tabs while PinnoUI's yield")
+    T.truthy(other.HideChatTabs(true), "another plugin takes the tabs while PenUltimate UI's yield")
     local w = watchClaims(ns, fx)
     ns.ChatPanel.Set("window.tab", 18)
     stub.RunTimers()
@@ -1002,24 +1002,24 @@ T.test("chat rail: a refused claim is made once; no tick retries it; the tabs co
     ns.ChatPanel.Set("window.tab", 18)
     stub.RunTimers()
     T.eq(w.calls .. "/" .. w.lines, "1/1", "no tick and no setting claims again")
-    T.isnil(ns.ChatTabs.Strip(false), "PinnoUI draws no tabs over the holder's")
+    T.isnil(ns.ChatTabs.Strip(false), "PenUltimate UI draws no tabs over the holder's")
     other.HideChatTabs(false)
     stub.RunTimers()
     T.eq(w.calls .. "/" .. w.lines, "2/1", "the holder let go: one claim, taken")
-    T.truthy(B.TabsHidden() and not ns.ChatTabs.Yielded(), "PinnoUI holds the tabs again")
+    T.truthy(B.TabsHidden() and not ns.ChatTabs.Yielded(), "PenUltimate UI holds the tabs again")
     local d = ns.ChatTabs.Strip(false)
     T.truthy(d and d.frame:IsShown(), "and draws them")
 end)
 
-T.test("chat rail: PinnoUI's chat switched on while another plugin holds the tabs waits for them without retrying", function()
+T.test("chat rail: PenUltimate UI's chat switched on while another plugin holds the tabs waits for them without retrying", function()
     local ns, fx = load({ tabs = true })
     local B = fx.DUI:GetModule("Chat").ns.Box
-    fx.DUI:Set("PinnoUI", "chat.enabled", false)
+    fx.DUI:Set("PenUltimateUI", "chat.enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     local other = fx.DUI.API.For("OtherTabs")
     T.truthy(other.HideChatTabs(true))
     local w = watchClaims(ns, fx)
-    fx.DUI:Set("PinnoUI", "chat.enabled", true)
+    fx.DUI:Set("PenUltimateUI", "chat.enabled", true)
     ns.ChatPanel.Request(); stub.RunTimers()
     stub.RunTimers()
     T.eq(w.calls .. "/" .. w.lines, "1/1", "one claim, one line")

@@ -1,7 +1,7 @@
 local stub = require("stub")
 local C = require("chat_art_world")
 
--- PinnoUI's own lines in the chat (PinnoUI/Chat/Say.lua) and the tag on their name (ChatName.lua). The fake line answers where a span of
+-- PenUltimate UI's own lines in the chat (PenUltimateUI/Chat/Say.lua) and the tag on their name (ChatName.lua). The fake line answers where a span of
 -- its text is as the game does: from its bottom left, each letter 7 units wide, the color codes in no width.
 
 local LETTER, HIGH = 7, 14
@@ -43,23 +43,23 @@ local function world(o)
     return ns, fx
 end
 
-T.test("say: a line has PinnoUI's name on a tag in the color of its kind, over the name and its colon", function()
+T.test("say: a line has PenUltimate UI's name on a tag in the color of its kind, over the name and its colon", function()
     local ns, fx = world()
     local kinds = ns.Style.SAY.kinds
     for _, kind in ipairs({ "note", "warn", "good", "bad", "taint" }) do
         ns.Say("Some words.", kind)
-        T.eq(plain(fx.text), "  PinnoUI:   Some words.", kind .. ": plain words to copy, with the name in one piece")
+        T.eq(plain(fx.text), "  PenUltimate UI:   Some words.", kind .. ": plain words to copy, with the name in one piece")
         local tags = fx.show(fx.text)
         T.eq(#tags, 1, kind)
         local t = tags[1]
-        T.eq(t.words:GetText(), "PinnoUI")
+        T.eq(t.words:GetText(), "PenUltimate UI")
         T.eq(rgb(t.cell.fill:GetVertexColor()), rgb(unpack(kinds[kind].color)), kind)
         T.truthy(t.edge.fill:IsShown(), "a white line round it")
         local _, on, _, x = t.cell.box:GetPoint(1)
         T.eq(on, fx.line)
         T.truthy(x < 2 * LETTER and x > 0, "it starts in the space before the name")
-        T.truthy(x + t.cell.box:GetWidth() >= #"  PinnoUI:" * LETTER, "it covers the colon")
-        T.truthy(x + t.cell.box:GetWidth() < #"  PinnoUI:   " * LETTER, "and not the words")
+        T.truthy(x + t.cell.box:GetWidth() >= #"  PenUltimateUI:" * LETTER, "it covers the colon")
+        T.truthy(x + t.cell.box:GetWidth() < #"  PenUltimate UI:   " * LETTER, "and not the words")
     end
     noErrors()
 end)
@@ -67,11 +67,11 @@ end)
 T.test("say: the tag is there after the time, with another name on it, and with the player's own tag off", function()
     local ns, fx = world()
     ns.ChatPanel.Set("name.tag", false)
-    ns.Say("Some words.", nil, "PinnoUI Dev")
+    ns.Say("Some words.", nil, "PenUltimate UI Dev")
     local tags = fx.show("15:27 " .. fx.text)
     T.eq(#tags, 1)
-    T.eq(tags[1].words:GetText(), "PinnoUI Dev")
-    T.eq(#fx.show("[G] Mira: PinnoUI: hello"), 0, "a player who writes the name")
+    T.eq(tags[1].words:GetText(), "PenUltimate UI Dev")
+    T.eq(#fx.show("[G] Mira: PenUltimate UI: hello"), 0, "a player who writes the name")
     noErrors()
 end)
 
@@ -108,12 +108,12 @@ T.test("say: a secret line gets no tag", function()
     noErrors()
 end)
 
-T.test("say: with PinnoUI's chat off the name is in color and a word says the kind", function()
+T.test("say: with PenUltimate UI's chat off the name is in color and a word says the kind", function()
     local ns, fx = world({ on = false })
     local words = { note = "", warn = "Heads up! ", good = "Done! ", bad = "Error! ", taint = "Taint! " }
     for kind, word in pairs(words) do
         ns.Say("Some words.", kind)
-        T.eq(plain(fx.text), "PinnoUI: " .. word .. "Some words.", kind)
+        T.eq(plain(fx.text), "PenUltimate UI: " .. word .. "Some words.", kind)
     end
     T.truthy(fx.text:find("^|cffff5a4cP|r"), "red at its start")
     noErrors()
@@ -122,8 +122,8 @@ end)
 T.test("say: what can be typed is gold, and the words are the comic paper color", function()
     local ns, fx = world()
     local gold = ns.Style.ToHex(ns.Style.COMIC.gold):sub(2):lower()
-    ns.Say("Type `/pui setup` to come back, then /reload.")
-    T.truthy(fx.text:find("Type |cff" .. gold .. "/pui setup|r to come back, then |cff" .. gold .. "/reload|r.", 1, true), fx.text)
+    ns.Say("Type `/puui setup` to come back, then /reload.")
+    T.truthy(fx.text:find("Type |cff" .. gold .. "/puui setup|r to come back, then |cff" .. gold .. "/reload|r.", 1, true), fx.text)
     T.eq(rgb(fx.r, fx.g, fx.b), rgb(unpack(ns.Style.SAY.text)))
     noErrors()
 end)

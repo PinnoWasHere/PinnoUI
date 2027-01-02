@@ -491,6 +491,6 @@ Styles.BY_NAME = {
 -- The style by its profile name. An unknown name is an error, never another style.
 function Styles.Run(name, rel, space, art, opts)
     local fn = Styles.BY_NAME[name]
-    if not fn then error("PinnoUI: unknown junction style " .. tostring(name), 2) end
+    if not fn then error("PenUltimate UI: unknown junction style " .. tostring(name), 2) end
     return fn(rel, space, art, opts)
 end

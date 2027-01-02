@@ -8,7 +8,7 @@ require("former_look").Use()
 -- and direction, the settings kept sparse, and the two-lane look still selectable. The tracking
 -- is the same PLAYER_SWING clocks test_player_swing.lua holds.
 
--- PinnoUI at 5120 x 1440 and UI scale 0.64 (1.2 px a unit, 1 px a reference px), the player
+-- PenUltimate UI at 5120 x 1440 and UI scale 0.64 (1.2 px a unit, 1 px a reference px), the player
 -- module on, the body left at V2. The housing hangs full width under the stacked arrangement, the
 -- body's 366 px these specimens measure; o.row keeps the former row (test_player_assembly.lua covers it).
 local function load(o)

@@ -1,6 +1,6 @@
 local stub = require("stub")
 
--- The experience bar's page in PinnoUI Settings (PinnoUI/Settings/WorkspaceXP.lua) on the real pinned
+-- The experience bar's page in PenUltimate UI Settings (PenUltimateUI/Settings/WorkspaceXP.lua) on the real pinned
 -- Daylight UI info panel: its tabs and controls, the missing rule that keeps the store unmade,
 -- the bar's own settings written through XPBar.Set, its replacements for Daylight UI's XP rows
 -- the stand-in makes unwritable (ledger 1.9ap, 1.9aq), its fade, Daylight UI's reputation bar
@@ -8,7 +8,7 @@ local stub = require("stub")
 
 local TABS = { "General", "Layout", "Content", "Appearance", "Gains", "Visibility", "Reputation" }
 
--- The page's PinnoUI controls, by label, and the tab each sits on.
+-- The page's PenUltimate UI controls, by label, and the tab each sits on.
 local OWN = {
     { "Width", 2 }, { "Height", 2 }, { "Scale %", 2 }, { "Lanes", 2 }, { "Reset position", 2 }, { "Reset size", 2 },
     { "Reset scale", 2 }, { "Right text", 3 }, { "Show XP from finished quests", 3 }, { "Font", 4 },
@@ -24,7 +24,7 @@ local OWN = {
     { "Light width %", 5 }, { "Reputation color", 5 }, { "Custom reputation color", 5 }, { "Glide (ms)", 6 }, { "Visible", 6 }, { "Opacity", 6 },
     { "Faded opacity", 6 }, { "Show on mouseover", 6 }, { "Show with a target", 6 }, { "Only enemies", 6 }, { "Delay", 6 },
 }
-local SWITCH = "PinnoUI experience bar"
+local SWITCH = "PenUltimate UI experience bar"
 local REP = 7
 
 -- Daylight UI's reputation bar rows, in its order (DaylightUI_InfoPanel/Options.lua, Reputation).
@@ -34,7 +34,7 @@ local REP_ROWS = { "rep.enabled", "rep.orientation", "rep.width", "rep.height", 
     "rep.shell.shadowColor", "rep.shell.shadowCustom", "rep.shell.glowPart", "rep.shell.glowColor", "rep.shell.glowCustom",
     "rep.shell.glowCustom2", "rep.shell.glowPx", "rep.shell.glowAlpha" }
 
--- Daylight UI's XP rows the bar's own controls replace while PinnoUI stands in.
+-- Daylight UI's XP rows the bar's own controls replace while PenUltimate UI stands in.
 local REPLACED = { "xp.banked", "xp.textSize", "xp.color", "xp.restedColor", "xp.bankedColor", "xp.fade.mode",
     "xp.fade.opacity", "xp.fade.alpha", "xp.fade.mouseover", "xp.fade.target", "xp.fade.targetEnemy", "xp.fade.delay" }
 
@@ -62,7 +62,7 @@ local function game(calls)
     _G.GetQuestLogRewardXP = counted("GetQuestLogRewardXP", function() return 150 end)
 end
 
--- PinnoUI on Daylight UI's info panel after login. o.off: PinnoUI's bar switched off before
+-- PenUltimate UI on Daylight UI's info panel after login. o.off: PenUltimate UI's bar switched off before
 -- login, so the bar is never built and no store is made. o.store: a saved store to start from.
 local function world(o)
     o = o or {}
@@ -172,7 +172,7 @@ end)
 
 -- == The missing rule ==
 
-T.test("xp page: with no saved store every PinnoUI control reads what the bar would, and looking makes nothing", function()
+T.test("xp page: with no saved store every PenUltimate UI control reads what the bar would, and looking makes nothing", function()
     local w = world({ off = true })
     local ns = w.ns
     w.DUI:Set("InfoPanel", "xp.width", 300)
@@ -212,7 +212,7 @@ T.test("xp page: a store made while the bar is off takes its spot when the bar i
     ns.Workspace.Close()
 end)
 
-T.test("xp page: with a store, each PinnoUI control writes through XPBar.Set and the live bar follows", function()
+T.test("xp page: with a store, each PenUltimate UI control writes through XPBar.Set and the live bar follows", function()
     local w = world()
     local ns = w.ns
     local b = ns.XPBar.Bar()
@@ -369,13 +369,13 @@ T.test("xp page: the switch writes through the public setter, and a change made 
     local meSet = ns.me.Set
     ns.me.Set = function(...) publicSets[#publicSets + 1] = tostring(select(2, ...)) .. "=" .. tostring(select(3, ...)) return meSet(...) end
     local h = ns.me.On("SettingChanged", function(scope, path, _, source)
-        if scope == "PinnoUI" and path == "xp.enabled" then changes[#changes + 1] = path .. "@" .. tostring(source) end
+        if scope == "PenUltimateUI" and path == "xp.enabled" then changes[#changes + 1] = path .. "@" .. tostring(source) end
     end)
     local sw = find(ns, 1, SWITCH)
     ns.Controls.Set(sw, false)
     T.eq(ns.Get("xp.enabled"), false, "off")
     T.falsy(ns.XPBar.StoodIn(), "the stand-in given back")
-    T.falsy(ns.XPBar.Bar().frame:IsShown(), "PinnoUI's bar hidden")
+    T.falsy(ns.XPBar.Bar().frame:IsShown(), "PenUltimate UI's bar hidden")
     T.falsy(off(find(ns, 2, "Lanes")), "the bar's controls stay live while it is off")
     ns.Controls.Set(find(ns, 2, "Lanes"), "split")
     ns.Controls.Set(find(ns, 2, "Width"), 555)
@@ -383,12 +383,12 @@ T.test("xp page: the switch writes through the public setter, and a change made 
     ns.Controls.Set(find(ns, 1, SWITCH), true)
     T.eq(ns.Get("xp.enabled"), true, "on")
     local b = ns.XPBar.Bar()
-    T.truthy(b.frame:IsShown(), "PinnoUI's bar back")
+    T.truthy(b.frame:IsShown(), "PenUltimate UI's bar back")
     T.eq(b.st.lanes, "split", "with the change made while it was off")
     T.eq(b.w, ns.Layout.Px(555, ns.Layout.Scale(b.frame)), "and the width")
     ns.Workspace.Close()
     T.eq(table.concat(publicSets, ","), "xp.enabled=false,xp.enabled=true", "each switch through me.Set")
-    T.eq(table.concat(changes, ","), "xp.enabled@plugin:PinnoUI,xp.enabled@plugin:PinnoUI", "each change is the plugin's own")
+    T.eq(table.concat(changes, ","), "xp.enabled@plugin:PenUltimateUI,xp.enabled@plugin:PenUltimateUI", "each change is the plugin's own")
     ns.me.Set = meSet
     ns.Daylight.Release(h)
     -- A direct DUI.Set from the page file is banned lexically by test_internals_boundary.lua.
@@ -406,11 +406,11 @@ local function show(v)
     return "{" .. table.concat(out, ",") .. "}"
 end
 
--- Every event outside PinnoUI's own scope, or from a hold: a write the page must not make.
+-- Every event outside PenUltimate UI's own scope, or from a hold: a write the page must not make.
 local function foreignWrites(ns)
     local foreign = {}
     local h = ns.me.On("SettingChanged", function(scope, path, _, source)
-        if scope ~= "PinnoUI" or source == "hold" then
+        if scope ~= "PenUltimateUI" or source == "hold" then
             foreign[#foreign + 1] = tostring(scope) .. ":" .. tostring(path) .. "@" .. tostring(source)
         end
     end)
@@ -437,7 +437,7 @@ T.test("xp page: Daylight UI's replaced XP rows are gone and the bar's own contr
     for _, case in ipairs(cases) do
         local c = find(ns, case[1], case[2])
         T.truthy(c, case[2] .. " is on the page")
-        T.falsy(off(c), case[2] .. " takes input while PinnoUI stands in")
+        T.falsy(off(c), case[2] .. " takes input while PenUltimate UI stands in")
         ns.Controls.Set(c, case[3])
         T.eq(show(rawget(st, case[4])), show(case[3]), case[2] .. " stored in the bar's own key")
     end
@@ -454,7 +454,7 @@ T.test("xp page: Daylight UI's replaced XP rows are gone and the bar's own contr
     end
     ns.Workspace.Close()
     for _, p in ipairs(REPLACED) do T.eq(show(ns.API.GetSetting("InfoPanel", p)), before[p], p .. " unchanged") end
-    T.eq(table.concat(foreign, ","), "", "no setting outside PinnoUI's scope changes, and no hold is taken or given back")
+    T.eq(table.concat(foreign, ","), "", "no setting outside PenUltimate UI's scope changes, and no hold is taken or given back")
     ns.Daylight.Release(h)
     T.truthy(ns.XPBar.StoodIn(), "still standing in")
 end)
@@ -580,7 +580,7 @@ T.test("xp page: the Reputation tab presents Daylight UI's reputation rows in it
     ns.Workspace.Close()
     ns.Daylight.Release(h)
     T.falsy(sources.hold, "no hold")
-    T.truthy(sources["plugin:PinnoUI"], "written as the plugin's own")
+    T.truthy(sources["plugin:PenUltimateUI"], "written as the plugin's own")
     T.truthy(ns.XPBar.StoodIn(), "still standing in")
 end)
 

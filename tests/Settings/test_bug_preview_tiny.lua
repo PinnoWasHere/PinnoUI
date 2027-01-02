@@ -9,7 +9,7 @@ local clip = require("chat_clip")
 -- draws and stays at scale 1, centered. The last two tests reproduce the in-game measure with a
 -- fill rect read before the client draws.
 
--- profileData.Pinno.modules.PinnoUI.instances.player, as saved 2026-12-20.
+-- profileData.Pinno.modules.PenUltimateUI.instances.player, as saved 2026-12-20.
 local OWNER = 
 {
     ["adopted"] = {

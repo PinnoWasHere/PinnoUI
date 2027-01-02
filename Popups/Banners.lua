@@ -1,10 +1,10 @@
 -- Text banners (D21; Study 071): Daylight UI's level up, zone title, quest progress, pull timer, reputation, death and landing banners and
--- its crowd control alert on PinnoUI's placards and stars, in its font and colors. Style.BANNERS holds the look.
+-- its crowd control alert on PenUltimate UI's placards and stars, in its font and colors. Style.BANNERS holds the look.
 --
--- Daylight UI decides when, where and how long each shows, and how it moves and fades. PinnoUI writes on Daylight UI's own pieces: a
+-- Daylight UI decides when, where and how long each shows, and how it moves and fades. PenUltimate UI writes on Daylight UI's own pieces: a
 -- text's font, color and place, and an opacity through a frame it is put in, since a text and a picture have one alpha and Daylight UI fades
 -- it. What Daylight UI writes meanwhile is kept, so off gives it back at once, on the screen and in a fight. The cards, tags and stars are
--- PinnoUI's, under Daylight UI's texts, and fade with them. All of it runs as Daylight UI draws: nothing while no banner shows.
+-- PenUltimate UI's, under Daylight UI's texts, and fade with them. All of it runs as Daylight UI draws: nothing while no banner shows.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -33,7 +33,7 @@ local get = Banners.Get
 -- == A region of Daylight UI's ==
 
 local kept = setmetatable({}, { __mode = "k" })     -- region -> { color, text: as Daylight UI last wrote them; id: its banner; on, paint, all, words: while dressed }
-local mine = false                                  -- PinnoUI is writing
+local mine = false                                  -- PenUltimate UI is writing
 
 -- Each banner's own guard: its errors count for it alone (Daylight.Fit).
 local guards = {}
@@ -249,7 +249,7 @@ local function shape(p, l)
         s.card.box:SetAllPoints(s.frame)
     end
 
-    -- PinnoUI's own words lie on the tag itself, so they fade with it.
+    -- PenUltimate UI's own words lie on the tag itself, so they fade with it.
 
     if l.text and not p.texts[l.of] then
         p.texts[l.of] = Render.Text(s.frame)
@@ -448,7 +448,7 @@ local PLACE = {
     },
 }
 
-local stands = setmetatable({}, { __mode = "k" })   -- region -> { from = Daylight UI's points, put = PinnoUI's place while on }
+local stands = setmetatable({}, { __mode = "k" })   -- region -> { from = Daylight UI's points, put = PenUltimate UI's place while on }
 
 local function points(r)
     local out = {}
@@ -525,7 +525,7 @@ end
 
 -- == The crowd control alert ==
 --
--- The client runs its bar down from a duration no Lua may read, so the card is filled by a bar of PinnoUI's that takes the same one. Its
+-- The client runs its bar down from a duration no Lua may read, so the card is filled by a bar of PenUltimate UI's that takes the same one. Its
 -- name, icon and time may be secret: they stay in Daylight UI's own texts and texture.
 
 local alerts = setmetatable({}, { __mode = "k" })   -- Daylight UI's alert -> its part
@@ -668,12 +668,12 @@ end
 -- == On and off ==
 
 local parts = {}                                    -- id -> its parts, once Daylight UI made them
-local on = {}                                       -- id -> true while PinnoUI dresses it
+local on = {}                                       -- id -> true while PenUltimate UI dresses it
 local quests, flights, alerting, landing, leveling  -- the hooks
 
 local function wanted(id) return ns.ModuleOn("banners") and get(id .. "On") and DB.Available(id) end
 
--- Whether PinnoUI draws banner id once Daylight UI makes it.
+-- Whether PenUltimate UI draws banner id once Daylight UI makes it.
 Banners.Wanted = wanted
 
 local function dressAll(id)
@@ -783,8 +783,8 @@ end
 -- two Daylight UI tells of once it has scaled the frames, set the fonts and made the bars' textures.
 Daylight.Windows.OnSetting(function(scope, path)
     if type(path) ~= "string" then return end
-    if scope == "PinnoUI" and path == "banners.size" then return resizeAll() end
-    if scope == "PinnoUI" and (path == "enabled" or path:find("^banners%."))
+    if scope == "PenUltimateUI" and path == "banners.size" then return resizeAll() end
+    if scope == "PenUltimateUI" and (path == "enabled" or path:find("^banners%."))
         or scope == "QoL" and (path:find("^zoneTitle") or path:find("^flight")) or scope == "Quests" and path:find("^sizes%.") then
         Banners.Apply()
     end

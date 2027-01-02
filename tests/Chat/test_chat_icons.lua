@@ -1,12 +1,12 @@
 local stub = require("stub")
 local Clip = require("chat_clip")
 
--- PinnoUI's Precision Line icons in the chat's header on the rail look
+-- PenUltimate UI's Precision Line icons in the chat's header on the rail look
 -- (docs/tasks/p1-chat-icons.yaml): Daylight UI's icons on its rows "chat" and "chatside" hidden
--- with public me.HideIcon, PinnoUI's drawn on its own frames at the rail's right end, each
+-- with public me.HideIcon, PenUltimate UI's drawn on its own frames at the rail's right end, each
 -- doing what Daylight UI's did. Every case runs on Daylight UI's own chat module.
 
--- PinnoUI's chat on Daylight UI's real chat, as test_chat_rail.lua loads it. o.tabs adds a
+-- PenUltimate UI's chat on Daylight UI's real chat, as test_chat_rail.lua loads it. o.tabs adds a
 -- tab on the second panel, so its row is built.
 local function load(o)
     o = o or {}
@@ -25,7 +25,7 @@ local function load(o)
     function reg:UnregisterCallback(event) self.cbs[event] = nil end
     _G.EventRegistry = reg
     if o.setup then o.setup(DUI, ns) end
-    DUI:Set("PinnoUI", "chat.enabled", true)
+    DUI:Set("PenUltimateUI", "chat.enabled", true)
     stub.FireEvent("PLAYER_LOGIN")
     stub.RunTimers()
     if o.tabs then
@@ -58,7 +58,7 @@ local function theirs(ns, row)
     return table.concat(out, ",")
 end
 
-T.test("chat icons: Daylight UI's header icons leave both rows; PinnoUI draws the approved glyphs in its order", function()
+T.test("chat icons: Daylight UI's header icons leave both rows; PenUltimate UI draws the approved glyphs in its order", function()
     local ns = load({ tabs = true })
     T.eq(theirs(ns, "chat"), "", "the corner panel's row is empty (voice is off by default)")
     T.eq(theirs(ns, "chatside"), "", "the second panel's is empty too")
@@ -71,7 +71,7 @@ T.test("chat icons: Daylight UI's header icons leave both rows; PinnoUI draws th
 end)
 
 
--- Every icon of a panel Daylight UI shows now, with none of PinnoUI's drawn.
+-- Every icon of a panel Daylight UI shows now, with none of PenUltimate UI's drawn.
 local DAYLIGHT = { chat = "whispers,menu,copy,lock,options", chatside = "copy,lock,options" }
 
 local function given(ns, what)
@@ -79,7 +79,7 @@ local function given(ns, what)
     T.eq(theirs(ns, "chatside"), DAYLIGHT.chatside, what .. ": and the second panel's")
     for _, side in ipairs({ false, true }) do
         local P = ns.ChatIcons.Pane(side)
-        T.falsy(P.frame and P.frame:IsShown(), what .. ": PinnoUI draws none")
+        T.falsy(P.frame and P.frame:IsShown(), what .. ": PenUltimate UI draws none")
         T.isnil(next(P.holds), what .. ": and holds none")
     end
     T.falsy(ns.ChatIcons.MenuHeld(), what .. ": the chat menu button is Daylight UI's")
@@ -87,10 +87,10 @@ end
 
 local function taken(ns, what)
     T.eq(theirs(ns, "chat"), "", what .. ": Daylight UI's corner icons are hidden")
-    T.eq(keys(ns, false), "whispers,menu,copy,lock,options", what .. ": PinnoUI's drawn")
+    T.eq(keys(ns, false), "whispers,menu,copy,lock,options", what .. ": PenUltimate UI's drawn")
 end
 
-T.test("chat icons: given back with chat off, PinnoUI off, the header band look and a rail of height 0; taken again after", function()
+T.test("chat icons: given back with chat off, PenUltimate UI off, the header band look and a rail of height 0; taken again after", function()
     local ns, fx = load({ tabs = true })
     taken(ns, "on")
     ns.ChatPanel.Set("window.tab", 0)
@@ -105,18 +105,18 @@ T.test("chat icons: given back with chat off, PinnoUI off, the header band look 
     ns.ChatPanel.Set("look", "rail")
     stub.RunTimers()
     taken(ns, "rail look again")
-    fx.DUI:Set("PinnoUI", "chat.enabled", false)
+    fx.DUI:Set("PenUltimateUI", "chat.enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     stub.RunTimers()
-    given(ns, "PinnoUI's chat off")
-    fx.DUI:Set("PinnoUI", "chat.enabled", true)
+    given(ns, "PenUltimate UI's chat off")
+    fx.DUI:Set("PenUltimateUI", "chat.enabled", true)
     ns.ChatPanel.Request(); stub.RunTimers()
     stub.RunTimers()
     taken(ns, "chat on again")
-    fx.DUI:Set("PinnoUI", "enabled", false)
+    fx.DUI:Set("PenUltimateUI", "enabled", false)
     ns.ChatPanel.Request(); stub.RunTimers()
     stub.RunTimers()
-    given(ns, "PinnoUI off")
+    given(ns, "PenUltimate UI off")
 end)
 
 -- Clicks icon key on a panel as the player would.
@@ -146,7 +146,7 @@ T.test("chat icons: each icon's click reaches Daylight UI's public action for it
     T.eq(ns.ChatIcons.Pane(true).icons.lock:Glyph(), "lock", "on both panels")
     local menu = ns.ChatIcons.Pane(false).icons.menu
     T.truthy(ns.ChatIcons.MenuHeld(), "me.ChatMenuButton is held")
-    T.eq(fx.Box.MenuIcon(), menu.frame, "Daylight UI seats the game's chat menu button over PinnoUI's icon")
+    T.eq(fx.Box.MenuIcon(), menu.frame, "Daylight UI seats the game's chat menu button over PenUltimate UI's icon")
     local btn = _G.ChatFrameMenuButton
     T.eq(btn:GetParent():GetPoint(1), "ALL", "the button's seat covers the icon")
     local _, rel = btn:GetParent():GetPoint(1)
@@ -177,7 +177,7 @@ T.test("chat icons: tooltips use Daylight UI's words; the whispers icon carries 
     T.eq(P.icons.whispers.count:GetText(), "", "none at 0")
 end)
 
-T.test("chat icons: the player's per-icon switches decide PinnoUI's icons as they decide Daylight UI's", function()
+T.test("chat icons: the player's per-icon switches decide PenUltimate UI's icons as they decide Daylight UI's", function()
     local ns, fx = load({ tabs = true })
     local function set(path, v)
         fx.DUI:Set("Chat", path, v)
@@ -204,7 +204,7 @@ T.test("chat icons: the player's per-icon switches decide PinnoUI's icons as the
     T.eq(theirs(ns, "chat"), "", "Daylight UI's stay hidden whatever the switches say")
 end)
 
-T.test("chat icons: the headset has no approved glyph, so it stays Daylight UI's; PinnoUI's end before it", function()
+T.test("chat icons: the headset has no approved glyph, so it stays Daylight UI's; PenUltimate UI's end before it", function()
     local ns, fx = load({ tabs = true })
     fx.DUI:Set("Chat", "voiceButton", true)
     stub.RunTimers()
@@ -215,10 +215,10 @@ T.test("chat icons: the headset has no approved glyph, so it stays Daylight UI's
     local _, cr = ns.ChatPanel.StripSpan(false)
     local pl = ns.Geometry.ScreenRect(P.frame:GetParent())
     local last = P.icons.options.at
-    T.truthy(pl + last.x + last.w <= cr + 0.01, ("PinnoUI's last icon ends at the strip's clip (%.2f <= %.2f), short of the headset"):format(pl + last.x + last.w, cr))
+    T.truthy(pl + last.x + last.w <= cr + 0.01, ("PenUltimate UI's last icon ends at the strip's clip (%.2f <= %.2f), short of the headset"):format(pl + last.x + last.w, cr))
 end)
 
--- Counts PinnoUI's hide requests and Daylight UI's conflict lines for an icon.
+-- Counts PenUltimate UI's hide requests and Daylight UI's conflict lines for an icon.
 local function watchHides(ns, fx, key)
     local w = { calls = 0, lines = 0 }
     local hide = ns.me.HideIcon
@@ -245,7 +245,7 @@ T.test("chat icons: a refused hide leaves that icon Daylight UI's business; noth
     ns.ChatPanel.Set("look", "rail")
     stub.RunTimers()
     T.eq(w.calls .. "/" .. w.lines, "1/1", "one request, one conflict line")
-    T.eq(keys(ns, false), "whispers,menu,lock,options", "PinnoUI draws no Copy")
+    T.eq(keys(ns, false), "whispers,menu,lock,options", "PenUltimate UI draws no Copy")
     for _ = 1, 50 do ns.ChatPanel.Follow() end
     ns.ChatPanel.Set("window.gap", 2)
     ns.ChatPanel.Set("look", "tonal")
@@ -264,7 +264,7 @@ T.test("chat icons: a chat menu button another plugin holds leaves the menu icon
         local other = DUI.API.For("OtherMenu")
         other.ChatMenuButton(CreateFrame("Button", nil, UIParent))
     end })
-    T.eq(keys(ns, false), "whispers,copy,lock,options", "no menu icon of PinnoUI's")
+    T.eq(keys(ns, false), "whispers,copy,lock,options", "no menu icon of PenUltimate UI's")
     T.eq(theirs(ns, "chat"), "menu", "Daylight UI's own menu icon stays")
     T.falsy(ns.ChatIcons.MenuHeld())
 end)
@@ -307,7 +307,7 @@ local function fit(ns, fx)
     stub.RunTimers()
 end
 
--- The rightmost edge of a panel's tabs and "+", and the leftmost of PinnoUI's icons, px.
+-- The rightmost edge of a panel's tabs and "+", and the leftmost of PenUltimate UI's icons, px.
 local function room(ns, side)
     local d = ns.ChatTabs.Strip(side)
     local tabsR = -math.huge
@@ -535,7 +535,7 @@ for _, case in ipairs({
         lay()
         T.eq(ns.ChatPanel.State(), "taken")
         local live = planned(ns)
-        fx.DUI:Set("PinnoUI", "chat.enabled", false)
+        fx.DUI:Set("PenUltimateUI", "chat.enabled", false)
         lay()
         T.eq(ns.ChatPanel.State(), "off")
         local win = ns.ChatPanel.Panel()

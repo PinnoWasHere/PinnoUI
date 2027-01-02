@@ -1,7 +1,7 @@
 local stub = require("stub")
 local L = require("totems_parity")
 
--- The Totems page's preview is the live timers as Daylight UI and PinnoUI dress them (D17; totems_parity.lua).
+-- The Totems page's preview is the live timers as Daylight UI and PenUltimate UI dress them (D17; totems_parity.lua).
 
 -- What each look draws on a timer: Paper tags covers Daylight UI's own shade and time.
 local DRAWN = {

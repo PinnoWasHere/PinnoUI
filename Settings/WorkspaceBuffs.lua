@@ -1,6 +1,6 @@
--- The Buffs page (docs/tasks/p2-buffs.yaml): the switch, then each layer PinnoUI draws on
+-- The Buffs page (docs/tasks/p2-buffs.yaml): the switch, then each layer PenUltimate UI draws on
 -- Daylight UI's standalone buff and debuff bars, with its color, opacity and size. Every control
--- is one of PinnoUI's own buffs settings through Daylight.SetOwn, with its reset mark. Opening
+-- is one of PenUltimate UI's own buffs settings through Daylight.SetOwn, with its reset mark. Opening
 -- the page writes nothing.
 
 local _, ns = ...
@@ -25,9 +25,9 @@ local function reason() return "Daylight UI's Buffs module must be on." end
 
 local function switch(parent)
     local get, set, reset = own("enabled")
-    return Controls.Check(parent, { label = "PinnoUI buff bars",
-        desc = "Daylight UI's buff and debuff bars beside the minimap in PinnoUI's look: a drop shadow, the clock "
-            .. "sweep and PinnoUI's numbers. Their layout, sizes, categories, filters and timers stay Daylight UI's. "
+    return Controls.Check(parent, { label = "PenUltimate UI buff bars",
+        desc = "Daylight UI's buff and debuff bars beside the minimap in PenUltimate UI's look: a drop shadow, the clock "
+            .. "sweep and PenUltimate UI's numbers. Their layout, sizes, categories, filters and timers stay Daylight UI's. "
             .. "Changes wait for the end of a fight. Off gives Daylight UI's look back.",
         get = function() return get() == true end, set = function(v) set(v == true) end,
         disabled = unavailable, reason = reason, reset = reset })

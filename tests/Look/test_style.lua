@@ -166,7 +166,7 @@ end)
 T.test("style: every text role names a font key Media resolves", function()
     local ns = load()
     local S = source(ns)
-    -- Roles follow PinnoUI's General fonts (ledger 1.9ah item 1); untouched, each draws the
+    -- Roles follow PenUltimate UI's General fonts (ledger 1.9ah item 1); untouched, each draws the
     -- curated General default (D11). FILLED_FONTS keeps what earlier builds wrote.
     local face = { heading = "AsapCondensed600", body = "AsapCondensed600", numbers = "AsapCondensed500", title = "KomikaDisplay" }
     local filled = { heading = "Pinline600", title = "Pinline600", body = "Pinline600", numbers = "Pinline450Tabular" }

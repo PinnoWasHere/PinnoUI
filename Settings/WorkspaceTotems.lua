@@ -1,5 +1,5 @@
 -- The Totems page (docs/tasks/totems-preview.yaml). Timers and Fade hold every setting Daylight UI has for its totem timers, edited
--- in place (Workspace.Consumed), with X and Y through its own mover. Look holds the two looks and the layers PinnoUI draws, each with
+-- in place (Workspace.Consumed), with X and Y through its own mover. Look holds the two looks and the layers PenUltimate UI draws, each with
 -- its color, opacity and size (Daylight.SetOwn). Opening the page writes nothing.
 
 local _, ns = ...
@@ -35,8 +35,8 @@ end
 
 local function switch(parent)
     local get, set, reset = own("enabled")
-    return Controls.Check(parent, { label = "PinnoUI totem timers",
-        desc = "Daylight UI's totem timers in PinnoUI's look" .. (ELEMENTS and ", each in its element's color" or "") .. ". Their order and times stay the "
+    return Controls.Check(parent, { label = "PenUltimate UI totem timers",
+        desc = "Daylight UI's totem timers in PenUltimate UI's look" .. (ELEMENTS and ", each in its element's color" or "") .. ". Their order and times stay the "
             .. "game's, and a right click still destroys a totem. "
             .. "Off gives Daylight UI's look back.",
         get = function() return get() == true end, set = function(v) set(v == true) end,
@@ -110,7 +110,7 @@ local function whyTime()
 end
 
 local timersX, timersY, resetPosition = Workspace.MoverRows(DT.MOVER, { name = "Timers", why = why,
-    desc = "The timers' center from the screen's center, as /pui unlock's X and Y. Never moved, they stand above Daylight UI's player frame. Pieces "
+    desc = "The timers' center from the screen's center, as /puui unlock's X and Y. Never moved, they stand above Daylight UI's player frame. Pieces "
         .. "grouped with them follow once the number is entered or the slider let go." })
 
 local timers = {
@@ -153,7 +153,7 @@ local fade = {
     { theirs(FADE .. "delay", "Delay") },
 }
 
--- == PinnoUI's layers ==
+-- == PenUltimate UI's layers ==
 
 local function openEndings(parent)
     return Controls.Action(parent, { label = "When a totem runs out", text = "Choose the ending",

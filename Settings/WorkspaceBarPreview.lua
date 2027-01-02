@@ -1,5 +1,5 @@
 -- The Action bars tab's Settings Preview (docs/tasks/p3-preview-surfaces.yaml): Daylight UI's first bar at the
--- player's settings (Daylight.ActionBars.DrawSample), in the look PinnoUI holds, with PinnoUI's panel border
+-- player's settings (Daylight.ActionBars.DrawSample), in the look PenUltimate UI holds, with PenUltimate UI's panel border
 -- (ActionBars.PaintSample). Its buttons are plain ones with the
 -- parts of the game's action button, and stand for no action. Exact by D17: tests/Parity/test_parity_actionbars.lua.
 

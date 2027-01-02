@@ -1,10 +1,10 @@
 local stub = require("stub")
 local W = require("profiles_world")
 
--- The way back from the last switch (PinnoUI/Settings/Profiles.lua GoBack): the settings and places of just before it, never in
+-- The way back from the last switch (PenUltimateUI/Settings/Profiles.lua GoBack): the settings and places of just before it, never in
 -- the place of a profile whose places alone were changed since. More in test_profiles_back.lua.
 
-local PRE = "plugin.PinnoUI."
+local PRE = "plugin.PenUltimateUI."
 local function errors() T.eq(table.concat(stub.errors, "\n"), "", "no Lua error") end
 
 T.test("profiles: Go back never takes the place of a full setup whose places alone were changed since", function()

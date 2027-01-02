@@ -2,13 +2,13 @@ local stub = require("stub")
 
 -- The meter's test world and fixtures, shared by test_meter.lua and test_meter_more.lua.
 
--- PinnoUI loaded with a stand-in Daylight UI meter. settings are InfoPanel paths; windows
+-- PenUltimate UI loaded with a stand-in Daylight UI meter. settings are InfoPanel paths; windows
 -- the meter windows; tooltip and before load Daylight UI's Tooltip module and more of the world.
 -- Returns ns and the fixture.
 local function load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, tooltip = o.tooltip, before = o.before })
-    DUI:Set("PinnoUI", "healerMana.enabled", false)
+    DUI:Set("PenUltimateUI", "healerMana.enabled", false)
     -- The General font hold at enable asks Daylight UI for a style repaint: it runs now, as the
     -- rest of loading does, not inside a test's own timers.
     stub.RunTimers()
@@ -54,7 +54,7 @@ local function load(o)
     UIParent.__center = { 1000, 500 }
     fx.window.__center = { 1300, 300 }
     API.GetMeterWindow = function() return fx.window end
-    -- Daylight UI's meter internals as PinnoUI reaches them: the view, its fights and
+    -- Daylight UI's meter internals as PenUltimate UI reaches them: the view, its fights and
     -- sources, the report, the hover breakdown.
     local view = { fight = nil }
     view.Sources = function() return { { id = "s1" }, { id = "s2" } } end
@@ -121,7 +121,7 @@ local function rowsOf(n)
     return out
 end
 
--- Daylight UI's breakdown data functions as PinnoUI reads them: spells and targets by
+-- Daylight UI's breakdown data functions as PenUltimate UI reads them: spells and targets by
 -- source id from fx.spells and fx.targets, fx.reason when there is no list.
 local function withBreakdownData(fx)
     fx.view.Sources = function()
@@ -169,7 +169,7 @@ local function hoverRow(ns, slot)
     return bar
 end
 
--- Daylight UI's details data as PinnoUI reads it, on top of the breakdown data: player
+-- Daylight UI's details data as PenUltimate UI reads it, on top of the breakdown data: player
 -- matching by GUID and the death log.
 local function withDetailsData(fx)
     withBreakdownData(fx)

@@ -216,7 +216,7 @@ T.test("portraits review3 12: a failed move home is placed again by the next ref
     T.eq(table.concat(stub.errors, "\n"), "")
 end)
 
--- 14. The apply path tests PinnoUI's Party switch for a secret before it compares.
+-- 14. The apply path tests PenUltimate UI's Party switch for a secret before it compares.
 
 T.test("portraits review3 14: the apply path never compares a secret switch", function()
     local bad = scan.raw("portraits", "UnitFrames/Portrait.lua", "local function apply()", { "Get()" })

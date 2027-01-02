@@ -1,8 +1,8 @@
--- Unlock and test mode, one piece once (D33, docs/tasks/lane-look-unlock.yaml). /pui unlock shows the handles of PinnoUI's pieces and of
--- Daylight UI's pieces PinnoUI draws. /dui unlock shows those and the rest. /pui test shows PinnoUI's samples alone, and /dui test all.
+-- Unlock and test mode, one piece once (D33, docs/tasks/lane-look-unlock.yaml). /puui unlock shows the handles of PenUltimate UI's pieces and of
+-- Daylight UI's pieces PenUltimate UI draws. /dui unlock shows those and the rest. /puui test shows PenUltimate UI's samples alone, and /dui test all.
 --
 -- The modes are Daylight UI's: its movers, grid, snapping, bar and editor. Only which handles and samples show is decided here, from the two
--- tables below. A Daylight UI mover neither names keeps its handle in /dui unlock, another plugin's too. With PinnoUI off every handle shows.
+-- tables below. A Daylight UI mover neither names keeps its handle in /dui unlock, another plugin's too. With PenUltimate UI off every handle shows.
 
 local _, ns = ...
 if not ns.ready then return end
@@ -14,8 +14,8 @@ ns.Unlock = Unlock
 
 -- == Which piece is whose ==
 
--- What PinnoUI stands in for (Daylight.Holds) -> Daylight UI's movers that move nothing on the screen meanwhile. Daylight UI's focus cast bar
--- is not here: on a place of its own it stays on the screen beside PinnoUI's focus (Focus.lua). A meter window's mover is told by its key.
+-- What PenUltimate UI stands in for (Daylight.Holds) -> Daylight UI's movers that move nothing on the screen meanwhile. Daylight UI's focus cast bar
+-- is not here: on a place of its own it stays on the screen beside PenUltimate UI's focus (Focus.lua). A meter window's mover is told by its key.
 local STOOD = {
     player = { "unitframes.player", "unitframes.playerPower", "unitframes.playerPortrait" },
     playerCastbar = { "unitframes.playerCastbar" },
@@ -38,7 +38,7 @@ local STOOD = {
 local function banner(id) return function() return ns.Banners.State(id) == "on" end end
 local function always() return true end
 
--- Daylight UI's pieces PinnoUI draws while on(): their movers, and their parts of test mode. A piece with the shared border or button look
+-- Daylight UI's pieces PenUltimate UI draws while on(): their movers, and their parts of test mode. A piece with the shared border or button look
 -- alone (Pet Target, the bars, a window) is not replaced and is not here: its handle stays in /dui unlock.
 local WORN = {
     { on = function() return ns.ChatPanel.State() == "taken" end, movers = { "chat", "chat.side" } },
@@ -60,7 +60,7 @@ local WORN = {
     { on = banner("pull"), movers = { "unitframes.pull" } },
     { on = function() return ns.ShortMessages.On() end, movers = { "combattext.hits", "combattext.heals", "combattext.notes" } },
 
-    -- The rows of the samples PinnoUI draws of its own frames follow this checkbox of Daylight UI's (UnitSamples.lua).
+    -- The rows of the samples PenUltimate UI draws of its own frames follow this checkbox of Daylight UI's (UnitSamples.lua).
 
     { on = always, tests = { "auras" } },
 }
@@ -72,35 +72,35 @@ for _, row in ipairs(WORN) do
     for _, id in ipairs(row.tests or {}) do testBy[id] = row end
 end
 
-local MINE = "^plugin%.PinnoUI%."
+local MINE = "^plugin%.PenUltimateUI%."
 
--- Whose mover key is: "pinno" (moved in either unlock), "daylight" (in /dui unlock) or "none" (nothing of it is on the screen).
+-- Whose mover key is: "puui" (moved in either unlock), "daylight" (in /dui unlock) or "none" (nothing of it is on the screen).
 function Unlock.Of(key)
-    if key:find(MINE) then return "pinno" end
+    if key:find(MINE) then return "puui" end
     local id = key:match("^infopanel%.meter%.(.+)$") or key == "infopanel.meter" and "main"
     local piece = id and "meter:" .. id or pieceOf[key]
     if piece and Daylight.Holds(piece) then return "none" end
 
-    -- A place of Daylight UI's combat text where nothing shows while PinnoUI draws the numbers.
+    -- A place of Daylight UI's combat text where nothing shows while PenUltimate UI draws the numbers.
 
     local at = key:match("^combattext%.(%a+)$")
     if at and ns.ModuleOn("combattext") and not Daylight.CombatText.Says(at) then return "none" end
     local row = wornBy[key]
-    return row and row.on() and "pinno" or "daylight"
+    return row and row.on() and "puui" or "daylight"
 end
 
 -- == Unlock mode ==
 
-local ONLY, ALL = "PinnoUI only", "All frames"    -- the bar's button: what a click shows
+local ONLY, ALL = "PenUltimate UI only", "All frames"    -- the bar's button: what a click shows
 
-local alone = false                                 -- PinnoUI's handles alone, as /pui unlock has them
-local asked = false                                 -- /pui is turning unlock mode on
+local alone = false                                 -- PenUltimate UI's handles alone, as /puui unlock has them
+local asked = false                                 -- /puui is turning unlock mode on
 local answers = {}                                  -- mover key -> what Unlock.Of answered, while unlocked
 
 local function shows(key)
     if not ns.IsOn("enabled") then return true end
     local whose = Unlock.Of(key)
-    return whose == "pinno" or whose == "daylight" and not alone
+    return whose == "puui" or whose == "daylight" and not alone
 end
 local filtered = Daylight.Mover.Filter(shows, function(key) return Unlock.Of(key) ~= "none" end)
 
@@ -150,7 +150,7 @@ ns.me.On("UnlockChanged", function(on)
         return
     end
 
-    -- /dui unlock typed in /pui unlock shows both.
+    -- /dui unlock typed in /puui unlock shows both.
 
     if not asked and alone then return show(false) end
     answers = snapshot()
@@ -169,7 +169,7 @@ local function unlock()
     asked = false
 end
 
--- Shows PinnoUI's handles, or is done moving.
+-- Shows PenUltimate UI's handles, or is done moving.
 function Unlock.Toggle()
     if Daylight.Unlocked() then return Daylight.Mover.Lock() end
     unlock()
@@ -179,7 +179,7 @@ end
 
 local testing = "all"                               -- whose samples show
 
--- Whether test part id is one of PinnoUI's pieces.
+-- Whether test part id is one of PenUltimate UI's pieces.
 function Unlock.Tests(id)
     if type(id) ~= "string" then return false end
     return id:find(MINE) ~= nil or testBy[id] ~= nil and testBy[id].on()
@@ -191,21 +191,21 @@ ns.me.On("TestModeChanged", function(on) if on ~= true then testing = "all" end 
 
 local function test(raid)
     local on, big = Daylight.Testing()
-    local same = on and testing == "pinno" and big == raid
+    local same = on and testing == "puui" and big == raid
     if on then Daylight.SetTesting(false) end
     if same then return end
-    testing = tests and ns.IsOn("enabled") and "pinno" or "all"
+    testing = tests and ns.IsOn("enabled") and "puui" or "all"
     if not Daylight.SetTesting(true, raid) then testing = "all" end
 end
 
--- == /pui <words> ==
+-- == /puui <words> ==
 
 local HELP = {
-    "`/pui` - the settings",
-    "`/pui unlock` - move PinnoUI's frames alone (`/dui unlock`: every frame)",
-    "`/pui lock` - finish moving",
-    "`/pui test` - samples of PinnoUI's frames (`/pui test raid`: with a raid of forty)",
-    "`/pui back` - undo the last profile switch",
+    "`/puui` - the settings",
+    "`/puui unlock` - move PenUltimate UI's frames alone (`/dui unlock`: every frame)",
+    "`/puui lock` - finish moving",
+    "`/puui test` - samples of PenUltimate UI's frames (`/puui test raid`: with a raid of forty)",
+    "`/puui back` - undo the last profile switch",
 }
 
 local COMMANDS = {
@@ -216,5 +216,5 @@ local COMMANDS = {
     help = function() for _, line in ipairs(HELP) do ns.Say(line) end end,
 }
 
--- Runs the command words name. Any other words list the commands. With PinnoUI off, unlock and test are Daylight UI's own.
+-- Runs the command words name. Any other words list the commands. With PenUltimate UI off, unlock and test are Daylight UI's own.
 function Unlock.Command(words) (COMMANDS[words] or COMMANDS.help)() end

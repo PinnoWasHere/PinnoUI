@@ -82,7 +82,7 @@ local BP = ns.WorkspaceBarPreview
 -- Daylight UI's action bars at their own sizes, in units: a button's side, the gap between two and the key's letters.
 local BAR = { side = 45, gap = 3, key = 12 }
 
--- Dresses button b, its key's name key, as Daylight.ActionBars.DrawSample does, in PinnoUI's part of the look alone. keys:
+-- Dresses button b, its key's name key, as Daylight.ActionBars.DrawSample does, in PenUltimate UI's part of the look alone. keys:
 -- ActionBars.Keys.
 local function dress(b, key, keys)
     local under, letters = frame(b, -1), Render.Text(b.TextOverlayContainer, nil, C.paper)

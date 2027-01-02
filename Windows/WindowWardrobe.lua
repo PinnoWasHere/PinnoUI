@@ -28,12 +28,12 @@ local AT = { wide = 920,
         tag = { x = -6, y = 20, size = 15 } },
     sets = { top = 107, name = 360, label = 159, pieces = 188, size = 44, step = 54, rim = 3, variant = { 772, 126, 124, 26 }, limited = 172, progress = 5 } }
 
-local made = {}                                     -- PinnoUI's pieces, by the frame they are on
+local made = {}                                     -- PenUltimate UI's pieces, by the frame they are on
 
 local Looks = {}
 Collections.Add("WardrobeCollectionFrame", Looks)
 
--- PinnoUI's pieces on region r. Read only.
+-- PenUltimate UI's pieces on region r. Read only.
 function Looks.Of(r) return made[r] end
 Collections.Looks = Looks
 
@@ -261,7 +261,7 @@ local function setRow(b)
     Render.Paint(Journals.Of(b).well, b.New:IsShown() and C.gold or C.ink, 1)
 end
 
-local pieces = {}                                   -- every one PinnoUI has drawn on
+local pieces = {}                                   -- every one PenUltimate UI has drawn on
 
 -- The line round piece p: gold while it is new. The game takes that away as you point at it, and it fades.
 local function lightPiece(p)

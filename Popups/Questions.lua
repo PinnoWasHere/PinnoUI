@@ -1,5 +1,5 @@
 -- Daylight UI's question box (a name to type, a reload to confirm) and the game's own popups grow out of the button that asked and shrink
--- back into it, as PinnoUI's windows do (Moves.lua; Study 085). Daylight UI and the game show and hide them. The game hides its popups in one
+-- back into it, as PenUltimate UI's windows do (Moves.lua; Study 085). Daylight UI and the game show and hide them. The game hides its popups in one
 -- step, so a copy of what the popup showed shrinks in its place. On with every other box, behind windows.otherOn.
 
 local _, ns = ...
@@ -8,7 +8,7 @@ if not ns.ready then return end
 local Daylight, Geometry, Moves, Passage, Render, Shells = ns.Daylight, ns.Geometry, ns.Moves, ns.Passage, ns.Render, ns.Shells
 local DQ = Daylight.Questions
 
--- Whether box f wears PinnoUI's look now.
+-- Whether box f wears PenUltimate UI's look now.
 local function ours(f)
     local s = Daylight.Shells.Of(f)
     return s ~= nil and Shells.On(s)

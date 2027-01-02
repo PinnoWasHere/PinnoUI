@@ -2,7 +2,7 @@ local stub = require("stub")
 local R = require("reach")
 local C = require("collections_world")
 
--- Retail's collections window in PinnoUI's look (Study 078): the Toy Box, Mounts, Pet Journal and Appearances pages. Each is opened,
+-- Retail's collections window in PenUltimate UI's look (Study 078): the Toy Box, Mounts, Pet Journal and Appearances pages. Each is opened,
 -- used and given back. The simulator's journeys play the game's real window.
 
 local function open(page)
@@ -11,7 +11,7 @@ local function open(page)
     C.Open(page)
     R.noErrors()
     local W = ns.WindowCollections
-    T.truthy(W.On(), "the window wears PinnoUI's look")
+    T.truthy(W.On(), "the window wears PenUltimate UI's look")
     return W, ns, DUI, ns.GamePage.U
 end
 
@@ -27,7 +27,7 @@ end
 local function color(t) return { t:GetVertexColor() } end
 local function offset(r) return select(4, r:GetPoint(1)), select(5, r:GetPoint(1)) end
 
--- What page gives, by region, before PinnoUI and after it.
+-- What page gives, by region, before PenUltimate UI and after it.
 local function same(list, change)
     local function look()
         local out = {}
@@ -91,7 +91,7 @@ T.test("collections, Toy Box: off gives the game's cards back", function()
         R.set(ns, "enabled", true)
         R.set(ns, "enabled", false)
     end)
-    T.falsy(ns.WindowCollections.Of(b).edge:IsShown(), "none of PinnoUI's pieces")
+    T.falsy(ns.WindowCollections.Of(b).edge:IsShown(), "none of PenUltimate UI's pieces")
     R.noErrors()
 end)
 
@@ -119,7 +119,7 @@ T.test("collections, Mounts: rows with the kind under the name, the picked one o
 
     R.set(ns, "enabled", false)
     T.near(rows[1]:GetHeight(), 46, 1e-6, "off: the game's height")
-    T.falsy(J.Of(rows[1]).well:IsShown() or J.Of(rows[1]).kind:IsShown(), "none of PinnoUI's pieces")
+    T.falsy(J.Of(rows[1]).well:IsShown() or J.Of(rows[1]).kind:IsShown(), "none of PenUltimate UI's pieces")
     R.noErrors()
 end)
 
@@ -150,7 +150,7 @@ T.test("collections, Pets: names in their quality's color, levels on tags, and a
     T.falsy(P.Of(PetJournal.Loadout.Pet3).face.white:IsShown(), "a slot not earned yet has no picture")
 
     R.set(ns, "enabled", false)
-    T.falsy(J.Of(rows[1]).well:IsShown() or P.Of(c).card.fill:IsShown() or P.Of(PetJournal).heading:IsShown(), "off: none of PinnoUI's pieces")
+    T.falsy(J.Of(rows[1]).well:IsShown() or P.Of(c).card.fill:IsShown() or P.Of(PetJournal).heading:IsShown(), "off: none of PenUltimate UI's pieces")
     T.eq(c.modelScene:GetAlpha(), 1, "the game's model shows again")
     R.noErrors()
 end)
@@ -178,7 +178,7 @@ T.test("collections, Appearances: the worn look has its tag, one not collected i
 
     R.set(ns, "enabled", false)
     T.near(m[1]:GetHeight(), 104, 1e-6, "off: the game's height")
-    T.falsy(L.Of(m[1]).edge:IsShown() or L.Of(items).title:IsShown(), "none of PinnoUI's pieces")
+    T.falsy(L.Of(m[1]).edge:IsShown() or L.Of(items).title:IsShown(), "none of PenUltimate UI's pieces")
     R.noErrors()
 end)
 
@@ -199,7 +199,7 @@ T.test("collections, Sets: the search keeps its place, and the picked set's piec
     for p in sets.DetailsFrame.itemFramesPool:EnumerateActive() do at[p.at] = offset(p) end
     for i = 2, 5 do T.near(at[i] - at[i - 1], 54 * U, 1e-6, "piece " .. i .. " beside the one before") end
     R.set(ns, "enabled", false)
-    T.falsy(W.Journals.Of(rows[2]).well:IsShown(), "off: none of PinnoUI's pieces")
+    T.falsy(W.Journals.Of(rows[2]).well:IsShown(), "off: none of PenUltimate UI's pieces")
     R.noErrors()
 end)
 

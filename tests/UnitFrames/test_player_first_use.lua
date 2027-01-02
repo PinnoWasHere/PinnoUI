@@ -10,7 +10,7 @@ local function player()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- PinnoUI after login at 5120 x 1440 and UI scale 0.64, the player module off.
+-- PenUltimate UI after login at 5120 x 1440 and UI scale 0.64, the player module off.
 local function load()
     return stub.LoadPlugin({ module = true, before = function()
         stub.SetUnits({ player = player() })
@@ -74,7 +74,7 @@ local function same(a, b)
     return true
 end
 
--- Every PinnoUI key of the live store resolves to what a fresh store gives under V2, and none
+-- Every PenUltimate UI key of the live store resolves to what a fresh store gives under V2, and none
 -- but the chosen architecture is stored.
 local function curated(ns, raw, what)
     local P = ns.Player

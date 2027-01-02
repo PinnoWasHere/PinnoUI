@@ -1,20 +1,20 @@
--- PinnoUI's druid form bars (Study 102; docs/tasks/p2-druid.yaml, docs/tasks/druid-bars-finish.yaml): Daylight UI's own rows
+-- PenUltimate UI's druid form bars (Study 102; docs/tasks/p2-druid.yaml, docs/tasks/druid-bars-finish.yaml): Daylight UI's own rows
 -- (DruidBars.lua), dressed after each of its layouts, behind a switch of their own (druidBars.enabled).
 --
 -- Daylight UI keeps the whole model and its choices: which rows show, mana while shifted, the
 -- predicted Rage and Energy, Furor's faint extension, the secret Energy pieces, the texts, the
--- under, over and pills layouts, attach, the mover and sizes. PinnoUI hides each row's Daylight UI
+-- under, over and pills layouts, attach, the mover and sizes. PenUltimate UI hides each row's Daylight UI
 -- shell and empty part and draws one shell round the rows that stand together (Render.Stack), its ends
 -- leaning as the player frame's: the well, an ink border with a seam between two rows, a white line. On
 -- each bar it draws a face in the resource's pair with dots along its foot (Render.PlatePieces), anchored
 -- to the fill texture, so a secret value never meets arithmetic, and cut to the shell's ends.
 -- The faint part has the pair too, at Daylight UI's own faint opacity, and lies under the fill, so
 -- only what goes past the fill shows. A form icon's rim has the resource's color. A row's place and
--- size go to whole px. The numbers take PinnoUI's General numbers font while Daylight UI's own
+-- size go to whole px. The numbers take PenUltimate UI's General numbers font while Daylight UI's own
 -- font for them is not picked.
 --
--- While PinnoUI's Player stands in for Daylight UI's, the attached rows hang on it, dressed or
--- not, and a detached stack takes its width and first place from it (== Under PinnoUI's Player ==).
+-- While PenUltimate UI's Player stands in for Daylight UI's, the attached rows hang on it, dressed or
+-- not, and a detached stack takes its width and first place from it (== Under PenUltimate UI's Player ==).
 --
 -- Daylight UI's many-color pieces on a dressed bar are taken off (its next paint lays them again).
 -- A row stays Daylight UI's when they are there and cannot be taken off. A dressed row's bar runs
@@ -36,7 +36,7 @@ local S, DB = Style.DRUID, Daylight.DruidBars
 local D = {}
 ns.Druid = D
 
-local cells = setmetatable({}, { __mode = "k" })   -- Daylight UI's row -> PinnoUI's cell
+local cells = setmetatable({}, { __mode = "k" })   -- Daylight UI's row -> PenUltimate UI's cell
 local samples = setmetatable({}, { __mode = "k" }) -- the same for the Settings Preview's rows (r.sample)
 local on = false
 
@@ -238,7 +238,7 @@ local function shells(list, apart)
     end
 end
 
--- The numbers in PinnoUI's General numbers font, or Daylight UI's own again, and both texts in from the bar's ends by in_ units more
+-- The numbers in PenUltimate UI's General numbers font, or Daylight UI's own again, and both texts in from the bar's ends by in_ units more
 -- than Daylight UI's own 3.
 local TEXT_PAD = 3
 local function ink(r, mine, in_)
@@ -428,7 +428,7 @@ local function restoreAnchors(c, r)
 end
 
 -- Gives a row back as Daylight UI drew it: its shell and empty part shown, its fills at full
--- alpha, the gain's cut off and its color Daylight UI's, its anchors Daylight UI's, PinnoUI's
+-- alpha, the gain's cut off and its color Daylight UI's, its anchors Daylight UI's, PenUltimate UI's
 -- pieces hidden. Daylight UI's next layout paints its colors again (D.Apply runs one); a row
 -- already fading out gets no such paint, so the gain's color and anchors are set here. Fresh
 -- says Daylight UI has just laid the row out. Each piece is reached through the references the
@@ -464,11 +464,11 @@ local function release(c, fresh)
     if back then back:Show() end
 end
 
--- == Under PinnoUI's Player ==
+-- == Under PenUltimate UI's Player ==
 --
 -- Daylight UI hangs the attached stack on its own player frame, which a stand-in hides, and its
 -- layout keeps that frame to itself. So after each of its layouts the rows and their holder are
--- anchored to PinnoUI's frame instead: under it, below its power bar and the attached cast bar, swing timer
+-- anchored to PenUltimate UI's frame instead: under it, below its power bar and the attached cast bar, swing timer
 -- and combo points, as wide as it is, with square ends, and filling the way its power bar does; or over it, clear of its
 -- texts and rails. The holder takes the frame's scale, layer, level and fade (a stack moved on its own
 -- fades with it too, as under Daylight UI's). The stack is the frame's guest (Player I.SetGuest): it hears the
@@ -565,7 +565,7 @@ local function forget()
     if t and rawget(t, "first") ~= nil then rawset(t, "first", nil) end
 end
 
--- What the stack takes from PinnoUI's Player, for the Settings Preview: the frame's width, and, attached, its scale and
+-- What the stack takes from PenUltimate UI's Player, for the Settings Preview: the frame's width, and, attached, its scale and
 -- whether its bars fill from the right; nil while the stack is with Daylight UI's.
 function D.Hung()
     local frame = playerFrame()
@@ -655,11 +655,11 @@ local guest = {
 local told                                          -- called after each layout (D.OnLaid)
 local after
 
--- Calls cb after each of Daylight UI's layouts of the live stack; nil stops it. Only while PinnoUI has a
+-- Calls cb after each of Daylight UI's layouts of the live stack; nil stops it. Only while PenUltimate UI has a
 -- part in them.
 function D.OnLaid(cb) told = cb end
 
--- Hangs the stack on PinnoUI's Player while it stands in, else gives it back to Daylight UI's.
+-- Hangs the stack on PenUltimate UI's Player while it stands in, else gives it back to Daylight UI's.
 local function follow()
     local want = Player.OwnClass() == "DRUID" and DB.Available() and playerFrame() ~= nil
     if want == following then return end
@@ -693,7 +693,7 @@ local function listen()
     listening = Daylight.OnStandIn(function() C_Timer.After(0, settle) end)
 end
 
--- After each of Daylight UI's layouts: the attached stack on PinnoUI's Player, then every shown row
+-- After each of Daylight UI's layouts: the attached stack on PenUltimate UI's Player, then every shown row
 -- dressed. A row the dressing cannot read is left (or given back) as Daylight UI draws it. A bar
 -- that moved has its secret pieces sized again by Daylight UI's value pass.
 function after()
@@ -723,7 +723,7 @@ ns.Links.Section("druidBars", "power", { "wellColor", "wellAlpha", "fillAlpha" }
 ns.Links.Section("druidBars", "edges", { "edgeAlpha", "edgeSize", "glowAlpha", "shadowAlpha" })
 
 -- The settings' schema, stored as druidBars.schema. 1: the settings Global appearance has are
--- PinnoUI's to default (Links.Settle). Run at each Apply and before the page writes a setting.
+-- PenUltimate UI's to default (Links.Settle). Run at each Apply and before the page writes a setting.
 D.SCHEMA = 1
 
 function D.Migrate(t)
@@ -736,7 +736,7 @@ function D.Migrate(t)
 end
 
 -- Turns the dressing on or off from the switches, and repaints on a setting change. Each turn
--- runs Daylight UI's layout once, so its paint comes first and PinnoUI's follows.
+-- runs Daylight UI's layout once, so its paint comes first and PenUltimate UI's follows.
 function D.Apply()
     D.Migrate()
     listen()

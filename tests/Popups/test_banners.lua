@@ -2,13 +2,13 @@ local stub = require("stub")
 local H = require("pu_harness")
 local W = require("banner_world")
 
--- PinnoUI's look on Daylight UI's text banners (PinnoUI/Popups/Banners.lua; docs/tasks/text-banners.yaml), on Daylight UI's own code in a fake game.
+-- PenUltimate UI's look on Daylight UI's text banners (PenUltimateUI/Popups/Banners.lua; docs/tasks/text-banners.yaml), on Daylight UI's own code in a fake game.
 
 local function noErrors() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 
 local function ink(fs) return { fs:GetTextColor() } end
 
--- Banner id's frame as it is drawn: every region of Daylight UI's, what holds it, its place, its paint, its words and its font. PinnoUI's own
+-- Banner id's frame as it is drawn: every region of Daylight UI's, what holds it, its place, its paint, its words and its font. PenUltimate UI's own
 -- pieces are left out by being hidden.
 local function drawn(root)
     local out = {}
@@ -60,7 +60,7 @@ end
 local FRAME = { level = "DaylightUILevelUp", zone = "DaylightUIZoneTitle", quest = "DaylightUIQuestProgress", pull = "DaylightUIPullTimer",
     rep = "DaylightUIRepBanner", death = "DaylightUILastLightTitle", flight = "DaylightUIFlightWelcome" }
 
-T.test("banners: on by default, each on PinnoUI's cards with Daylight UI's line out of sight", function()
+T.test("banners: on by default, each on PenUltimate UI's cards with Daylight UI's line out of sight", function()
     local S
     for _, id in ipairs(W.IDS) do
         local w = W.load()
@@ -102,7 +102,7 @@ T.test("banners: off gives Daylight UI's banner back as it drew it, on the scree
         for _, key in ipairs({ "enabled", id .. "On" }) do
             local w = W.load()
 
-            -- As Daylight UI draws it with PinnoUI's look never on.
+            -- As Daylight UI draws it with PenUltimate UI's look never on.
 
             w:set(key, false)
             w:show(id)
@@ -371,9 +371,9 @@ T.test("banners: a zone's status color set for the name stays, and a subzone tha
         T.rgb(ink(p.texts.Place), Z.COLORS[status], status .. ": the name")
         T.rgb(ink(p.texts.Sub), Z.COLORS[status], status .. ": the subzone, the same as the name")
     end
-    T.rgb(ink(play("none").texts.Place), dark, "a zone with no status: PinnoUI's")
+    T.rgb(ink(play("none").texts.Place), dark, "a zone with no status: PenUltimate UI's")
     w.DUI:Set("QoL", "zoneTitleColor", "accent")
-    T.rgb(ink(play("hostile").texts.Place), dark, "the accent: PinnoUI's")
+    T.rgb(ink(play("hostile").texts.Place), dark, "the accent: PenUltimate UI's")
     noErrors()
 end)
 
@@ -397,7 +397,7 @@ T.test("banners: a color picked on the page for the zone title is Daylight UI's 
         T.rgb(ink(sample), blue, path .. ": the sample")
         which.set("white")
         stub.RunTimers()
-        T.rgb(ink(live), at[3] == "Pvp" and w.DUI.Style.INK.VALUE or first, path .. ": white is PinnoUI's, but for the PvP status")
+        T.rgb(ink(live), at[3] == "Pvp" and w.DUI.Style.INK.VALUE or first, path .. ": white is PenUltimate UI's, but for the PvP status")
         T.rgb(ink(sample), ink(live))
         which.reset.run()
         stub.RunTimers()
@@ -526,7 +526,7 @@ T.test("banners: a name that is secret is not measured", function()
     noErrors()
 end)
 
-T.test("banners: nothing of PinnoUI's runs while no banner shows", function()
+T.test("banners: nothing of PenUltimate UI's runs while no banner shows", function()
     local w = W.load()
     for _, d in ipairs(H.OnUpdateFrames()) do T.falsy(d.src:find("Banner"), "a frame's update: " .. d.src) end
     local calls, dress = 0, w.ns.Render.Font
@@ -539,7 +539,7 @@ T.test("banners: nothing of PinnoUI's runs while no banner shows", function()
     w.ns.Render.Font = dress
 end)
 
-T.test("banners: on an API PinnoUI is not written on they are left as they are", function()
+T.test("banners: on an API PenUltimate UI is not written on they are left as they are", function()
     local w = W.load()
     w.DUI.API.minor = 31
     w.ns.Banners.Apply()

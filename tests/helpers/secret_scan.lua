@@ -385,7 +385,7 @@ M.SCANS = {
 -- The product's Lua files, in the TOC's order.
 function M.productFiles()
     local out = {}
-    for line in io.lines(H.ROOT .. "PinnoUI.toc") do
+    for line in io.lines(H.ROOT .. "PenUltimateUI.toc") do
         line = line:gsub("%s*%[.*$", ""):gsub("\r$", "")
         if not line:match("^#") and line:match("%.lua$") then out[#out + 1] = (line:gsub("\\", "/")) end
     end

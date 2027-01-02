@@ -47,7 +47,7 @@ function WS.Binder(inst)
     return P
 end
 
--- The frame's switch (path, a PinnoUI setting): on takes Daylight UI's piece, off gives it back.
+-- The frame's switch (path, a PenUltimate UI setting): on takes Daylight UI's piece, off gives it back.
 -- Daylight UI's own switch for the piece goes with it (Daylight.SyncNativeSwitch), from this
 -- click alone: a saved setting replayed at login never runs this.
 function WS.Switch(P, path, label, desc)
@@ -56,9 +56,9 @@ function WS.Switch(P, path, label, desc)
         local function on() return ns.IsOn(path) end
         local function set(v)
             v = v == true
-            -- Order matters. On: Daylight UI's switch first, since turning PinnoUI's own on
+            -- Order matters. On: Daylight UI's switch first, since turning PenUltimate UI's own on
             -- tries the stand-in at once (Daylight.Take), which only succeeds while Daylight
-            -- UI's switch already reads on. Off: PinnoUI's own last, since giving the stand-in
+            -- UI's switch already reads on. Off: PenUltimate UI's own last, since giving the stand-in
             -- back (also at once) is what restores Daylight UI's switch, and the explicit sync
             -- after it is what puts that back to what the player actually had, not to whatever
             -- the give-back itself restored.
@@ -300,9 +300,9 @@ end
 -- == The predictions ==
 --
 -- The switches, then the Player page's prediction rows (WorkspacePlayer.PREDICTION_ROWS) on this
--- instance. Colors and opacities are PinnoUI's own while Prediction colors is PinnoUI's.
+-- instance. Colors and opacities are PenUltimate UI's own while Prediction colors is PenUltimate UI's.
 
-local PREDICT_V2 = { { "custom", "PinnoUI's colors" }, { "daylight", "Daylight UI's colors" } }
+local PREDICT_V2 = { { "custom", "PenUltimate UI's colors" }, { "daylight", "Daylight UI's colors" } }
 
 -- make with a one-line description in its tooltip.
 local function described(make, text)
