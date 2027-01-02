@@ -54,7 +54,7 @@ T.test("orient: a two-cut border covers the length of the line it is centered on
     end
 end)
 
-T.test("orient: the identity stroke's ends follow the chassis, or are inset as set", function()
+T.test("orient: the class line's ends follow the chassis, or are inset as set", function()
     local C = NS().Construct
     local function ends(W, H, cut, o)
         o.host, o.identity = "m", { kind = "underline", weight = 1.5, alpha = 0.78, inset = 2.5, span = o.span }

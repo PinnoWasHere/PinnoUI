@@ -573,7 +573,7 @@ T.test("combo: up / down stops where the row meets the frame, so each step of th
         DUI:Set("UnitFrames", "combo.y", 16 * onto)
         stub.RunTimers()
         ns.Workspace.Open("target")
-        ns.Workspace.SelectTab(7)
+        ns.Workspace.SelectTab(6)
         local c = slider()
         T.truthy(c, side .. ": fixture: the slider")
         T.eq(c.o.min, onto > 0 and -50 or 0, side .. ": its least")
@@ -604,7 +604,7 @@ T.test("combo fix1 C3: every drawn layer has its color, opacity and size on the 
     local _, ns = load()
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(7)
+    ns.Workspace.SelectTab(6)
     win = ns.Workspace.Window()
     local labels = {}
     for _, row in ipairs(win.page.rows) do
@@ -613,11 +613,11 @@ T.test("combo fix1 C3: every drawn layer has its color, opacity and size on the 
             if l then labels[l] = c end
         end
     end
-    for _, l in ipairs({ "Pip width (Daylight UI)", "Pip height (Daylight UI)", "Combo point colors (Daylight UI)",
-        "Combo point color (Daylight UI)", "Hatch spacing (px)" }) do
+    for _, l in ipairs({ "Combo point width (Daylight UI)", "Combo point height (Daylight UI)", "Combo point colors (Daylight UI)",
+        "Combo point color (Daylight UI)", "Diagonal line spacing (px)" }) do
         T.truthy(labels[l], "the tab has " .. l)
     end
-    ns.Controls.Set(labels["Hatch spacing (px)"], 9)
+    ns.Controls.Set(labels["Diagonal line spacing (px)"], 9)
     T.eq(ns.mod.db.combo.hatchPitch, 9)
     ns.Workspace.Close()
     noErrors()
@@ -835,7 +835,7 @@ T.test("combo fix2 C7: the shared size and color rows are marked Daylight UI's a
     local _, ns = load()
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(7)
+    ns.Workspace.SelectTab(6)
     win = ns.Workspace.Window()
     local labels = {}
     for _, row in ipairs(win.page.rows) do
@@ -844,7 +844,7 @@ T.test("combo fix2 C7: the shared size and color rows are marked Daylight UI's a
             if l then labels[l] = c end
         end
     end
-    for _, l in ipairs({ "Pip width", "Pip height", "Combo point colors", "Combo point color" }) do
+    for _, l in ipairs({ "Combo point width", "Combo point height", "Combo point colors", "Combo point color" }) do
         local c = labels[l .. " (Daylight UI)"]
         T.truthy(c, "marked: " .. l)
         T.truthy(c and type(c.o.desc) == "string" and c.o.desc:find("Daylight UI's setting", 1, true), l .. " says so")
@@ -901,7 +901,7 @@ T.test("combo readable: each row's tab section runs width, height, spacing, X, Y
     local _, ns = load()
     ns.Workspace.Open("target")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(7)
+    ns.Workspace.SelectTab(6)
     win = ns.Workspace.Window()
     local order = {}
     for _, row in ipairs(win.page.rows) do
@@ -922,16 +922,10 @@ T.test("combo readable: each row's tab section runs width, height, spacing, X, Y
             end
         end
     end
-    local plate
-    for i, l in ipairs(order) do if l == "Show combo points" then plate = i end end
-    T.truthy(plate, "fixture: the nameplate section")
-    runs({ "Pip width (Daylight UI)", "Pip height (Daylight UI)", "Combo point spacing (Daylight UI)",
+    runs({ "Combo point width (Daylight UI)", "Combo point height (Daylight UI)", "Combo point spacing (Daylight UI)",
         "Combo points left / right (Daylight UI)", "Combo points up / down (Daylight UI)",
-        "Combo point color (Daylight UI)", "Fill height (% of the pip)", "Fill opacity (%)",
-        "Housing color", "Edge color", "Shadow color" }, "the Target", 1)
-    runs({ "Row width (%)", "Height", "Spacing", "Plate X (px)", "Plate Y (px)", "Color",
-        "Plate fill height (% of the pip)", "Plate fill opacity (%)", "Plate housing color", "Plate edge color",
-        "Plate shadow color" }, "the nameplate", plate)
+        "Combo point color (Daylight UI)", "Fill height (% of the point)", "Fill opacity (%)",
+        "Backing color", "Edge color", "Shadow color" }, "the Target", 1)
     for _, l in ipairs(order) do T.falsy(l:find("Number", 1, true), "no number control: " .. l) end
     ns.Workspace.Close()
     noErrors()

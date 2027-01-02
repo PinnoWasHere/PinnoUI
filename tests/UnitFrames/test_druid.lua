@@ -301,11 +301,26 @@ T.test("druid bars: with PenUltimate UI's Player off, the page's Look section wr
     set(ns, "enabled", true)                        -- off, the section shows Daylight UI's own rows
     ns.Workspace.Open("druidbars")
     local win = ns.Workspace.Window()
+    local function offered(label)
+        for _, row in ipairs(win.page.rows) do
+            for _, c in ipairs(row.controls or {}) do
+                if type(c) == "table" and c.o and c.o.label == label and c.o.hidden then return not c.o.hidden() end
+            end
+        end
+    end
     local tab
     for i, b in ipairs(T.sections(win)) do if b.text:GetText() == "Look" then tab = b end end
     T.truthy(tab, "the page is there with the Player off")
     tab:GetScript("OnClick")(tab)
     win = ns.Workspace.Window()
+    for _, layer in ipairs({ { "hatchAlpha", "Texture color" }, { "glowAlpha", "Glow softness" }, { "shadowAlpha", "Shadow color" } }) do
+        set(ns, layer[1], 0)
+        T.eq(offered(layer[2]), false, layer[2] .. " waits for its layer")
+        set(ns, layer[1], 0.5)
+        T.eq(offered(layer[2]), true, layer[2] .. " comes with it")
+    end
+    ns.Workspace.Refresh()
+    stub.RunTimers()
     local before = {}
     for k, v in pairs(ns.mod.db.druidBars) do before[k] = v end
     local tried, keys = 0, {}
@@ -339,6 +354,8 @@ T.test("druid bars: with PenUltimate UI's Player off, the page's Look section wr
                     tried = tried + 1
                 end
                 ns.mod.db.druidBars.edgeSource = before.edgeSource
+                for _, key in ipairs({ "hatchAlpha", "glowAlpha", "shadowAlpha" }) do ns.mod.db.druidBars[key] = before[key] end
+                ns.Workspace.Refresh()
             end
         end
     end

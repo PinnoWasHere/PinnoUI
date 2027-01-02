@@ -36,8 +36,8 @@ T.test("name width: the defaults are each frame's free rail room at its default 
         "focus: the body less its bevel and the chrome, the level's place in it")
     T.eq(ns.Player.TargetTarget.Store()["rail.maxWidth"], room(ns.Player.TargetTarget, ns.TargetTarget.SIZE.w, ns.Secondary.RAIL.name, R.cut),
         "tot: the body less its bevel and the chrome")
-    T.eq(ns.Player.Pet.Store()["rail.maxWidth"], room(ns.Player.Pet, 148, IR.name, IR.cut), "pet: with the identity rail's chrome")
-    T.eq(ns.Player.Target.Store()["rail.maxWidth"], IR.name.max, "the Target keeps the identity rail's")
+    T.eq(ns.Player.Pet.Store()["rail.maxWidth"], room(ns.Player.Pet, 148, IR.name, IR.cut), "pet: with the name rail's chrome")
+    T.eq(ns.Player.Target.Store()["rail.maxWidth"], IR.name.max, "the Target keeps the name rail's")
 end)
 
 T.test("name width: a long name at the defaults runs to the body's far end and not past it", function()

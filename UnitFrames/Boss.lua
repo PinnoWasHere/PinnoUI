@@ -48,7 +48,7 @@ local PROPS = {
     { "percent", "percent", "percent.lowColor", Style.COMIC.gold, "color" },
 }
 for _, p in ipairs(Secondary.PROPS) do PROPS[#PROPS + 1] = p end
-Player.LAYOUT_KEYS["stack.direction"], Player.LAYOUT_KEYS["stack.gap"] = true, true
+for _, key in ipairs({ "stack.direction", "stack.gap", "mark.alpha", "mark.size", "mark.offset" }) do Player.LAYOUT_KEYS[key] = true end
 
 -- == The description ==
 

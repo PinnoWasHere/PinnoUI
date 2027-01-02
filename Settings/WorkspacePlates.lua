@@ -103,6 +103,30 @@ function B.reset(key)
     }
 end
 
+-- What each setting of a plate's layer waits for, by the start of its key: the setting that draws the layer, and that one's value when a switch or a
+-- choice. One that would change nothing takes no row.
+local NEEDS = { { "^tone[SCP]", "toneAlpha" }, { "^fadeWidth$", "fadeAlpha" }, { "^shine[CSY]", "shineAlpha" }, { "^slant[CS]", "slantAlpha" },
+    { "^hatch.", "hatch", true }, { "^hatchColor$", "hatchAlpha" }, { "^ghost.", "ghost", true }, { "^ghost[CDS]", "ghostAlpha" },
+    { "^keyline[CS]", "keylineAlpha" }, { "^bloom[SC]", "bloomAlpha" }, { "^shadow[SC]", "shadowAlpha" }, { "^rail.", "rail", true },
+    { "^railLength$", "railWidth", "length" }, { "^railWellColor$", "railWellAlpha" }, { "^railEdgeSize$", "railEdgeAlpha" },
+    { "^levelWellColor$", "levelWellAlpha" }, { "^crest.", "crest", true }, { "^crestWellColor$", "crestWellAlpha" } }
+
+local function draws(key)
+    local s = view(editing)
+    for _, n in ipairs(NEEDS) do
+        if key:find(n[1]) then
+            local v = s[n[2]]
+            if n[3] == nil and not Workspace.Over0(v) or n[3] ~= nil and v ~= n[3] then return false end
+        end
+    end
+    return true
+end
+local function waiting(key, make) return Workspace.ShownWhen(function() return draws(key) end, make) end
+for _, kind in ipairs({ "slider", "dropdown" }) do
+    local build = B[kind]
+    B[kind] = function(label, key, ...) return waiting(key, build(label, key, ...)) end
+end
+
 local SETS = { { "target", "Targeted plate" }, { "other", "Other plates" } }
 
 local function chooser(parent)
@@ -131,11 +155,11 @@ end
 local function swatch(label, key, source)
     local get, set = B.bind(key)
     local function off() return missing() or (source ~= nil and view(editing)[source] ~= "custom") end
-    return function(parent)
+    return waiting(key, function(parent)
         return Controls.Swatch(parent, { label = label, get = get, set = function(v) set({ v[1], v[2], v[3] }) end,
             keep = B.keep(key), hold = B.hold(key), source = B.source(key),
             disabled = off, reset = B.reset(key) })
-    end
+    end)
 end
 
 local function pct(label, key, desc) return B.slider(label, key, 0, 100, 1, 100, desc) end
@@ -165,19 +189,22 @@ local function look()
     return Plates.LOOKS[v] and v or "off"
 end
 
+-- A plate takes no threat look before Daylight UI's threat colors are on.
+local function calm() return ns.Daylight.Setting("Nameplates", "threat") ~= true end
+
 -- The threat fill's opacity, shown while the Threat look fills the face.
 local function threatOpacity(parent)
     local get, set = B.bind("threatAlpha", 100)
     return Controls.Slider(parent, { label = "Threat fill opacity (%)", min = 0, max = 100, step = 1, get = get,
         set = set, keep = B.keep("threatAlpha"), disabled = missing, reset = B.reset("threatAlpha"),
-        hidden = function() return look() == "off" end })
+        hidden = function() return calm() or look() == "off" end })
 end
 
 -- The face gradient's two ends. While the set's face follows the unit ("Class or reaction") the
 -- swatches show the pair of the preview's mobs, which are hostile; a pick switches the set to
 -- Custom gradient, seeded with that pair, then changes the end picked.
 local FACE_ENDS = { faceLight = 1, faceDark = 2 }
-local FACE_TIP = "The health face is a gradient from its light end at the left to its dark end at the right."
+local FACE_TIP = "The health bar is a gradient from its light end at the left to its dark end at the right."
 
 local function previewPair()
     local pair = ns.Style.COMIC.reactions.HOSTILE
@@ -222,8 +249,8 @@ end
 -- group.
 local LOOK_TITLES = {
     off = "In a group: the plates look as they do solo (Threat look is Off)",
-    fill = "In a group: Daylight UI's threat color fills the face, from its light end",
-    all = "In a group: Daylight UI's threat color fills the face, with its threat border and glow",
+    fill = "In a group: Daylight UI's threat color fills the health bar, from its light end",
+    all = "In a group: Daylight UI's threat color fills the health bar, with its threat border and glow",
 }
 local function threatTitle() return LOOK_TITLES[look()] end
 
@@ -238,6 +265,14 @@ local FACES = { { "solid", "Class or reaction, flat" }, { "pair", "Class or reac
 local LOOKS = { { "off", "Off" }, { "fill", "Fill only" }, { "all", "Fill and Daylight UI's border and glow" } }
 local LEVELS = { { "daylight", "Daylight UI's level color" }, { "difficulty", "By difficulty" }, { "custom", "Custom color" } }
 local QUESTS = { { "daylight", "Daylight UI's quest color" }, { "pair", "Class or reaction" }, { "custom", "Custom color" } }
+
+local function threatLook(parent)
+    local c = B.dropdown("Threat look", "threatLook", function() return LOOKS end)(parent)
+    local off = c.o.disabled
+    c.o.disabled = function() return calm() or off ~= nil and off() end
+    c.o.reason = function() return calm() and "Turn on Threat colors first (Threat tab)." or nil end
+    return c
+end
 
 -- Daylight UI's own target highlight rows (public API.SettingInfo, me.SetSetting): their labels,
 -- choices and disabled states are Daylight UI's, and they save into its Nameplates settings.
@@ -255,11 +290,16 @@ end
 
 local comboRows = ns.WorkspaceCombo.plateRows()
 
+-- Your target's plate is always whole, so the low track is the other plates' alone.
+local function others() return editing == "other" end
+local function lowTrack() return others() and view("other").body == "D" end
+local shown = Workspace.ShownWhen
+
 local general = B.rows({
     "Settings for",
     { chooser },
     "Look",
-    { B.dropdown("Body", "body", function() return BODIES end), B.check("Daylight UI's target outline", "targetOutline") },
+    { shown(others, B.dropdown("Body", "body", function() return BODIES end)), B.check("Daylight UI's target outline", "targetOutline") },
     "Target highlight",
     { highlight("targetStyle", "Target highlight", "dropdown"),
       highlight("targetAccent", "Target highlight in accent color", "toggle") },
@@ -279,19 +319,19 @@ local sizes = B.rows({
 })
 
 -- The nameplate combo row's switch and look on a tab of their own, so they are there with
--- PenUltimate UI's Target off (WorkspaceCombo.plateRows; the Target page's tab shows the same set).
+-- PenUltimate UI's Target off (WorkspaceCombo.plateRows).
 
 local combo = B.rows(comboRows)
 
 local body = B.rows({
     { chooser },
-    "Well",
-    { swatch("Well color", "wellColor"), pct("Well opacity (%)", "wellAlpha", "At 0% the plate has Daylight UI's own background.") },
-    "Health face",
-    { pct("Face opacity (%)", "faceAlpha", "At 0% the plate has Daylight UI's own health color."), pct("Quiet track height (%)", "track"),
+    "Background",
+    { swatch("Background color", "wellColor"), pct("Background opacity (%)", "wellAlpha", "At 0% the plate has Daylight UI's own background.") },
+    "Health bar",
+    { pct("Health bar opacity (%)", "faceAlpha", "At 0% the plate has Daylight UI's own health color."), shown(lowTrack, pct("Track height (%)", "track")),
       B.dropdown("Bar texture", "faceTexture", ns.Media.BarChoices) },
-    { B.dropdown("Face color", "faceSource", function() return FACES end),
-      faceEnd("Face gradient: light end", "faceLight"), faceEnd("Face gradient: dark end", "faceDark") },
+    { B.dropdown("Health bar color", "faceSource", function() return FACES end),
+      faceEnd("Health bar gradient: light end", "faceLight"), faceEnd("Health bar gradient: dark end", "faceDark") },
     { B.slider("End slant (px)", "bodyCut", 0, 24, 0.5) },
     "Printed dots",
     { B.dropdown("Dots color", "toneSource", function() return TONES end), swatch("Custom dots color", "toneCustom", "toneSource") },
@@ -301,10 +341,10 @@ local body = B.rows({
     { swatch("Shine color", "shineColor"), pct("Shine opacity (%)", "shineAlpha"), B.slider("Shine size (px)", "shineSize", 0, 8, 0.5) },
     { B.slider("Shine distance from the top (px)", "shineY", 0, 12, 0.5) },
     { swatch("End line color", "slantColor"), pct("End line opacity (%)", "slantAlpha"), B.slider("End line size (px)", "slantSize", 0, 8, 0.25) },
-    "Hatch",
-    { B.check("Hatch", "hatch"), swatch("Hatch color", "hatchColor"), pct("Hatch opacity (%)", "hatchAlpha") },
+    "Diagonal lines",
+    { B.check("Diagonal lines", "hatch"), swatch("Diagonal line color", "hatchColor"), pct("Diagonal line opacity (%)", "hatchAlpha") },
     threatTitle,
-    { B.dropdown("Threat look", "threatLook", function() return LOOKS end), threatOpacity },
+    { threatLook, threatOpacity },
     "Quest mobs",
     { B.dropdown("Quest mob color", "questSource", function() return QUESTS end), swatch("Custom quest color", "questColor", "questSource"),
       pct("Quest color opacity (%)", "questAlpha") },
@@ -333,15 +373,15 @@ local rail = B.rows({
     { B.slider("Rail overhang left (px)", "railOverhangLeft", 0, 80, 1),
       B.slider("Rail overhang right (px)", "railOverhangRight", 0, 80, 1) },
     { B.slider("Rail X (px)", "railX", -100, 100, 1), B.slider("Rail Y (px)", "railY", -100, 100, 1) },
-    { swatch("Rail well color", "railWellColor"), pct("Rail well opacity (%)", "railWellAlpha") },
+    { swatch("Rail background color", "railWellColor"), pct("Rail background opacity (%)", "railWellAlpha") },
     { B.slider("Rail edge size (px)", "railEdgeSize", 0, 6, 0.25), pct("Rail edge opacity (%)", "railEdgeAlpha") },
     "Name",
     { swatch("Name color", "nameColor"), pct("Name opacity (%)", "nameAlpha"),
       B.slider("Name size (px)", "nameSize", 6, 32, 0.5) },
     { showGuild },
-    "Level compartment",
-    { B.slider("Compartment width (px)", "levelWidth", 12, 60, 1), swatch("Compartment well color", "levelWellColor"),
-      pct("Compartment well opacity (%)", "levelWellAlpha") },
+    "Level box",
+    { B.slider("Level box width (px)", "levelWidth", 12, 60, 1), swatch("Level box background color", "levelWellColor"),
+      pct("Level box background opacity (%)", "levelWellAlpha") },
     { B.dropdown("Level color shows on", "levelOn", function() return LEVEL_ON end), swatch("Level number color", "levelInk") },
     { B.dropdown("Level color", "levelSource", function() return LEVELS end), swatch("Custom level color", "levelColor", "levelSource") },
     { pct("Level opacity (%)", "levelAlpha"), B.slider("Level size (px)", "levelSize", 6, 32, 0.5) },
@@ -390,12 +430,12 @@ local debuffs = flat.rows({
       auraAmount("Drop in time (ms)", "auraEase", 0, 600, 10, "ms") },
     { auraAmount("Tag height (% of the icon)", "auraTag", 20, 100, 1), auraAmount("Tag opacity (%)", "auraAlpha", 0, 100, 5),
       auraColor("Tag text color", "auraText") },
-    { auraColor("Icon ink color", "auraInk"), auraAmount("Icon ink (% of the icon)", "auraLine", 0, 15, 0.5),
+    { auraColor("Icon outline color", "auraInk"), auraAmount("Icon outline (% of the icon)", "auraLine", 0, 15, 0.5),
       auraAmount("Icon rim (% of the icon)", "auraRim", 0, 20, 0.5) },
     { auraColor("Buff paper color", "auraColor"), auraColor("Color without a type", "auraNone") },
     { auraColor("Stack plate color", "auraCountColor"),
       auraAmount("Stack plate (% of the icon)", "auraCount", 0, 100, 1) },
-    { auraColor("Closing ink color", "auraDrain"), auraAmount("Closing ink opacity (%)", "auraDrainAlpha", 0, 100, 5) },
+    { auraColor("Time shade color", "auraDrain"), auraAmount("Time shade opacity (%)", "auraDrainAlpha", 0, 100, 5) },
 })
 
 -- The cast bar's look, one for both sets. Its colors are the cast bars' of Global appearance.
@@ -442,9 +482,10 @@ Workspace.AddModule({
         { id = "general", label = "General", rows = general, specimen = draw.general },
         { id = "body", label = "Body", rows = body, specimen = draw.body },
         { id = "rail", label = "Rail", rows = rail, specimen = draw.rail, actions = B.actions("text") },
-        { id = "combo", label = Daylight.Plates.PointsName(ns.WorkspacePreview.OwnClass()), rows = combo, specimen = draw.combo, preview = { note = "platePoints", parts = ns.WorkspacePlatePreview.PARTS } },
+        { id = "combo", label = Daylight.Plates.PointsName(ns.WorkspacePreview.OwnClass()),
+          rows = Theirs.Rows(combo, { { "Nameplates.target", "Combo points", "Class resources" } }), specimen = draw.combo, preview = { note = "platePoints", parts = ns.WorkspacePlatePreview.PARTS } },
         section("place", "Size and place", { "Nameplates.plates", Theirs.REST, own = sizes },
-            { "Nameplates.target", "Sizing", "Target highlight", "Target arrows", "Combo points", "Other plates", "Out of range", "Not in the fight", "Your focus", Theirs.REST }),
+            { "Nameplates.target", "Sizing", "Target highlight", "Target arrows", "Other plates", "Out of range", "Not in the fight", "Your focus", Theirs.REST }),
         section("texts", "Texts and marks", { "Nameplates.bars", "Name", "Health text", "Level", "Guild names", "NPC jobs", "Enemy's target", "Quest mark", "DoT skull", "Raid marker",
             labels = { levelColor = "Daylight UI's level color", levelCustom = "Daylight UI's custom level color" } }),
         section("mobs", "Special mobs", { "Nameplates.bars", "Special mobs", "Execute range", "Execute icon", "Health bar", "Power bar", "Bar animation", Theirs.REST,

@@ -26,6 +26,10 @@ local function theirs(key, label, kind, desc)
 end
 
 local function comic() return ns.DataBarLook.Picked() ~= nil end
+local function simple() return not comic() end
+
+-- Whether PenUltimate UI draws the bar's box: with Windows on, for the look Daylight UI's too.
+local function boxed() return ns.ModuleOn("windows") and ns.Switch("windows.otherOn", true) end
 
 -- One the comic looks draw nothing of.
 local function plain(key, label, kind, desc)
@@ -112,73 +116,69 @@ local function chosen()
     return look ~= "daylight" and not DD.LineClaimed() and look or nil
 end
 
--- Rests unless needs(look) holds, look the chosen comic one.
-local function rests(needs)
-    return function()
-        local look = chosen()
-        return not look or needs ~= nil and not needs(look)
-    end
-end
-local function whyComic(needs, reason)
-    return function() return whyLook() or not chosen() and "For the comic looks." or needs and reason or nil end
-end
+local function rests() return chosen() == nil end
+local function whyComic() return whyLook() or not chosen() and "For the comic looks." or nil end
 local function striped(look) return look ~= "lettering" end
-local STRIPED = "Lettering only has no strip."
 
 local function look(parent)
     local set, reset = own("look")
     return Controls.Dropdown(parent, { label = "Data bar look", choices = function() return Style.DATABAR.looks end, disabled = noLook, reason = whyLook,
         desc = "Leaning strip: a dark strip with leaning ends. Page foot: a straight strip that runs off the bottom of the screen, with the experience "
             .. "bar in its comic look as its top edge. Lettering only: outlined texts and icons with no strip. Daylight UI's: the bar as Daylight UI "
-            .. "draws it, with the line and border of this page.",
+            .. "draws it, with a line along its top and a border.",
         get = function() return get("look") end, set = set, reset = reset })
 end
 
-local function amount(key, label, lo, hi, unit, needs, reason, desc)
-    local k = unit == "%" and 100 or 1
-    return function(parent)
-        local set, reset, keep = own(key)
-        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = 1, unit = unit, disabled = rests(needs), reason = whyComic(needs, reason),
-            desc = desc, get = function() return math.floor(get(key) * k + 0.5) end, set = function(v) set(v / k) end, keep = keep, reset = reset })
-    end
+-- A row of a part the picked look does not draw takes no room.
+local function fits(needs, make)
+    return needs and Workspace.ShownWhen(function() return not chosen() or needs(chosen()) end, make) or make
 end
 
-local function color(key, label, needs, reason)
-    return function(parent)
+local function amount(key, label, lo, hi, unit, needs, desc)
+    local k = unit == "%" and 100 or 1
+    return fits(needs, function(parent)
         local set, reset, keep = own(key)
-        return Controls.Swatch(parent, { label = label, disabled = rests(needs), reason = whyComic(needs, reason),
+        return Controls.Slider(parent, { label = label, min = lo, max = hi, step = 1, unit = unit, disabled = rests, reason = whyComic,
+            desc = desc, get = function() return math.floor(get(key) * k + 0.5) end, set = function(v) set(v / k) end, keep = keep, reset = reset })
+    end)
+end
+
+local function color(key, label, needs)
+    return fits(needs, function(parent)
+        local set, reset, keep = own(key)
+        return Controls.Swatch(parent, { label = label, disabled = rests, reason = whyComic,
             get = function() return { unpack(get(key)) } end, set = function(v) set({ v[1], v[2], v[3] }) end, keep = keep, reset = reset })
-    end
+    end)
 end
 
 local function pick(key, label, choices, desc)
     return function(parent)
         local set, reset = own(key)
-        return Controls.Dropdown(parent, { label = label, choices = function() return choices end, disabled = rests(), reason = whyComic(), desc = desc,
+        return Controls.Dropdown(parent, { label = label, choices = function() return choices end, disabled = rests, reason = whyComic, desc = desc,
             get = function() return get(key) end, set = set, reset = reset })
     end
 end
 
 local parts = {
     "Strip",
-    { amount("lean", "Data bar lean", 0, 100, "%", function(l) return l == "leaning" end, "For the leaning strip.",
+    { amount("lean", "Data bar lean", 0, 100, "%", function(l) return l == "leaning" end,
         "How far the strip's ends and the plate under the pointer lean, as a share of the bar's height."),
-        color("stripColor", "Data bar strip color", striped, STRIPED), amount("stripAlpha", "Data bar strip opacity", 0, 100, "%", striped, STRIPED) },
+        color("stripColor", "Data bar strip color", striped), amount("stripAlpha", "Data bar strip opacity", 0, 100, "%", striped) },
     "Lines",
-    { color("inkColor", "Data bar inner line color"), amount("inkSize", "Data bar inner line size", 0, 12, "px", striped, STRIPED) },
-    { color("rimColor", "Data bar outer line color", striped, STRIPED), amount("rimSize", "Data bar outer line size", 0, 8, "px", striped, STRIPED) },
+    { color("inkColor", "Data bar inner line color"), amount("inkSize", "Data bar inner line size", 0, 12, "px", striped) },
+    { color("rimColor", "Data bar outer line color", striped), amount("rimSize", "Data bar outer line size", 0, 8, "px", striped) },
     "Shadow",
-    { color("dropColor", "Data bar strip shadow color", striped, STRIPED), amount("dropAlpha", "Data bar strip shadow opacity", 0, 100, "%", striped, STRIPED),
-        amount("dropSize", "Data bar strip shadow offset", 0, 20, "px", striped, STRIPED) },
+    { color("dropColor", "Data bar strip shadow color", striped), amount("dropAlpha", "Data bar strip shadow opacity", 0, 100, "%", striped),
+        amount("dropSize", "Data bar strip shadow offset", 0, 20, "px", striped) },
     "Under the pointer",
-    { color("plateColor", "Pointed-at plate color", striped, STRIPED), amount("plateAlpha", "Pointed-at plate opacity", 0, 100, "%", striped, STRIPED) },
+    { color("plateColor", "Pointed-at plate color", striped), amount("plateAlpha", "Pointed-at plate opacity", 0, 100, "%", striped) },
     "Icons",
     { pick("iconSource", "Data bar icon color", { { "class", "Class color" }, { "custom", "One color" } }, "The icons and the line under the pointed-at text."),
-        color("iconColor", "Custom data bar icon color", function() return get("iconSource") == "custom" end, "For the icon color One color.") },
+        color("iconColor", "Custom data bar icon color", function() return get("iconSource") == "custom" end) },
     "Text",
     { pick("textFace", "Data bar letters", { { "comic", "Comic" }, { "daylight", "Daylight UI's font" } }),
         pick("textSource", "Data bar numbers", { { "comic", "One color" }, { "daylight", "Daylight UI's text color" } }),
-        color("textColor", "Data bar number color", function() return get("textSource") == "comic" end, "For the numbers in One color.") },
+        color("textColor", "Data bar number color", function() return get("textSource") == "comic" end) },
 }
 
 -- == Place ==
@@ -199,7 +199,7 @@ local function border(parent)
     end
     return Controls.Check(parent, { label = "Data bar border",
         desc = "The windows' border all round the bar and along its angled ends, in the color, opacity and size the Windows page gives it.",
-        disabled = function() return comic() or not (ns.ModuleOn("windows") and ns.Switch("windows.otherOn", true)) end,
+        disabled = function() return comic() or not boxed() end,
         reason = function() return comic() and "For the look Daylight UI's." or "Turn on Windows on the Windows page first." end,
         get = read, set = set, reset = { isDefault = function() return read() == default end, run = function() set(default) end } })
 end
@@ -209,8 +209,6 @@ end
 local function slot(side, i) return theirs(side .. i, "Data bar " .. side .. " slot " .. i, "dropdown") end
 
 local bar = {
-    "Look",
-    { look },
     "Size and place",
     { theirs("widthPct", "Data bar width", nil, "The bar's length, as a part of the screen's width. 100 is the whole screen."), theirs("height", "Data bar height") },
     { barX, barY, resetPosition },
@@ -241,7 +239,7 @@ local slots = {
 
 local LOOK = "frameStyle."
 local box = {
-    "Daylight UI's box (seen in the look Daylight UI's, while Windows on the Windows page is off)",
+    "Box",
     { plain(LOOK .. "global", "Use Daylight UI global style", "toggle"), plain(LOOK .. "heavyBorder", "Heavy border", "toggle"),
         plain(LOOK .. "gradientBorder", "Accent gradient border", "toggle") },
     { plain(LOOK .. "borderPx", "Border thickness"), plain(LOOK .. "cornerPx", "Corner rounding"), plain(LOOK .. "borderAlpha", "Border opacity") },
@@ -265,8 +263,15 @@ local fade = {
 
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end, changed = changed, set = function() end,
     defaults = {} }).rows
+
+-- The look, then the rows of the one picked.
+local looks = { "Look", { look } }
+for _, set in ipairs({ { comic, parts }, { simple, line }, { function() return simple() and not boxed() end, box } }) do
+    for _, row in ipairs(Workspace.ShownRows(set[1], set[2])) do looks[#looks + 1] = row end
+end
+
 local tabs = {}
-for i, t in ipairs({ { "bar", "Bar", bar }, { "comic", "Comic look", parts }, { "line", "Line and border", line }, { "slots", "Slots", slots }, { "box", "Box", box }, { "fade", "Fade", fade } }) do
+for i, t in ipairs({ { "bar", "Bar", bar }, { "look", "Look", looks }, { "slots", "Slots", slots }, { "fade", "Fade", fade } }) do
     tabs[i] = { id = t[1], label = t[2], rows = rows(t[3]), specimen = ns.WorkspaceDataBarPreview.Draw }
 end
 

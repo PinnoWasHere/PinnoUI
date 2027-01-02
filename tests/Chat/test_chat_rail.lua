@@ -428,20 +428,20 @@ T.test("chat rail settings: the look, then every rail layer, live only on its lo
     local win = ns.Workspace.Window()
     ns.Workspace.SelectTab(2)
     local c = controls(win)
-    for _, label in ipairs({ "Window look", "Tab height (px)", "Gap under the rail (px)", "Padding round the lines (px)",
-        "Rail", "Rail color", "Rail opacity", "Body", "Body color", "Body opacity", "Border", "Border color",
+    for _, label in ipairs({ "Window look", "Tab height (px)", "Gap under the header (px)", "Padding round the lines (px)",
+        "Header", "Header color", "Header opacity", "Body", "Body color", "Body opacity", "Border", "Border color",
         "Custom border color", "Border opacity", "Border thickness (px)", "Shadow", "Shadow color", "Shadow opacity",
         "Shadow softness (px)", "Tab underline", "Underline color", "Underline opacity", "Underline thickness (px)",
         "Underline inset (px)", "Underline lift (px)" }) do
         T.truthy(c[label], label)
     end
     local function off(label) return c[label].o.disabled and c[label].o.disabled() or false end
-    T.falsy(off("Rail opacity"), "rail controls live on the rail")
+    T.falsy(off("Header opacity"), "rail controls live on the rail")
     T.truthy(off("Custom border color"), "a custom color waits for Custom")
-    T.truthy(off("Primary reach"), "the header band's controls wait")
+    T.truthy(off("Main corner width"), "the header band's controls wait")
     ns.ChatPanel.Set("look", "tonal")
-    T.truthy(off("Rail opacity"), "rail controls wait on the header band")
-    T.falsy(off("Primary reach"))
+    T.truthy(off("Header opacity"), "rail controls wait on the header band")
+    T.falsy(off("Main corner width"))
     ns.Workspace.Close()
 end)
 
@@ -598,7 +598,7 @@ end
 T.test("chat rail settings: the gap, rail and pad sliders end at the maximum; a value past it shows its limit and why", function()
     local ns = load({ tabs = true, clip = true })
     local c = appearance(ns)
-    local gap, tab, pad = c["Gap under the rail (px)"], c["Tab height (px)"], c["Padding round the lines (px)"]
+    local gap, tab, pad = c["Gap under the header (px)"], c["Tab height (px)"], c["Padding round the lines (px)"]
     local L = ns.ChatPanel.Panel().geo.limits
     T.eq(gap.o.max, L.gap, "the gap's range")
     T.isnil(gap.hi, "the Fuse draws no bounds; its tooltip names the maximum")
@@ -827,7 +827,7 @@ T.test("chat rail: a value past its limit draws exactly as the slider's maximum 
         local g = win.geo
         T.eq(g.gap, D(g.limits.gap, s), what .. ": the gap drawn is the maximum's")
         local c = appearance(ns)
-        T.eq(c["Gap under the rail (px)"].o.max, g.limits.gap, what .. ": the slider ends at that maximum")
+        T.eq(c["Gap under the header (px)"].o.max, g.limits.gap, what .. ": the slider ends at that maximum")
         ns.Workspace.Close()
         T.truthy(g.pad + g.gap + g.tab <= g.room, what .. ": inside the room")
         within(ns, ns.ChatTabs.Strip(false), clipOf(ns, false), what)
@@ -850,7 +850,7 @@ T.test("chat rail settings: with no rail the gap and pad wait, disabled with a r
     ns.ChatPanel.Set("window.gap", 2)
     ns.ChatPanel.Set("window.pad", 9)
     local c = appearance(ns)
-    local gap, pad, tab = c["Gap under the rail (px)"], c["Padding round the lines (px)"], c["Tab height (px)"]
+    local gap, pad, tab = c["Gap under the header (px)"], c["Padding round the lines (px)"], c["Tab height (px)"]
     T.falsy(gap.o.disabled() or pad.o.disabled(), "live with a rail")
     ns.ChatPanel.Set("window.tab", 0)
     ns.Workspace.Refresh()

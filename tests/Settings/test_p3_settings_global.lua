@@ -490,7 +490,7 @@ T.test("p3 global: the Player's linked rows show Global or Local, and Use global
     local _, ns = load()
     local P, st = ns.Player, store(ns)
     P.Set("shadow.alpha", 0.3)
-    local win = openTab(ns, "player", 4)
+    local win = openTab(ns, "player", 3)
     local bloom = find(win, "Bloom opacity")
     T.truthy(bloom and bloom.src, "the bloom row has a source tag")
     T.eq(bloom.src.text:GetText(), "Global", "untouched: Global")
@@ -516,7 +516,7 @@ T.test("p3 global: the footer's Follow global and Reset section act on the open 
     P.Set("power.alpha", 0)
     P.Set("power.missing.color", { 1, 1, 1 })
     P.Set("w", 333)
-    local win = openTab(ns, "player", 4)
+    local win = openTab(ns, "player", 3)
     local follow, reset = find(win, "Follow global"), find(win, "Reset section")
     T.truthy(follow and reset, "both sit in the footer")
     follow.hit:GetScript("OnClick")(follow.hit)
@@ -529,7 +529,7 @@ T.test("p3 global: the footer's Follow global and Reset section act on the open 
     T.isnil(rawget(st, "power.missing.color"))
     T.isnil(rawget(st, "health.cut"), "Reset section takes the local-only values too")
     T.eq(rawget(st, "w"), 333, "another page's setting stays")
-    openTab(ns, "player", 2)
+    openTab(ns, "player", 1)
     T.falsy(find(win, "Follow global") or find(win, "Reset section"), "no action on a section that has none")
     ns.Workspace.Close()
 end)
@@ -538,7 +538,7 @@ T.test("p3 global: the Settings Preview follows global values and writes no stor
     local _, ns = load()
     setGlobal(ns, "unit.bloom", 0.15)
     local before = plain(ns.mod.db.instances)
-    openTab(ns, "player", 4)
+    openTab(ns, "player", 3)
     ns.Workspace.Layout()
     local preview = ns.WorkspacePlayer.Preview()
     T.truthy(preview and preview.Frame(), "the preview drew")
@@ -672,9 +672,9 @@ T.test("p3 global review1: leaving a hex field untouched or cancelling the picke
 
     -- The Player's linked power well, inherited.
 
-    local win = openTab(ns, "player", 4)
-    local well = find(win, "Power well color")
-    T.truthy(well, "the Power well color row")
+    local win = openTab(ns, "player", 3)
+    local well = find(win, "Power background color")
+    T.truthy(well, "the Power background color row")
     local function leave(c)
         c.field:GetScript("OnEditFocusGained")(c.field)
         c.field:GetScript("OnEditFocusLost")(c.field)
@@ -706,8 +706,8 @@ T.test("p3 global review1: leaving a hex field untouched or cancelling the picke
     -- The Global appearance page: no global value appears.
 
     win = openTab(ns, "general", 2)
-    local g = find(win, "Power well color")
-    T.truthy(g, "the global Power well color row")
+    local g = find(win, "Power background color")
+    T.truthy(g, "the global Power background color row")
     setGlobal(ns, "unit.powerTrack", nil)
     ns.Workspace.Refresh()
     leave(g)
@@ -746,8 +746,8 @@ T.test("p3 global review1: opening and closing Settings on a sparse profile writ
 
     -- A canceled pick on the sparse store writes nothing either.
 
-    local win = openTab(ns, "player", 4)
-    local well = find(win, "Power well color")
+    local win = openTab(ns, "player", 3)
+    local well = find(win, "Power background color")
     local W, open = ns.DUI.Widgets, ns.DUI.Widgets.OpenColorPicker
     local opened = 0
     W.OpenColorPicker = function(start, onChange)
@@ -762,33 +762,10 @@ T.test("p3 global review1: opening and closing Settings on a sparse profile writ
 
     -- The page still edits: the first edit fills the store itself.
 
-    openTab(ns, "player", 4)
+    openTab(ns, "player", 3)
     T.truthy(ns.Player.Set("bloom.alpha", 0.2))
     T.eq(rawget(ns.mod.db.instances.player, "bloom.alpha"), 0.2, "an edit stores")
     T.eq(store(ns), ns.mod.db.instances.player, "reads move to the store itself")
-    ns.Workspace.Close()
-end)
-
--- Finding 4: Reset section under Porcelain.
-T.test("p3 global review1: Reset section never erases Porcelain's settings", function()
-    local _, ns = load()
-    local P, L, st = ns.Player, ns.Links, store(ns)
-    T.truthy(P.Set("architecture", "porcelain"))
-    local mine = { ["health.source"] = "custom", ["border.alpha"] = 0.4, ["border.size"] = 2, ["power.alpha"] = 0.3,
-        ["ghost.on"] = false }
-    for k, v in pairs(mine) do T.truthy(P.Set(k, v), k) end
-    local win = openTab(ns, "player", 4)
-    local resets = { find(win, "Reset section") }
-    T.eq(#resets, 1, "the footer's Reset section")
-    for i, r in ipairs(resets) do
-        T.eq(r.o.disabled(), true, i .. ": off under Porcelain")
-        r.hit:GetScript("OnClick")(r.hit)
-    end
-    for k, v in pairs(mine) do T.eq(rawget(st, k), v, k .. " kept") end
-    local n, ok = L.ResetSection("player", st, "health", function(k) return P.Reset(k) end)
-    T.eq(n, 0, "the operation itself refuses under Porcelain")
-    T.falsy(ok)
-    for k, v in pairs(mine) do T.eq(rawget(st, k), v, k .. " still kept") end
     ns.Workspace.Close()
 end)
 
@@ -822,7 +799,7 @@ end)
 T.test("p3 global review1: the source tag takes only its own text's room and colors Use global in the class accent", function()
     local _, ns = load()
     local P = ns.Player
-    local win = openTab(ns, "player", 4)
+    local win = openTab(ns, "player", 3)
     local bloom = find(win, "Bloom opacity")
     local wGlobal, labelGlobal = bloom.src.w, bloom.label:GetWidth()
     T.truthy(wGlobal > 0, "Global takes its width")
@@ -838,17 +815,13 @@ T.test("p3 global review1: the source tag takes only its own text's room and col
     local r, g, b = ns.Style.Color("class")
     T.truthy(near3(ns.Style.Accent(), { r, g, b }), "the accent is the class color (D13)")
     T.falsy(near3(ns.Style.Accent(), ns.Style.PANEL.accent), "not the fixed Mage cyan")
-    T.truthy(P.Set("architecture", "porcelain"))
-    ns.Workspace.Refresh()
-    T.eq(bloom.src.w, 0, "hidden: no width")
-    T.truthy(bloom.label:GetWidth() > labelGlobal, "hidden: the label takes the tag's room")
     ns.Workspace.Close()
 end)
 
 -- Power opacity's reach.
 T.test("p3 global review1: Reset section names what it covers, and so does the Power opacity row", function()
     local _, ns = load()
-    local win = openTab(ns, "player", 4)
+    local win = openTab(ns, "player", 3)
     local reset = find(win, "Reset section")
     T.truthy(reset.o.desc():find("Health, Power, Rail and Text", 1, true), "the button names all four")
     local row = find(win, "Power opacity")
@@ -1030,39 +1003,6 @@ local function fight(on)
     if not on then stub.RunTimers() end
 end
 
--- High: Porcelain chosen in a fight still draws V2 until it ends; its settings are kept.
-T.test("p3 global review2: Porcelain chosen in a fight keeps its settings from Reset section and Use global", function()
-    local _, ns = load()
-    local P, L, st = ns.Player, ns.Links, store(ns)
-    local mine = { ["border.alpha"] = 0.4, ["border.size"] = 2, ["health.source"] = "custom", ["ghost.on"] = false,
-        ["power.alpha"] = 0.24 }
-    for k, v in pairs(mine) do T.truthy(P.Set(k, v), k) end
-    fight(true)
-    T.truthy(P.Set("architecture", "porcelain"), "Porcelain chosen in the fight")
-    T.truthy(L.Applies("player", st), "fixture: the frame still draws V2 until the fight ends")
-    local win = openTab(ns, "player", 4)
-    local resets = sectionAction(win, "Reset section")
-    T.eq(#resets, 1, "the footer's Reset section")
-    for i, r in ipairs(resets) do
-        T.eq(r.o.disabled(), true, i .. ": off while Porcelain is chosen")
-        r.hit:GetScript("OnClick")(r.hit)
-    end
-    for _, f in ipairs(sectionAction(win, "Follow global")) do
-        T.eq(f.o.disabled(), true, "Follow global off too")
-        f.hit:GetScript("OnClick")(f.hit)
-    end
-    T.falsy(L.UseGlobal("player", st, "power.alpha", function(k) return P.Reset(k) end), "Use global refused")
-    T.eq(select(1, L.ResetSection("player", st, "health", function(k) return P.Reset(k) end)), 0,
-        "Reset section refused")
-    T.isnil(L.Source("player", st, "power.alpha"), "no source tag offers Use global")
-    T.isnil(rawget(st, L.FOLLOW_KEY), "no follow mark written")
-    for k, v in pairs(mine) do T.eq(rawget(st, k), v, k .. " kept in the fight") end
-    T.falsy(L.Editable("player", st), "no link edit while Porcelain is chosen")
-    fight(false)
-    for k, v in pairs(mine) do T.eq(rawget(st, k), v, k .. " kept after it") end
-    ns.Workspace.Close()
-end)
-
 -- High: a picker moved and cancelled, and a slider moved and brought back, on a sparse store
 -- with Daylight UI's player frame off.
 T.test("p3 global review2: a cancelled picker or a slider moved and returned leaves a sparse store byte-identical", function()
@@ -1076,8 +1016,8 @@ T.test("p3 global review2: a cancelled picker or a slider moved and returned lea
 
     -- The inherited power well: away, back, away again, Cancel.
 
-    local win = openTab(ns, "player", 4)
-    local well = find(win, "Power well color")
+    local win = openTab(ns, "player", 3)
+    local well = find(win, "Power background color")
     local start = well.o.get()
     well.hit:GetScript("OnClick")(well.hit)
     picker.move(0.9, 0.1, 0.1)
@@ -1161,8 +1101,8 @@ T.test("p3 global review2: cancelling a picker on a near-equal global color keep
     local L, st = ns.Links, store(ns)
     setGlobal(ns, "unit.powerTrack", { 0.20005, 0.40004, 0.60003 })
     local picker = gamePicker()
-    local win = openTab(ns, "player", 4)
-    local well = find(win, "Power well color")
+    local win = openTab(ns, "player", 3)
+    local well = find(win, "Power background color")
     T.eq(well.src.text:GetText(), "Global", "fixture: inherited")
     well.hit:GetScript("OnClick")(well.hit)
     picker.move(0.9, 0.1, 0.1)
@@ -1233,7 +1173,7 @@ T.test("p3 global review2: the source tag is placed again on resize and leaves a
     local ws = ns.mod.db.instances.workspace or {}
     ns.mod.db.instances.workspace = ws
     ws.w, ws.h = 1600, 960
-    local win = openTab(ns, "player", 4)
+    local win = openTab(ns, "player", 3)
     local shadow = find(win, "Shadow opacity")
     local right0, x0 = shadow.src.right, select(4, shadow.src.frame:GetPoint(1))
     ws.w = 1250
@@ -1241,7 +1181,7 @@ T.test("p3 global review2: the source tag is placed again on resize and leaves a
     local right1, x1 = shadow.src.right, select(4, shadow.src.frame:GetPoint(1))
     T.truthy(right1 < right0, "fixture: the line narrowed")
     ns.Workspace.Close()
-    win = openTab(ns, "player", 4)
+    win = openTab(ns, "player", 3)
     local fresh = find(win, "Shadow opacity")
     T.eq(fresh.src.right, right1, "fixture: a fresh window at the new width")
     T.near(x1, select(4, fresh.src.frame:GetPoint(1)), 1e-6, "the tag sits where a fresh layout puts it")
@@ -1275,7 +1215,7 @@ T.test("p3 global review2: a delayed color gesture never writes to another selec
     local pick
     W.OpenColorPicker = function(_, onChange) pick = onChange end
     WP.SelectText("amount")
-    local win = openTab(ns, "player", 4)
+    local win = openTab(ns, "player", 3)
     local swatch = find(win, "Text shadow color")
     T.truthy(swatch, "the selected text's shadow color")
     swatch.hit:GetScript("OnClick")(swatch.hit)
@@ -1293,7 +1233,7 @@ T.test("p3 global review2: a delayed color gesture never writes to another selec
 
     setGlobal(ns, "unit.powerTrack", { 0.3, 0.3, 0.3 })
     win = openTab(ns, "general", 2)
-    local g = find(win, "Power well color")
+    local g = find(win, "Power background color")
     W.OpenColorPicker = function(_, onChange) pick = onChange end
     g.hit:GetScript("OnClick")(g.hit)
     pick({ 0.9, 0.1, 0.1 })
@@ -1362,7 +1302,7 @@ T.test("p3 global review2: a secret local bloom opacity falls back in the repain
     local ok, err = pcall(function()
         ns.Player.Colors()
         ns.Player.Apply()
-        local win = openTab(ns, "player", 4)
+        local win = openTab(ns, "player", 3)
         ns.Workspace.Layout()
         T.truthy(find(win, "Bloom opacity"), "the Appearance page opens")
         ns.Workspace.Close()

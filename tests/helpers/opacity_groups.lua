@@ -21,7 +21,6 @@ return function(id)
         end
         O.check(O.page(w, id, { tabs = tabs }), {
             { "^Auras / .* / Row opacity", "the whole row's, over the icon look's own", all = true },
-            { "^Auras / Crowd control / Icon opacity", "the same", all = true },
-            { "^Dispel / Health highlight / ", "the sample's debuffs are shown by the square; GroupHeader.lua gives the value on as it is" } })
+            { "^Auras / Crowd control / Icon opacity", "the same", all = true } })
     end)
 end

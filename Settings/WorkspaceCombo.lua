@@ -1,6 +1,6 @@
--- The Target page's Combo points tab (docs/tasks/p2-combo.yaml): for the Target's row, then the
--- nameplate's, the switch, the pips' width, height, spacing and place, then each layer PenUltimate UI
--- draws with its color, opacity and size. PenUltimate UI's controls go through Daylight.SetOwn with a
+-- The Target page's Combo points tab (docs/tasks/p2-combo.yaml): the switch, the pips' width, height,
+-- spacing and place, then each layer PenUltimate UI draws with its color, opacity and size. The same for the
+-- row under a nameplate, which the Enemy nameplates page shows (plateRows). PenUltimate UI's controls go through Daylight.SetOwn with a
 -- reset mark. The pips' size, spacing and place and the fill's colors are Daylight UI's own
 -- settings, shown here as its rows; the side, stretch and full color stay on its page. Opening the
 -- tab writes nothing.
@@ -93,6 +93,11 @@ local function native(path, label, kind, desc, scope, range)
         mark = " (Daylight UI)", desc = desc })
 end
 
+-- The points' own size, which Daylight UI's rows call a pip's.
+local function size(path, name)
+    return Workspace.Consumed("UnitFrames", path, { name = name, kind = "slider", mark = " (Daylight UI)", desc = SIZE_REACH })
+end
+
 -- The nameplate rows' names are short, so they stand whole beside their sliders.
 local function named(name, scope, path, kind, desc, bars)
     return Workspace.Consumed(scope, path, { name = name, kind = kind, bars = bars, desc = desc })
@@ -114,6 +119,11 @@ local PLATE_REACH = "Daylight UI's nameplate setting: it stays when PenUltimate 
 
 local GLOW = function() return { { "pigment", "Combo point color (Daylight UI)" }, { "custom", "Custom" } } end
 
+-- The hatch's other settings show once its opacity is over 0.
+local function hatched(key, make)
+    return Workspace.ShownWhen(function() return Workspace.Over0(ns.Get("combo." .. key)) end, make)
+end
+
 local function noHatch() return not ns.Switch("combo.hatch", true) end
 local function pigmentGlow() return ns.Get("combo.glowSource") ~= "custom" end
 
@@ -122,11 +132,10 @@ local K = ns.Combo.PLATE_KEYS
 local function plateNoHatch() return not ns.Switch("combo." .. K.hatch, true) end
 local function platePigmentGlow() return ns.Get("combo." .. K.glowSource) ~= "custom" end
 
--- The nameplate rows, a fresh set for each page that shows them, in the Target's order: the
+-- The nameplate rows, in the Target's order: the
 -- Daylight UI's switch for the row; its width, height, spacing and place; then the fill, housing, edge,
 -- shadow and stroke. Daylight UI's own settings drive what it has (whether the row shows, the pips'
--- height and spacing, the fill's colors); PenUltimate UI's plate* settings the rest. The Enemy
--- nameplates page shows them too, so they are there with PenUltimate UI's Target off.
+-- height and spacing, the fill's colors); PenUltimate UI's plate* settings the rest.
 
 -- Retail's row is your class's resource, whose colors are Daylight UI's own on its Class resources page.
 
@@ -148,13 +157,13 @@ local function plateRows()
             "Moves the row up or down from its place at the health bar. The cast bar stays where Daylight UI puts it.") },
         "Plate fill",
         fill,
-        { percent("Plate fill height (% of the pip)", K.track, nil, 10), percent("Plate fill opacity (%)", K.trackAlpha) },
-        { check("Plate hatch", K.hatch, "Faint diagonal lines over the lit fill."),
-          swatch("Plate hatch color", K.hatchColor, P.hatch, plateNoHatch),
-          percent("Plate hatch opacity (%)", K.hatchAlpha, plateNoHatch) },
-        { amount("Plate hatch spacing (px)", K.hatchPitch, 3, 16, 1, plateNoHatch) },
-        "Plate housing",
-        { swatch("Plate housing color", K.housingColor, P.housing), percent("Plate housing opacity (%)", K.housingAlpha) },
+        { percent("Plate fill height (% of the point)", K.track, nil, 10), percent("Plate fill opacity (%)", K.trackAlpha) },
+        { percent("Plate diagonal line opacity (%)", K.hatchAlpha, nil, nil, "Faint diagonal lines over the lit fill. 0 draws none."),
+          hatched(K.hatchAlpha, check("Plate diagonal lines", K.hatch)),
+          hatched(K.hatchAlpha, swatch("Plate diagonal line color", K.hatchColor, P.hatch, plateNoHatch)) },
+        { hatched(K.hatchAlpha, amount("Plate diagonal line spacing (px)", K.hatchPitch, 3, 16, 1, plateNoHatch)) },
+        "Plate backing",
+        { swatch("Plate backing color", K.housingColor, P.housing), percent("Plate backing opacity (%)", K.housingAlpha) },
         "Plate edge",
         { swatch("Plate edge color", K.edgeColor, P.edge), percent("Plate edge opacity (%)", K.edgeAlpha),
           amount("Plate edge size (px)", K.edgeSize, 0, 3) },
@@ -170,13 +179,13 @@ local function plateRows()
 end
 
 -- The Target's rows: the switch; the pips' width, height, spacing and place (Daylight UI's own
--- settings); then the fill, housing, edge, shadow and stroke. The nameplate's set follows. No
+-- settings); then the fill, housing, edge, shadow and stroke. No
 -- number is drawn on the pips (owner, 2026-12-18).
 
 local spec = {
     { switch },
     "Size and place",
-    { native("combo.size", "Pip width", nil, SIZE_REACH), native("combo.height", "Pip height", nil, SIZE_REACH),
+    { size("combo.size", "Combo point width"), size("combo.height", "Combo point height"),
       native("combo.gap", "Combo point spacing", nil, SIZE_REACH) },
     { native("combo.x", "Combo points left / right", nil, SIZE_REACH),
       native("combo.y", "Combo points up / down", nil, "Moves the row away from the frame. It stops where the row meets the frame or its "
@@ -184,12 +193,12 @@ local spec = {
     "Fill",
     { native("combo.colorMode", "Combo point colors", "dropdown", COLOR_REACH),
       native("combo.color", "Combo point color", "color", COLOR_REACH), texture("combo.media.bar", "UnitFrames", SIZE_REACH) },
-    { percent("Fill height (% of the pip)", "track", nil, 10), percent("Fill opacity (%)", "trackAlpha") },
-    { check("Hatch", "hatch", "Faint diagonal lines over the lit fill."),
-      swatch("Hatch color", "hatchColor", S.hatch, noHatch), percent("Hatch opacity (%)", "hatchAlpha", noHatch) },
-    { amount("Hatch spacing (px)", "hatchPitch", 3, 16, 1, noHatch) },
-    "Housing",
-    { swatch("Housing color", "housingColor", S.housing), percent("Housing opacity (%)", "housingAlpha") },
+    { percent("Fill height (% of the point)", "track", nil, 10), percent("Fill opacity (%)", "trackAlpha") },
+    { percent("Diagonal line opacity (%)", "hatchAlpha", nil, nil, "Faint diagonal lines over the lit fill. 0 draws none."),
+      hatched("hatchAlpha", check("Diagonal lines", "hatch")), hatched("hatchAlpha", swatch("Diagonal line color", "hatchColor", S.hatch, noHatch)) },
+    { hatched("hatchAlpha", amount("Diagonal line spacing (px)", "hatchPitch", 3, 16, 1, noHatch)) },
+    "Backing",
+    { swatch("Backing color", "housingColor", S.housing), percent("Backing opacity (%)", "housingAlpha") },
     "Edge",
     { swatch("Edge color", "edgeColor", S.edge), percent("Edge opacity (%)", "edgeAlpha"),
       amount("Edge size (px)", "edgeSize", 0, 4) },
@@ -201,9 +210,7 @@ local spec = {
         "Combo point color: each pip's own color from Daylight UI, its full color included. Custom: one color."),
       swatch("Stroke custom color", "glowColor", S.pigment, pigmentGlow) },
     { percent("Stroke opacity (%)", "glowAlpha"), amount("Stroke size (px)", "glowSize", 0, 4) },
-    "Nameplate",
 }
-for _, r in ipairs(plateRows()) do spec[#spec + 1] = r end
 
 local rows = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
     changed = changed, set = function() end, defaults = {} }).rows(spec)

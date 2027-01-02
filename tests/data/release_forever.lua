@@ -541,7 +541,7 @@ return {
        ["Mailbox"]={},
        ["NPC"]={},
        ["Nameplates"]={},
-       ["PinnoUI"]={
+       ["PenUltimateUI"]={
         ["comic"]=1,
         ["druidBars"]={
          ["schema"]=1,
@@ -3451,24 +3451,24 @@ return {
     ["infopanel.threat"]="TOPRIGHT DaylightUIInfoPanel TOPLEFT -30.0 0.0 182.0 x 100.0 scale 1",
     ["infopanel.tracker"]="248.0 x 160.0 scale 1",
     ["infopanel.xp"]="0.0 -566.7 207.0 x 16.0 scale 1",
-    ["plugin.PinnoUI.arena"]="668.0 25.0 175.0 x 130.0 scale 1",
-    ["plugin.PinnoUI.bossdown"]="CENTER UIParent CENTER 0.0 330.0 320.0 x 200.0 scale 1",
-    ["plugin.PinnoUI.combattext.heal"]="CENTER UIParent CENTER 150.0 98.5 108.3 x 25.0 scale 1",
-    ["plugin.PinnoUI.combattext.hit"]="CENTER UIParent CENTER 0.0 230.0 108.3 x 25.0 scale 1",
-    ["plugin.PinnoUI.combattext.hurt"]="CENTER UIParent CENTER -150.0 98.5 108.3 x 25.0 scale 1",
-    ["plugin.PinnoUI.focus"]="511.7 -82.5 175.0 x 50.8 scale 1",
-    ["plugin.PinnoUI.meter.main"]="889.2 -423.3 333.3 x 230.0 scale 1",
-    ["plugin.PinnoUI.party"]="-546.7 127.5 241.7 x 321.7 scale 1",
-    ["plugin.PinnoUI.pet"]="-315.8 -274.2 123.3 x 28.3 scale 1",
-    ["plugin.PinnoUI.player"]="-225.0 -205.0 305.0 x 86.7 scale 1",
-    ["plugin.PinnoUI.raid"]="CENTER UIParent CENTER -640.0 160.0 205.0 x 228.3 scale 1",
-    ["plugin.PinnoUI.raid10"]="-800.0 -110.0 205.0 x 228.3 scale 1",
-    ["plugin.PinnoUI.raid20"]="-690.0 -70.0 728.3 x 170.0 scale 1",
-    ["plugin.PinnoUI.raid40"]="-690.0 -70.0 728.3 x 170.0 scale 1",
-    ["plugin.PinnoUI.target"]="225.0 -205.0 305.0 x 86.7 scale 1",
-    ["plugin.PinnoUI.targettarget"]="460.8 -185.8 133.3 x 19.2 scale 1",
-    ["plugin.PinnoUI.threat"]="644.2 -289.2 233.3 x 165.0 scale 1",
-    ["plugin.PinnoUI.xp"]="0.0 -548.3 393.3 x 16.7 scale 1",
+    ["plugin.PenUltimateUI.arena"]="668.0 25.0 175.0 x 130.0 scale 1",
+    ["plugin.PenUltimateUI.bossdown"]="CENTER UIParent CENTER 0.0 330.0 320.0 x 200.0 scale 1",
+    ["plugin.PenUltimateUI.combattext.heal"]="CENTER UIParent CENTER 150.0 98.5 108.3 x 25.0 scale 1",
+    ["plugin.PenUltimateUI.combattext.hit"]="CENTER UIParent CENTER 0.0 230.0 108.3 x 25.0 scale 1",
+    ["plugin.PenUltimateUI.combattext.hurt"]="CENTER UIParent CENTER -150.0 98.5 108.3 x 25.0 scale 1",
+    ["plugin.PenUltimateUI.focus"]="511.7 -82.5 175.0 x 50.8 scale 1",
+    ["plugin.PenUltimateUI.meter.main"]="889.2 -423.3 333.3 x 230.0 scale 1",
+    ["plugin.PenUltimateUI.party"]="-546.7 127.5 241.7 x 321.7 scale 1",
+    ["plugin.PenUltimateUI.pet"]="-315.8 -274.2 123.3 x 28.3 scale 1",
+    ["plugin.PenUltimateUI.player"]="-225.0 -205.0 305.0 x 86.7 scale 1",
+    ["plugin.PenUltimateUI.raid"]="CENTER UIParent CENTER -640.0 160.0 205.0 x 228.3 scale 1",
+    ["plugin.PenUltimateUI.raid10"]="-800.0 -110.0 205.0 x 228.3 scale 1",
+    ["plugin.PenUltimateUI.raid20"]="-690.0 -70.0 728.3 x 170.0 scale 1",
+    ["plugin.PenUltimateUI.raid40"]="-690.0 -70.0 728.3 x 170.0 scale 1",
+    ["plugin.PenUltimateUI.target"]="225.0 -205.0 305.0 x 86.7 scale 1",
+    ["plugin.PenUltimateUI.targettarget"]="460.8 -185.8 133.3 x 19.2 scale 1",
+    ["plugin.PenUltimateUI.threat"]="644.2 -289.2 233.3 x 165.0 scale 1",
+    ["plugin.PenUltimateUI.xp"]="0.0 -548.3 393.3 x 16.7 scale 1",
     ["procs.anchor"]="-43.3 50.0 640.0 x 640.0 scale 1",
     ["qol.afk"]="LEFT 340.0 x 200.0 scale 1",
     ["qol.flight"]="TOP 320.0 x 74.0 scale 1",
@@ -3485,13 +3485,13 @@ return {
     ["unitframes.focusCastbar"]="413.3 -120.0 153.3 x 20.0 scale 1",
     ["unitframes.focusPortrait"]="LEFT DaylightUIFrame_focus RIGHT 12.0 0.0 40.0 x 40.0 scale 1",
     ["unitframes.focusPower"]="TOP DaylightUIFrame_focus BOTTOM 0.0 -14.0 scale 1",
-    ["unitframes.focustarget"]="LEFT PinnoUIFocusFrame RIGHT 48.0 0.0 93.3 x 21.7 scale 1",
+    ["unitframes.focustarget"]="LEFT PenUltimateUIFocusFrame RIGHT 48.0 0.0 93.3 x 21.7 scale 1",
     ["unitframes.healermana"]="-965.0 90.0 190.0 x 86.0 scale 1",
     ["unitframes.leader"]="-1058.3 0.0 16.0 x 44.0 scale 1",
     ["unitframes.party"]="-486.7 66.7 215.0 x 314.0 scale 1",
     ["unitframes.personal"]="TOP 150.0 x 11.7 scale 1",
     ["unitframes.pet"]="-225.0 -251.7 290.0 x 23.3 scale 1",
-    ["unitframes.pettarget"]="RIGHT PinnoUIPetFrame LEFT -48.0 0.0 93.3 x 21.7 scale 1",
+    ["unitframes.pettarget"]="RIGHT PenUltimateUIPetFrame LEFT -48.0 0.0 93.3 x 21.7 scale 1",
     ["unitframes.player"]="-225.0 -203.3 290.0 x 30.0 scale 1",
     ["unitframes.playerCastbar"]="-156.7 -230.8 153.3 x 16.7 scale 1",
     ["unitframes.playerPortrait"]="-225.0 -199.2 40.2 x 40.2 scale 1",
@@ -3544,7 +3544,7 @@ return {
       ["lfg"]={},
       ["lootLog"]={},
       ["mailName"]="Tester",
-      ["profile"]="PinnoUI",
+      ["profile"]="PenUltimateUI",
       ["repairHere"]=true,
       ["statLast"]={
        ["ap"]=0,
@@ -3579,15 +3579,15 @@ return {
     ["notesSeen"]="3.5.2",
     ["oneStandard"]=true,
     ["profileData"]={
-     ["PinnoUI"]={
+     ["PenUltimateUI"]={
       ["ahDisenchant1"]=true,
       ["backs1"]=true,
       ["barEnds1"]=true,
       ["bgTimersOff1"]=true,
       ["classReminders1"]=true,
       ["fromPack"]={
-       ["id"]="PinnoUI",
-       ["name"]="PinnoUI",
+       ["id"]="PenUltimateUI",
+       ["name"]="PenUltimateUI",
       },
       ["general"]={
        ["accent"]="customGradient",
@@ -3627,7 +3627,7 @@ return {
         ["height"]=0.90000000000000002,
        },
        ["fadeEngine"]=8,
-       ["font"]="lsm:PinnoUI 600",
+       ["font"]="lsm:Comic Text",
        ["frameAnchors"]={},
        ["frameGroups"]={
         ["unitframes.player"]=1,
@@ -4444,7 +4444,7 @@ return {
         },
         ["width"]=140,
        },
-       ["PinnoUI"]={
+       ["PenUltimateUI"]={
         ["actionbars"]={
          ["panelAlpha"]=0,
         },
@@ -5373,7 +5373,7 @@ return {
          },
          ["showLevel"]=false,
          ["sizes"]={
-          ["PinnoUI:party"]={
+          ["PenUltimateUI:party"]={
            ["height"]=37,
            ["powerHeight"]=5,
            ["spacing"]=40,
@@ -5390,7 +5390,7 @@ return {
           },
          },
          ["stripHeight"]=8,
-         ["style"]="PinnoUI:party",
+         ["style"]="PenUltimateUI:party",
          ["width"]=215,
         },
         ["partyCastbar"]={
@@ -6020,67 +6020,67 @@ return {
         [1]=0,
         [2]=-566.66669999999999,
        },
-       ["plugin.PinnoUI.arena"]={
+       ["plugin.PenUltimateUI.arena"]={
         [1]=668,
         [2]=25,
        },
-       ["plugin.PinnoUI.boss"]={
+       ["plugin.PenUltimateUI.boss"]={
         [1]=728,
         [2]=-88,
        },
-       ["plugin.PinnoUI.focus"]={
+       ["plugin.PenUltimateUI.focus"]={
         [1]=511.66669999999999,
         [2]=-82.5,
        },
-       ["plugin.PinnoUI.healermana"]={
+       ["plugin.PenUltimateUI.healermana"]={
         [1]=-965,
         [2]=90,
        },
-       ["plugin.PinnoUI.meter.main"]={
+       ["plugin.PenUltimateUI.meter.main"]={
         [1]=889.16660000000002,
         [2]=-423.33330000000001,
        },
-       ["plugin.PinnoUI.party"]={
+       ["plugin.PenUltimateUI.party"]={
         [1]=-546.66669999999999,
         [2]=127.5,
        },
-       ["plugin.PinnoUI.pet"]={
+       ["plugin.PenUltimateUI.pet"]={
         [1]=-315.83330000000001,
         [2]=-274.16669999999999,
        },
-       ["plugin.PinnoUI.player"]={
+       ["plugin.PenUltimateUI.player"]={
         [1]=-225,
         [2]=-205,
        },
-       ["plugin.PinnoUI.player.power"]={
+       ["plugin.PenUltimateUI.player.power"]={
         [1]=-315.83330000000001,
         [2]=-5,
        },
-       ["plugin.PinnoUI.raid10"]={
+       ["plugin.PenUltimateUI.raid10"]={
         [1]=-800,
         [2]=-110,
        },
-       ["plugin.PinnoUI.raid20"]={
+       ["plugin.PenUltimateUI.raid20"]={
         [1]=-690,
         [2]=-70,
        },
-       ["plugin.PinnoUI.raid40"]={
+       ["plugin.PenUltimateUI.raid40"]={
         [1]=-690,
         [2]=-70,
        },
-       ["plugin.PinnoUI.target"]={
+       ["plugin.PenUltimateUI.target"]={
         [1]=225,
         [2]=-205,
        },
-       ["plugin.PinnoUI.targettarget"]={
+       ["plugin.PenUltimateUI.targettarget"]={
         [1]=460.83330000000001,
         [2]=-185.83330000000001,
        },
-       ["plugin.PinnoUI.threat"]={
+       ["plugin.PenUltimateUI.threat"]={
         [1]=644.16660000000002,
         [2]=-289.16669999999999,
        },
-       ["plugin.PinnoUI.xp"]={
+       ["plugin.PenUltimateUI.xp"]={
         [1]=0,
         [2]=-548.33330000000001,
        },
@@ -10912,7 +10912,7 @@ return {
        ["Mailbox"]={},
        ["NPC"]={},
        ["Nameplates"]={},
-       ["PinnoUI"]={
+       ["PenUltimateUI"]={
         ["actionbars"]={
          ["borderCustom"]={
           [1]=0.25,
@@ -16409,5 +16409,5 @@ return {
    },
   },
  },
- ["version"]="0.1.0-beta24",
+ ["version"]="0.1.0-beta26",
 }

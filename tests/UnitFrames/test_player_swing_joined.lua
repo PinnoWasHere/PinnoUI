@@ -670,7 +670,7 @@ end)
 local function swingTab(ns)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(7)
+    ns.Workspace.SelectTab(6)
     win = ns.Workspace.Window()
     local out = {}
     for _, row in ipairs(win.page.rows) do
@@ -689,8 +689,7 @@ T.test("swing joined: a hand on its own's controls are live where they act, or o
     T.falsy(off("Hand fills from the right") or off("Icon") or off("Text size") or off("Width"), "honored, so live")
     T.truthy(off("Height") and c["Height"].o.reason():find("thickness"), "the thickness sizes it, said why")
     T.eq(rawget(ns.Layout.Store("player"), "swingMain.height"), 20 / 1.2, "the stored height kept")
-    T.truthy(off("Weapon icons") and c["Weapon icons"].o.reason():find("Two lanes"))
-    T.truthy(off("Gap between hands") and c["Gap between hands"].o.reason():find("Two lanes"))
+    for _, l in ipairs({ "Weapon icons", "Gap between hands" }) do T.truthy(c[l].o.hidden(), l .. " is the two lanes'") end
 
     -- A disabled slider shows its reason in the game tooltip.
 
@@ -714,6 +713,7 @@ T.test("swing joined: a hand on its own's controls are live where they act, or o
     c = swingTab(ns)
     T.falsy(off("Height"), "live under the two lanes")
     T.isnil(c["Height"].o.reason())
+    T.falsy(c["Gap between hands"].o.hidden())
     T.truthy(off("Gap between hands") and c["Gap between hands"].o.reason():find("both hands"),
         "no gap to set with the main hand on its own, said why")
     ns.Workspace.Close()

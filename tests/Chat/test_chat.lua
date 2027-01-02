@@ -1668,7 +1668,7 @@ T.test("chat settings: the retired field motion controls are gone; their stored 
     end
     ns.Workspace.SelectTab(2)
     text = table.concat(pageLabels(win), "|")
-    T.truthy(text:find("Primary corner weight", 1, true) and text:find("Secondary corner weight", 1, true), text)
+    T.truthy(text:find("Main corner thickness", 1, true) and text:find("Other corner thickness", 1, true), text)
     ns.Workspace.Close()
 end)
 

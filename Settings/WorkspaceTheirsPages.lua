@@ -100,9 +100,9 @@ Workspace.AddModule({
         section("lists", "Aura lists", { { "UnitFrames.auralists", REST } }, frame, nil, "unseen"),
         section("colors", "Heals and dispels", { { "UnitFrames.colors", "Heals and shields", "Dispel types", "Dead, offline and NPCs", "Aggro", "Ghost bar" } },
             frame, nil, "unseen"),
-        section("range", "Range", { { "UnitFrames.extras", "Range fade" } }, frame, nil, "unseen"),
-        sampled("casts", "Cast bars", { { "UnitFrames.castbars", REST } }, "UnitFrames.castbars", 160, "allunits", "Cast bar fill"),
-        section("leader", "Leader tools", { { "UnitFrames.leader", REST } }, frame, nil, "unseen"),
+        -- The cast bars' cards stand only while Daylight UI draws one.
+        section("range", "Range and leader tools", { { "UnitFrames.extras", "Range fade" }, { "UnitFrames.leader", REST }, { "UnitFrames.castbars", REST } },
+            frame, nil, "unseen"),
     },
 })
 
@@ -166,7 +166,8 @@ Workspace.AddModule({
     id = "personal", label = "Personal display", subtitle = "Your health and power under your character",
     enabled = "personal.enabled", switch = personalSwitch,
     tabs = {
-        sampled("shows", "What shows", { { PERSONAL, "Personal display", "Combo points", "Docked bars", REST } }, PERSONAL, 200, "personal", "Bars", "bars"),
+        sampled("shows", "What shows", { { PERSONAL, "Personal display", "Combo points", "Docked bars", REST },
+            { "UnitFrames.extras", "Combo points", only = { ["combo.border"] = true }, titles = { ["Combo points"] = "Combo point border" } } }, PERSONAL, 200, "personal", "Bars", "bars"),
         sampled("bars", "Bars and text", { { PERSONAL, "Bars", "Text" }, { PERSONAL, "Border and shadow", shown = theirLook },
             { PERSONAL, "Bar animation" } }, PERSONAL, 200, "personal", "Bars"),
         look,

@@ -155,11 +155,11 @@ end)
 
 T.test("meter settings: Accents shows with the Panel window style alone, its card with it", function()
     local ns = open()
-    local ACCENTS = { "#Accents", "Primary reach", "Secondary reach", "Primary corner length", "Secondary corner length",
-        "Primary corner weight", "Secondary corner weight", "Background", "Accents" }
+    local ACCENTS = { "#Accents", "Main corner width", "Other corner width", "Main corner height", "Other corner height",
+        "Main corner thickness", "Other corner thickness", "Background", "Accents" }
     local c = page(ns, "meters", 4)
     for _, label in ipairs(ACCENTS) do T.falsy(shown(c[label]), label .. ": the outlined window draws none") end
-    T.truthy(shown(c["Edge emphasis"]) and shown(c["Border size"]) and shown(c["#Outlined window"]))
+    T.truthy(shown(c["Edge strength"]) and shown(c["Border size"]) and shown(c["#Outlined window"]))
     set(ns, "headerStyle", "readout")
     c = page(ns, "meters", 4)
     T.truthy(shown(c["Accents"]), "the readout's separator reads the Accents opacity")

@@ -549,7 +549,7 @@ T.test("controls seal rows: plan 2.4's choices are Seals, every other multi-choi
             end
         end
     end
-    T.eq(kindOf("player", "Chromatic colors"), "seal", "Player health source")
+    T.eq(kindOf("player", "Fill colors"), "seal", "Player health source")
     T.eq(kindOf("party", "Color source"), "seal", "Party fill source")
     T.eq(kindOf("portraits", "Shape"), "seal", "portrait housing")
     T.eq(kindOf("portraits", "Edge color"), "seal", "portrait edge color")

@@ -86,21 +86,23 @@ T.test("reveal: every part of every preview opens a place that exists", function
     hands()
     ns.Workspace.StepAhead = function() return false end
     DaylightUI:Set("general", "sct.kinds.other.stream", "hits")       -- a place no message comes at has no part and no card
+    DaylightUI:Set("ActionBars", "look.back", true)     -- a bar panel, whose rows show while it does
     ns.Workspace.Open("general")
     local win, seen, pages = ns.Workspace.Window(), 0, {}
     local marked
     local mark = win.search.Mark
 
-    -- A meter's page shows the rows of the header style picked: a part of the other style is looked for under it.
+    -- A meter's page shows the rows of the header style picked, and the data bar's those of its look: a part of the other one is looked
+    -- for under it.
 
     local function reveal(to)
-        for _, look in ipairs(to.page == "meters" and { "totals", "readout" } or { "" }) do
-            if look ~= "" then
-                ns.Meter.Set("main", "headerStyle", look)
-                ns.Workspace.Refresh()
-            end
+        local looks = to.page == "meters" and { "totals", "readout" } or to.page == "databar" and { "leaning", "daylight" } or { "" }
+        for i, look in ipairs(looks) do
+            if to.page == "meters" then ns.Meter.Set("main", "headerStyle", look) end
+            if to.page == "databar" then ns.Daylight.SetOwn("databar.look", look) end
+            if look ~= "" then ns.Workspace.Refresh() end
             local ok = ns.Workspace.Reveal(to)
-            if marked or not ok or look == "readout" or look == "" then return ok end
+            if marked or not ok or i == #looks then return ok end
         end
     end
     function win.search:Mark(parent, x, y, ...)
@@ -116,7 +118,11 @@ T.test("reveal: every part of every preview opens a place that exists", function
                 marked = nil
                 T.truthy(reveal(part.to), at)
                 T.eq(where(ns), id .. "/" .. section, at)
-                T.eq(marked ~= nil, name ~= nil, at .. ": marked")
+
+                -- The name inside the body makes way for the name rail, and its row with it: no press reaches it then.
+
+                local away = name == "Show name" and not marked
+                T.truthy(away or (marked ~= nil) == (name ~= nil), at .. ": marked")
                 if marked then
                     local hit
                     for _, row in ipairs(win.page.rows) do
@@ -233,7 +239,7 @@ T.test("reveal: the part follows its size, goes with it when hidden, and the sma
     win.world.ready = true
     local f = I.Frame()
     local at = point(ns, f.power)
-    T.eq(at.part.to.row, "Power strip", "the power bar lies in no other part's way")
+    T.eq(at.part.to.row, "Power fill", "the power bar lies in no other part's way")
     local h = at.h
     ns.Player.Set("powerHeight", 30)
     ns.Workspace.Refresh()

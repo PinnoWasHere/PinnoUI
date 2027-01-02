@@ -466,3 +466,24 @@ T.test("actionbars: the held look is the Cooldown Manager's too unless it has it
     skin.Configure()
     T.eq(skin.LookFor("cdm").border, 5, "its own field wins")
 end)
+
+T.test("action bars: the page's rows stand only where they change something", function()
+    local w = require("bars_parity").load()
+    local function shown()
+        local out = {}
+        w:open("actionbars", "Look")
+        for _, e in ipairs(w:controls()) do out[e.section .. " / " .. e.label] = not (e.c.o.hidden and e.c.o.hidden()) end
+        return out
+    end
+    local PANEL, SIZE = "Bar panel / Panel fill color", "Action button border / Border thickness (px)"
+    w.ns.Daylight.SetOwn("actionbars.style", "lean")
+    T.truthy(not shown()[PANEL], "no bar has a panel")
+    w.DUI:Set("ActionBars", "barLooks.bar2.back", true)
+    T.truthy(shown()[PANEL], "the second bar has one")
+    T.truthy(not shown()[SIZE], "Leaning keys have a line of their own")
+    w.ns.Daylight.SetOwn("actionbars.style", "page")
+    T.truthy(not shown()[PANEL], "a comic page has its own color")
+    T.truthy(shown()[SIZE], "the Cooldown Manager's icons wear it beside a comic page")
+    w.ns.Daylight.SetOwn("actionbars.style", "plain")
+    T.truthy(shown()[SIZE] and shown()[PANEL], "plain buttons wear it")
+end)

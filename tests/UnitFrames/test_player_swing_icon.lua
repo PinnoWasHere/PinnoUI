@@ -154,7 +154,7 @@ T.test("swing icon: its controls are live with the icon on, each with a reset", 
     local _, ns = load({ set = { ["swingMain.detach"] = true } })
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(7)
+    ns.Workspace.SelectTab(6)
     win = ns.Workspace.Window()
     local c = {}
     for _, row in ipairs(win.page.rows) do

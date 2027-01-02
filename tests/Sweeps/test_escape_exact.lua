@@ -72,7 +72,7 @@ T.test("escape exact: a unit with no saved table gets none from a cancelled text
 end)
 
 T.test("escape exact: either end of a plate's face gradient cancelled leaves the set following the unit", function()
-    for _, label in ipairs({ "Face gradient: light end", "Face gradient: dark end" }) do
+    for _, label in ipairs({ "Health bar gradient: light end", "Health bar gradient: dark end" }) do
         local _, ns = stub.LoadPlugin({ module = true, nameplates = true })
         ns.Daylight.SetOwn("plates.enabled", true)
         local was, source = rawget(ns.mod.db.plates, "other"), ns.Plates.Opt("faceSource", "other")
@@ -193,7 +193,7 @@ T.test("escape exact: Escape after combat made the Player's store mid-typing kee
     T.isnil(ns.Layout.Peek("player"))
     stub.EnterCombat()
     ns.Daylight.SetOwn("player.enabled", true)
-    open(ns, "player", 5)
+    open(ns, "player", 4)
     local c = find(ns, "Opacity")
     T.isnil(ns.Layout.Peek("player"), "nothing stored before typing")
     c.field:SetFocus()
@@ -240,9 +240,9 @@ end
 
 -- A number in the fade table and one followed key: the two ways a binder stores.
 local ROWS = {
-    { tab = 5, label = "Opacity", get = function(s) return s.fade and s.fade.opacity end, first = "50", last = "70", saved = 0.7,
+    { tab = 4, label = "Opacity", get = function(s) return s.fade and s.fade.opacity end, first = "50", last = "70", saved = 0.7,
         other = function() return { fade = { opacity = 0.4 } } end, kept = 0.4 },
-    { tab = 6, label = "Cast bar height", get = function(s) return rawget(s, "cast.height") end, first = "20", last = "24", saved = 24,
+    { tab = 5, label = "Cast bar height", get = function(s) return rawget(s, "cast.height") end, first = "20", last = "24", saved = 24,
         other = function() return { ["cast.height"] = 31 } end, kept = 31 },
 }
 
@@ -349,7 +349,7 @@ local function keys(t)
 end
 
 T.test("gesture store: the first value typed again after the store went live saves nothing", function()
-    for _, row in ipairs({ { 5, "Opacity", "50" }, { 4, "Health background color", "#112233" } }) do
+    for _, row in ipairs({ { 4, "Opacity", "50" }, { 3, "Health background color", "#112233" } }) do
         local ns, c, start = wentLive(unpack(row))
         local first = type(start) == "table" and ns.Style.ToHex(start) or tostring(start)
         local s = ns.Layout.Peek("player")
@@ -373,7 +373,7 @@ T.test("gesture store: a value typed that the live store already holds replaces 
 end)
 
 T.test("gesture store: a color typed before the store went live is saved by Enter alone", function()
-    local ns, c = wentLive(4, "Health background color", "#112233")
+    local ns, c = wentLive(3, "Health background color", "#112233")
     c.field:GetScript("OnEnterPressed")(c.field)
     T.eq(ns.Style.ToHex(c.o.get()), "#112233")
 end)
@@ -382,7 +382,7 @@ T.test("gesture store: a color picked before the store went live is saved when t
     local _, ns = stub.LoadPlugin({ module = true })
     stub.EnterCombat()
     ns.Daylight.SetOwn("player.enabled", true)
-    open(ns, "player", 4)
+    open(ns, "player", 3)
     local c = find(ns, "Health background color")
     local pick, close
     ns.Daylight.OpenColorPicker = function(_, onChange, onClose)

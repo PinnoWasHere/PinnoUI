@@ -234,7 +234,12 @@ function P.objective(f, state)
         fill:SetTexCoord(0, state.share, 0, 1)
         if art and art.fill then fill:SetTexture(art.fill) end
         if art and art.back then back:SetTexture(art.back) end
-        Render.PaintPair(fill, v.fill.pair[2], v.fill.pair[1], v.fill.alpha)
+        local own = Daylight.Windows.Quests.BarPair()
+        if own then
+            Render.PaintPair(fill, own[1], own[2], 1)
+        else
+            Render.PaintPair(fill, v.fill.pair[2], v.fill.pair[1], v.fill.alpha)
+        end
         K.OwnPaint(back, v.track)
     end
 end
@@ -665,20 +670,18 @@ local function makeTracker(world, o)
     function S.Ink(v)
         local mine = UnitLevel("player")
         mine = Geometry.Readable(mine) and mine or 1
-        local INK, levels = Style.TRACKER, v.levelTitles
-        local plain = not levels and Daylight.Setting("Quests", "objColors") == "plain"
+        local INK, theirs = Style.TRACKER, K.Tracker.TheirTitles(v)
+        local line, count = K.Tracker.WordInk("objective", v), K.Tracker.WordInk("count", v)
         for _, h in ipairs(heads) do Render.TextColor(h.count.fs, INK.quiet) end
         for i, r in ipairs(rows) do
             local q = o.quests[i]
             local level = math.max(1, mine + q.over)
             r.title.fs:SetText(Q.TitleText(q[1], level))
-            Render.TextColor(r.title.fs, levels and Q.TitleColor(level) or q.ready and INK.ready or INK.title)
+            Render.TextColor(r.title.fs, theirs and Q.TitleColor(level) or q.ready and INK.ready or INK.title)
             Q.Word(r.line.fs, "objective", q[2])
             Q.Word(r.count.fs, "count", q[3])
-            if plain then
-                Render.TextColor(r.line.fs, INK.quiet)
-                Render.TextColor(r.count.fs, INK.quiet)
-            end
+            if line then Render.TextColor(r.line.fs, line) end
+            if count then Render.TextColor(r.count.fs, count) end
             if r.tag then
                 local word, color = Q.Tag(q[4])
                 r.tag.frame:SetShown(word ~= nil)

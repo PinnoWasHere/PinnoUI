@@ -23,7 +23,7 @@ local function switch(parent)
         reset = { isDefault = function() return not on() end, run = function() set(false) end } })
 end
 
-local labels = { paper = "Paper tags", quiet = "Quiet Helpful", daylight = "Daylight UI's look", flat = "Flat", glow = "Glow tip", flow = "Flow", general = "Follow Daylight UI", [""] = "None", OUTLINE = "Outline", THICKOUTLINE = "Thick outline", class = "Class", custom = "Custom", auto = "Automatic", resource = "Resource", role = "Role",
+local labels = { paper = "Paper tags", quiet = "Plain icons", daylight = "Daylight UI's look", flat = "Flat", glow = "Glow tip", flow = "Flow", general = "Follow Daylight UI", [""] = "None", OUTLINE = "Outline", THICKOUTLINE = "Thick outline", class = "Class", custom = "Custom", auto = "Automatic", resource = "Resource", role = "Role",
     index = "Roster order", name = "Name", left = "Left", right = "Right", debuff = "Follow debuffs",
     daylight = "Follow Daylight UI", heals = "Heals and shields", mine = "Only yours", all = "All", dispel = "Only ones you can dispel", line = "On one line", stack = "On two lines",
     groups = "Yours, dispellable, others", raid = "Ones that matter in a fight",
@@ -40,7 +40,7 @@ local function field(key, label, off)
     local spec = Party.SETTINGS[key]
     local percent = type(spec) == "table" and spec.hi == 1
     local get, set = B.bind(key, percent and 100 or nil)
-    return function(parent)
+    return Workspace.ShownWhen(function() return Workspace.Draws(Party.SETTINGS, B.store(), key) end, function(parent)
         local o = { key = key, label = label, get = get, set = set, reset = B.reset(key), keep = B.keep(key),
             source = B.source(key), disabled = off }
         if spec == "switch" then return Controls.Check(parent, o) end
@@ -65,7 +65,7 @@ local function field(key, label, off)
         -- The fill's color source is a Transfer Seal (plan 2.4).
         if key == "fill.source" then return Controls.Seal(parent, o) end
         return Controls.Dropdown(parent, o)
-    end
+    end)
 end
 
 local function layer(key, name, size, off)
@@ -112,7 +112,7 @@ local body = B.rows({
     { field("tone.pitch", "Dots spacing"), field("fade.alpha", "Lost health dots opacity"), field("fade.width", "Lost health dots width") },
     "Shine", layer("shine", "Shine", "size"), { field("shine.y", "Distance from the top") },
     "End line", layer("slant", "Line", "thickness"),
-    "Missing health", layer("well", "Well"),
+    "Missing health", layer("well", "Background"),
     "Underline", layer("underline", "Line", "thickness"),
     "Health percent",
     { field("percent.on", "Show percent"), field("percent.color", "Color"), field("percent.alpha", "Text opacity") },
@@ -137,7 +137,7 @@ local edges = B.rows({
 local states = B.rows({
     "Dead, ghost and offline", layer("state", "Word", "size"),
     { field("state.fillAlpha", "Power fill opacity") },
-    "State fills reset to the missing-health well",
+    "Bar of the dead, ghosts and offline",
     layer("state.dead", "Dead fill"),
     layer("state.ghost", "Ghost fill"),
     layer("state.offline", "Offline fill"),
@@ -168,7 +168,7 @@ for _, kind in ipairs({ "buff", "debuff" }) do
         part("size", "Icon size"), part("alpha", "Row opacity") }
     auras[#auras + 1] = position(kind)
     auras[#auras + 1] = { part("side", "Side of tile"), part("grow", "Grow toward"), part("gap", "Gap", buff and onLine or nil) }
-    auras[#auras + 1] = { part("color", "Well color"), part("wellAlpha", "Well opacity") }
+    auras[#auras + 1] = { part("color", "Background color"), part("wellAlpha", "Background opacity") }
 end
 auras[#auras + 1] = "Crowd control"
 auras[#auras + 1] = { note = "Stuns, fears, roots and the like, in the middle. While it shows, the debuffs leave them out, but for yours, dispellable and others." }
@@ -182,11 +182,11 @@ auras[#auras + 1] = { field("auraLook.on", "PenUltimate UI icon look"), field("a
 auras[#auras + 1] = "Paper tags"
 auras[#auras + 1] = { note = "Sizes are shares of the icon, so they follow its size. An icon inside the tile shows its time over its foot." }
 auras[#auras + 1] = { field("auraPaper.color", "Tag color", notPaper), field("auraPaper.alpha", "Tag opacity", notPaper), field("auraPaper.tag", "Tag height", notPaper) }
-auras[#auras + 1] = { field("auraPaper.text", "Tag text color", notPaper), field("auraPaper.ink", "Icon ink color", notPaper), field("auraPaper.line", "Icon ink", notPaper) }
+auras[#auras + 1] = { field("auraPaper.text", "Tag text color", notPaper), field("auraPaper.ink", "Icon outline color", notPaper), field("auraPaper.line", "Icon outline", notPaper) }
 auras[#auras + 1] = { field("auraPaper.rim", "Icon rim", notPaper), field("auraPaper.countColor", "Stack plate color", notPaper), field("auraPaper.count", "Stack plate", notPaper) }
-auras[#auras + 1] = { field("auraPaper.drain", "Closing ink color", notPaper), field("auraPaper.drainAlpha", "Closing ink opacity", notPaper),
+auras[#auras + 1] = { field("auraPaper.drain", "Time shade color", notPaper), field("auraPaper.drainAlpha", "Time shade opacity", notPaper),
     field("auraPaper.ease", "Drop in time (ms)", notPaper) }
-auras[#auras + 1] = "Quiet Helpful"
+auras[#auras + 1] = "Plain icons"
 auras[#auras + 1] = layer("auraEdge", "Buff outline", "size", notQuiet)
 auras[#auras + 1] = layer("auraBack", "Backing", "size", notQuiet)
 auras[#auras + 1] = layer("auraShadow", "Shadow", "spread", notQuiet)
@@ -202,10 +202,9 @@ auras[#auras + 1] = { field("private.count", "Icon count"), field("private.size"
 auras[#auras + 1] = position("private")
 auras[#auras + 1] = { field("private.side", "Side of tile"), field("private.grow", "Grow toward"),
     field("private.gap", "Gap after rows") }
-auras[#auras + 1] = { field("private.spacing", "Icon spacing"), field("private.color", "Well color"),
-    field("private.wellAlpha", "Well opacity") }
+auras[#auras + 1] = { field("private.spacing", "Icon spacing"), field("private.color", "Background color"),
+    field("private.wellAlpha", "Background opacity") }
 auras[#auras + 1] = { note = "The game draws live icons. Test mode shows one on Ironfell." }
-auras[#auras + 1] = { field("private.sampleColor", "Test icon tint") }
 
 local dispel = B.rows({
     "Debuffs you can dispel",
@@ -220,7 +219,7 @@ local dispel = B.rows({
 })
 
 local rail = B.rows({
-    "Rail background", layer("rail.well", "Well"),
+    "Rail background", layer("rail.well", "Background"),
     "Level box", layer("rail.box", "Box"),
     "Rail outline", outline("rail.rim", "Rim"), { field("rail.rim.size", "Rim thickness") },
     "Level", { field("rail.level.on", "Show level and divider") }, layer("rail.level", "Level", "size"),
@@ -232,17 +231,17 @@ local power = B.rows({
     "Power bar (changes wait for combat to end)", { field("stripHeight", "Power height"), field("stripGap", "Power gap") },
     "Remaining power", gradient("strip.fill"),
     { field("strip.fill.alpha", "Fill opacity"), field("strip.fill.texture", "Power bar texture") },
-    "Missing power", layer("strip.well", "Well"),
+    "Missing power", layer("strip.well", "Background"),
     "Strip outline", outline("strip", "Rim"), { field("strip.size", "Thickness") },
 })
 
 local cast = {
-    "Ivory Pulse", { note = "Under the power strip. Taller bars increase member spacing." },
+    "Cast bar", { note = "Under the power strip. Taller bars increase member spacing." },
     { field("cast.on", "Show casts"), field("cast.height", "Height"), field("cast.gap", "Gap") },
     { field("cast.reverse", "Reverse fill"), field("castShape.cut", "End cut"), field("castShape.tail", "Tail cut") },
     { field("castFace.stop", "Middle stop"), field("castFace.alpha", "Fill opacity"),
         field("castFace.texture", "Cast bar texture") },
-    layer("castWell", "Well"),
+    layer("castWell", "Background"),
 }
 local castNames = { normal = "Cast", channel = "Channel", protected = "Non-interruptible",
     interrupted = "Interrupted", completed = "Completed" }

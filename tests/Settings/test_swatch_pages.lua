@@ -40,6 +40,7 @@ end)
 T.test("swatches follow: the dispel highlight follows the first type's color until it is picked", function()
     local ns = world()
     open(ns, "party", "Dispel")
+    put(ns, "Show highlight", true)
     put(ns, "Magic", { 0.2, 0.4, 0.6 })
     T.eq(controls(ns)["Override type color"].field:GetText(), hex(ns, { 0.2, 0.4, 0.6 }))
 end)
@@ -50,8 +51,8 @@ T.test("swatches follow: the nameplates' face shows the preview's hostile pair w
     PW.show("nameplate1", PW.neutral())
     open(ns, "plates", "Body")
     local g = ns.WorkspacePlatePreview.View("body").plates[1].skin.tex.face.__gradient
-    T.eq(compare(ns, "plates", { ["Face gradient: light end"] = { g[2].r, g[2].g, g[2].b },
-        ["Face gradient: dark end"] = { g[3].r, g[3].g, g[3].b } }), "")
+    T.eq(compare(ns, "plates", { ["Health bar gradient: light end"] = { g[2].r, g[2].g, g[2].b },
+        ["Health bar gradient: dark end"] = { g[3].r, g[3].g, g[3].b } }), "")
 end)
 
 T.test("swatches follow: on every page a custom color beside its dropdown rests until the dropdown is Custom", function()

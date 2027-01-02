@@ -375,7 +375,7 @@ local function checkDesc()
 end
 
 local BORDER_COLORS = function()
-    return { { "ink", "Black ink" }, { "graphite", "Graphite" }, { "class", "Class pigment" }, { "custom", "Custom" } }
+    return { { "ink", "Black ink" }, { "graphite", "Graphite" }, { "class", "Class color" }, { "custom", "Custom" } }
 end
 
 local B = Workspace.Binder({ store = function() return {} end, missing = function() return false end,
@@ -401,16 +401,13 @@ local function noPanelsReason()
     return "Daylight UI's bar panels cannot be found, so PenUltimate UI cannot draw round them."
 end
 
-local function noFill() return noHold() or paged() end
-local function noFillReason() return noHold() and noPanelsReason() or "A comic page has its own color and opacity, under Buttons." end
-
 -- Unset here, the fill controls show the player's own Daylight UI fill.
 local function fillColor(parent)
     local get, set, reset, keep = own("panelColor")
     return Controls.Swatch(parent, { label = "Panel fill color",
         get = function() local c = get() or ActionBars.TheirFill() or Style.SWATCH_FALLBACK; return { c[1], c[2], c[3] } end,
         set = function(v) set({ v[1], v[2], v[3] }) end,
-        disabled = noFill, reason = noFillReason, keep = keep, reset = reset })
+        disabled = noHold, reason = noPanelsReason, keep = keep, reset = reset })
 end
 
 local function fillOpacity(parent)
@@ -421,7 +418,7 @@ local function fillOpacity(parent)
             return (get() or theirs and theirs[4] or 1) * 100
         end,
         set = function(v) set(v / 100) end,
-        disabled = noFill, reason = noFillReason, keep = keep, reset = reset })
+        disabled = noHold, reason = noPanelsReason, keep = keep, reset = reset })
 end
 
 local function borderCheck(parent)
@@ -478,7 +475,12 @@ local function buttonCustom(parent)
         keep = keep, reset = reset })
 end
 
--- Daylight UI's own range: whole px, 1 to 6.
+-- A plain button wears this border, and so do Cooldown Manager icons that do not match the buttons (Daylight UI's own range: whole px, 1 to 6).
+local function bordered() return styleOf() == "plain" or ActionBars.CooldownKeys() == nil end
+
+-- The panel rows change a panel Daylight UI draws (its Bar background). A comic page has settings of its own.
+function ActionBars.Panelled() return not paged() and Daylight.ActionBars.Backed() end
+
 local function buttonSize(parent)
     local get, set, reset, keep = own("borderSize")
     return Controls.Slider(parent, { label = "Border thickness (px)", min = 1, max = 6, step = 1, get = get, set = set,
@@ -578,7 +580,7 @@ end
 ActionBars.Rows = B.rows({
     "Buttons",
     { styleRow, keyColor("Line color", "lineColor", FRAMED, white), keySize("Line thickness (px)", "lineSize", FRAMED) },
-    { keySize("Ink inside the line (px)", "inkSize", FRAMED), keyColor("Lit line color", "litColor", noHold, gold) },
+    { keySize("Dark edge inside the line (px)", "inkSize", FRAMED), keyColor("Lit line color", "litColor", noHold, gold) },
     { keyColor("Key tag color", "tagColor", noHold, function() return tagOf(styleOf()) end), keyColor("Key text color", "tagText", noHold, function() return Style.COMIC.ink end) },
     { keyColor("Page color", "pageColor", PAGED, function() return Style.SHEET.raised end), pageOpacity },
     "Cooldown Manager icons",
@@ -592,9 +594,11 @@ ActionBars.Rows = B.rows({
         iconSlider("Ready flash time (ms)", "flashTime", 1000, 25) },
     { iconColor("Time left line color", "leftColor"), iconSlider("Time left line thickness (px)", "leftSize", 10, 1) },
     "Action button border",
-    { buttonColor, buttonCustom, buttonSize },
+    { buttonColor, buttonCustom, Workspace.ShownWhen(bordered, buttonSize) },
     "Bar panel",
-    { fillColor, fillOpacity },
-    { borderCheck, borderColor, borderCustom },
-    { borderOpacity, borderSize },
+    unpack(Workspace.ShownRows(ActionBars.Panelled, {
+        { fillColor, fillOpacity },
+        { borderCheck, borderColor, borderCustom },
+        { borderOpacity, borderSize },
+    })),
 })

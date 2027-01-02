@@ -60,15 +60,15 @@ local function slots(i, region)
 end
 
 DP.PARTS = {
-    part("databar", "comic", "Strip", function(add)
+    part("databar", "look", "Strip", function(add)
         add(bar.body)
         add(bar.tab)
     end),
-    part("databar", "line", "Line", function(add) add(bar.line) end),
+    part("databar", "look", "Line", function(add) add(bar.line) end),
 }
 for i, card in ipairs(ZONES) do
     DP.PARTS[#DP.PARTS + 1] = part("databar", "slots", card, slots(i, function(add, slot) add(slot) end))
-    DP.PARTS[#DP.PARTS + 1] = part("databar", "comic", "Icons", slots(i, function(add, slot) add(slot.icon) end))
+    DP.PARTS[#DP.PARTS + 1] = part("databar", "look", "Icons", slots(i, function(add, slot) add(slot.icon) end))
 end
 
 function DP.Draw(frame)

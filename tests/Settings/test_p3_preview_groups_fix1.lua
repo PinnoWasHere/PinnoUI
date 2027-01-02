@@ -254,7 +254,9 @@ T.test("fix1: every color control of the Portraits page shows in its section", f
     for _, unit in ipairs({ "player", "target" }) do ns.Daylight.SetOwn("portraits." .. unit, true) end
     local bad, n = blind(ns, "portraits", function() return ns.Workspace.Window().specimen end)
     T.eq(bad, "")
-    T.eq(n, 7)
+
+    -- The PvP frames' color goes with their frames, which Daylight UI draws on retail.
+    T.eq(n, ns.Carriers.STAYS and 6 or 7)
 end)
 
 T.test("fix1: the Portraits page picked in an open window makes one portrait a step", function()

@@ -40,14 +40,21 @@ local function switch(parent)
         disabled = unavailable, reason = reason, reset = reset })
 end
 
+-- A layer's color, size and place wait for its opacity, as they change nothing without it.
+local function layered(key, make)
+    local on = (key:match("^%l+") or "") .. "Alpha"
+    if ns.DEFAULTS.druidBars[on] == nil then return make end
+    return Workspace.ShownWhen(function() return Workspace.Over0(ns.Get("druidBars." .. on)) end, make)
+end
+
 local function swatch(label, key, fallback, off)
-    return function(parent)
+    return layered(key, function(parent)
         local get, set, reset, keep, source = own(key)
         return Controls.Swatch(parent, { label = label, source = source,
             get = function() local c = get() or fallback; return { c[1], c[2], c[3] } end,
             set = function(v) set({ v[1], v[2], v[3] }) end,
             disabled = off, keep = keep, reset = reset })
-    end
+    end)
 end
 
 local function percent(label, key, desc)
@@ -60,11 +67,11 @@ end
 
 -- A slider in physical px.
 local function amount(label, key, lo, hi, step, desc)
-    return function(parent)
+    return layered(key, function(parent)
         local get, set, reset, keep, source = own(key)
         return Controls.Slider(parent, { label = label, desc = desc, min = lo, max = hi, step = step or 1, unit = "px", source = source,
             get = function() return get() or lo end, set = set, keep = keep, reset = reset })
-    end
+    end)
 end
 
 local function dropdown(label, key, choices, desc)
@@ -138,7 +145,7 @@ local layout = {
 
 local look = {
     "Background",
-    { swatch("Well color", "wellColor", S.well), percent("Well opacity (%)", "wellAlpha"),
+    { swatch("Background color", "wellColor", S.well), percent("Background opacity (%)", "wellAlpha"),
       percent("Lean (%)", "lean", "How far the ends lean, across over down. 0 is upright.") },
     "Edge",
     { dropdown("Edge color", "edgeSource", EDGE, "Resource start color: the start color of the top bar inside the edge. "

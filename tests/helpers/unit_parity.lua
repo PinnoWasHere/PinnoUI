@@ -2,6 +2,7 @@ local stub = require("stub")
 local H = require("pu_harness")
 local P = require("parity")
 local Client = require("aura_client")
+local Effects = require("effects")
 
 -- The Player and Target pages under the parity comparer (parity.lua, D17). The live frames run in
 -- the fake game on units this file describes (U.UNITS and the world's state: health, class, form), never
@@ -678,7 +679,9 @@ function W:diff(id, I, still)
     I = I or self.ns.Workspace.PreviewOf().instance()
     self:settle(still)
     local out = {}
-    for _, d in ipairs((P.Diff(self:live(id), self:preview(I)))) do out[#out + 1] = U.excused(self, id, d, U.KNOWN) end
+    local live, preview = P.Pieces(self:live(id)), P.Pieces(self:preview(I))
+    self.sides = { live = live, preview = preview }
+    for _, d in ipairs(P.Match(live, preview)) do out[#out + 1] = U.excused(self, id, d, U.KNOWN) end
     return out
 end
 
@@ -747,6 +750,7 @@ local function keep(c)
         c.o.set(was)
     end
 end
+U.keep = keep
 
 -- Controls that pick what the rest of their section edits: the section is swept for each choice.
 U.PICKERS = { Text = true, Hand = true, ["Extra text"] = true }
@@ -779,11 +783,13 @@ function W:sweep(id, o)
         if done[key] or (o.only and not o.only(e)) then return end
         done[key] = true
         local reset = keep(e.c)
+        local list, effect, scenes = values(e.c), nil, nil
+        if self.effects and not o.units then effect, scenes = self.effects:watch(self, where, e, list) end
         local function back()
             reset()
             self.touched = e.label
         end
-        for _, v in ipairs(values(e.c)) do
+        for _, v in ipairs(list) do
             local resting = {}
             if depth < 4 then
                 for _, x in ipairs(self:controls()) do
@@ -794,18 +800,32 @@ function W:sweep(id, o)
             self.touched = e.label
             local at = prefix .. e.label .. " = " .. v[2]
             check(at)
+            if effect then effect(v) end
             if U.PICKERS[e.label] and not (o.picks and not o.picks[v[2]]) then
                 for _, x in ipairs(self:controls()) do
                     if x.section == e.section and x.label ~= e.label then done[x.section .. " / " .. x.label] = nil end
                 end
                 for _, x in ipairs(self:controls()) do
-                    if x.section == e.section and x.label ~= e.label and not off(x.c) then visit(x, at .. ", ", depth + 1) end
+                    if x.section == e.section and x.label ~= e.label and not off(x.c) then
+                        visit(x, at .. ", ", depth + 1)
+                        if effect then self.effects:opens(where, e, x) end
+                    end
                 end
             elseif depth < 4 then
                 for _, x in ipairs(self:controls()) do
-                    if resting[x.section .. " / " .. x.label] and not off(x.c) then visit(x, at .. ", ", depth + 1) end
+                    if resting[x.section .. " / " .. x.label] and not off(x.c) then
+                        visit(x, at .. ", ", depth + 1)
+                        if effect then self.effects:opens(where, e, x) end
+                    end
                 end
             end
+        end
+        if scenes then
+            scenes(function(v)
+                e.c.o.set(copy(v[1]))
+                self.touched = e.label
+                stub.RunTimers()
+            end, back)
         end
         back()
         self:queue()
@@ -880,8 +900,17 @@ local function set(list)
     return t
 end
 local function fonts(section) return section == "Fonts" end
-local function body(section) return section == "Health body" or section:find("^V2") ~= nil end
-local function rest(section) return not fonts(section) and not body(section) end
+local function body(section) return section:find("^Health ") ~= nil end
+local function states(section) return section == "States" or section == "Texts" or section == "Fade" end
+local function strip(section) return not states(section) end
+local function heals(section) return section == "Predictions" end
+-- The Appearance rows of the power bar, which take the longest.
+local function powerRows(section) return section:find("^Power ") ~= nil end
+local function rest(section) return not fonts(section) and not body(section) and not heals(section) and not powerRows(section) end
+local function early(section) return set({ "Swing timer", "Joined box", "Cues", "Each hand on its own", "Fill", "Moving line and tip" })[section] == true end
+local function late(section) return not early(section) end
+local function casts(section) return section == "States" end
+local function castRest(section) return states(section) and not casts(section) end
 
 local BAR_TEXTS = set({ "Name", "Health amount", "Health percent", "Class label" })
 local OTHER_TEXTS = set({ "Power value", "Level", "Extra text 1" })
@@ -913,9 +942,13 @@ local function hands(w, id)
     for _, h in ipairs(w.ns.PlayerSwing.HANDS) do w:key(id, h.prefix .. ".detach", true) end
 end
 
-local function porcelain(w, id) w:key(id, "architecture", "porcelain") end
+-- Daylight UI's rows that let your own heals and heal absorbs draw.
+local function healRows(w)
+    w.DUI:Set("UnitFrames", "colors.ownHealPaint", "custom")
+    w.DUI:Set("UnitFrames", "colors.healAbsorbs", true)
+end
 
--- An end color works only on a Chromatic fill with colors of its own, which the look does not ship.
+-- An end color works only on a Gradient fill with colors of its own, which the look does not ship.
 local function twoColors(w, id)
     for _, k in ipairs({ "health", "power" }) do
         w:key(id, k .. ".source", "custom")
@@ -924,37 +957,44 @@ local function twoColors(w, id)
 end
 
 U.SWEEPS = {
-    { part = "player1", id = "player", tabs = { "General", "Layout", "Visibility" } },
+    { part = "player1", id = "player", tabs = { "Layout", "Visibility" } },
     { part = "player1", id = "player", tabs = { "Content" }, setup = texts },
     { part = "player1", id = "player", tabs = { "Content" }, setup = railOff, rested = "rail off" },
     { part = "player1", id = "player", tabs = { "Visibility" }, setup = alone, rested = "power on its own" },
-    { part = "player2", id = "player", tabs = { "Cast bar" } },
-    { part = "player2", id = "player", tabs = { "Cast bar" }, setup = castAlone, rested = "cast on its own" },
-    { part = "player2", id = "player", tabs = { "Cast bar" }, setup = castFrom, rested = "cast under the power" },
-    { part = "player3", id = "player", tabs = { "Swing timer" } },
-    { part = "player3", id = "player", tabs = { "Swing timer" }, setup = lanes, rested = "lanes on their own" },
-    { part = "player3", id = "player", tabs = { "Swing timer" }, setup = hands, rested = "hands on their own" },
+    { part = "player2", id = "player", tabs = { "Cast bar" }, take = casts },
+    { part = "player11", id = "player", tabs = { "Cast bar" }, take = castRest },
+    { part = "player9", id = "player", tabs = { "Cast bar" }, take = strip },
+    { part = "player8", id = "player", tabs = { "Cast bar" }, setup = castAlone, rested = "cast on its own" },
+    { part = "player8", id = "player", tabs = { "Cast bar" }, setup = castFrom, rested = "cast under the power" },
+    { part = "player3", id = "player", tabs = { "Swing timer" }, take = early },
+    { part = "player12", id = "player", tabs = { "Swing timer" }, take = late, setup = lanes },
+    { part = "player10", id = "player", tabs = { "Swing timer" }, setup = lanes, rested = "lanes on their own" },
+    { part = "player8", id = "player", tabs = { "Swing timer" }, setup = hands, rested = "hands on their own" },
     { part = "player4", id = "player", tabs = { "Appearance" }, take = body },
-    { part = "player4", id = "player", tabs = { "Appearance" }, take = rest, setup = porcelain, rested = "porcelain" },
     { part = "player4", id = "player", tabs = { "Appearance" }, setup = twoColors, rested = "two colors" },
     { part = "player5", id = "player", tabs = { "Appearance" }, take = rest },
+    { part = "player11", id = "player", tabs = { "Appearance" }, take = powerRows },
+    { part = "player5", id = "player", tabs = { "Appearance" }, take = heals, setup = healRows },
     { part = "player6", id = "player", tabs = { "Appearance" }, take = fonts, setup = railOff, picks = BAR_TEXTS },
-    { part = "player6", id = "player", tabs = { "Appearance" }, take = fonts, setup = texts, picks = OTHER_TEXTS },
+    { part = "player10", id = "player", tabs = { "Appearance" }, take = fonts, setup = texts, picks = OTHER_TEXTS },
     { part = "player7", id = "player", tabs = { "Appearance" }, take = fonts, setup = texts, picks = EXTRA_TEXTS },
-    { part = "target1", id = "target", tabs = { "General", "Layout", "Visibility" } },
+    { part = "target1", id = "target", tabs = { "Layout", "Visibility" } },
     { part = "target1", id = "target", tabs = { "Content" }, setup = texts },
     { part = "target1", id = "target", tabs = { "Content" }, setup = railOff, rested = "rail off" },
     { part = "target1", id = "target", tabs = { "Visibility" }, setup = alone, rested = "power on its own" },
-    { part = "target2", id = "target", tabs = { "Cast bar" } },
-    { part = "target2", id = "target", tabs = { "Cast bar" }, setup = castAlone, rested = "cast on its own" },
-    { part = "target2", id = "target", tabs = { "Cast bar" }, setup = castFrom, rested = "cast under the power" },
+    { part = "target2", id = "target", tabs = { "Cast bar" }, take = casts },
+    { part = "target12", id = "target", tabs = { "Cast bar" }, take = castRest },
+    { part = "target9", id = "target", tabs = { "Cast bar" }, take = strip },
+    { part = "target8", id = "target", tabs = { "Cast bar" }, setup = castAlone, rested = "cast on its own" },
+    { part = "target8", id = "target", tabs = { "Cast bar" }, setup = castFrom, rested = "cast under the power" },
     { part = "target3", id = "target", tabs = { "Combo points" }, class = "ROGUE", combo = true },
     { part = "target4", id = "target", tabs = { "Appearance" }, take = body },
-    { part = "target4", id = "target", tabs = { "Appearance" }, take = rest, setup = porcelain, rested = "porcelain" },
     { part = "target4", id = "target", tabs = { "Appearance" }, setup = twoColors, rested = "two colors" },
     { part = "target5", id = "target", tabs = { "Appearance" }, take = rest },
+    { part = "target11", id = "target", tabs = { "Appearance" }, take = powerRows },
+    { part = "target11", id = "target", tabs = { "Appearance" }, take = heals, setup = healRows },
     { part = "target6", id = "target", tabs = { "Appearance" }, take = fonts, setup = railOff, picks = BAR_TEXTS },
-    { part = "target6", id = "target", tabs = { "Appearance" }, take = fonts, setup = texts, picks = OTHER_TEXTS },
+    { part = "target10", id = "target", tabs = { "Appearance" }, take = fonts, setup = texts, picks = OTHER_TEXTS },
     { part = "target7", id = "target", tabs = { "Icons" } },
     { part = "target7", id = "target", tabs = { "Threat and damage" } },
     { part = "target7", id = "target", tabs = { "Appearance" }, take = fonts, setup = texts, picks = EXTRA_TEXTS },
@@ -968,21 +1008,19 @@ U.LEFT = {
     { "^Visibility / Power bar fade / ", "power on its own" },
     { "^Cast bar / Cast bar / Hangs", "cast under the power" },
     { "^Swing timer / Each hand on its own / Height", "hands on their own" },
-    { "^Swing timer / Signature on its own / ", "lanes on their own" },
+    { "^Swing timer / Class line on its own / ", "lanes on their own" },
     { "^Swing timer / Swing timer / Weapon icons", "lanes on their own" },
-    { "^Appearance / V2 fill / Chromatic end color", "two colors" },
-    { "^Appearance / Power fill / Power chromatic end color", "two colors" },
-    { "^Appearance / Accents / ", "porcelain" },
-    { "^Appearance / Colors / Custom power color", false, "reached from Power color on either body" },
-    { "^Appearance / Colors / ", "porcelain" },
+    { "^Appearance / Health fill / Gradient end color", "two colors" },
+    { "^Appearance / Power fill / Power gradient end color", "two colors" },
+    { "^Appearance / Colors / Custom power color", false, "reached from Power color" },
     { "^Appearance / Fonts / Gradient end", false, "only a text on the bar takes one; swept with those" },
     { "^Appearance / Fonts / Darkness", false, "only a text on the bar takes one; swept with those" },
-    { "^Appearance / Textures / ", "porcelain" },
     { "^Content / Signals / ", false, "the Target's frame draws no such part (Player.DRAWS)" },
     { "^Cast bar / Cues / .*[Ii]nstant cast", false, "only the player's own casts show instants" },
-    { "^Appearance / Identity rail / Flip the rail", false, "the Target's rails never flip" },
-    { "^Combo points / Nameplate / ", false, "the nameplate's points, not the Target's" },
-    { "^Combo points / Plate fill / Texture", false, "the nameplate's points, not the Target's" },
+    { "^Appearance / Name rail / Flip the rail", false, "the Target's rails never flip" },
+    { "^Combo points / Combo points / Combo point .* end$", false, "PenUltimate UI draws it, so the row is not on the page (HeldRows.lua)" },
+    { "^Combo points / Combo points / Combo point background texture", false, "the same" },
+    { "^Combo points / Combo points / Empty point brightness", false, "the same" },
 }
 
 local function left(at)
@@ -998,9 +1036,11 @@ U.OTHERS = { { type = "player" }, { type = "npc", reaction = "neutral", rank = "
 
 function U.says(u) return u.type == "player" and "a " .. (u.class or "player") or u.reaction .. " " .. u.rank end
 
--- Runs sweep p in a world of its own, on units in turn where given. Returns the world.
-function U.sweep(p, units)
-    local w = U.load({ class = p.class, combo = p.combo })
+-- Runs sweep p in a world of its own, on units in turn where given. Returns the world. effects: what notes each control's
+-- effect (effects.lua).
+function U.sweep(p, units, effects)
+    local w = U.load({ class = p.class, combo = p.combo, game = effects and effects.Game })
+    w.effects = effects
     w.missed = {}
     for _, tab in ipairs(p.tabs) do
         w:open(p.id, tab)
@@ -1494,10 +1534,30 @@ function U.register(part, units)
         if p.part == part then
             local what = ("%s %s%s"):format(p.id, table.concat(p.tabs, ", "), p.rested and ", " .. p.rested or "")
             T.test(("parity: every control of %s (%d)"):format(what, i), function()
-                local w = U.sweep(p, units)
+                local effects = not units and Effects.New() or nil
+                local w = U.sweep(p, units, effects)
                 T.truthy(w.count > 2, "it swept something")
                 T.eq(table.concat(w.missed, "; "), "", "a control was never reached")
                 clean(w, what)
+                if effects then
+                    effects:save(p.rested)
+                    T.eq(effects:dead(U.PICKERS), "", "a setting changes nothing on the frame")
+                end
+            end)
+        end
+    end
+end
+
+-- Each part-th of parts of the situations (effects.lua) as tests: every setting of one changes the frame.
+function U.registerSituations(part, parts)
+    for i, s in ipairs(Effects.SITUATIONS) do
+        if i % parts == part % parts then
+            T.test(("effects: %s, %s, %s (%d)"):format(s[2], s[3], s[1], i), function()
+                local e = Effects.New()
+                e:situation(U, s)
+                T.eq(e:unseen(s), "", "a setting named is not on the page")
+                e:save(s[1])
+                T.eq(e:dead(), "", "a setting changes nothing on the frame")
             end)
         end
     end

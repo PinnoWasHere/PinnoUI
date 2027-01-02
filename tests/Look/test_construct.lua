@@ -630,7 +630,7 @@ local function inside(list, W, H)
     return true
 end
 
-T.test("construct: the identity stroke stays inside the chassis at every weight and height", function()
+T.test("construct: the class line stays inside the chassis at every weight and height", function()
     local C = NS().Construct
     for _, kind in ipairs({ "underline", "spine" }) do
         for _, H in ipairs({ 5, 8, 12, 30, 60 }) do

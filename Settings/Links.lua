@@ -56,7 +56,7 @@ Links.GLOBAL = {
     ["unit.hitColor"] = { default = Style.MaterialDefault("border.hitColor"), spec = "color", label = "Hit flash color" },
     ["unit.healColor"] = { default = Style.MaterialDefault("border.healColor"), spec = "color", label = "Heal flash color" },
     ["unit.powerOpacity"] = { default = 1, spec = SHARE, label = "Power opacity" },
-    ["unit.powerTrack"] = { default = Style.PowerDefault("missing.color", "C"), spec = "color", label = "Power well color" },
+    ["unit.powerTrack"] = { default = Style.PowerDefault("missing.color", "C"), spec = "color", label = "Power background color" },
 }
 
 -- The Global appearance page's tabs that hold them: each tab's sections and their keys, in order.
@@ -114,7 +114,7 @@ do
         desc = "Raid names, spell names on cast bars and the minimap's data texts. Names on a name rail and the text in window controls "
             .. "keep their own color until Use global on their page." }
     G["text.muted"] = { default = Style.METER_RAIL.label, spec = "color", label = "Muted text color",
-        desc = "Quiet labels, such as those of the damage meters' totals." }
+        desc = "Dim labels, such as those of the damage meters' totals." }
     G["text.value"] = { default = Style.METER_RAIL.value, spec = "color", label = "Value color",
         desc = "The damage meters' totals. Health and power numbers, the experience bar's and the unread count keep their own color until Use global on their page." }
 end
@@ -289,10 +289,10 @@ do
     sourced("cast.edgeColor", "castEdge", CA.lead.color, "Edge color", "One edge color in every state.")
     layer("edge", "castEdge", "Edge", CA.lead.edgeAlpha, CA.lead.edge, SIZE8)
 
-    open("castMarks", "Ticks, hatch and fault line")
+    open("castMarks", "Ticks, diagonal lines and crack")
     for _, m in ipairs({ { "tick", "castTicks", "Tick", CA.ticks, CA.ticks.width, SIZE8 },
-        { "hatch", "castHatch", "Hatch", CA.hatch, CA.hatch.pitch, { lo = 0, hi = 30 }, "spacing" },
-        { "fault", "castFault", "Fault line", CA.fault, CA.fault.width, SIZE8 } }) do
+        { "hatch", "castHatch", "Diagonal line", CA.hatch, CA.hatch.pitch, { lo = 0, hi = 30 }, "spacing" },
+        { "fault", "castFault", "Crack", CA.fault, CA.fault.width, SIZE8 } }) do
         global("cast." .. m[1] .. "Color", m[2] .. ".color", m[4].color, "color", m[3] .. " color")
         layer(m[1], m[2], m[3], m[4].alpha, m[5], m[6], m[7])
     end
@@ -932,6 +932,19 @@ function Links.Global(g)
     local v = Links.Stored(g)
     if v == nil then v = Links.Default(g) end
     return v
+end
+
+-- Whether global key g changes anything as the page stands: a layer's color, size and place wait for its opacity, a flash's color for
+-- its flash. One the player set keeps its row.
+local WAITS = { ["unit.healthBorderWidth"] = "unit.healthBorderOpacity", ["unit.hitColor"] = "unit.damageFlash", ["unit.healColor"] = "unit.healFlash",
+    ["cast.track"] = "cast.trackOpacity", ["panel.ground"] = "panel.groundOpacity" }
+local LAYER = { Color = true, Size = true, Softness = true, Spread = true, X = true, Y = true }
+function Links.Draws(g)
+    local layer, part = g:match("^(.-)(%u%l*)$")
+    local on = WAITS[g] or LAYER[part] and Links.GLOBAL[layer .. "Opacity"] and layer .. "Opacity"
+    if not on or Links.Stored(g) ~= nil then return true end
+    local v = Links.Global(on)
+    return v ~= 0 and v ~= false
 end
 
 -- Whether t marks key k to follow its link: true or false, or nil when the mark cannot be read

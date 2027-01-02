@@ -19,7 +19,7 @@ local function page(label, v)
 end
 
 local BAR = {
-    bar("look.back", true), bar("bars.main.size", 60), bar("bars.main.size", 150), bar("bars.main.size", 100), bar("bars.main.height", 60),
+    bar("bars.main.size", 60), bar("bars.main.size", 150), bar("bars.main.size", 100), bar("bars.main.height", 60),
     bar("bars.main.height", 140), bar("bars.main.height", 100), bar("bars.main.pad", 10), bar("bars.main.rows", 3), bar("bars.main.icons", 5),
     bar("bars.main.vertical", true), bar("bars.main.vertical", false), bar("bars.main.icons", 12), bar("look.backPad", 12), bar("look.keybindSize", 14),
     bar("look.keybindPos", "topleft"), bar("look.keybind", false), bar("look.keybind", true), bar("look.macroNames", false), bar("look.countPos", "bottomleft"),
@@ -32,6 +32,7 @@ local BAR = {
 
 T.test("parity: action bars, Daylight UI's bar settings one after another, with and without the panel border", function()
     local w = L.load()
+    w.DUI:Set("ActionBars", "look.back", true)
     w:open("actionbars", "Look")
     w:pairsOf("bar 1", { page("PenUltimate UI panel border", true), page("PenUltimate UI panel border", false) }, BAR)
     w:clean("Action bars")

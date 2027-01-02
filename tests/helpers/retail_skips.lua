@@ -22,10 +22,11 @@ return {
               "parity: a queued attack covers the hands until the next change, whatever setting it is",
               "parity: a queued attack also ends with a change stored past the page's binder",
           },
-          test_parity_player3 = {
-              "parity: every control of player Swing timer, lanes on their own (9)",
-              "parity: every control of player Swing timer, hands on their own (10)",
-          },
+          test_parity_player3 = { "parity: every control of player Swing timer*" },
+          test_parity_player12 = { "parity: every control of player Swing timer*" },
+          test_parity_player10 = { "parity: every control of player Swing timer*" },
+          test_parity_player8 = { "parity: every control of player Swing timer, hands on their own*" },
+          test_parity_target3 = { "parity: every control of target Combo points*" },
           test_parity_portraits = { "parity: the weapons standing in on Portraits, Player are said under it" },
           test_player_assembly = {
               "assembly: V2 stands the power strip and the swing timer under the percent's end, the cast bar below them",
@@ -196,6 +197,10 @@ return {
     { why = "Daylight UI's arena frames stay on retail", -- PenUltimate UI: Carriers.STAYS
       tests = {
           test_carriers = { "*" },
+          test_lag_drag_bj = { "*" },
+          test_lag_drag_bk = { "*" },
+          test_lag_drag_bl = { "*" },
+          test_lag_drag_former2 = { "lag drag: every slider on the arena pages that the comic look leaves off, on the look before it" },
           test_hidden_class = {
               "hidden class: the carrier's body, rail and texts are in the class color, for every class",
           },

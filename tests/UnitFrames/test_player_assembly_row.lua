@@ -318,7 +318,7 @@ T.test("row: a held health-to-power gap at UI scale 0.71 moves the strips withou
     ns.Player.Reset("cast.gap")         -- untouched, though the former look stores one
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(2)
+    ns.Workspace.SelectTab(1)
     local c
     for _, row in ipairs(ns.Workspace.Window().page.rows) do
         for _, x in ipairs(row.controls or {}) do

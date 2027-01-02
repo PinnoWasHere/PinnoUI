@@ -109,7 +109,7 @@ end
 local function find(ns, page, label)
     ns.Workspace.Open(page)
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     win = ns.Workspace.Window()
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do

@@ -475,10 +475,10 @@ function GroupHeader.Auras(o)
         if secret(base) or type(base) ~= "number" then return previous end
         local d = previous or { square = CreateFrame("Frame", nil, f.frame), tint = CreateFrame("Frame", nil, f.frame) }
         cueAreas(d, f, st)
-        -- Even a slot prepared before the V2 text layer rises needs the final
+        -- Even a slot prepared before the text layer rises needs the final
         -- clearance above text, prediction, materials and the aggro stroke. A private icon, one level
         -- under it, stands over the crowd control icon and its texts, which share the middle.
-        d.level = base + Render.MATERIAL_LEVELS.flash + 11
+        d.level = base + Render.MATERIAL_LEVELS.flash + 13
         local was, look, same = d.look, st.cue, ns.PlayerAuras.SameLook
         d.look = look
         if fx and not fx.auraRow then
@@ -552,7 +552,7 @@ function GroupHeader.Auras(o)
                     Render.SetIcon(slot.sample, ns.Media.AURA_SAMPLE[icon])
                     Render.WholeIcon(slot.sample)
                 end
-                Render.Paint(slot.sample, st["private.sampleColor"])
+                Render.Paint(slot.sample, ns.Style.TINT_WHITE)
             end
             slot:Show()
         end

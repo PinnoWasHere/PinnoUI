@@ -89,7 +89,7 @@ local function dropdown(label, key, choices, desc)
     end
 end
 
-local LOOKS = function() return { { "paper", "Paper tags" }, { "graphite", "Graphite housing" } } end
+local LOOKS = function() return { { "paper", "Paper tags" }, { "graphite", "Graphite box" } } end
 
 local function paper() return ns.Get("totems.look") == "paper" end
 local function notPaper() return not paper() end
@@ -177,15 +177,15 @@ local animation = {
 local look = {
     "Look",
     { dropdown("Totem icon look", "look", LOOKS, "Paper tags: a square icon in ink with its time on a tag under it, as the buffs have"
-        .. (ELEMENTS and ", tag and rim in the element's color. Graphite housing: a dark edge with a strip and a faint glow in the element's color."
-            or ". Graphite housing: a dark edge with a strip.")) },
+        .. (ELEMENTS and ", tag and rim in the element's color. Graphite box: a dark edge with a strip and a faint glow in the element's color."
+            or ". Graphite box: a dark edge with a strip.")) },
     "Paper tags",
     { share("Tag height (% of the icon)", "paperTag", 20, 100, 1, notPaper), percent("Tag opacity (%)", "paperAlpha", notPaper),
       swatch("Tag text color", "paperText", PAPER.text, notPaper) },
-    { swatch("Icon ink color", "paperInk", PAPER.ink, notPaper), share("Icon ink (% of the icon)", "paperLine", 0, 15, 0.5, notPaper),
+    { swatch("Icon outline color", "paperInk", PAPER.ink, notPaper), share("Icon outline (% of the icon)", "paperLine", 0, 15, 0.5, notPaper),
       share(ELEMENTS and "Element rim (% of the icon)" or "Rim (% of the icon)", "paperRim", 0, 20, 0.5, notPaper) },
-    { swatch("Closing ink color", "paperDrain", PAPER.drain, noInk), percent("Closing ink opacity (%)", "paperDrainAlpha", noInk) },
-    ELEMENTS and "Element colors (the tag and rim, or the housing's strip, which runs to the end color)" or "Color",
+    { swatch("Time shade color", "paperDrain", PAPER.drain, noInk), percent("Time shade opacity (%)", "paperDrainAlpha", noInk) },
+    ELEMENTS and "Element colors (the tag and rim, or the box's strip, which runs to the end color)" or "Color",
     { swatch(ELEMENTS and "Color without an element" or "Tag and rim color", "paperColor", PAPER.color, notPaper) },
 }
 for _, e in ipairs(ELEMENTS and S.elements or {}) do
@@ -193,7 +193,7 @@ for _, e in ipairs(ELEMENTS and S.elements or {}) do
 end
 local function add(rows) for _, row in ipairs(rows) do look[#look + 1] = row end end
 add({
-    "Housing edge (over Daylight UI's" .. (ELEMENTS and " element" or "") .. " edge)",
+    "Box edge (over Daylight UI's" .. (ELEMENTS and " element" or "") .. " edge)",
     { swatch("Edge color", "edgeColor", S.edge, paper), percent("Edge opacity (%)", "edgeAlpha", paper),
       amount("Edge size (px)", "edgeSize", 0, 6, paper) },
     (ELEMENTS and "Element strip" or "Strip") .. " (under the icon)",
@@ -203,7 +203,7 @@ add({
       percent("Strip opacity (%)", "pigmentAlpha", noPigment), amount("Strip height (px)", "pigmentSize", 1, 8, noPigment) },
 })
 if ELEMENTS then add({
-    "Element glow (round the housing, in the element's color)",
+    "Element glow (round the box, in the element's color)",
     { percent("Glow opacity (%)", "glowAlpha", paper), amount("Glow size (px)", "glowSize", 0, 6, paper) },
     { swatch("Fire glow color", "fireGlow", S.elements[1].lo, paper), swatch("Earth glow color", "earthGlow", S.elements[2].lo, paper) },
     { swatch("Water glow color", "waterGlow", S.elements[3].lo, paper), swatch("Air glow color", "airGlow", S.elements[4].lo, paper) },

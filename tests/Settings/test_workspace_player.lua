@@ -6,7 +6,7 @@ local stub = require("stub")
 -- (a size waits for the fight's end, a color applies at once), and the Settings Preview, an
 -- instance of its own on fixture values with no secure button and no unit events.
 
-local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Swing timer" }
+local TABS = { "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Swing timer" }
 if os.getenv("PENULTIMATEUI_GAME") == "retail" then TABS[#TABS] = "Class resources" end
 
 local function unit()
@@ -14,8 +14,6 @@ local function unit()
         maxMana = 500, powerType = 0, powerToken = "MANA", guid = "Player-1-0000TEST", level = 60 }
 end
 
--- These tests hold the Porcelain body as built before V2 became the default (owner,
--- 2026-12-12), so each selects architecture = "porcelain" (o.bare: none).
 local function load(o)
     o = o or {}
     local DUI, ns = stub.LoadPlugin({ module = true, before = function()
@@ -23,7 +21,6 @@ local function load(o)
         stub.SetScreen(5120, 1440, o.scale or 0.64)
         if o.before then o.before() end
     end })
-    if not o.bare then ns.Player.Set("architecture", "porcelain") end
     if o.on ~= false then
         ns.mod.db.player.enabled = true
         ns.Player.Apply()
@@ -96,21 +93,20 @@ T.test("player page: listed while the module is off (D15 Q4), and once it is on"
     ns.Workspace.Close()
 end)
 
-T.test("player page: eight tabs grouped by intent, with Appearance's sections", function()
+T.test("player page: tabs grouped by intent, with Appearance's sections", function()
     local _, ns = load()
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
     T.eq(#T.sections(win), #TABS)
     for i, name in ipairs(TABS) do T.eq(T.sections(win)[i].text:GetText(), name) end
-    win = openTab(ns, 4)
+    win = openTab(ns, 3)
     local titles = {}
     for _, row in ipairs(win.page.rows) do if row.section then titles[#titles + 1] = row.section.heading:GetText() end end
-    T.eq(table.concat(titles, ", "), "Health body, V2 angle, V2 fill, V2 background, V2 ghost, V2 vibrancy, V2 bloom, "
-        .. "V2 shadow, V2 texture, V2 identity stroke, V2 printed dots, V2 shine, V2 end line, V2 outer line, V2 border, Identity rail, Rail level, Rail name, Power strip, Power angle, Power fill, Power background, "
-        .. "Power ghost, Power vibrancy, Power bloom, Power shadow, Power texture, "
-        .. "Power printed dots, Power shine, Power end line, Power outer line, Power offset print, Power border, Power bridge, Power inset, "
-        .. "V2 predictions, Comic art, Eye panel, Combat edge, Resting, Fonts, Colors, Textures, "
-        .. "Accents, Aura borders")
+    T.eq(table.concat(titles, ", "), "Health opacity, Health angle, Health fill, Health background, Health ghost, Health vibrancy, Health bloom, "
+        .. "Health shadow, Health texture, Health class line, Health printed dots, Health shine, Health end line, Health outer line, "
+        .. "Health border, Name rail, Rail level, Rail name, Power angle, Power fill, Power background, Power ghost, Power vibrancy, "
+        .. "Power bloom, Power shadow, Power texture, Power printed dots, Power shine, Power end line, Power outer line, Power offset print, "
+        .. "Power border, Predictions, Comic art, Eye panel, Combat edge, Resting, Fonts, Colors, Aura borders")
     ns.Workspace.Close()
 end)
 
@@ -157,7 +153,7 @@ T.test("player page: every bound control writes its key, survives a store round 
         local c = e.c
         local o = c.o
         local mover = e.label == "Scale %"
-        if o and o.reset and o.set and o.get and not (o.disabled and o.disabled()) and e.tab ~= 5 and not mover
+        if o and o.reset and o.set and o.get and not (o.disabled and o.disabled()) and e.tab ~= 4 and not mover
             and not o.fade and not o.daylight and TABS[e.tab] ~= "Class resources" then
 
             -- From the default: first adoption may have set a value another() would pick back.
@@ -194,31 +190,18 @@ T.test("player page: every bound control writes its key, survives a store round 
     ns.Workspace.Close()
 end)
 
-T.test("player page: Reset to Preset keeps the preset; the preset dropdown switches recipes", function()
-    local _, ns = load()
-    ns.Controls.Set(find(ns, 1, "Preset"), "quiet")
-    T.eq(rawget(store(ns), "preset"), "quiet")
-    ns.Controls.Set(find(ns, 4, "Border opacity"), 30)
-    T.eq(rawget(store(ns), "border.alpha"), 0.3)
-    local reset = find(ns, 1, "Reset to Preset")
-    reset.o.run()
-    T.isnil(rawget(store(ns), "border.alpha"))
-    T.eq(rawget(store(ns), "preset"), "quiet")
-    ns.Workspace.Close()
-end)
-
 T.test("player page: in a fight a size change waits for its end and a color applies at once", function()
     local _, ns = load()
     local f = ns.Player.Frame()
     stub.secure = true
     stub.EnterCombat()
     local w = f.px.W
-    ns.Controls.Set(find(ns, 2, "Width"), 250)
+    ns.Controls.Set(find(ns, 1, "Width"), 250)
     T.eq(f.px.W, w, "the protected size waits")
     T.truthy(select(2, ns.Player.Pending()), "pending")
-    ns.Controls.Set(find(ns, 4, "Border opacity"), 20)
+    ns.Controls.Set(find(ns, 3, "Border opacity"), 20)
     local seen
-    for _, it in ipairs(f.list) do if it.key == "player:borderTop" then seen = it.alpha end end
+    seen = f.material.border.alpha
     T.eq(seen, 0.2, "the color applies in the fight")
     stub.LeaveCombat()
     T.truthy(f.px.W ~= w, "laid out when the fight ends")
@@ -234,13 +217,13 @@ T.test("player page: the Settings Preview is its own instance on the fixture, no
     local f = p.Frame()
     T.falsy(f.frame:IsProtected(), "no secure button")
     T.falsy(f.events:IsEventRegistered("UNIT_HEALTH"), "no unit events")
-    T.eq(stub.Text(f.text.amount), "7.4K", "the fixture's health at Combat (059-J 74%), shortened as the game does")
+    T.eq(stub.Text(f.text.amount), "7,400", "the fixture's health at Combat (059-J 74%)")
     T.eq(stub.Text(f.text.percent), "74%")
-    T.truthy(f.status.icons.rest:IsShown() and f.status.icons.leader:IsShown(), "the signals")
+    T.truthy(f.status.icons.leader:IsShown(), "the signals")
     ns.Player.Set("border.alpha", 0.4)
     ns.Workspace.Refresh()
     local seen
-    for _, it in ipairs(f.list) do if it.key == "player:borderTop" then seen = it.alpha end end
+    seen = f.material.border.alpha
     T.eq(seen, 0.4, "it draws the frame's settings")
     ns.Workspace.Close()
 end)

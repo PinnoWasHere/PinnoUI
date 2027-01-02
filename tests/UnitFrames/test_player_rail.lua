@@ -357,32 +357,29 @@ T.test("rail: the controls of the texts the rail replaces are off with a reason 
     local _, ns = load()
     local P, WP = ns.Player, ns.WorkspacePlayer
     T.truthy(P.Set("showClassLabel", true))
-    local cases = { { 3, "Show name", "name" }, { 3, "Show class label", "classLabel" }, { 3, "Show level", "level" } }
+    local cases = { { 2, "Show name", "name" }, { 2, "Show class label", "classLabel" }, { 2, "Show level", "level" } }
     for _, c in ipairs(cases) do
         local ctl = control(ns, c[1], c[2])
         T.truthy(ctl, c[2])
         T.truthy(ctl.o.disabled(), c[2] .. ": off under the rail")
         T.eq(ctl.o.reason(), WP.RAIL[c[3]], c[2] .. ": its reason")
-        T.truthy(ctl.o.reason():find("identity rail", 1, true), c[2] .. ": names the rail")
+        T.truthy(ctl.o.reason():find("name rail", 1, true), c[2] .. ": names the rail")
     end
-    T.eq(control(ns, 3, "Show class label").o.get(), true, "the stored value still shows")
-    T.falsy(control(ns, 3, "Name length").o.disabled(), "the name's length still cuts the rail's name")
-    T.falsy(control(ns, 3, "Level color").o.disabled(), "the level color still colors the rail's level")
+    T.eq(control(ns, 2, "Show class label").o.get(), true, "the stored value still shows")
+    T.falsy(control(ns, 2, "Name length").o.disabled(), "the name's length still cuts the rail's name")
+    T.falsy(control(ns, 2, "Level color").o.disabled(), "the level color still colors the rail's level")
 
-    -- The Fonts section follows the selected text: the name, class label and level are off, the
-    -- amount is live.
+    -- The Fonts section lists the texts the rail leaves: the name, class label and level are styled with the rail.
 
-    for _, t in ipairs({ "name", "classLabel", "level" }) do
-        WP.SelectText(t)
-        for _, label in ipairs({ "Font", "Size", "X", "Y", "Text opacity", "Shadow" }) do
-            local ctl = control(ns, 4, label)
-            T.truthy(ctl.o.disabled(), t .. " " .. label .. ": off under the rail")
-            T.eq(ctl.o.reason(), WP.RAIL[t], t .. " " .. label .. ": its reason")
-        end
+    WP.SelectText("name")
+    local pick = control(ns, 3, "Text")
+    T.eq(pick.o.get(), "amount", "a text the rail replaces is not the one picked")
+    for _, ch in ipairs(pick.o.choices()) do
+        T.falsy(ch[1] == "name" or ch[1] == "classLabel" or ch[1] == "level", ch[2] .. ": not listed under the rail")
     end
     WP.SelectText("amount")
     for _, label in ipairs({ "Font", "Size", "X", "Y", "Text opacity", "Shadow", "Alignment" }) do
-        T.falsy(control(ns, 4, label).o.disabled(), "amount " .. label .. ": live")
+        T.falsy(control(ns, 3, label).o.disabled(), "amount " .. label .. ": live")
     end
 
     -- The rail off: every one is live again, with its value.
@@ -394,8 +391,8 @@ T.test("rail: the controls of the texts the rail replaces are off with a reason 
         T.eq(ctl.o.reason and ctl.o.reason() or nil, nil, c[2] .. ": no reason")
     end
     WP.SelectText("name")
-    T.falsy(control(ns, 4, "Size").o.disabled(), "the name's size live")
-    T.truthy(control(ns, 3, "Show class label").o.get(), "the class label's value as stored")
+    T.falsy(control(ns, 3, "Size").o.disabled(), "the name's size live")
+    T.truthy(control(ns, 2, "Show class label").o.get(), "the class label's value as stored")
     ns.Workspace.Close()
     T.eq(#stub.errors, 0)
 end)

@@ -103,7 +103,7 @@ T.test("boss: an interrupted cast renders as the existing cut visual", function(
     stub.FireEvent("UNIT_SPELLCAST_STOP", "boss1", stub.Secret("A"), stub.Secret(116), 71)
     stub.FireEvent("UNIT_SPELLCAST_INTERRUPTED", "boss1", stub.Secret("A"), stub.Secret(116), stub.Secret("X"), 71)
     T.eq(c.state.outcome, "interrupted")
-    T.truthy(c.state.holding and c.bar.mat.accents.fault:IsShown(), "the cut: the existing fault line")
+    T.truthy(c.state.holding and c.bar.mat.accents.fault:IsShown(), "the cut: the existing crack")
     stub.LeaveCombat()
 end)
 

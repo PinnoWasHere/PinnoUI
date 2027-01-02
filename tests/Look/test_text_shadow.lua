@@ -117,6 +117,7 @@ end)
 
 T.test("text shadow: the Player page offers the look of the chosen text, live only while it is on", function()
     local _, ns = load()
+    ns.Player.Set("rail.on", false)     -- the rail has a name of its own
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
     local found = {}

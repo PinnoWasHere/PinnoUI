@@ -93,7 +93,7 @@ local SLIDERS = {
     ["meters / Content / Icon size"] = { "puui", 237700, "" },
     ["meters / Content / Icon gap"] = { "puui", 237500, "" },
     ["meters / Content / Icon opacity"] = { "puui", 237600, "" },
-    ["meters / Appearance / Row well opacity"] = { "puui", 243000, "" },
+    ["meters / Appearance / Row background opacity"] = { "puui", 243000, "" },
     ["meters / Appearance / Fill opacity"] = { "puui", 243000, "" },
     ["meters / Appearance / Row text opacity"] = { "puui", 246000, "" },
     ["meters / Appearance / Body opacity"] = { "puui", 248000, "" },
@@ -104,7 +104,7 @@ local SLIDERS = {
     ["meters / Appearance / Line over totals opacity"] = { "puui", 242000, "" },
     ["meters / Appearance / Totals label opacity"] = { "puui", 241000, "" },
     ["meters / Appearance / Totals value opacity"] = { "puui", 241000, "" },
-    ["meters / Appearance / Edge emphasis"] = { "puui", 241000, "" },
+    ["meters / Appearance / Edge strength"] = { "puui", 241000, "" },
     ["meters / Appearance / Overall"] = { "puui", 289000, "" },
 
     ["threat / Layout / Docked width"] = { "puui", 73400, "" }, -- measured 70700
@@ -119,7 +119,7 @@ local SLIDERS = {
     ["threat / Appearance / Row text size"] = { "puui", 92000, "" },
     ["threat / Appearance / Value text size"] = { "puui", 92000, "" },
     ["threat / Appearance / Header text size"] = { "puui", 94000, "" },
-    ["threat / Appearance / Row well opacity"] = { "puui", 92000, "" },
+    ["threat / Appearance / Row background opacity"] = { "puui", 92000, "" },
     ["threat / Appearance / Fill opacity"] = { "puui", 92000, "" },
     ["threat / Appearance / Row text opacity"] = { "puui", 92000, "" },
     ["threat / Appearance / Title opacity"] = { "puui", 92000, "" },
@@ -128,7 +128,7 @@ local SLIDERS = {
     ["threat / Appearance / Border size"] = { "puui", 168000, "" },
     ["threat / Appearance / Shadow opacity"] = { "puui", 96000, "" },
     ["threat / Appearance / Header line opacity"] = { "puui", 91000, "" },
-    ["threat / Appearance / Edge emphasis"] = { "puui", 91000, "" },
+    ["threat / Appearance / Edge strength"] = { "puui", 91000, "" },
     ["threat / Appearance / Overall"] = { "puui", 103000, "" },
 
     ["chat / Layout / Tab height (px)"] = { "puui", 175000, "" }, -- measured 166600
@@ -138,11 +138,11 @@ local SLIDERS = {
     ["chat / Appearance / Unread count text size"] = { "puui", 235000, "" }, -- measured 223800 with the preview fitting the live tab row
     ["chat / Appearance / Unread count opacity"] = { "puui", 140000, "" }, -- measured 122500 with the preview fitting the live tab row
     ["chat / Appearance / Tab height (px)"] = { "puui", 143200, "" }, -- measured 123700 with the preview fitting the live tab row
-    ["chat / Appearance / Gap under the rail (px)"] = { "puui", 209000, "" },
+    ["chat / Appearance / Gap under the header (px)"] = { "puui", 209000, "" },
     -- The pad moves the header icons' right end too, so each change lays them out again.
 
     ["chat / Appearance / Padding round the lines (px)"] = { "puui", 696000, "" },
-    ["chat / Appearance / Rail opacity"] = { "puui", 149100, "" }, -- measured 129500 with the preview fitting the live tab row
+    ["chat / Appearance / Header opacity"] = { "puui", 149100, "" }, -- measured 129500 with the preview fitting the live tab row
     ["chat / Appearance / Body opacity"] = { "puui", 149400, "" }, -- measured 129400 with the preview fitting the live tab row
     ["chat / Appearance / Border opacity"] = { "puui", 156000, "" },
     ["chat / Appearance / Border thickness (px)"] = { "puui", 444000, "" },
@@ -238,12 +238,12 @@ local SLIDERS = {
     ["general / Cast bars / Cast track opacity"] = { "puui", 422200, "" }, -- 351800
     ["general / Cast bars / Edge opacity"] = { "puui", 398200, "" }, -- 331800
     ["general / Cast bars / Edge size (px)"] = { "puui", 379500, "" }, -- 316200
-    ["general / Cast bars / Fault line opacity"] = { "puui", 356800, "" }, -- 297300
-    ["general / Cast bars / Fault line size (px)"] = { "puui", 440300, "" }, -- 366900
+    ["general / Cast bars / Crack opacity"] = { "puui", 356800, "" }, -- 297300
+    ["general / Cast bars / Crack size (px)"] = { "puui", 440300, "" }, -- 366900
     ["general / Cast bars / Glow opacity"] = { "puui", 398400, "" }, -- 332000
     ["general / Cast bars / Glow size (px)"] = { "puui", 385500, "" }, -- 316200
-    ["general / Cast bars / Hatch opacity"] = { "puui", 360900, "" }, -- 300700
-    ["general / Cast bars / Hatch spacing (px)"] = { "puui", 360200, "" }, -- 300100
+    ["general / Cast bars / Diagonal line opacity"] = { "puui", 360900, "" }, -- 300700
+    ["general / Cast bars / Diagonal line spacing (px)"] = { "puui", 360200, "" }, -- 300100
     ["general / Cast bars / Spell name opacity"] = { "puui", 342600, "" }, -- 285500
     ["general / Cast bars / Spell name size"] = { "puui", 326700, "" }, -- 272200
     ["general / Cast bars / Tick opacity"] = { "puui", 342300, "" }, -- 285200
@@ -284,8 +284,7 @@ local SLIDERS = {
     -- Remeasured 2026-12-11 with the Cast bar and Swing timer tabs (docs/tasks/player-timing.md):
     -- the gap now also places the cast bar and the swing lanes of the live frame and the preview.
     -- The V2 material's rows (player-v2-health). The player page's budgets are measured with V2 the
-    -- default body and its rows on the page; the Porcelain body's own sliders are off in place under
-    -- V2 and not dragged. Remeasured 2026-12-12 (pass three): the border is the exact mitered
+    -- default body and its rows on the page. Remeasured 2026-12-12 (pass three): the border is the exact mitered
     -- outline, about a hundred coverage rects on the live frame and the preview each, placed again
     -- for each angle size or thickness; the V2 background and border rows and the text X and Y
     -- preview live (each changed value draws the frame and the preview). Remeasured 2026-12-12
@@ -306,7 +305,7 @@ local SLIDERS = {
     -- both pages' grips stand at their measure plus 5 percent, or at their earlier budget where
     -- that was lower.
     ["player / Appearance / Angle size (px)"] = { "puui", 619900, "" },
-    ["player / Appearance / Both middle at %"] = { "puui", 323000, "" },
+    ["player / Appearance / Three colors middle at %"] = { "puui", 323000, "" },
     ["player / Appearance / Ghost opacity"] = { "puui", 251000, "" },
     ["player / Appearance / Ghost wait"] = { "puui", 233000, "" },
     ["player / Appearance / Vibrancy %"] = { "puui", 240000, "" },
@@ -327,24 +326,23 @@ local SLIDERS = {
     ["player / Appearance / Overshield opacity"] = { "puui", 14000, "" },
     ["player / Appearance / Heal absorbs opacity"] = { "puui", 14000, "" },
     ["player / Appearance / Grain opacity"] = { "puui", 237000, "" },
-    ["player / Appearance / Identity opacity"] = { "puui", 316000, "" },
+    ["player / Appearance / Class line opacity"] = { "puui", 316000, "" },
     -- The rail's layout and the merged swing rows put this one at 296700 to 299000 (2026-12-13);
     -- its budget from before the rail holds in the rail-off pass.
-    ["player / Appearance / Identity weight (px)"] = { "puui", 319000, "" },
+    ["player / Appearance / Class line thickness (px)"] = { "puui", 319000, "" },
     ["player / Appearance / Border thickness (px)"] = { "puui", 894000, "" },
     ["player / Appearance / Hit flash thickness (px)"] = { "puui", 395000, "" },
     ["player / Appearance / Hit flash fade (ms)"] = { "puui", 219000, "" },
     ["player / Appearance / Heal flash fade (ms)"] = { "puui", 219000, "" },
     ["player / Appearance / Health fill opacity"] = { "puui", 13000, "" },
     ["player / Appearance / Border opacity"] = { "puui", 331000, "" },
-    ["player / Appearance / Brightness %"] = { "puui", 13000, "" },
+    ["player / Appearance / Health brightness %"] = { "puui", 13000, "" },
     ["player / Appearance / Health background opacity"] = { "puui", 239000, "" },
     -- The power strip on the material (docs/tasks/p1-power.yaml), measured 2026-12-13: E is the
-    -- default look, so the Porcelain stops' sliders (Power depth, Power border from, Power border
-    -- opacity) are off in place and not dragged. A size change places the strip's soft outlines
+    -- default look. A size change places the strip's soft outlines
     -- or its rim again on the live frame and the preview.
     ["player / Appearance / Power angle size (px)"] = { "puui", 699000, "" },
-    ["player / Appearance / Power well opacity"] = { "puui", 225000, "" },
+    ["player / Appearance / Power background opacity"] = { "puui", 225000, "" },
     ["player / Appearance / Power vibrancy %"] = { "puui", 232000, "" },
     ["player / Appearance / Power bloom opacity"] = { "puui", 228000, "" },
     ["player / Appearance / Power bloom softness (px)"] = { "puui", 268000, "" },
@@ -363,22 +361,11 @@ local SLIDERS = {
     -- calibration tests the power look for a secret before comparing it, on each held frame.
     ["player / Appearance / Power opacity"] = { "puui", 14000, "" },
     ["player / Appearance / Power saturation %"] = { "puui", 13000, "" },
-    ["player / Appearance / Power track opacity"] = { "puui", 13000, "" },
-    ["player / Appearance / Saturation %"] = { "puui", 13000, "" },
-    ["player / Cast bar / Border opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Brightness %"] = { "puui", 13000, "" },
-    ["player / Cast bar / Fill opacity"] = { "puui", 13000, "" },
+    ["player / Appearance / Health saturation %"] = { "puui", 13000, "" },
     ["player / Cast bar / Gap above"] = { "puui", 13000, "" },
-    ["player / Cast bar / Head opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Motion strength"] = { "puui", 13000, "" },
     ["player / Cast bar / Opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Saturation %"] = { "puui", 13000, "" },
-    ["player / Cast bar / Signature opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Signature reach %"] = { "puui", 13000, "" },
     ["player / Cast bar / Size"] = { "puui", 13000, "" },
     ["player / Cast bar / Text opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Tracer opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Track opacity"] = { "puui", 13000, "" },
     ["player / Cast bar / X"] = { "puui", 13000, "" },
     ["player / Cast bar / Y"] = { "puui", 13000, "" },
     -- The Ivory Pulse rows (docs/tasks/p1-cast.yaml), measured 2026-12-13 at 11900 to 12200.
@@ -390,13 +377,12 @@ local SLIDERS = {
     ["player / Cast bar / Edge opacity"] = { "puui", 13000, "" },
     ["player / Cast bar / Edge size"] = { "puui", 13000, "" },
     ["player / Cast bar / Far angle"] = { "puui", 13000, "" },
-    ["player / Cast bar / Fault line opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Fault line size"] = { "puui", 13000, "" },
+    ["player / Cast bar / Crack opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Crack size"] = { "puui", 13000, "" },
     ["player / Cast bar / Glow opacity"] = { "puui", 13000, "" },
     ["player / Cast bar / Glow size"] = { "puui", 13000, "" },
-    ["player / Cast bar / Hatch opacity"] = { "puui", 13000, "" },
-    ["player / Cast bar / Hatch size"] = { "puui", 13000, "" },
-    ["player / Cast bar / Middle stop %"] = { "puui", 13000, "" },
+    ["player / Cast bar / Diagonal line opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Diagonal line size"] = { "puui", 13000, "" },
     ["player / Cast bar / Rim opacity"] = { "puui", 13000, "" },
     ["player / Cast bar / Rim size"] = { "puui", 13000, "" },
     ["player / Cast bar / Shadow X"] = { "puui", 13000, "" },
@@ -407,7 +393,7 @@ local SLIDERS = {
     ["player / Cast bar / Strip opacity"] = { "puui", 13000, "" },
     ["player / Cast bar / Tick opacity"] = { "puui", 13000, "" },
     ["player / Cast bar / Tick size"] = { "puui", 13000, "" },
-    ["player / Cast bar / Well opacity"] = { "puui", 13000, "" },
+    ["player / Cast bar / Background opacity"] = { "puui", 13000, "" },
     ["player / Swing timer / Gap above"] = { "puui", 13000, "" },
     ["player / Swing timer / Opacity"] = { "puui", 13000, "" },
     ["player / Swing timer / Size"] = { "puui", 13000, "" },
@@ -421,8 +407,8 @@ local SLIDERS = {
     ["player / Swing timer / Main hand thickness"] = { "puui", 13000, "" },
     ["player / Swing timer / Off hand thickness"] = { "puui", 13000, "" },
     ["player / Swing timer / Ranged thickness"] = { "puui", 13000, "" },
-    ["player / Swing timer / Pigment opacity"] = { "puui", 13000, "" },
-    ["player / Swing timer / Well opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Bar opacity"] = { "puui", 13000, "" },
+    ["player / Swing timer / Background opacity"] = { "puui", 13000, "" },
     ["player / Swing timer / Outline opacity"] = { "puui", 13000, "" },
     ["player / Swing timer / Outline thickness"] = { "puui", 13000, "" },
     ["player / Swing timer / Seam opacity"] = { "puui", 14000, "" },
@@ -503,8 +489,8 @@ local SLIDERS = {
     ["target / Appearance / Bloom spread (px)"] = { "puui", 310000, "" },
     ["target / Appearance / Border opacity"] = { "puui", 338000, "" },
     ["target / Appearance / Border thickness (px)"] = { "puui", 901000, "" },
-    ["target / Appearance / Both middle at %"] = { "puui", 337000, "" },
-    ["target / Appearance / Brightness %"] = { "puui", 13000, "" },
+    ["target / Appearance / Three colors middle at %"] = { "puui", 337000, "" },
+    ["target / Appearance / Health brightness %"] = { "puui", 13000, "" },
     ["target / Appearance / Crest opacity"] = { "puui", 16000, "" },
     ["target / Appearance / Crest size (px)"] = { "puui", 15600, "" },
     ["target / Appearance / Crest box opacity"] = { "puui", 15600, "" },
@@ -520,8 +506,8 @@ local SLIDERS = {
     ["target / Appearance / Health fill opacity"] = { "puui", 14000, "" },
     ["target / Appearance / Hit flash fade (ms)"] = { "puui", 228000, "" },
     ["target / Appearance / Hit flash thickness (px)"] = { "puui", 402000, "" },
-    ["target / Appearance / Identity opacity"] = { "puui", 324000, "" },
-    ["target / Appearance / Identity weight (px)"] = { "puui", 328000, "" },
+    ["target / Appearance / Class line opacity"] = { "puui", 324000, "" },
+    ["target / Appearance / Class line thickness (px)"] = { "puui", 328000, "" },
     ["target / Appearance / Incoming heals opacity"] = { "puui", 14000, "" },
     ["target / Appearance / Overshield opacity"] = { "puui", 14000, "" },
     ["target / Appearance / Power angle size (px)"] = { "puui", 739000, "" },
@@ -540,9 +526,8 @@ local SLIDERS = {
     ["target / Appearance / Power shadow opacity"] = { "puui", 236000, "" },
     ["target / Appearance / Power shadow softness (px)"] = { "puui", 274000, "" },
     ["target / Appearance / Power shadow spread (px)"] = { "puui", 292000, "" },
-    ["target / Appearance / Power track opacity"] = { "puui", 13000, "" },
     ["target / Appearance / Power vibrancy %"] = { "puui", 238000, "" },
-    ["target / Appearance / Power well opacity"] = { "puui", 231000, "" },
+    ["target / Appearance / Power background opacity"] = { "puui", 231000, "" },
     ["target / Appearance / Rail background opacity"] = { "puui", 14000, "" },
     ["target / Appearance / Rail bevel (px)"] = { "puui", 15000, "" },
     ["target / Appearance / Rail border opacity"] = { "puui", 16000, "" },
@@ -567,7 +552,7 @@ local SLIDERS = {
     ["target / Appearance / Rail name opacity"] = { "puui", 14000, "" },
     ["target / Appearance / Rail name size (px)"] = { "puui", 15600, "" },
     ["target / Appearance / Maximum name width (px)"] = { "puui", 15000, "" },
-    ["target / Appearance / Saturation %"] = { "puui", 13000, "" },
+    ["target / Appearance / Health saturation %"] = { "puui", 13000, "" },
     ["target / Appearance / Shadow X (px)"] = { "puui", 310000, "" },
     ["target / Appearance / Shadow Y (px)"] = { "puui", 296000, "" },
     ["target / Appearance / Shadow opacity"] = { "puui", 252000, "" },
@@ -579,42 +564,31 @@ local SLIDERS = {
     ["target / Cast bar / Bloom opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Bloom softness"] = { "puui", 13000, "" },
     ["target / Cast bar / Bloom spread"] = { "puui", 14800, "" },
-    ["target / Cast bar / Border opacity"] = { "puui", 14000, "" },
-    ["target / Cast bar / Brightness %"] = { "puui", 14000, "" },
     ["target / Cast bar / Completed hold"] = { "puui", 13000, "" },
     ["target / Cast bar / Edge opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Edge size"] = { "puui", 13000, "" },
     ["target / Cast bar / Far angle"] = { "puui", 13000, "" },
-    ["target / Cast bar / Fault line opacity"] = { "puui", 13000, "" },
-    ["target / Cast bar / Fault line size"] = { "puui", 14800, "" },
-    ["target / Cast bar / Fill opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Crack opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Crack size"] = { "puui", 14800, "" },
     ["target / Cast bar / Gap above"] = { "puui", 13000, "" },
     ["target / Cast bar / Glow opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Glow size"] = { "puui", 14800, "" },
-    ["target / Cast bar / Hatch opacity"] = { "puui", 13000, "" },
-    ["target / Cast bar / Hatch size"] = { "puui", 14800, "" },
-    ["target / Cast bar / Head opacity"] = { "puui", 13000, "" },
-    ["target / Cast bar / Middle stop %"] = { "puui", 13000, "" },
-    ["target / Cast bar / Motion strength"] = { "puui", 13000, "" },
+    ["target / Cast bar / Diagonal line opacity"] = { "puui", 13000, "" },
+    ["target / Cast bar / Diagonal line size"] = { "puui", 14800, "" },
     ["target / Cast bar / Opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Rim opacity"] = { "puui", 14800, "" },
     ["target / Cast bar / Rim size"] = { "puui", 14800, "" },
-    ["target / Cast bar / Saturation %"] = { "puui", 13000, "" },
     ["target / Cast bar / Shadow X"] = { "puui", 13000, "" },
     ["target / Cast bar / Shadow Y"] = { "puui", 14800, "" },
     ["target / Cast bar / Shadow opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Shadow softness"] = { "puui", 13000, "" },
     ["target / Cast bar / Shadow spread"] = { "puui", 13000, "" },
-    ["target / Cast bar / Signature opacity"] = { "puui", 13000, "" },
-    ["target / Cast bar / Signature reach %"] = { "puui", 14600, "" },
     ["target / Cast bar / Size"] = { "puui", 14000, "" },
     ["target / Cast bar / Strip opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Text opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Tick opacity"] = { "puui", 13000, "" },
     ["target / Cast bar / Tick size"] = { "puui", 14600, "" },
-    ["target / Cast bar / Tracer opacity"] = { "puui", 14600, "" },
-    ["target / Cast bar / Track opacity"] = { "puui", 13000, "" },
-    ["target / Cast bar / Well opacity"] = { "puui", 14600, "" },
+    ["target / Cast bar / Background opacity"] = { "puui", 14600, "" },
     ["target / Cast bar / X"] = { "puui", 14000, "" },
     ["target / Cast bar / Y"] = { "puui", 14000, "" },
     ["target / Layout / Buff size"] = { "puui", 196000, "" },
@@ -646,8 +620,8 @@ local CLASSIC_SLIDERS = {
 -- Those that take input only on the look the experience bar had before the comic one, swept with the bar on it.
 local CURRENT_SLIDERS = {
     ["xp / Appearance / Bloom opacity"] = { "puui", 71000, "" },
-    ["xp / Appearance / Bloom softness"] = { "puui", 42200, "" },
-    ["xp / Appearance / Bloom spread"] = { "puui", 42100, "" },
+    ["xp / Appearance / Bloom softness"] = { "puui", 53800, "" },
+    ["xp / Appearance / Bloom spread"] = { "puui", 53900, "" },
     ["xp / Appearance / Shadow softness"] = { "puui", 88000, "" },
 }
 
@@ -656,22 +630,22 @@ local DATABAR_SLIDERS = {
     ["databar / Bar / Data bar slant angle"] = { "daylight", 2367000, "" },
 }
 for _, name in ipairs({ "Data bar line thickness", "Data bar line opacity", "Slanted end length" }) do
-    DATABAR_SLIDERS["databar / Line and border / " .. name] = { "puui", 545000, "" }
+    DATABAR_SLIDERS["databar / Look / " .. name] = { "puui", 545000, "" }
 end
 
 -- Sliders that take input only on the chat window's header band look (ChatPanel "tonal"), swept
 -- with the window on it. Rows as in SLIDERS.
 local TONAL_CHAT_SLIDERS = {
-    ["chat / Appearance / Primary reach"] = { "puui", 93100, "" },
+    ["chat / Appearance / Main corner width"] = { "puui", 93100, "" },
     ["chat / Appearance / Window border opacity"] = { "puui", 100000, "" },
-    ["chat / Appearance / Secondary reach"] = { "puui", 93000, "" },
-    ["chat / Appearance / Primary corner length"] = { "puui", 93000, "" },
-    ["chat / Appearance / Secondary corner length"] = { "puui", 111500, "" }, -- measured 106100 with the typing field
-    ["chat / Appearance / Primary corner weight"] = { "puui", 114600, "" }, -- measured 109100 with the typing field
-    ["chat / Appearance / Secondary corner weight"] = { "puui", 114500, "" }, -- measured 109000 with the typing field
+    ["chat / Appearance / Other corner width"] = { "puui", 93000, "" },
+    ["chat / Appearance / Main corner height"] = { "puui", 93000, "" },
+    ["chat / Appearance / Other corner height"] = { "puui", 111500, "" }, -- measured 106100 with the typing field
+    ["chat / Appearance / Main corner thickness"] = { "puui", 114600, "" }, -- measured 109100 with the typing field
+    ["chat / Appearance / Other corner thickness"] = { "puui", 114500, "" }, -- measured 109000 with the typing field
     ["chat / Appearance / Overall"] = { "puui", 90300, "" },
     ["chat / Appearance / Background"] = { "puui", 89300, "" },
-    ["chat / Appearance / Supporting"] = { "puui", 89400, "" },
+    ["chat / Appearance / Inner lines"] = { "puui", 89400, "" },
     ["chat / Appearance / Accents"] = { "puui", 108200, "" }, -- measured 103000 with the typing field
 }
 
@@ -679,7 +653,7 @@ local TONAL_CHAT_SLIDERS = {
 -- on release. Each measured 11200 instructions in the worst held frame.
 local PARTY_SLIDERS = {
     General = { "Width", "Body height", "Right angle cut", "Rail height", "Member spacing" },
-    Health = { "Fill opacity (%)", "Stripe opacity (%)", "Stripe spacing", "Well opacity (%)", "Line opacity (%)",
+    Health = { "Fill opacity (%)", "Stripe opacity (%)", "Stripe spacing", "Background opacity (%)", "Line opacity (%)",
         "Line thickness", "Text opacity (%)", "Text size", "Inset from end", "Vertical offset",
         "Text shadow opacity (%)", "Text shadow X", "Text shadow Y", "Darkness (%)" },
     Edges = { "Rim opacity (%)", "Thickness", "Bloom opacity (%)", "Bloom softness", "Spread", "Shadow opacity (%)",
@@ -687,10 +661,10 @@ local PARTY_SLIDERS = {
     States = { "Word opacity (%)", "Word size", "Power fill opacity (%)", "Dead fill opacity (%)",
         "Ghost fill opacity (%)", "Offline fill opacity (%)", "Line opacity (%)", "Line thickness", "Distance from body",
         "Outline opacity (%)", "Outline thickness", "Outline distance" },
-    Rail = { "Well opacity (%)", "Rim opacity (%)", "Rim thickness", "Level opacity (%)", "Level size",
+    Rail = { "Background opacity (%)", "Rim opacity (%)", "Rim thickness", "Level opacity (%)", "Level size",
         "Divider opacity (%)", "Divider thickness", "Name opacity (%)", "Name size" },
-    Power = { "Power height", "Power gap", "Fill opacity (%)", "Well opacity (%)", "Rim opacity (%)", "Thickness" },
-    Cast = { "Height", "Gap", "End cut", "Tail cut", "Middle stop (%)", "Fill opacity (%)", "Well opacity (%)",
+    Power = { "Power height", "Power gap", "Fill opacity (%)", "Background opacity (%)", "Rim opacity (%)", "Thickness" },
+    Cast = { "Height", "Gap", "End cut", "Tail cut", "Middle stop (%)", "Fill opacity (%)", "Background opacity (%)",
         "Hold (seconds)", "Rim opacity (%)", "Rim width", "Leading glow opacity (%)", "Leading glow width",
         "Leading edge opacity (%)", "Leading edge width", "Bloom opacity (%)", "Bloom softness", "Bloom spread",
         "Shadow opacity (%)", "Shadow softness", "Shadow spread", "X offset", "Y offset", "Stripe opacity (%)",
@@ -699,7 +673,7 @@ local PARTY_SLIDERS = {
     Prediction = { "Incoming heals opacity (%)", "Your heals opacity (%)", "Absorbs opacity (%)", "Overshield opacity (%)",
         "Heal absorbs opacity (%)" },
     -- p2-group-auras: the icon look's opacities and sizes.
-    Auras = { "Buff count", "Debuff count", "Icon size", "Row opacity (%)", "Gap", "Well opacity (%)",
+    Auras = { "Buff count", "Debuff count", "Icon size", "Row opacity (%)", "Gap", "Background opacity (%)",
         "Icon count", "Icon opacity (%)", "Gap after rows", "Icon spacing", "X offset", "Y offset",
         "Buff outline opacity (%)", "Buff outline size", "Backing opacity (%)", "Backing size",
         "Shadow opacity (%)", "Shadow spread",
@@ -715,14 +689,14 @@ end
 local RAID_SLIDERS = {
     General = { "Groups shown", "Width", "Height", "Right angle cut", "Member spacing",
         "Group spacing" },
-    Health = { "Fill opacity (%)", "Stripe opacity (%)", "Stripe spacing", "Well opacity (%)", "Line opacity (%)",
+    Health = { "Fill opacity (%)", "Stripe opacity (%)", "Stripe spacing", "Background opacity (%)", "Line opacity (%)",
         "Line thickness" },
     Edges = { "Rim opacity (%)", "Thickness", "Bloom opacity (%)", "Bloom softness", "Spread", "Shadow opacity (%)",
         "Shadow softness", "Drop" },
     Text = { "Name opacity (%)", "Name size", "Percent opacity (%)", "Percent size", "Name shadow opacity (%)",
         "Name shadow X", "Name shadow Y", "Percent shadow opacity (%)", "Percent shadow X", "Percent shadow Y",
         "Name darkness (%)", "Percent darkness (%)" },
-    Power = { "Power height", "Fill opacity (%)", "Well opacity (%)" },
+    Power = { "Power height", "Fill opacity (%)", "Background opacity (%)" },
     -- R2: every new layer's opacity and size, measured at 11200 like the rest.
     States = { "Word opacity (%)", "Word size", "Power fill opacity (%)", "Dead fill opacity (%)",
         "Ghost fill opacity (%)", "Offline fill opacity (%)", "Line opacity (%)", "Line thickness",
@@ -730,7 +704,7 @@ local RAID_SLIDERS = {
     Prediction = { "Incoming heals opacity (%)", "Your heals opacity (%)", "Absorbs opacity (%)",
         "Overshield opacity (%)", "Heal absorbs opacity (%)" },
     Auras = { "Buff count", "Debuff count", "Icon size", "Row opacity (%)", "X offset", "Y offset", "Gap",
-        "Well opacity (%)", "Icon count", "Icon opacity (%)", "Gap after rows", "Icon spacing",
+        "Background opacity (%)", "Icon count", "Icon opacity (%)", "Gap after rows", "Icon spacing",
         "Buff outline opacity (%)", "Buff outline size", "Backing opacity (%)", "Backing size",
         "Shadow opacity (%)", "Shadow spread",
         "Shadow drop", "Time and stack text opacity (%)", "Buff time size", "Debuff time size", "Stack size",
@@ -746,12 +720,12 @@ end
 -- its poll and range drivers run in every frame of a world that turns it on.
 local TOT_SLIDERS = {
     General = { "Width (px)", "Height (px)", "Scale %", "X from target (px)", "Y below target's top (px)" },
-    Health = { "Health fill opacity (%)", "Angle size (px)", "Both middle at %", "Vibrancy %", "Bloom opacity",
+    Health = { "Health fill opacity (%)", "Angle size (px)", "Three colors middle at %", "Vibrancy %", "Bloom opacity",
         "Bloom softness (px)",
         "Bloom spread (px)", "Bloom saturation", "Shadow opacity", "Shadow softness (px)", "Shadow spread (px)",
-        "Shadow X (px)", "Shadow Y (px)", "Grain opacity", "Identity opacity", "Identity weight (px)",
-        "Border opacity", "Border thickness (px)", "Health background opacity", "Hatch opacity (%)",
-        "Hatch spacing (px)" },
+        "Shadow X (px)", "Shadow Y (px)", "Grain opacity", "Class line opacity", "Class line thickness (px)",
+        "Border opacity", "Border thickness (px)", "Health background opacity", "Diagonal line opacity (%)",
+        "Diagonal line spacing (px)" },
     Rail = { "Rail height (px)", "Rail bevel (px)", "Rail X", "Rail Y", "Maximum name width (px)",
         "Rail background opacity (%)", "Rail border opacity (%)", "Rail border thickness (px)", "Rail glow opacity (%)",
         "Rail glow size (px)", "Rail glow softness", "Rail name opacity (%)", "Rail name size (px)" },
@@ -774,7 +748,7 @@ local TOT_BUDGET = {
     ["Y below target's top (px)"] = 180000,
     ["Health fill opacity (%)"] = 175000,
     ["Angle size (px)"] = 548000,
-    ["Both middle at %"] = 161000,
+    ["Three colors middle at %"] = 161000,
     ["Health background opacity"] = 99000,
     ["Vibrancy %"] = 99000,
     ["Bloom opacity"] = 161500,
@@ -787,8 +761,8 @@ local TOT_BUDGET = {
     ["Shadow X (px)"] = 123000,
     ["Shadow Y (px)"] = 118000,
     ["Grain opacity"] = 90000,
-    ["Identity opacity"] = 133000,
-    ["Identity weight (px)"] = 133000,
+    ["Class line opacity"] = 133000,
+    ["Class line thickness (px)"] = 133000,
     ["Border opacity"] = 138000,
     ["Border thickness (px)"] = 389000,
     ["Name opacity (%)"] = 157000,
@@ -797,8 +771,8 @@ local TOT_BUDGET = {
     ["Percent size (px)"] = 174500,
     ["Caption opacity (%)"] = 149000,
     ["Caption size (px)"] = 180500,
-    ["Hatch opacity (%)"] = 170000,
-    ["Hatch spacing (px)"] = 178000,
+    ["Diagonal line opacity (%)"] = 170000,
+    ["Diagonal line spacing (px)"] = 178000,
     ["Rail height (px)"] = 370000,
     ["Rail bevel (px)"] = 413000,
     ["Rail X"] = 30500,
@@ -847,42 +821,31 @@ local FOCUS_SLIDERS = {
     ["focus / Cast bar / Bloom opacity"] = { "puui", 15000, "" },
     ["focus / Cast bar / Bloom softness"] = { "puui", 15000, "" },
     ["focus / Cast bar / Bloom spread"] = { "puui", 16500, "" },
-    ["focus / Cast bar / Border opacity"] = { "puui", 16000, "" },
-    ["focus / Cast bar / Brightness %"] = { "puui", 16000, "" },
     ["focus / Cast bar / Completed hold"] = { "puui", 15000, "" },
     ["focus / Cast bar / Edge opacity"] = { "puui", 15000, "" },
     ["focus / Cast bar / Edge size"] = { "puui", 15000, "" },
     ["focus / Cast bar / Far angle"] = { "puui", 14500, "" },
-    ["focus / Cast bar / Fault line opacity"] = { "puui", 15000, "" },
-    ["focus / Cast bar / Fault line size"] = { "puui", 16500, "" },
-    ["focus / Cast bar / Fill opacity"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Crack opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Crack size"] = { "puui", 16500, "" },
     ["focus / Cast bar / Gap above"] = { "puui", 14500, "" },
     ["focus / Cast bar / Glow opacity"] = { "puui", 15000, "" },
     ["focus / Cast bar / Glow size"] = { "puui", 16500, "" },
-    ["focus / Cast bar / Hatch opacity"] = { "puui", 15000, "" },
-    ["focus / Cast bar / Hatch size"] = { "puui", 16500, "" },
-    ["focus / Cast bar / Head opacity"] = { "puui", 14500, "" },
-    ["focus / Cast bar / Middle stop %"] = { "puui", 14500, "" },
-    ["focus / Cast bar / Motion strength"] = { "puui", 14500, "" },
+    ["focus / Cast bar / Diagonal line opacity"] = { "puui", 15000, "" },
+    ["focus / Cast bar / Diagonal line size"] = { "puui", 16500, "" },
     ["focus / Cast bar / Opacity"] = { "puui", 14000, "" },
     ["focus / Cast bar / Rim opacity"] = { "puui", 16500, "" },
     ["focus / Cast bar / Rim size"] = { "puui", 16500, "" },
-    ["focus / Cast bar / Saturation %"] = { "puui", 14500, "" },
     ["focus / Cast bar / Shadow X"] = { "puui", 15000, "" },
     ["focus / Cast bar / Shadow Y"] = { "puui", 16500, "" },
     ["focus / Cast bar / Shadow opacity"] = { "puui", 15000, "" },
     ["focus / Cast bar / Shadow softness"] = { "puui", 15000, "" },
     ["focus / Cast bar / Shadow spread"] = { "puui", 15000, "" },
-    ["focus / Cast bar / Signature opacity"] = { "puui", 14500, "" },
-    ["focus / Cast bar / Signature reach %"] = { "puui", 16000, "" },
     ["focus / Cast bar / Size"] = { "puui", 16000, "" },
     ["focus / Cast bar / Strip opacity"] = { "puui", 14500, "" },
     ["focus / Cast bar / Text opacity"] = { "puui", 14500, "" },
     ["focus / Cast bar / Tick opacity"] = { "puui", 14500, "" },
     ["focus / Cast bar / Tick size"] = { "puui", 16000, "" },
-    ["focus / Cast bar / Tracer opacity"] = { "puui", 16000, "" },
-    ["focus / Cast bar / Track opacity"] = { "puui", 14500, "" },
-    ["focus / Cast bar / Well opacity"] = { "puui", 16000, "" },
+    ["focus / Cast bar / Background opacity"] = { "puui", 16000, "" },
     ["focus / Cast bar / X"] = { "puui", 16000, "" },
     ["focus / Cast bar / Y"] = { "puui", 16000, "" },
     ["focus / General / Height (px)"] = { "puui", 662500, "" },
@@ -895,19 +858,19 @@ local FOCUS_SLIDERS = {
     ["focus / Health / Bloom spread (px)"] = { "puui", 132500, "" },
     ["focus / Health / Border opacity"] = { "puui", 147500, "" },
     ["focus / Health / Border thickness (px)"] = { "puui", 501000, "" },
-    ["focus / Health / Both middle at %"] = { "puui", 177000, "" },
+    ["focus / Health / Three colors middle at %"] = { "puui", 177000, "" },
     ["focus / Health / Ghost opacity"] = { "puui", 108000, "" },
     ["focus / Health / Ghost wait"] = { "puui", 102000, "" },
     ["focus / Health / Grain opacity"] = { "puui", 94000, "" },
-    ["focus / Health / Hatch opacity (%)"] = { "puui", 176500, "" },
-    ["focus / Health / Hatch spacing (px)"] = { "puui", 174500, "" },
+    ["focus / Health / Diagonal line opacity (%)"] = { "puui", 176500, "" },
+    ["focus / Health / Diagonal line spacing (px)"] = { "puui", 174500, "" },
     ["focus / Health / Heal flash fade (ms)"] = { "puui", 93000, "" },
     ["focus / Health / Health background opacity"] = { "puui", 103000, "" },
     ["focus / Health / Health fill opacity (%)"] = { "puui", 177500, "" },
     ["focus / Health / Hit flash fade (ms)"] = { "puui", 93000, "" },
     ["focus / Health / Hit flash thickness (px)"] = { "puui", 157000, "" },
-    ["focus / Health / Identity opacity"] = { "puui", 137000, "" },
-    ["focus / Health / Identity weight (px)"] = { "puui", 138500, "" },
+    ["focus / Health / Class line opacity"] = { "puui", 137000, "" },
+    ["focus / Health / Class line thickness (px)"] = { "puui", 138500, "" },
     ["focus / Health / Shadow X (px)"] = { "puui", 128000, "" },
     ["focus / Health / Shadow Y (px)"] = { "puui", 128000, "" },
     ["focus / Health / Shadow opacity"] = { "puui", 103500, "" },
@@ -992,19 +955,19 @@ local PET_SLIDERS = {
     ["pet / Health / Bloom spread (px)"] = { "puui", 125000, "" },
     ["pet / Health / Border opacity"] = { "puui", 103500, "" },
     ["pet / Health / Border thickness (px)"] = { "puui", 156300, "" }, -- measured 149100 with every unit frame linked to Global appearance, was 145000
-    ["pet / Health / Both middle at %"] = { "puui", 162000, "" },
+    ["pet / Health / Three colors middle at %"] = { "puui", 162000, "" },
     ["pet / Health / Ghost opacity"] = { "puui", 106000, "" },
     ["pet / Health / Ghost wait"] = { "puui", 99500, "" },
     ["pet / Health / Grain opacity"] = { "puui", 90000, "" },
-    ["pet / Health / Hatch opacity (%)"] = { "puui", 160000, "" },
-    ["pet / Health / Hatch spacing (px)"] = { "puui", 160000, "" },
+    ["pet / Health / Diagonal line opacity (%)"] = { "puui", 160000, "" },
+    ["pet / Health / Diagonal line spacing (px)"] = { "puui", 160000, "" },
     ["pet / Health / Heal flash fade (ms)"] = { "puui", 89000, "" },
     ["pet / Health / Health background opacity"] = { "puui", 98500, "" },
     ["pet / Health / Health fill opacity (%)"] = { "puui", 162000, "" },
     ["pet / Health / Hit flash fade (ms)"] = { "puui", 89000, "" },
     ["pet / Health / Hit flash thickness (px)"] = { "puui", 154000, "" },
-    ["pet / Health / Identity opacity"] = { "puui", 104000, "" },
-    ["pet / Health / Identity weight (px)"] = { "puui", 104000, "" },
+    ["pet / Health / Class line opacity"] = { "puui", 104000, "" },
+    ["pet / Health / Class line thickness (px)"] = { "puui", 104000, "" },
     ["pet / Health / Shadow X (px)"] = { "puui", 123000, "" },
     ["pet / Health / Shadow Y (px)"] = { "puui", 121000, "" },
     ["pet / Health / Shadow opacity"] = { "puui", 98500, "" },
@@ -1046,19 +1009,19 @@ local ARENA_SLIDERS = {
     ["arena / Health / Bloom spread (px)"] = { "puui", 617900, "" },
     ["arena / Health / Border opacity"] = { "puui", 2169200, "" },
     ["arena / Health / Border thickness (px)"] = { "puui", 2082000, "" },
-    ["arena / Health / Both middle at %"] = { "puui", 965100, "" },
+    ["arena / Health / Three colors middle at %"] = { "puui", 965100, "" },
     ["arena / Health / Ghost opacity"] = { "puui", 469100, "" },
     ["arena / Health / Ghost wait"] = { "puui", 422400, "" },
     ["arena / Health / Grain opacity"] = { "puui", 368200, "" },
-    ["arena / Health / Hatch opacity (%)"] = { "puui", 960900, "" },
-    ["arena / Health / Hatch spacing (px)"] = { "puui", 954500, "" },
+    ["arena / Health / Diagonal line opacity (%)"] = { "puui", 960900, "" },
+    ["arena / Health / Diagonal line spacing (px)"] = { "puui", 954500, "" },
     ["arena / Health / Heal flash fade (ms)"] = { "puui", 364200, "" },
     ["arena / Health / Health background opacity"] = { "puui", 413900, "" },
     ["arena / Health / Health fill opacity (%)"] = { "puui", 969300, "" },
     ["arena / Health / Hit flash fade (ms)"] = { "puui", 364400, "" },
     ["arena / Health / Hit flash thickness (px)"] = { "puui", 445000, "" },
-    ["arena / Health / Identity opacity"] = { "puui", 596800, "" },
-    ["arena / Health / Identity weight (px)"] = { "puui", 593300, "" },
+    ["arena / Health / Class line opacity"] = { "puui", 596800, "" },
+    ["arena / Health / Class line thickness (px)"] = { "puui", 593300, "" },
     ["arena / Health / Shadow X (px)"] = { "puui", 577800, "" },
     ["arena / Health / Shadow Y (px)"] = { "puui", 577700, "" },
     ["arena / Health / Shadow opacity"] = { "puui", 610200, "" },
@@ -1113,10 +1076,9 @@ for name, row in pairs(ARENA_SLIDERS) do SLIDERS[name] = row end
 -- The enemy nameplates' page (docs/tasks/p2-plates.yaml), measured with no plate up: a slider
 -- writes PenUltimate UI's own setting and repaints the skinned plates only.
 local PLATES_SLIDERS = {
-    ["Body / Well opacity (%)"] = 18000,
-    ["Body / Face opacity (%)"] = 18000,
-    ["Body / Quiet track height (%)"] = 18000,
-    ["Body / Hatch opacity (%)"] = 18000,
+    ["Body / Background opacity (%)"] = 18000,
+    ["Body / Health bar opacity (%)"] = 18000,
+    ["Body / Diagonal line opacity (%)"] = 18000,
     ["Body / Edge size (px)"] = 18000,
     ["Body / Edge opacity (%)"] = 18000,
     ["Body / Bloom opacity (%)"] = 18000,
@@ -1134,13 +1096,13 @@ local PLATES_SLIDERS = {
     ["Rail / Rail overhang right (px)"] = 18000,
     ["Rail / Rail height (px)"] = 20000,
     ["Rail / Rail bevel (px)"] = 20000,
-    ["Rail / Rail well opacity (%)"] = 18000,
+    ["Rail / Rail background opacity (%)"] = 18000,
     ["Rail / Rail edge size (px)"] = 18000,
     ["Rail / Rail edge opacity (%)"] = 18000,
     ["Rail / Name opacity (%)"] = 18000,
     ["Rail / Name size (px)"] = 18000,
-    ["Rail / Compartment width (px)"] = 20000,
-    ["Rail / Compartment well opacity (%)"] = 18000,
+    ["Rail / Level box width (px)"] = 20000,
+    ["Rail / Level box background opacity (%)"] = 18000,
     ["Rail / Level opacity (%)"] = 18000,
     ["Rail / Level size (px)"] = 18000,
     ["Rail / Crest size (px)"] = 18000,
@@ -1171,7 +1133,7 @@ end
 -- Daylight UI's rows on PenUltimate UI's pages (docs/tasks/all-settings.yaml), the one each tab gives (slidersOf), at their measures plus 5
 -- percent. Six million of a step is Daylight UI's: it dresses its bars, or lays its unit frames out, again after each setting of theirs.
 for name, budget in pairs({
-    ["allunits / Range / Out of range opacity"] = 6571100,
+    ["allunits / Range and leader tools / Out of range opacity"] = 6571100,
     ["character / Window / Character window scale"] = 234700,
     ["chat / History / Messages kept"] = 490900,
     ["chat / Messages / Link tooltip delay"] = 488400,
@@ -1195,7 +1157,6 @@ for name, budget in pairs({
     ["personal / What shows / Personal display left / right"] = 2006400,
     ["procs / Every alert / Size of all alerts"] = 54700,
     ["questtracker / Behavior / Opacity"] = 996900,
-    ["target / Combo points / Combo point border"] = 6932700,
 }) do
     SLIDERS[name] = { "puui", budget, "" }
 end
@@ -1232,7 +1193,7 @@ local DRUID_SLIDERS = {
     ["Fill opacity (%)"] = 647000, ["Glow opacity (%)"] = 901000, ["Glow softness"] = 898000,
     ["Glow spread (px)"] = 974000, ["Shadow drop (px)"] = 1016000, ["Shadow opacity (%)"] = 945000,
     ["Shadow softness"] = 900000, ["Shadow spread (px)"] = 1063000, ["Texture opacity (%)"] = 642000,
-    ["Well opacity (%)"] = 690000,
+    ["Background opacity (%)"] = 690000,
 }
 for name, budget in pairs(DRUID_SLIDERS) do SLIDERS["druidbars / Look / " .. name] = { "puui", budget, "" } end
 
@@ -1250,28 +1211,26 @@ end
 -- The Target page's Combo points tab (docs/tasks/p2-combo.yaml). Each change saves, repaints the
 -- pips and refreshes the page.
 local COMBO_SLIDERS = {
-    ["Housing opacity (%)"] = 21000, ["Edge opacity (%)"] = 21000, ["Edge size (px)"] = 21000,
+    ["Backing opacity (%)"] = 21000, ["Edge opacity (%)"] = 21000, ["Edge size (px)"] = 21000,
     ["Shadow opacity (%)"] = 21000, ["Shadow spread (px)"] = 21000, ["Shadow drop (px)"] = 21000,
-    ["Fill height (% of the pip)"] = 21000, ["Fill opacity (%)"] = 21000, ["Hatch opacity (%)"] = 21000,
-    ["Stroke opacity (%)"] = 21000, ["Stroke size (px)"] = 21000, ["Hatch spacing (px)"] = 14000,
+    ["Fill height (% of the point)"] = 21000, ["Fill opacity (%)"] = 21000, ["Diagonal line opacity (%)"] = 21000,
+    ["Stroke opacity (%)"] = 21000, ["Stroke size (px)"] = 21000, ["Diagonal line spacing (px)"] = 14000,
 }
 for name, budget in pairs(COMBO_SLIDERS) do SLIDERS["target / Combo points / " .. name] = { "puui", budget, "" } end
 
--- The nameplate row's own sliders (plate readable pass), on the Target page's Combo points tab
--- and the Enemy nameplates page's: measured 11200 to 13500.
-local PLATE_COMBO_SLIDERS = { "Row width (%)", "Plate X (px)", "Plate Y (px)", "Plate fill height (% of the pip)",
-    "Plate fill opacity (%)", "Plate hatch opacity (%)", "Plate hatch spacing (px)", "Plate housing opacity (%)",
+-- The nameplate row's own sliders (plate readable pass), on the Enemy nameplates page: measured 11200 to 13500.
+local PLATE_COMBO_SLIDERS = { "Row width (%)", "Plate X (px)", "Plate Y (px)", "Plate fill height (% of the point)",
+    "Plate fill opacity (%)", "Plate diagonal line opacity (%)", "Plate diagonal line spacing (px)", "Plate backing opacity (%)",
     "Plate edge opacity (%)", "Plate edge size (px)", "Plate shadow opacity (%)", "Plate shadow spread (px)",
     "Plate shadow drop (px)", "Plate stroke opacity (%)", "Plate stroke size (px)" }
 for _, name in ipairs(PLATE_COMBO_SLIDERS) do
-    SLIDERS["target / Combo points / " .. name] = { "puui", 21000, "" }
     SLIDERS["plates / Combo points / " .. name] = { "puui", 21000, "" }
 end
 
 -- Daylight UI's own pip size rows on the same tab (fix pass 1): its refresh lays every unit frame
 -- out again, measured 382400.
-SLIDERS["target / Combo points / Pip width (Daylight UI)"] = { "daylight", 459000, "" }
-SLIDERS["target / Combo points / Pip height (Daylight UI)"] = { "daylight", 459000, "" }
+SLIDERS["target / Combo points / Combo point width (Daylight UI)"] = { "daylight", 459000, "" }
+SLIDERS["target / Combo points / Combo point height (Daylight UI)"] = { "daylight", 459000, "" }
 SLIDERS["target / Combo points / Combo point spacing (Daylight UI)"] = { "daylight", 459000, "" }
 SLIDERS["target / Combo points / Combo points left / right (Daylight UI)"] = { "daylight", 459000, "" }
 SLIDERS["target / Combo points / Combo points up / down (Daylight UI)"] = { "daylight", 459000, "" }
@@ -1279,7 +1238,7 @@ SLIDERS["target / Combo points / Combo points up / down (Daylight UI)"] = { "day
 -- The Portraits page's sliders (docs/tasks/p3-portraits.yaml). Each change saves, places and
 -- paints every portrait and refreshes the page.
 local PORTRAIT_SLIDERS = {
-    General = { ["Bevel size (px)"] = 14000, ["Housing opacity (%)"] = 14000, ["Edge opacity (%)"] = 14000,
+    General = { ["Bevel size (px)"] = 14000, ["Backing opacity (%)"] = 14000, ["Edge opacity (%)"] = 14000,
         ["Edge thickness (px)"] = 14000 },
 }
 for _, tab in ipairs({ "Player", "Target", "Party" }) do
@@ -1319,7 +1278,7 @@ end
 
 -- The looks of an enemy plate's icons and cast bar, measured 13200 to 15400, plus 2 percent.
 for tab, names in pairs({
-    Auras = { "Closing ink opacity (%)", "Drop in time (ms)", "Icon ink (% of the icon)", "Icon rim (% of the icon)", "Stack plate (% of the icon)",
+    Auras = { "Time shade opacity (%)", "Drop in time (ms)", "Icon outline (% of the icon)", "Icon rim (% of the icon)", "Stack plate (% of the icon)",
         "Tag height (% of the icon)", "Tag opacity (%)" },
     ["Cast bar"] = { "Burst opacity (%)", "Burst size (% of the bar)", "Cast dots opacity (%)" },
 }) do
@@ -1384,9 +1343,9 @@ end
 
 -- Measured again with the icons on these frames (D15), each to its measure plus a fifth.
 for name, budget in pairs({
-    ["focus / Health / Both middle at %"] = 433000,
-    ["focus / Health / Hatch opacity (%)"] = 429000,
-    ["focus / Health / Hatch spacing (px)"] = 426000,
+    ["focus / Health / Three colors middle at %"] = 433000,
+    ["focus / Health / Diagonal line opacity (%)"] = 429000,
+    ["focus / Health / Diagonal line spacing (px)"] = 426000,
     ["focus / Health / Health fill opacity (%)"] = 435000,
     ["focus / Rail / Maximum name width (px)"] = 406000,
     ["focus / Rail / Rail X"] = 59000,
@@ -1493,7 +1452,8 @@ for name, budget in pairs({
 -- Tooltips (33300), and with the nameplate and the figure in its preview Combat text (219900), each to its measure plus 2 percent.
 -- Lowered with ticks, chevrons and switch labels that a new width only moves: Banners, Chat, Data bar, Data texts, Druid bars, Global appearance, Loot feed,
 -- Damage meters, Minimap, NPC windows, Enemy nameplates, Profiles and Experience bar, each to its measure plus a fifth.
-local GRIP_BUDGET = { general = 255200, actionbars = 491500, profiles = 102100, meters = 170600, threat = 44700, chat = 153400, xp = 126500, player = 74000, target = 59700,
+-- The player's and the Target's pages open on Layout, their longest: measured 426800.
+local GRIP_BUDGET = { general = 255200, actionbars = 491500, profiles = 102100, meters = 170600, threat = 44700, chat = 153400, xp = 126500, player = 448200, target = 448200,
     targettarget = 235000, focus = 74800, focustarget = 255400, pet = 125700, arena = 103500, boss = 125100, party = 147300, raid = 225700, plates = 118800, minimap = 584200,
     buffs = 522000, totems = 219500, portraits = 242900, windows = 155700, tooltips = 34000, banners = 106000, afk = 48000, healermana = 188100, datatexts = 355100, loot = 368800,
     flight = 402000, databar = 219700, druidbars = 124200,
@@ -1520,11 +1480,8 @@ local FUSE_BUDGET = {
     ["buffs / General / Timer size|21000"] = 9400,
     ["chat / Appearance / Chat text size|13000"] = 9100,
     ["chat / Appearance / Window border opacity|100000"] = 108100, -- measured 102900 with the typing field's edge, line and tag
-    ["focus / Cast bar / Fill opacity|14500"] = 10000,
     ["focus / Cast bar / Opacity|14000"] = 9800,
-    ["focus / Cast bar / Saturation %|14500"] = 10000,
     ["focus / Cast bar / Text opacity|14500"] = 10100,
-    ["focus / Cast bar / Track opacity|14500"] = 10000,
     ["focus / General / Scale %|14000"] = 9700,
     ["focus / Threat / Threat opacity (%)|17000"] = 11100,
     ["actionbars / Look / Panel fill opacity|13500"] = 9500,
@@ -1550,7 +1507,7 @@ local FUSE_BUDGET = {
     ["party / Auras / Shadow opacity (%)|14000"] = 9400,
     ["party / Auras / Stack size|14000"] = 9400,
     ["party / Auras / Time and stack text opacity (%)|14000"] = 9400,
-    ["party / Auras / Well opacity (%)|14000"] = 9400,
+    ["party / Auras / Background opacity (%)|14000"] = 9400,
     ["party / Auras / X offset|14000"] = 9400,
     ["party / Auras / Y offset|14000"] = 9400,
     ["party / Cast / Bloom opacity (%)|14000"] = 9400,
@@ -1582,7 +1539,7 @@ local FUSE_BUDGET = {
     ["party / Cast / Tick width|14000"] = 9400,
     ["party / Cast / Time opacity (%)|14000"] = 9400,
     ["party / Cast / Time size|14000"] = 9400,
-    ["party / Cast / Well opacity (%)|14000"] = 9400,
+    ["party / Cast / Background opacity (%)|14000"] = 9400,
     ["party / Cast / X offset|14000"] = 9400,
     ["party / Cast / Y offset|14000"] = 9400,
     ["party / Dispel / Height|14000"] = 9400,
@@ -1613,10 +1570,10 @@ local FUSE_BUDGET = {
     ["party / Health / Text shadow opacity (%)|14000"] = 9400,
     ["party / Health / Text size|14000"] = 9400,
     ["party / Health / Vertical offset|14000"] = 9400,
-    ["party / Health / Well opacity (%)|14000"] = 9400,
+    ["party / Health / Background opacity (%)|14000"] = 9400,
     ["party / Power / Fill opacity (%)|14000"] = 9400,
     ["party / Power / Rim opacity (%)|14000"] = 9400,
-    ["party / Power / Well opacity (%)|14000"] = 9400,
+    ["party / Power / Background opacity (%)|14000"] = 9400,
     ["party / Prediction / Absorbs opacity (%)|14000"] = 9400,
     ["party / Prediction / Heal absorbs opacity (%)|14000"] = 9400,
     ["party / Prediction / Incoming heals opacity (%)|14000"] = 9400,
@@ -1627,7 +1584,7 @@ local FUSE_BUDGET = {
     ["party / Rail / Name opacity (%)|14000"] = 9400,
     ["party / Rail / Rim opacity (%)|14000"] = 9400,
     ["party / Rail / Rim thickness|14000"] = 9400,
-    ["party / Rail / Well opacity (%)|14000"] = 9400,
+    ["party / Rail / Background opacity (%)|14000"] = 9400,
     ["party / States / Dead fill opacity (%)|14000"] = 9400,
     ["party / States / Ghost fill opacity (%)|14000"] = 9400,
     ["party / States / Line opacity (%)|14000"] = 9400,
@@ -1641,11 +1598,11 @@ local FUSE_BUDGET = {
     ["plates / Combo points / Plate Y (px)|21000"] = 9400,
     ["plates / Combo points / Plate edge opacity (%)|21000"] = 9400,
     ["plates / Combo points / Plate edge size (px)|21000"] = 11800,
-    ["plates / Combo points / Plate fill height (% of the pip)|21000"] = 9400,
+    ["plates / Combo points / Plate fill height (% of the point)|21000"] = 9400,
     ["plates / Combo points / Plate fill opacity (%)|21000"] = 9400,
-    ["plates / Combo points / Plate hatch opacity (%)|21000"] = 9700,
-    ["plates / Combo points / Plate hatch spacing (px)|21000"] = 9700,
-    ["plates / Combo points / Plate housing opacity (%)|21000"] = 9400,
+    ["plates / Combo points / Plate diagonal line opacity (%)|21000"] = 9700,
+    ["plates / Combo points / Plate diagonal line spacing (px)|21000"] = 9700,
+    ["plates / Combo points / Plate backing opacity (%)|21000"] = 9400,
     ["plates / Combo points / Plate shadow drop (px)|21000"] = 11800,
     ["plates / Combo points / Plate shadow opacity (%)|21000"] = 9400,
     ["plates / Combo points / Plate shadow spread (px)|21000"] = 9400,
@@ -1655,7 +1612,7 @@ local FUSE_BUDGET = {
     ["player / Visibility / Opacity|14000"] = 9900,
     ["portraits / General / Bevel size (px)|14000"] = 9500,
     ["portraits / General / Edge opacity (%)|14000"] = 9500,
-    ["portraits / General / Housing opacity (%)|14000"] = 9500,
+    ["portraits / General / Backing opacity (%)|14000"] = 9500,
     ["portraits / Party / Artwork opacity (%)|14000"] = 9500,
     ["portraits / Party / Gap (px)|14000"] = 9500,
     ["portraits / Party / Portrait X|14000"] = 9500,
@@ -1688,7 +1645,7 @@ local FUSE_BUDGET = {
     ["raid / Auras / Shadow opacity (%)|14000"] = 9500,
     ["raid / Auras / Stack size|14000"] = 9500,
     ["raid / Auras / Time and stack text opacity (%)|14000"] = 9500,
-    ["raid / Auras / Well opacity (%)|14000"] = 9500,
+    ["raid / Auras / Background opacity (%)|14000"] = 9500,
     ["raid / Auras / X offset|14000"] = 9500,
     ["raid / Auras / Y offset|14000"] = 9500,
     ["raid / Dispel / Height|14000"] = 9500,
@@ -1711,9 +1668,9 @@ local FUSE_BUDGET = {
     ["raid / Health / Fill opacity (%)|14000"] = 9500,
     ["raid / Health / Line opacity (%)|14000"] = 9500,
     ["raid / Health / Stripe opacity (%)|14000"] = 9600,
-    ["raid / Health / Well opacity (%)|14000"] = 9500,
+    ["raid / Health / Background opacity (%)|14000"] = 9500,
     ["raid / Power / Fill opacity (%)|14000"] = 9500,
-    ["raid / Power / Well opacity (%)|14000"] = 9500,
+    ["raid / Power / Background opacity (%)|14000"] = 9500,
     ["raid / Prediction / Absorbs opacity (%)|14000"] = 9500,
     ["raid / Prediction / Heal absorbs opacity (%)|14000"] = 9500,
     ["raid / Prediction / Incoming heals opacity (%)|14000"] = 9500,
@@ -1744,24 +1701,10 @@ local FUSE_BUDGET = {
     ["target / Appearance / Rail level opacity|18200"] = 11400,
     ["target / Combo points / Edge opacity (%)|21000"] = 9400,
     ["target / Combo points / Edge size (px)|21000"] = 11800,
-    ["target / Combo points / Fill height (% of the pip)|21000"] = 11400,
+    ["target / Combo points / Fill height (% of the point)|21000"] = 11400,
     ["target / Combo points / Fill opacity (%)|21000"] = 11400,
-    ["target / Combo points / Hatch opacity (%)|21000"] = 11700,
-    ["target / Combo points / Housing opacity (%)|21000"] = 11400,
-    ["target / Combo points / Plate X (px)|21000"] = 11400,
-    ["target / Combo points / Plate Y (px)|21000"] = 11400,
-    ["target / Combo points / Plate edge opacity (%)|21000"] = 11400,
-    ["target / Combo points / Plate edge size (px)|21000"] = 11800,
-    ["target / Combo points / Plate fill height (% of the pip)|21000"] = 9400,
-    ["target / Combo points / Plate fill opacity (%)|21000"] = 11400,
-    ["target / Combo points / Plate hatch opacity (%)|21000"] = 11700,
-    ["target / Combo points / Plate hatch spacing (px)|21000"] = 9700,
-    ["target / Combo points / Plate housing opacity (%)|21000"] = 9400,
-    ["target / Combo points / Plate shadow drop (px)|21000"] = 11800,
-    ["target / Combo points / Plate shadow opacity (%)|21000"] = 9400,
-    ["target / Combo points / Plate shadow spread (px)|21000"] = 9400,
-    ["target / Combo points / Plate stroke opacity (%)|21000"] = 11800,
-    ["target / Combo points / Plate stroke size (px)|21000"] = 12600,
+    ["target / Combo points / Diagonal line opacity (%)|21000"] = 11700,
+    ["target / Combo points / Backing opacity (%)|21000"] = 11400,
     ["target / Combo points / Shadow drop (px)|21000"] = 11800,
     ["target / Combo points / Shadow opacity (%)|21000"] = 11400,
     ["target / Combo points / Shadow spread (px)|21000"] = 11400,
@@ -1772,10 +1715,10 @@ local FUSE_BUDGET = {
     ["threat / Appearance / Background|96000"] = 56800,
     ["threat / Appearance / Header text size|108000"] = 63300,
     ["threat / Appearance / Overall|98000"] = 57500,
-    ["threat / Appearance / Primary corner weight|115000"] = 70200, -- measured 67200
-    ["threat / Appearance / Primary reach|101000"] = 59300,
+    ["threat / Appearance / Main corner thickness|115000"] = 70200, -- measured 67200
+    ["threat / Appearance / Main corner width|101000"] = 59300,
     ["threat / Appearance / Row text size|98000"] = 57300,
-    ["threat / Appearance / Secondary corner weight|104000"] = 61000,
+    ["threat / Appearance / Other corner thickness|104000"] = 61000,
     ["threat / Layout / Scale %|14000"] = 9500,
     ["threat / Layout / Track height|98000"] = 57400,
     ["totems / Look / Edge opacity (%)|15000"] = 9400,
@@ -1807,7 +1750,7 @@ local REVIEW1_BUDGET = {
     ["pet / Power / Power border opacity (%)|99500"] = 120200, -- measured 100100, was 99500
     ["player / Appearance / Bloom opacity|242000"] = 360000, -- measured 342800 with the live lanes on fixture facts, was 341800
     ["player / Appearance / Border opacity|331000"] = 985100, -- measured 820900, was 331000
-    ["player / Appearance / Identity opacity|316000"] = 388000, -- measured 316500, was 316000; 380300 with last names on the samples
+    ["player / Appearance / Class line opacity|316000"] = 388000, -- measured 316500, was 316000; 380300 with last names on the samples
     ["player / Appearance / Power bloom opacity|228000"] = 312000, -- measured 260000, was 228000
     ["player / Appearance / Power rim opacity|270000"] = 598800, -- measured 499000, was 270000
     ["player / Appearance / Power shadow opacity|227000"] = 308600, -- measured 257100, was 227000
@@ -1824,7 +1767,7 @@ local REVIEW1_BUDGET = {
     ["xp / Appearance / Shadow opacity|66000"] = 71400, -- measured 70000 with the experience bar's text colors, plus 2 percent
     ["xp / Appearance / Tick opacity|65000"] = 64300, -- measured 63000 with the experience bar's text colors, plus 2 percent
     ["focus / Cast bar / Gap above|14500"] = 10100, -- measured 7100, was 14500
-    ["meters / Appearance / Primary corner length|395000"] = 305800, -- measured 254800 with the sample's icons and header, was 235800
+    ["meters / Appearance / Main corner height|395000"] = 305800, -- measured 254800 with the sample's icons and header, was 235800
     ["party / Auras / Shadow spread|14000"] = 9500, -- measured 6500, was 14000
     ["party / Dispel / Square size|14000"] = 9500, -- measured 6500, was 14000
     ["party / Edges / Bloom softness|14000"] = 9500, -- measured 6500, was 14000
@@ -1893,17 +1836,29 @@ do
     end
 end
 
+-- The budgets of the sliders that show once their part is on, where the part costs more than the page at rest.
+local REVEALED = require("lag_budgets_comic").revealed
+
 -- Whether this file's world plays a druid in cat form from login (DRUID_CAT_FILES).
 local druidCat = false
 
 -- Retail's own budgets, where the measures above are not its own, and the sliders only it has (lag_budgets_retail.lua).
 local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail" and require("lag_budgets_retail") or nil
+
+-- The sliders that wait for their layer, kept in LAYERS for registerLayers.
+local LAYERS = {}
+do
+    local layers = require("lag_budgets_layers")
+    for name, budget in pairs(layers.budget) do LAYERS[name] = { "puui", RETAIL and layers.retail[name] or budget, "" } end
+end
+
 for name, row in pairs(RETAIL and RETAIL.rows or {}) do SLIDERS[name] = row end
 
 -- LAG_MEASURE=1 prints each measure under the key lag_budgets_retail.lua keeps it by.
 local measuring = os.getenv("LAG_MEASURE") ~= nil
 
-local function budgetCheck(what, ticks, budget, problems)
+-- twins: two sliders of the page share the name, so the cheaper one is no speed-up.
+local function budgetCheck(what, ticks, budget, problems, twins)
     local floor
     local key = (druidCat and "cat: " or "") .. what .. "|" .. budget
     local own = RETAIL and RETAIL.budget[key]
@@ -1912,7 +1867,7 @@ local function budgetCheck(what, ticks, budget, problems)
     if measuring then print(("    MEASURE %s|%d|%d|%d"):format(key, ticks, budget, floor)) end
     if ticks > budget then
         problems[#problems + 1] = ("%s: %d Lua instructions in the worst held frame, budget %d"):format(what, ticks, budget)
-    elseif ticks < floor then
+    elseif ticks < floor and not twins then
         problems[#problems + 1] = ("%s: %d Lua instructions in the worst held frame, under half its budget %d:"
             .. " a real speed-up, lower the budget"):format(what, ticks, budget)
     end
@@ -1942,6 +1897,8 @@ local function departures(key, module, tried, found, what, problems)
         end
     end
 end
+
+for name in pairs(LAYERS) do SLIDERS[name] = nil end
 
 local PAGES = { "general", "profiles", "meters", "threat", "chat", "xp", "player", "target", "targettarget", "focus", "focustarget", "pet", "arena", "boss",
     "party", "portraits", "raid", "healermana", "actionbars", "cooldowns", "plates", "personal", "procs", "combattext", "allunits", "minimap", "databar", "datatexts", "buffs", "totems", "druidbars", "tooltips", "banners", "loot", "flight", "afk",
@@ -2065,6 +2022,7 @@ local function world(module)
         for _, unit in ipairs({ "player", "target" }) do ns.Portrait.Pick(unit, nil, "round") end
     end
     if module == "personal" then DUI:Set("UnitFrames", "personal.enabled", true) end
+    if module == "actionbars" then ns.Daylight.ActionBars.Backed = function() return true end end     -- the panel rows show while a bar has a panel, and no bars load here
     if module == "druidbars" then
         DUI:Set("UnitFrames", "druid.enabled", true)
         ns.Daylight.SetOwn("druidBars.enabled", true)
@@ -2612,6 +2570,64 @@ local function takesInput(ns, module, s)
     return not ((o.disabled and o.disabled()) or (o.hidden and o.hidden()) or not c.hit:IsVisible())
 end
 
+-- The pages with a unit frame's instance, each with its name on ns.Player.
+local UNITS = { player = "Production", target = "Target", targettarget = "TargetTarget", focus = "Focus", focustarget = "FocusTarget", pet = "Pet",
+    arena = "Arena", boss = "Boss" }
+
+-- Turns on what some sliders wait for and no row of their own tab turns on: Daylight UI's own heal color, heal absorbs and power
+-- ghost, and the name inside the body, which makes way for the name rail.
+local function partsOn(ns, module)
+    for path, v in pairs({ ["colors.ownHealPaint"] = "custom", ["colors.healAbsorbs"] = true, ["colors.ghost"] = "both" }) do
+        _G.DaylightUI:Set("UnitFrames", path, v)
+    end
+    local I = UNITS[module] and ns.Player[UNITS[module]]
+    if I and I.Settings()["rail.on"] ~= nil then I.Set("rail.on", false) end
+    stub.RunTimers()
+end
+
+-- Drags the sliders in want (name to a slidersOf entry) that show once another setting of their tab has some value, while it has
+-- that value. take(s) drags one and says whether it took input.
+local function sweepRevealed(ns, module, want, take)
+    local U = require("unit_parity")
+    local function controls()
+        local out = {}
+        for r, row in ipairs(ns.Workspace.Window().page.rows or {}) do
+            for col, c in ipairs(row.controls or {}) do
+                if type(c) == "table" and c.o and c.o.get and c.o.set and not c.theirs then out[r .. ":" .. col] = c end
+            end
+        end
+        return out
+    end
+    partsOn(ns, module)
+    local tabs = {}
+    for name, s in pairs(want) do if take(s) then want[name] = nil end end
+    for _, s in pairs(want) do tabs[s.tab] = tabs[s.tab] or {} tabs[s.tab][s.row .. ":" .. s.col] = s end
+    for tab, left in pairs(tabs) do
+        openTab(ns, module, tab)
+        local seen = {}
+        local function visit(at, c, depth)
+            if seen[at] or not next(left) or U.off(c) then return end
+            seen[at] = true
+            local back = U.keep(c)
+            for _, v in ipairs(U.values(c)) do
+                local resting = {}
+                for k, x in pairs(controls()) do resting[k] = U.off(x) end
+                c.o.set(v[1])
+                stub.RunTimers()
+                for k, x in pairs(controls()) do
+                    if resting[k] and not U.off(x) then
+                        if left[k] and take(left[k]) then left[k] = nil end
+                        if depth < 3 then visit(k, x, depth + 1) end
+                    end
+                end
+            end
+            back()
+            stub.RunTimers()
+        end
+        for k, c in pairs(controls()) do visit(k, c, 1) end
+    end
+end
+
 -- == Slider checks ==
 
 -- pass (optional): { setup = fn(ns), rows = a SLIDERS-shaped table }. The sweep then runs after
@@ -2627,36 +2643,42 @@ local function sweepModule(module, only, pass, part)
     local records, problems, tried, full, release = {}, {}, {}, {}, {}
     local list, tabs, elsewhere = nil, nil, {}
     interpreted(function()
+        local waiting = {}
+        local function take(s, revealed)
+            local r = sweep(ns, n, module, s)
+            if not r then return false end
+            records[#records + 1] = r
+            tried[#tried + 1] = r.name
+            for _, p in ipairs(r.problems) do problems[#problems + 1] = p end
+            if (r.held.full or 0) > 0 then
+                full[r.name] = ("Settings laid out in full %d times while held"):format(r.held.full)
+            end
+            if r.unstored > 0 or r.released > 0 then
+                release[r.name] = ("%d changed values not stored as drawn, %d writes on release: the"
+                    .. " contract stores each as it is drawn (D15)"):format(r.unstored, r.released)
+            end
+            local row = rows[r.name]
+            if not row then
+                problems[#problems + 1] = ("%s: not in SLIDERS; give it a row with its kind (%s), a budget (worst"
+                    .. " frame %d) and its departures"):format(r.name, r.kind, r.worst)
+            else
+                if row[1] ~= r.kind then
+                    problems[#problems + 1] = ("%s: classed %s in SLIDERS, but the drag wrote it as %s"):format(r.name,
+                        row[1], r.kind)
+                end
+                local own = revealed and REVEALED[r.name]
+                budgetCheck(r.name, r.worst, own or row[2], problems, own ~= nil)
+                if RELEASE[r.name] then budgetCheck(r.name .. " (release)", r.release, RELEASE[r.name], problems) end
+            end
+            return true
+        end
         list, tabs = slidersOf(ns, module, only)
         for i, s in ipairs(list) do
             local here = not part or (i - part[1]) % part[2] == 0
             if not here then elsewhere[s.name] = true end
-            local r = here and (not pass or rows[s.name]) and sweep(ns, n, module, s) or nil
-            if r then
-                records[#records + 1] = r
-                tried[#tried + 1] = r.name
-                for _, p in ipairs(r.problems) do problems[#problems + 1] = p end
-                if (r.held.full or 0) > 0 then
-                    full[r.name] = ("Settings laid out in full %d times while held"):format(r.held.full)
-                end
-                if r.unstored > 0 or r.released > 0 then
-                    release[r.name] = ("%d changed values not stored as drawn, %d writes on release: the"
-                        .. " contract stores each as it is drawn (D15)"):format(r.unstored, r.released)
-                end
-                local row = rows[r.name]
-                if not row then
-                    problems[#problems + 1] = ("%s: not in SLIDERS; give it a row with its kind (%s), a budget (worst"
-                        .. " frame %d) and its departures"):format(r.name, r.kind, r.worst)
-                else
-                    if row[1] ~= r.kind then
-                        problems[#problems + 1] = ("%s: classed %s in SLIDERS, but the drag wrote it as %s"):format(r.name,
-                            row[1], r.kind)
-                    end
-                    budgetCheck(r.name, r.worst, row[2], problems)
-                    if RELEASE[r.name] then budgetCheck(r.name .. " (release)", r.release, RELEASE[r.name], problems) end
-                end
-            end
+            if here and (not pass or rows[s.name]) and not take(s) and rows[s.name] then waiting[s.name] = s end
         end
+        if next(waiting) then sweepRevealed(ns, module, waiting, function(s) return take(s, true) end) end
     end)
     ns.Workspace.Close()
     local met = {}
@@ -2776,12 +2798,41 @@ local function registerFormer(pages)
     end
 end
 
+-- The sliders that show once their layer is on (Workspace.ShownWhen), with every layer on (lag_budgets_layers.lua).
+local function layersOn(module)
+    return function(ns)
+        if module == "plates" then
+            assert(ns.Daylight.SetOwn("combo." .. ns.Combo.PLATE_KEYS.hatchAlpha, 0.5) ~= false, "the plate hatch")
+        end
+        local I = UNITS[module] and assert(ns.Player[UNITS[module]], module)
+        local st = I and I.Settings()
+        local function put(k, v) if st[k] ~= nil then I.Set(k, v) end end
+        for _, key in ipairs(I and require("lag_budgets_layers").keys or {}) do put(key[1], key[2]) end
+        if module == "target" then ns.Daylight.SetOwn("combo.hatchAlpha", 0.5) end
+        stub.RunTimers()
+    end
+end
+local function registerLayers(pages)
+    for _, module in ipairs(pages) do
+        T.test("lag drag: every slider on the " .. module .. " pages that waits for its layer, with the layers on", function()
+            targetOn, totOn, focusOn, bossOn = module == "target", module == "targettarget", module == "focus", module == "boss"
+            petOn, arenaOn, focusTargetOn = module == "pet", module == "arena", module == "focustarget"
+            local rows = {}
+            for name, row in pairs(LAYERS) do if name:find(module .. " / ", 1, true) == 1 then rows[name] = row end end
+            sweepModule(module, nil, { rows = rows, setup = layersOn(module) })
+        end)
+    end
+end
+
 local function classicSweep()
     lookSweep("xp", CLASSIC_SLIDERS, function(ns) ns.XPBar.Set("look", "classic") end, "classic")
 end
 
 local function currentSweep()
-    lookSweep("xp", CURRENT_SLIDERS, function(ns) ns.XPBar.Set("look", "current") end, "former")
+    lookSweep("xp", CURRENT_SLIDERS, function(ns)
+        ns.XPBar.Set("look", "current")
+        for _, part in ipairs({ "bloom", "shadow" }) do ns.XPBar.Set(part, true) end
+    end, "former")
 end
 
 local function databarSweep()
@@ -2848,16 +2899,16 @@ local NINE_SLIDERS = {
     ["meters / Appearance / Group share label opacity"] = { "puui", 228000, "" },
     ["meters / Appearance / Group share value opacity"] = { "puui", 228000, "" },
     ["meters / Appearance / Line under totals opacity"] = { "puui", 228000, "" },
-    ["meters / Appearance / Edge emphasis"] = { "puui", 196200, "" },
-    ["meters / Appearance / Primary reach"] = { "puui", 199300, "" },
-    ["meters / Appearance / Secondary reach"] = { "puui", 199300, "" },
-    ["meters / Appearance / Primary corner length"] = { "puui", 395000, "" },
-    ["meters / Appearance / Secondary corner length"] = { "puui", 199100, "" },
-    ["meters / Appearance / Primary corner weight"] = { "puui", 480000, "" }, -- measured 399600 with the sample's icons and header, was 315000
-    ["meters / Appearance / Secondary corner weight"] = { "puui", 201800, "" },
+    ["meters / Appearance / Edge strength"] = { "puui", 196200, "" },
+    ["meters / Appearance / Main corner width"] = { "puui", 199300, "" },
+    ["meters / Appearance / Other corner width"] = { "puui", 199300, "" },
+    ["meters / Appearance / Main corner height"] = { "puui", 395000, "" },
+    ["meters / Appearance / Other corner height"] = { "puui", 199100, "" },
+    ["meters / Appearance / Main corner thickness"] = { "puui", 480000, "" }, -- measured 399600 with the sample's icons and header, was 315000
+    ["meters / Appearance / Other corner thickness"] = { "puui", 201800, "" },
     ["meters / Appearance / Overall"] = { "puui", 194800, "" }, -- measured 190900 with the readout's own colors, plus 2 percent
     ["meters / Appearance / Background"] = { "puui", 195400, "" },
-    ["meters / Appearance / Supporting"] = { "puui", 195400, "" },
+    ["meters / Appearance / Inner lines"] = { "puui", 195400, "" },
     ["meters / Appearance / Accents"] = { "puui", 195900, "" },
 }
 -- The threat window's sliders that predate Study 038, dragged on its old look (the 009 panel, Thin
@@ -2872,16 +2923,16 @@ local THREAT_NINE_SLIDERS = {
     ["threat / Appearance / Header text size"] = { "puui", 108000, "" },
     -- Lowered 2026-12-20 (p3-preview-scale): the preview's placement skips a frame already in
     -- its place, 800 fewer, which put 49700 under half of 98000. Measure 48900 plus a fifth.
-    ["threat / Appearance / Edge emphasis"] = { "puui", 60400, "" }, -- measured 59200 with the chat, quest and minimap fixes, plus 2 percent
-    ["threat / Appearance / Primary reach"] = { "puui", 101000, "" },
-    ["threat / Appearance / Secondary reach"] = { "puui", 101000, "" },
-    ["threat / Appearance / Primary corner length"] = { "puui", 147500, "" },
-    ["threat / Appearance / Secondary corner length"] = { "puui", 101000, "" },
-    ["threat / Appearance / Primary corner weight"] = { "puui", 115000, "" },
-    ["threat / Appearance / Secondary corner weight"] = { "puui", 104000, "" },
+    ["threat / Appearance / Edge strength"] = { "puui", 60400, "" }, -- measured 59200 with the chat, quest and minimap fixes, plus 2 percent
+    ["threat / Appearance / Main corner width"] = { "puui", 101000, "" },
+    ["threat / Appearance / Other corner width"] = { "puui", 101000, "" },
+    ["threat / Appearance / Main corner height"] = { "puui", 147500, "" },
+    ["threat / Appearance / Other corner height"] = { "puui", 101000, "" },
+    ["threat / Appearance / Main corner thickness"] = { "puui", 115000, "" },
+    ["threat / Appearance / Other corner thickness"] = { "puui", 104000, "" },
     ["threat / Appearance / Overall"] = { "puui", 98000, "" },
     ["threat / Appearance / Background"] = { "puui", 96000, "" },
-    ["threat / Appearance / Supporting"] = { "puui", 96000, "" },
+    ["threat / Appearance / Inner lines"] = { "puui", 96000, "" },
     ["threat / Appearance / Accents"] = { "puui", 97000, "" },
 }
 local THREAT_NINE_PASS = { rows = THREAT_NINE_SLIDERS, setup = function(ns)
@@ -2898,39 +2949,12 @@ local NINE_PASS = { rows = NINE_SLIDERS, setup = function(ns)
     stub.RunTimers()
 end }
 
--- The Porcelain stops' sliders, off in place under the material looks: a pass of their own with
--- the power look set to the stops (docs/tasks/p1-power.yaml), on the player's Appearance tab.
-local PORCELAIN_SLIDERS = {
-    ["player / Appearance / Power depth"] = { "puui", 228000, "" },
-    ["player / Appearance / Power border from"] = { "puui", 225000, "" },
-    ["player / Appearance / Power border opacity"] = { "puui", 15000, "" },
-}
-local PORCELAIN_PASS = { rows = PORCELAIN_SLIDERS, setup = function(ns)
-    assert(ns.Player.Set("power.look", "porcelain"), "the Porcelain stops look")
-    stub.RunTimers()
-end }
-
--- The strip's own pieces' sliders, off in place until their piece is on: a pass under look D
--- with the bridge on.
-local PIECE_SLIDERS = {}
-for _, label in ipairs({ "Power bridge opacity", "Power bridge thickness (px)", "Power bridge line opacity",
-    "Power bridge line thickness (px)", "Power inset from top (px)", "Power inset height (px)", "Power inner glow opacity",
-    "Power inner glow softness", "Power lit edge opacity", "Power lit edge thickness (px)" }) do
-    PIECE_SLIDERS["player / Appearance / " .. label] = { "puui", 15000, "" }
-end
-local PIECE_PASS = { rows = PIECE_SLIDERS, setup = function(ns)
-    assert(ns.Player.Set("power.look", "D"), "look D")
-    assert(ns.Player.Set("power.bridge.on", true), "the bridge on")
-    stub.RunTimers()
-end }
-
--- The 17 player sliders whose budgets the identity rail raised, at their budgets from before the
+-- The player sliders whose budgets the identity rail raised, at their budgets from before the
 -- rail (commit a0eca4d): a pass of their own with the rail off (docs/tasks/p1-player-rail.yaml,
 -- corrections). With the rail off the frame does the work it did before, so the former budgets
 -- hold; SLIDERS keeps the raised ones for the rail on.
 local RAIL_OFF_SLIDERS = {
     ["player / Appearance / Ghost wait"] = { "puui", 215000, "" },
-    ["player / Appearance / Identity weight (px)"] = { "puui", 298000, "" },
     ["player / Appearance / Size"] = { "puui", 14000, "" },
     ["player / Appearance / Text opacity"] = { "puui", 14000, "" },
     ["player / Appearance / X"] = { "puui", 255000, "" },
@@ -2974,20 +2998,13 @@ local RAIL_TEXT_PASS = { rows = RAIL_TEXT_SLIDERS, setup = selectAmount }
 local function registerRailOff()
     T.test("lag drag: the player's Layout and Appearance sliders the rail touches, with the rail off, held still and"
         .. " dragged, stay inside their budgets from before the rail", function()
-        local records = sweepModule("player", { [2] = true, [4] = true }, RAIL_OFF_PASS)
-        T.eq(#records, 19, "all 19 swept")
+        local records = sweepModule("player", { [1] = true, [3] = true }, RAIL_OFF_PASS)
+        T.eq(#records, 18, "all 18 swept")
     end)
     T.test("lag drag: the selected text's sliders on the player's Appearance tab, the amount selected under the rail,"
         .. " held still and dragged, write once per change in budget", function()
-        local records = sweepModule("player", { [4] = true }, RAIL_TEXT_PASS)
+        local records = sweepModule("player", { [3] = true }, RAIL_TEXT_PASS)
         T.eq(#records, 4, "all 4 swept")
-    end)
-end
-
-local function registerPorcelain()
-    T.test("lag drag: the Porcelain power stops' sliders on the player's Appearance tab, under the stops look, held"
-        .. " still and dragged, write once per change in budget", function()
-        sweepModule("player", { [4] = true }, PORCELAIN_PASS)
     end)
 end
 
@@ -3067,21 +3084,21 @@ local function registerDruidCat(file)
     if file == "r" then
         T.test("lag drag: the player's Layout sliders with a druid in cat form and Power following Global appearance,"
             .. " held still and dragged, write once per change in budget", function()
-            sweepModule("player", { [2] = true }, { rows = druidCatRows(SLIDERS, "player / Layout / "),
+            sweepModule("player", { [1] = true }, { rows = druidCatRows(SLIDERS, "player / Layout / "),
                 setup = function(ns) druidCatSetup(ns) end })
         end)
         T.test("lag drag: the rail-off pass with a druid in cat form and Power following Global appearance, held still"
             .. " and dragged, stays in budget", function()
             local rows = druidCatRows(RAIL_OFF_SLIDERS, "player / ")
-            local records = sweepModule("player", { [2] = true, [4] = true }, { rows = rows,
+            local records = sweepModule("player", { [1] = true, [3] = true }, { rows = rows,
                 setup = function(ns) druidCatSetup(ns, true) end })
-            T.eq(#records, 19, "all 19 swept")
+            T.eq(#records, 18, "all 18 swept")
         end)
     else
         local part = file == "s" and { 1, 2 } or { 2, 2 }
         T.test("lag drag: the player's Appearance sliders with a druid in cat form and Power following Global"
             .. " appearance, held still and dragged, write once per change in budget (part " .. part[1] .. " of 2)", function()
-            sweepModule("player", { [4] = true }, { rows = druidCatRows(SLIDERS, "player / Appearance / "),
+            sweepModule("player", { [3] = true }, { rows = druidCatRows(SLIDERS, "player / Appearance / "),
                 setup = function(ns) druidCatSetup(ns) end }, part)
         end)
     end
@@ -3104,13 +3121,6 @@ local function registerPlatesFill()
 end
 
 -- The power strip's own pieces' pass, in file e beside the threat page for file f's CPU budget.
-local function registerPieces()
-    T.test("lag drag: the power strip's own pieces' sliders on the player's Appearance tab, under look D with the"
-        .. " bridge on, held still and dragged, write once per change in budget", function()
-        sweepModule("player", { [4] = true }, PIECE_PASS)
-    end)
-end
-
 -- The two-lane look's own swing sliders, off in place under the joined housing: passes of their
 -- own with the swing timer on the two lanes (docs/tasks/p1-swing.yaml), on the Swing timer tab.
 -- The tracer and head draw attached, the signature on its own, so each has its pass.
@@ -3130,8 +3140,8 @@ local SWING_LANES_PASS = { rows = SWING_LANES_SLIDERS, setup = function(ns)
     stub.RunTimers()
 end }
 local SWING_SIGNATURE_SLIDERS = {
-    ["player / Swing timer / Signature opacity"] = { "puui", 15000, "" },
-    ["player / Swing timer / Signature reach %"] = { "puui", 15000, "" },
+    ["player / Swing timer / Class line opacity"] = { "puui", 15000, "" },
+    ["player / Swing timer / Class line length %"] = { "puui", 15000, "" },
 }
 local SWING_SIGNATURE_PASS = { rows = SWING_SIGNATURE_SLIDERS, setup = function(ns)
     assert(ns.Player.Set("swing.look", "lanes"), "the two-lane look")
@@ -3142,11 +3152,11 @@ end }
 local function registerSwingLanes()
     T.test("lag drag: the two-lane swing look's sliders on the player's Swing timer tab, under that look, held still"
         .. " and dragged, write once per change in budget", function()
-        sweepModule("player", { [7] = true }, SWING_LANES_PASS)
+        sweepModule("player", { [6] = true }, SWING_LANES_PASS)
     end)
     T.test("lag drag: the two-lane swing look's signature sliders on the player's Swing timer tab, on its own, held"
         .. " still and dragged, write once per change in budget", function()
-        sweepModule("player", { [7] = true }, SWING_SIGNATURE_PASS)
+        sweepModule("player", { [6] = true }, SWING_SIGNATURE_PASS)
     end)
 end
 
@@ -3336,8 +3346,7 @@ local function registerGrips(pages)
 end
 
 -- The pages each drag test file runs. Every page in PAGES belongs to exactly one file;
--- tests/test_tours.lua checks it. File d runs the player's Porcelain power pass
--- (registerPorcelain), file e the power strip's pieces' pass (registerPieces), file f the
+-- tests/test_tours.lua checks it. File f runs the
 -- meter's 009 looks pass (NINE_PASS), file g the rail-off pass (registerRailOff) and the threat
 -- window's old look pass (THREAT_NINE_PASS), file q Global appearance's second-gesture pass
 -- (registerGlobalSet), files r, s and ax the druid cat-form passes (registerDruidCat; s and ax
@@ -3427,8 +3436,8 @@ local FILES = {
 -- look's rows, docs/tasks/p2-group-auras.yaml) in file at. The focus runs in file o, its
 -- Cast bar tab in file z. The Windows page runs in file j. Global appearance's Cast bars tab runs in file bd, its Panels tab in file be, Daylight UI's own tabs in file br.
 -- The Icons tabs run in file bg (Party, Focus) and file bh (Raid, Target). The Target's Threat and damage tab runs in file bi.
-local TAB_SPLIT = { player = { y = { 6 }, d = { 4 }, l = { 7 } }, chat = { e = { 3 } },
-    target = { i = { 4 }, j = { 6 }, bh = { 8 }, bi = { 9 } }, party = { br = { 7 }, at = { 9 }, bg = { 11 } }, raid = { v = { 8, 9 }, bh = { 10 } },
+local TAB_SPLIT = { player = { y = { 5 }, d = { 3 }, l = { 6 } }, chat = { e = { 3 } },
+    target = { i = { 3 }, j = { 5 }, bh = { 7 }, bi = { 8 } }, party = { br = { 7 }, at = { 9 }, bg = { 11 } }, raid = { v = { 8, 9 }, bh = { 10 } },
     focus = { z = { 8 }, bg = { 9 } },
     general = { bd = { 3 }, be = { 4 }, br = { 5, 6, 7, 8, 9 } } }
 
@@ -3448,11 +3457,10 @@ local SWEEP_PARTED = {
 }
 
 -- The files that sweep CLASSIC_SLIDERS, the two-lane swing look's pass and TONAL_CHAT_SLIDERS, the
--- file that hides TONAL_CHAT_SLIDERS mid-drag, and the files of the meter's 009-look pass and the
--- Porcelain power stops' pass.
+-- file that hides TONAL_CHAT_SLIDERS mid-drag, and the file of the meter's 009-look pass.
 local CLASSIC_FILE, SWING_LANES_FILE = "au", "l"
 local TONAL_CHAT_FILE, TONAL_CHAT_HIDDEN_FILE = "g", "g"
-local NINE_FILE, PORCELAIN_FILE = "f", "d"
+local NINE_FILE = "f"
 -- A page's split tabs whose hidden-mid-drag cases run in other files than their sweep: page ->
 -- { from, to }, to naming each file with its part { k, n }: it runs every n-th slider from the k-th.
 -- The player's Appearance tab (file d) has them in files q and x, for file f's CPU budget (f took 57
@@ -3588,7 +3596,6 @@ local function register(pages)
         T.test("lag drag: the chat sliders that need the header band look, hidden mid-drag on it by a tab change or by"
             .. " closing Settings, do not keep dragging", tonalChatHidden)
     end
-    if file == PORCELAIN_FILE then registerPorcelain() end
     if file == "g" then
         registerRailOff()
         T.test("lag drag: the threat window's sliders from before Study 038, on its old look, held still and dragged,"
@@ -3602,7 +3609,6 @@ local function register(pages)
             sweepModule("meters", nil, NINE_PASS)
         end)
     end
-    if file == "e" then registerPieces() end
     if file == "k" then registerPlatesFill() end
     if file == "q" then registerGlobalSet() end
     if DRUID_CAT_FILES[file] then
@@ -4193,7 +4199,7 @@ function watch.stale(touched, win, quiet)
     return out
 end
 
-return { former = registerFormer, PAGES = PAGES, FILES = FILES, details = detailSweep, register = register, retail = registerRetail, spread = registerSpread, live = registerLive, watch = watch,
+return { former = registerFormer, layers = registerLayers, PAGES = PAGES, FILES = FILES, details = detailSweep, register = register, retail = registerRetail, spread = registerSpread, live = registerLive, watch = watch,
     escape = function(module, name, raw, setup)
         targetOn, totOn = module == "target", module == "targettarget"
         focusOn, petOn = module == "focus", module == "pet"

@@ -12,7 +12,7 @@ local PAGES = {
     { "actionbars", "Look", 1330000, function() return require("bars_parity").load() end },
     { "tooltips", nil, 573400, function() return require("tooltips_parity").load("rich") end },
     { "banners", "Reputation", 200000, function() return require("banners_parity").load() end },
-    { "databar", "Line and border", 365000, function() return require("databar_parity").load() end },
+    { "databar", "Look", 365000, function() return require("databar_parity").load() end },
     { "totems", "Look", 200000, function() return require("totems_parity").load() end },
     { "druidbars", "Look", 235000, function() return require("druid_parity").load() end },
     { "minimap", nil, 115000, function() return require("minimap_parity").load() end },

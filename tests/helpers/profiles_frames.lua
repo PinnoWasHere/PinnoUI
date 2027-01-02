@@ -249,6 +249,9 @@ local PLATES = { body = { "D", "C" }, threatLook = { "off", "fill", "all" }, gho
     questSource = { "daylight", "pair", "custom" }, edgeSource = { "pair", "custom" }, bloomSource = { "edge", "custom" },
     faceSource = { "pair", "custom" }, levelSource = { "daylight", "difficulty", "custom" } }
 
+-- The first body, power strip and cast bar: no page sets these, and a profile that holds one gives it up (Former.lua).
+local RETIRED = { architecture = true, ["cast.look"] = true, ["power.look"] = true }
+
 -- Gives each setting no control changed another value too.
 local function rest(ns, look, base, nth)
     local n = 0
@@ -262,7 +265,7 @@ local function rest(ns, look, base, nth)
         look.instances[id] = store
         for key, d in pairs(defaults) do
             local now = rawget(store, key)
-            if ns.Layout.Same(now, rawget(base.instances[id] or {}, key)) then
+            if not RETIRED[key] and ns.Layout.Same(now, rawget(base.instances[id] or {}, key)) then
                 if now == nil then now = d end
                 store[key], n = other(key, now, (settings or {})[key], nth), n + 1
             end
@@ -355,6 +358,10 @@ function F.round(nth, free, raid)
             -- The button look is a style a look brings on purpose, and each draws a key's art inside its own line.
 
             look.actionbars.style = base.actionbars and base.actionbars.style
+
+            -- A cast bar in one color draws its strip in one piece, and one in three colors in a piece each side of the middle one.
+
+            for _, id in ipairs({ "player", "target" }) do (look.instances[id] or {})["castFill.source"] = nil end
         end
 
         _, ns = W.load(saved, screen(raid))

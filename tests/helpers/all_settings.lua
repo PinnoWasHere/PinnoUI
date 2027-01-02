@@ -37,6 +37,15 @@ for _, label in ipairs({ "Combat text font", "Combat text outline", "Combat text
     "Move the text streams", "Right stream crit size", "Top stream travel distance" }) do
     HIDES.combattext[label] = "they do nothing in PenUltimate UI's letters and places"
 end
+HIDES.gradients = { ["Interrupt on cooldown"] = "Interrupt colors is off", ["Can't interrupt (nameplates)"] = "Interrupt colors is off",
+    ["All points"] = "combo points take one color, not a gradient" }
+for _, label in ipairs({ "Attacking you", "About to switch", "Not attacking you", "Another tank has it" }) do
+    HIDES.gradients[label] = "nameplates take a flat color for threat"
+end
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then
+    for _, label in ipairs({ "Main hand", "Off hand", "Ranged", "Attack queued", "Cleave queued" }) do HIDES.gradients[label] = "retail has no swing timer" end
+end
+for i = 1, 10 do HIDES.gradients["Point " .. i] = "combo points take one color, not one for each point" end
 HIDES["UnitFrames.personal"] = {}
 for _, label in ipairs({ "Own border and shadow", "Border thickness", "Corner rounding", "Border opacity", "Border color", "Custom border color",
     "Shadow size", "Shadow color", "Custom shadow color", "Border glow" }) do

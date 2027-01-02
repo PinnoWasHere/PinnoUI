@@ -68,7 +68,7 @@ Workspace.AddModule({
         { id = "text", label = "Text", rows = B.rows(text), specimen = draw, actions = B.actions("text") },
         { id = "power", label = "Power", rows = B.rows(WS.PowerRows(P)), specimen = draw, actions = B.actions("power") },
         { id = "threat", label = "Threat", rows = threat, specimen = draw },
-        { id = "cast", label = "Cast bar", rows = timing.cast, specimen = draw, actions = timing.actions(ns.WorkspacePlayer.ONLY.v2) },
+        { id = "cast", label = "Cast bar", rows = timing.cast, specimen = draw, actions = timing.actions() },
         { id = "icons", label = "Icons", rows = B.rows(ns.WorkspaceIcons.Rows("focus")), specimen = draw,
             preview = { class = true, states = true, instance = preview, parts = parts, lineup = "icons" } },
     },

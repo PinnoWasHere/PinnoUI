@@ -132,7 +132,7 @@ local function wellControl(ns, set)
         end
     end
     find(1, "Settings for").o.set(set)
-    return assert(find(2, "Well color"), "the Well color control")
+    return assert(find(2, "Background color"), "the Background color control")
 end
 
 T.test("nameplate backdrop: a reset gives the target frame's color, on the plate and in the setting", function()

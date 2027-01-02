@@ -135,6 +135,6 @@ Workspace.AddModule({
         { id = "text", label = "Text", rows = B.rows(text), specimen = draw, build = build, actions = B.actions("text") },
         { id = "power", label = "Power", rows = B.rows(WS.PowerRows(P)), specimen = draw, build = build, actions = B.actions("power") },
         { id = "target", label = "Current target", rows = mark, specimen = draw, build = build },
-        { id = "cast", label = "Cast bar", rows = timing.cast, specimen = draw, build = build, actions = timing.actions(ns.WorkspacePlayer.ONLY.v2) },
+        { id = "cast", label = "Cast bar", rows = timing.cast, specimen = draw, build = build, actions = timing.actions() },
     },
 })

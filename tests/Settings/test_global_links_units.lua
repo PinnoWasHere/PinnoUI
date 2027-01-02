@@ -341,7 +341,7 @@ T.test("global links: Reset section leaves every row of its tab at the default, 
                 for _, c in ipairs(linkedRows(win)) do
                     tagged = tagged + 1
                     T.eq(c.o.source.state(), "global", what .. ": " .. tostring(c.o.label))
-                    local rests = c.o.disabled and c.o.disabled()
+                    local rests = c.o.disabled and c.o.disabled() or c.o.hidden and c.o.hidden()
                     T.truthy(c.src and (rests or c.src.frame:IsShown()), what .. ": its tag, " .. tostring(c.o.label))
                 end
                 T.truthy(tagged > 0, what .. " has linked rows")

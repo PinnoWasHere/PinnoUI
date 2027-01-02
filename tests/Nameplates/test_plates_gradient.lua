@@ -115,8 +115,8 @@ T.test("gradient page: the face controls say they set the gradient's ends and sh
     local _, ns = W.load()
     W.show("nameplate1", W.neutral())
     local c = controls(ns, 2)
-    T.truthy(c["Face color"], "the source of the face's colors")
-    local light, dark = c["Face gradient: light end"], c["Face gradient: dark end"]
+    T.truthy(c["Health bar color"], "the source of the face's colors")
+    local light, dark = c["Health bar gradient: light end"], c["Health bar gradient: dark end"]
     T.truthy(light and dark, "each swatch names its end")
     sameColor(light.o.get(), STUDY.hostile[1], "the preview's hostile mobs, not the neutral one up")
     sameColor(dark.o.get(), STUDY.hostile[2], "and its dark end")
@@ -126,8 +126,8 @@ T.test("gradient page: the face controls say they set the gradient's ends and sh
     W.target("nameplate2")
     editSet(ns, "target")
     c = controls(ns, 2)
-    sameColor(c["Face gradient: light end"].o.get(), STUDY.hostile[1], "the targeted plate's set too, with a rogue targeted")
-    sameColor(c["Face gradient: dark end"].o.get(), STUDY.hostile[2])
+    sameColor(c["Health bar gradient: light end"].o.get(), STUDY.hostile[1], "the targeted plate's set too, with a rogue targeted")
+    sameColor(c["Health bar gradient: dark end"].o.get(), STUDY.hostile[2])
     ns.Workspace.Close()
     noErrors()
 end)
@@ -140,7 +140,7 @@ T.test("gradient page: picking an end while the face follows the unit switches t
     local c = controls(ns, 2)
     T.eq(ns.Plates.Opt("faceSource", "other"), "pair")
     local pick = { 0.2, 0.6, 0.9 }
-    c["Face gradient: light end"].o.set(pick)
+    c["Health bar gradient: light end"].o.set(pick)
     stub.RunTimers()
     T.eq(ns.Get("plates.other.faceSource"), "custom", "the set's face is Custom now")
     sameColor(ns.Get("plates.other.faceLight"), pick, "the end picked")
@@ -152,7 +152,7 @@ T.test("gradient page: picking an end while the face follows the unit switches t
 
     -- Once Custom, a pick changes only its own end.
     local dark = { 0.1, 0.1, 0.3 }
-    controls(ns, 2)["Face gradient: dark end"].o.set(dark)
+    controls(ns, 2)["Health bar gradient: dark end"].o.set(dark)
     stub.RunTimers()
     sameColor(ns.Get("plates.other.faceLight"), pick, "the light end kept")
     sameColor(ns.Get("plates.other.faceDark"), dark)
@@ -173,10 +173,13 @@ T.test("gradient page: Threat look says what threat does in a group, with the fi
         return false
     end
     T.truthy(says("In a group: The plates look as they do solo"), "Off says the plates look as solo")
+    T.truthy(c["Threat look"].o.disabled(), "it waits for Threat colors, which Daylight UI leaves off")
+    ns.DUI:Set("Nameplates", "threat", true)
+    T.falsy(controls(ns, 2)["Threat look"].o.disabled(), "and can be picked once they are on")
     c["Threat look"].o.set("fill")
     stub.RunTimers()
     T.eq(ns.Get("plates.target.threatLook"), "fill", "saved into the set the page edits")
-    T.truthy(says("Daylight UI's threat color fills the face, from its light end"), "Fill only says so")
+    T.truthy(says("Daylight UI's threat color fills the health bar, from its light end"), "Fill only says so")
     T.falsy(controls(ns, 2)["Threat fill opacity (%)"].o.hidden(), "the opacity shows with a fill")
     controls(ns, 2)["Threat look"].o.set("all")
     stub.RunTimers()

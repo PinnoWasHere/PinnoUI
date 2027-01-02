@@ -19,14 +19,17 @@ for _, set in ipairs({ "other", "target" }) do
         local w = L.load({ class = "ROGUE", points = true, module = true })
         w:open("plates", "Body")
         w:edit(set)
+        w.DUI:Set("Nameplates", "threat", true)     -- the Threat look waits for it
         w:pairsOf("threat look by Daylight UI's threat", { page("Body", "Threat look", "off"), page("Body", "Threat look", "fill"),
             page("Body", "Threat look", "all") }, { daylight("threat", false), daylight("threat", true), daylight("threatBorder", true),
             daylight("threatGlow", true), daylight("threatPulse", false), daylight("threatSize", true) })
         w:pairsOf("quest color by quest bar", { page("Body", "Quest mob color", "daylight"), page("Body", "Quest mob color", "pair"),
             page("Body", "Quest mob color", "custom") }, { daylight("questBar", false), daylight("questBar", true),
             daylight("quest", false), daylight("quest", true) })
-        w:pairsOf("body by fill side", { page("General", "Body", "C"), page("General", "Body", "D") },
-            { daylight("reverseFill", true), daylight("reverseFill", false) })
+        if set == "other" then      -- your target's plate is always whole
+            w:pairsOf("body by fill side", { page("General", "Body", "C"), page("General", "Body", "D") },
+                { daylight("reverseFill", true), daylight("reverseFill", false) })
+        end
         w:pairsOf("guild line by rail width", { page("Rail", "Show guild", true), page("Rail", "Show guild", false) },
             { page("Rail", "Rail width", "full"), page("Rail", "Rail width", "length"), page("Rail", "Rail width", "fit") })
         w:pairsOf("rail by the plate's size", { page("Rail", "Crest", false), page("Rail", "Crest", true) },

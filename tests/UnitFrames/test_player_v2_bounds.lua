@@ -42,7 +42,7 @@ T.test("v2 bounds: the class label is off by default and sits after the name whe
     T.eq(P.Settings().showClassLabel, false)
     T.truthy(P.Set("showClassLabel", true))
     local fs = f.text.classLabel
-    T.falsy(fs:IsShown(), "the identity rail on: not drawn")
+    T.falsy(fs:IsShown(), "the name rail on: not drawn")
     T.eq(rawget(ns.Layout.Peek("player"), "showClassLabel"), true, "the stored value kept")
     T.truthy(P.Set("rail.on", false))
     T.truthy(fs:IsShown(), "the rail off: shown")
@@ -442,7 +442,7 @@ T.test("v2 bounds: the class label offers no alignment control it would ignore",
     T.truthy(ns.Player.SETTINGS["name.align"], "the other texts keep theirs")
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     ns.WorkspacePlayer.SelectText("classLabel")
     ns.Workspace.Refresh()
     win = ns.Workspace.Window()

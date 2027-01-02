@@ -4,8 +4,10 @@ local L = require("plates_parity")
 -- every tab for both sets of plates.
 
 local function editing(set) return function(w) w:edit(set) end end
+local function threatened(w) w.DUI:Set("Nameplates", "threat", true) end        -- the Threat look waits for Daylight UI's threat colors
 
-local UNLIT = { { "Threat fill opacity", "hidden while the Threat look is Off; swept below" } }
+local UNLIT = { { "Threat fill opacity", "hidden while the Threat look is Off; swept below" },
+    { "Track height", "the low track is body D's, which only the other plates have; swept below" } }
 local SWEEPS = {
     { "General", "other", left = { { "Glow color", "swept with the glow on its own color" } } },
     { "General", "target", left = { { "Glow color", "swept with the glow on its own color" } } },
@@ -21,15 +23,33 @@ local SWEEPS = {
 for _, s in ipairs(SWEEPS) do
     T.test(("parity: nameplates, %s, %s plates%s"):format(s[1], s[2], s.words and ", " .. s.words or ""), function()
         local w = L.load()
+        threatened(w)
         w:whole("plates", s[1], s.left, s.setup or editing(s[2]))
         w:told(L.KNOWN)
         w:clean(s[1])
     end)
 end
 
+T.test("parity: nameplates, Track height, the other plates with the low track", function()
+    local w = L.load()
+    w:open("plates", "General")
+    w:edit("other")
+    w:put("plates", "General", "Body", "D")
+    w:open("plates", "Body")
+    local seen = 0
+    w:sweep("plates", { only = function(e)
+        local it = e.label:find("^Track height") ~= nil
+        if it then seen = seen + 1 end
+        return it
+    end })
+    T.eq(seen, 1)
+    w:clean("Track height")
+end)
+
 for _, set in ipairs({ "other", "target" }) do
     T.test("parity: nameplates, Threat fill opacity, " .. set .. " plates", function()
         local w = L.load()
+        threatened(w)
         w:open("plates", "Body")
         w:edit(set)
         w:put("plates", "Body", "Threat look", "fill")

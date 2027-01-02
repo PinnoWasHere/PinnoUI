@@ -58,6 +58,9 @@ local function build(Player, WT)
     -- control's needs is a gate, a bare test with no reason, or nil.
     local function gate(test, why) return { test = test, why = why } end
 
+    -- A gate on the look picked: a control of another look is not on the page while it fails.
+    local function lookGate(test) return { test = test, picked = test } end
+
     local function testOf(needs) return type(needs) == "table" and needs.test or needs end
 
     local function whyOf(g, s)
@@ -68,12 +71,24 @@ local function build(Player, WT)
     -- Every gate holds; the reason is the first one's that fails.
     local function all(...)
         local gates = { ... }
-        return gate(function(s)
+        local out = gate(function(s)
             for _, g in ipairs(gates) do if not g.test(s) then return false end end
             return true
         end, function(s)
             for _, g in ipairs(gates) do if not g.test(s) then return whyOf(g, s) end end
         end)
+        out.picked = function(s)
+            for _, g in ipairs(gates) do if g.picked and not g.picked(s) then return false end end
+            return true
+        end
+        return out
+    end
+
+    -- make, on the page only while the look that needs asks for is picked.
+    local function placed(needs, make)
+        local picked = type(needs) == "table" and needs.picked
+        if not picked then return make end
+        return Workspace.ShownWhen(function() return missing() or picked(st()) end, make)
     end
 
     local function off(needs)
@@ -90,7 +105,7 @@ local function build(Player, WT)
     end
 
     local function color(label, keyOf, needs)
-        return function(parent)
+        return placed(needs, function(parent)
             local b = bind(keyOf)
             local function get()
                 local v = b.get()
@@ -98,45 +113,45 @@ local function build(Player, WT)
             end
             return Controls.Swatch(parent, { label = label, get = get, set = function(v) b.set({ v[1], v[2], v[3] }) end,
                 keep = B.keep(keyOf), hold = B.hold(keyOf), reset = b.reset, source = B.source(keyOf), disabled = off(needs), reason = reasonOf(needs) })
-        end
+        end)
     end
 
     local function pick(label, keyOf, choices, needs)
-        return function(parent)
+        return placed(needs, function(parent)
             local b = bind(keyOf)
             return Controls.Dropdown(parent, { label = label, get = b.get, set = b.set, choices = choices, reset = b.reset,
                 source = B.source(keyOf),
                 disabled = off(needs), reason = reasonOf(needs) })
-        end
+        end)
     end
 
     local function amount(label, keyOf, lo, hi, step, scale, needs)
-        return function(parent)
+        return placed(needs, function(parent)
             local b = bind(keyOf)
             return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step or 1, unit = scale == 100 and "%" or nil,
                 get = function() local v = b.get(); return scale and v and v * scale or v end,
                 set = function(v) b.set(scale and v / scale or v) end, reset = b.reset, keep = B.keep(keyOf),
                 source = B.source(keyOf),
                 disabled = off(needs), reason = reasonOf(needs) })
-        end
+        end)
     end
 
     local function extent(label, keyOf, lo, hi, needs) return amount(label, keyOf, lo, hi, 1, nil, needs) end
 
     local function steps(label, keyOf, lo, hi, needs)
-        return function(parent)
+        return placed(needs, function(parent)
             local b = bind(keyOf)
             return Controls.Stepper(parent, { label = label, min = lo, max = hi, step = 1, get = b.get, set = b.set,
                 keep = B.keep(keyOf), reset = b.reset, disabled = off(needs), reason = reasonOf(needs) })
-        end
+        end)
     end
 
     local function toggle(label, keyOf, needs)
-        return function(parent)
+        return placed(needs, function(parent)
             local b = bind(keyOf)
             return Controls.Check(parent, { label = label, get = b.get, set = b.set, reset = b.reset, source = B.source(keyOf), disabled = off(needs),
                 reason = reasonOf(needs) })
-        end
+        end)
     end
 
     -- "Show cast bar"/"Show swing timer": the one control that actually decides whether this bar
@@ -236,10 +251,10 @@ local function build(Player, WT)
     local FILL_SOURCES = list({ { "class", "Class color" }, { "custom", "Custom color" } })
     local SOURCES = list({ { "class", "Class color" }, { "neutral", "Neutral" }, { "custom", "Custom color" } })
     local TEXT_SOURCES = list({ { "neutral", "Default" }, { "class", "Class color" }, { "custom", "Custom color" } })
-    local BUILDS = list({ { "C", "Porcelain (formula C)" }, { "A", "Porcelain (formula A)" }, { "Flat", "Flat" } })
-    local BASES = list({ { "dark", "Dark" }, { "quiet", "Quiet" } })
     local ALIGNS = list({ { "LEFT", "Start" }, { "CENTER", "Middle" }, { "RIGHT", "End" } })
     local OUTLINES = function() return Style.OUTLINES end
+    local BUILDS = list({ { "C", "Shaded" }, { "A", "Strongly shaded" }, { "Flat", "Flat" } })
+    local BASES = list({ { "dark", "Dark" }, { "quiet", "Tinted" } })
     -- Daylight UI's wording for a cast bar's place and the swing timer's visibility (Options.lua v2.8.3).
     local CAST_AT = list({ { "below", "Below the frame" }, { "free", "On its own (unlock to move)" } })
     local CAST_FROM = list({ { "frame", "Under the " .. (D.noun or "player frame") }, { "power", "Under the power bar on its own" } })
@@ -302,82 +317,47 @@ local function build(Player, WT)
         }
     end
 
-    -- Both gates, or the one given.
-    local function also(a, b)
-        if a == nil then return b end
-        if b == nil then return a end
-        return all(a, b)
-    end
-
     local function custom(key)
         return gate(function(s) return s[key] == "custom" end, "Applies only when its color is Custom color.")
     end
 
-    -- The fill color rows: the bar's own source, or for the swing timer one per hand (ledger 1.9bs
-    -- item 3), each with its custom color. hands(prefix) gives a hand's own gate.
-    local function fillRows(p, look, hands)
-        if p ~= "swing" then
-            return { { pick("Fill color", p .. "Fill.source", FILL_SOURCES, look), color("Custom fill color", p .. "Fill.custom",
-                also(look, custom(p .. "Fill.source"))), pick("Construction", p .. "Fill.build", BUILDS, look) } }
-        end
-        local rows = {}
+    -- The Two lanes look's own rows: the fill, each hand in its own color, the track, border, tracer and head, and the signature.
+    -- look gates every row, accent the tracer and head's, sig the signature's.
+    local function laneRows(look, accent, sig)
+        local formula = all(look, gate(function(s) return s["swingFill.build"] ~= "Flat" end,
+            "Shading is Flat, which has no base or depth."))
+        local accentOn = all(accent, gate(function(s) return s["swingAccent.on"] ~= false end, "Turn on Moving line and tip to use this."))
+        local sigOn = all(sig, gate(function(s) return s["swingSignature.on"] ~= false end, "Turn on Class line to use this."))
+        local function steady(label, key, needs) return steps(label, key, SET[key].lo, SET[key].hi, needs) end
+        local out = { "Fill" }
         for _, h in ipairs({ { "swingMain", "Main hand" }, { "swingOff", "Off hand" }, { "swingRanged", "Ranged" } }) do
             local src = h[1] .. ".fillSource"
-            local own = hands and hands(h[1], h[2]) or look
-            rows[#rows + 1] = { pick(h[2] .. " fill color", src, FILL_SOURCES, own),
-                color("Custom " .. h[2]:lower() .. " color", h[1] .. ".fillCustom", also(custom(src), own)) }
+            out[#out + 1] = { pick(h[2] .. " fill color", src, FILL_SOURCES, look),
+                color("Custom " .. h[2]:lower() .. " color", h[1] .. ".fillCustom", all(look, custom(src))) }
         end
-        return rows
-    end
-
-    -- The look rows of a timing bar under prefix p (fill, track, border, tracer and head, signature).
-    -- scope.look gates every row to the look that draws them, scope.accent the tracer and head's,
-    -- scope.signature the signature's, scope.hands each hand's fill color.
-    local function lookRows(p, scope)
-        scope = scope or {}
-        local look = scope.look
-        local formula = also(look, gate(function(s) return s[p .. "Fill.build"] ~= "Flat" end,
-            "Construction is Flat, which has no base or depth."))
-        local accent = scope.accent or look
-        local accentOn = also(accent, gate(function(s) return s[p .. "Accent.on"] ~= false end,
-            "Turn on Tracer and head to use this."))
-        local sig = scope.signature or look
-        local sigOn = also(sig, gate(function(s) return s[p .. "Signature.on"] ~= false end, "Turn on Signature to use this."))
-        local out = { "Fill" }
-        for _, r in ipairs(fillRows(p, look, scope.hands)) do out[#out + 1] = r end
-        -- The swing timer's Construction comes before Base and Depth, and Fill opacity after them.
-        local depthRow = { pick("Base", p .. "Fill.base", BASES, formula), steps("Depth", p .. "Fill.depth",
-            SET[p .. "Fill.depth"].lo, SET[p .. "Fill.depth"].hi, formula), opacity("Fill opacity", p .. "Fill.alpha", look) }
-        local opacityRow
-        if p == "swing" then
-            opacityRow = { table.remove(depthRow) }
-            table.insert(depthRow, 1, pick("Construction", p .. "Fill.build", BUILDS, look))
-        end
-        local rest = {
-            depthRow,
-            { amount("Saturation %", p .. "Fill.saturation", 0, 200, 5, 100, look), amount("Brightness %", p .. "Fill.brightness",
-                0, 200, 5, 100, look), pick("Fill texture", p .. "Fill.texture", textures, look) },
+        for _, r in ipairs({
+            { pick("Shading", "swingFill.build", BUILDS, look), pick("Shading base", "swingFill.base", BASES, formula),
+                steady("Shading depth", "swingFill.depth", formula) },
+            { opacity("Fill opacity", "swingFill.alpha", look) },
+            { amount("Saturation %", "swingFill.saturation", 0, 200, 5, 100, look), amount("Brightness %", "swingFill.brightness",
+                0, 200, 5, 100, look), pick("Fill texture", "swingFill.texture", textures, look) },
             "Track and border",
-            { color("Track color", p .. "Track.color", look), opacity("Track opacity", p .. "Track.alpha", look),
-                pick("Track texture", p .. "Track.texture", tracks, look) },
-            { color("Border color", p .. "Border.color", look), opacity("Border opacity", p .. "Border.alpha", look),
-                steps("Border thickness", p .. "Border.size", SET[p .. "Border.size"].lo, SET[p .. "Border.size"].hi, look) },
-            "Tracer and head",
-            { toggle("Tracer and head", p .. "Accent.on", accent), pick("Accent color", p .. "Accent.source", SOURCES, accentOn),
-                color("Custom accent color", p .. "Accent.custom", also(accentOn, custom(p .. "Accent.source"))) },
-            { steps("Accent thickness", p .. "Accent.weight", SET[p .. "Accent.weight"].lo, SET[p .. "Accent.weight"].hi, accentOn),
-                amount("Motion strength", p .. "Accent.strength", 0, 100, 5, nil, accentOn),
-                opacity("Tracer opacity", p .. "Accent.tracerAlpha", accentOn) },
-            { opacity("Head opacity", p .. "Accent.headAlpha", accentOn) },
-            "Signature on its own",
-            { toggle("Signature", p .. "Signature.on", sig), pick("Signature color", p .. "Signature.source", SOURCES, sigOn),
-                color("Custom signature color", p .. "Signature.custom", also(sigOn, custom(p .. "Signature.source"))) },
-            { opacity("Signature opacity", p .. "Signature.alpha", sigOn), steps("Signature weight", p .. "Signature.weight",
-                SET[p .. "Signature.weight"].lo, SET[p .. "Signature.weight"].hi, sigOn),
-                amount("Signature reach %", p .. "Signature.reach", 0, 100, 1, 100, sigOn) },
-        }
-        if opacityRow then table.insert(rest, 2, opacityRow) end
-        for _, r in ipairs(rest) do out[#out + 1] = r end
+            { color("Track color", "swingTrack.color", look), opacity("Track opacity", "swingTrack.alpha", look),
+                pick("Track texture", "swingTrack.texture", tracks, look) },
+            { color("Border color", "swingBorder.color", look), opacity("Border opacity", "swingBorder.alpha", look),
+                steady("Border thickness", "swingBorder.size", look) },
+            "Moving line and tip",
+            { toggle("Moving line and tip", "swingAccent.on", accent), pick("Accent color", "swingAccent.source", SOURCES, accentOn),
+                color("Custom accent color", "swingAccent.custom", all(accentOn, custom("swingAccent.source"))) },
+            { steady("Accent thickness", "swingAccent.weight", accentOn), amount("Motion strength", "swingAccent.strength", 0, 100, 5, nil, accentOn),
+                opacity("Tracer opacity", "swingAccent.tracerAlpha", accentOn) },
+            { opacity("Head opacity", "swingAccent.headAlpha", accentOn) },
+            "Class line on its own",
+            { toggle("Class line", "swingSignature.on", sig), pick("Class line color", "swingSignature.source", SOURCES, sigOn),
+                color("Custom class line color", "swingSignature.custom", all(sigOn, custom("swingSignature.source"))) },
+            { opacity("Class line opacity", "swingSignature.alpha", sigOn), steady("Class line thickness", "swingSignature.weight", sigOn),
+                amount("Class line length %", "swingSignature.reach", 0, 100, 1, 100, sigOn) },
+        }) do out[#out + 1] = r end
         return out
     end
 
@@ -397,126 +377,109 @@ local function build(Player, WT)
     -- A mirrored frame's attached bar takes its fill's direction too; otherwise a bar on its own.
     local reversible = D.mirror and function() return true end or castFree
 
-    -- The instant light follows the global cooldown, the player's own: another unit's page has
-    -- its controls off with the reason.
+    -- The instant light follows the global cooldown, the player's own, so only the player's page has its controls.
     local mine = D.unit == nil or D.unit == "player"
-    local OWN = not mine and gate(function() return false end,
-        "Shows the player's own instant casts over the global cooldown; another unit has none to show.") or nil
-    local instantOn = function(s) return s["cast.instant"] == true end
-    if OWN then instantOn = OWN end
+    local function instantOn(s) return s["cast.instant"] == true end
     local CAST_SIZED = gate(function(s) return castFree(s) or s.arrangement ~= "stack" end,
         "Applies while the cast bar is on its own, or under the side-by-side row (Arrangement).")
 
     local function castFromPower(s) return s["cast.at"] ~= "free" and s.powerAt == "free" and s.showPower ~= false end
 
-    -- The Ivory Pulse look's rows (Study 030): the look, the strip's angles, the fill, each state's
-    -- colors and switch, and each layer's switch, color, opacity and size. They draw nothing under
-    -- Porcelain, so they are disabled there, and a layer's rows only while its switch is on.
-    local ivoryOn = gate(function(s) return s["cast.look"] ~= "porcelain" end,
-        "Applies to the Ivory Pulse look only (Cast look is Porcelain).")
-    local LOOKS = list({ { "ivory", "Ivory Pulse" }, { "porcelain", "Porcelain" } })
-    local IVORY_FILL = list({ { "class", "Ivory Pulse" }, { "custom", "Custom color" } })
+    -- The strip's rows: its angles, the fill, each state's colors and switch, and each layer's switch, color, opacity and
+    -- size. A layer's rows are live only while its switch is on, and on the page only while its opacity is over 0.
+    local STRIP_FILL = list({ { "class", "Cast colors" }, { "custom", "Custom color" } })
     local OWN_COLOR = list({ { "state", "The cast's state" }, { "custom", "Custom color" } })
     local PLACES = list({ { "below", "Under the bar" }, { "inside", "Inside the bar" } })
 
-    local function both(a, b) return all(a, b) end
     local function isOn(key, name)
         return gate(function(s) return s[key] ~= false end, ("Turn on %s to use this."):format(name))
     end
-    local function ownColor(key) return both(ivoryOn, custom(key)) end
+
+    -- Layer group's gates: its details, its switch (a layer at 0 has nothing to turn off) and its opacity.
+    local function layerGates(group, name)
+        local on = isOn(group .. ".on", name)
+        local function drawn(s) return Workspace.Over0(s[group .. ".alpha"]) end
+        return all(on, lookGate(drawn)), lookGate(function(s) return drawn(s) or s[group .. ".on"] == false end), on
+    end
 
     local function stateRows(group, name, switch)
-        local on = switch and both(ivoryOn, isOn(group .. ".on", name .. " look")) or ivoryOn
+        local on = switch and isOn(group .. ".on", name .. " look") or nil
         local rows = {}
-        if switch then rows[1] = { toggle(name .. " look", group .. ".on", ivoryOn) } end
+        if switch then rows[1] = { toggle(name .. " look", group .. ".on") } end
         rows[#rows + 1] = { color(name .. " start", group .. ".color1", on), color(name .. " middle", group .. ".color2", on),
             color(name .. " end", group .. ".color3", on) }
         return rows
     end
 
     local function layerRows(group, name, sizeLabel, lo, hi, step)
-        local on = both(ivoryOn, isOn(group .. ".on", name))
+        local on, switch, solid = layerGates(group, name)
         return {
-            { toggle(name, group .. ".on", ivoryOn), pick(name .. " color", group .. ".source", OWN_COLOR, on),
-                color("Custom " .. name:lower() .. " color", group .. ".custom", both(on, ownColor(group .. ".source"))) },
-            { opacity(name .. " opacity", group .. ".alpha", on), amount(sizeLabel, group .. ".size", lo, hi, step, nil, on) },
+            { toggle(name, group .. ".on", switch), pick(name .. " color", group .. ".source", OWN_COLOR, on),
+                color("Custom " .. name:lower() .. " color", group .. ".custom", all(on, custom(group .. ".source"))) },
+            { opacity(name .. " opacity", group .. ".alpha", solid), amount(sizeLabel, group .. ".size", lo, hi, step, nil, on) },
         }
     end
 
-    local ivorySpec = {
-        "Look",
-        { pick("Cast look", "cast.look", LOOKS), amount("Angle", "castShape.cut", 0, 40, 0.5, nil, ivoryOn),
-            amount("Far angle", "castShape.tail", 0, 40, 0.5, nil, ivoryOn) },
-        "Ivory Pulse",
-        { pick("Strip color", "castFill.source", IVORY_FILL, ivoryOn), color("Custom strip color", "castFill.custom",
-            both(ivoryOn, custom("castFill.source"))), amount("Middle stop %", "castFace.stop", 0, 100, 1, 100, ivoryOn) },
-        { opacity("Strip opacity", "castFace.alpha", ivoryOn), color("Well color", "castWell.color", ivoryOn),
-            opacity("Well opacity", "castWell.alpha", ivoryOn) },
-        { pick("Bar texture", "castFace.texture", textures, ivoryOn) },
+    local stripSpec = {
+        "Cast bar fill",
+        { pick("Strip color", "castFill.source", STRIP_FILL), color("Custom strip color", "castFill.custom", custom("castFill.source")),
+            amount("Middle color at %", "castFace.stop", 0, 100, 1, 100, lookGate(ns.PlayerTiming.Blends)) },
+        { opacity("Strip opacity", "castFace.alpha"), color("Background color", "castWell.color"), opacity("Background opacity", "castWell.alpha") },
+        { pick("Bar texture", "castFace.texture", textures), amount("Angle", "castShape.cut", 0, 40, 0.5),
+            amount("Far angle", "castShape.tail", 0, 40, 0.5) },
     }
-    append(ivorySpec, stateRows("castNormal", "Cast"))
-    ivorySpec[#ivorySpec + 1] = "States"
-    append(ivorySpec, stateRows("castChannel", "Channel", true))
-    append(ivorySpec, stateRows("castProtected", "Can't interrupt", true))
+    append(stripSpec, stateRows("castNormal", "Cast"))
+    stripSpec[#stripSpec + 1] = "States"
+    append(stripSpec, stateRows("castChannel", "Channel", true))
+    append(stripSpec, stateRows("castProtected", "Can't interrupt", true))
     local rimByState = gate(ns.PlayerTiming.StateRim, "You picked one Rim color for every state. Reset it, or set Rim color to The cast's state.")
-    ivorySpec[#ivorySpec + 1] = { color("Can't interrupt rim", "castProtected.rim",
-        all(ivoryOn, isOn("castProtected.on", "Can't interrupt look"), rimByState)) }
-    append(ivorySpec, stateRows("castInterrupted", "Interrupted", true))
-    ivorySpec[#ivorySpec + 1] = { color("Interrupted rim", "castInterrupted.rim",
-        all(ivoryOn, isOn("castInterrupted.on", "Interrupted look"), rimByState)) }
-    append(ivorySpec, stateRows("castCompleted", "Completed", true))
-    ivorySpec[#ivorySpec + 1] = { amount("Completed hold", "castCompleted.hold", 0, 3, 0.05, nil,
-        both(ivoryOn, isOn("castCompleted.on", "Completed look"))) }
-    ivorySpec[#ivorySpec + 1] = "Rim, bloom and shadow"
-    append(ivorySpec, {
-        { toggle("Rim", "castRim.on", ivoryOn), pick("Rim color", "castRim.source", OWN_COLOR,
-            both(ivoryOn, isOn("castRim.on", "Rim"))), color("Custom rim color", "castRim.custom",
-            both(isOn("castRim.on", "Rim"), ownColor("castRim.source"))) },
-        { opacity("Rim opacity", "castRim.alpha", both(ivoryOn, isOn("castRim.on", "Rim"))), amount("Rim size", "castRim.size",
-            0, 8, 0.05, nil, both(ivoryOn, isOn("castRim.on", "Rim"))) },
-        { toggle("Bloom", "castBloom.on", ivoryOn), pick("Bloom color", "castBloom.source", OWN_COLOR,
-            both(ivoryOn, isOn("castBloom.on", "Bloom"))), color("Custom bloom color", "castBloom.custom",
-            both(isOn("castBloom.on", "Bloom"), ownColor("castBloom.source"))) },
-        { opacity("Bloom opacity", "castBloom.alpha", both(ivoryOn, isOn("castBloom.on", "Bloom"))), amount("Bloom softness",
-            "castBloom.softness", 0, 20, 0.5, nil, both(ivoryOn, isOn("castBloom.on", "Bloom"))), amount("Bloom spread", "castBloom.spread",
-            0, 20, 0.5, nil, both(ivoryOn, isOn("castBloom.on", "Bloom"))) },
-        { toggle("Shadow", "castShadow.on", ivoryOn), color("Shadow color", "castShadow.color", both(ivoryOn, isOn("castShadow.on", "Shadow"))),
-            opacity("Shadow opacity", "castShadow.alpha", both(ivoryOn, isOn("castShadow.on", "Shadow"))) },
-        { amount("Shadow softness", "castShadow.softness", 0, 20, 0.5, nil, both(ivoryOn, isOn("castShadow.on", "Shadow"))),
-            amount("Shadow spread", "castShadow.spread", 0, 20, 0.5, nil, both(ivoryOn, isOn("castShadow.on", "Shadow"))),
-            amount("Shadow X", "castShadow.x", -20, 20, 0.5, nil, both(ivoryOn, isOn("castShadow.on", "Shadow"))) },
-        { amount("Shadow Y", "castShadow.y", -20, 20, 0.5, nil, both(ivoryOn, isOn("castShadow.on", "Shadow"))) },
+    stripSpec[#stripSpec + 1] = { color("Can't interrupt rim", "castProtected.rim",
+        all(isOn("castProtected.on", "Can't interrupt look"), rimByState)) }
+    append(stripSpec, stateRows("castInterrupted", "Interrupted", true))
+    stripSpec[#stripSpec + 1] = { color("Interrupted rim", "castInterrupted.rim",
+        all(isOn("castInterrupted.on", "Interrupted look"), rimByState)) }
+    append(stripSpec, stateRows("castCompleted", "Completed", true))
+    stripSpec[#stripSpec + 1] = { amount("Completed hold", "castCompleted.hold", 0, 3, 0.05, nil, isOn("castCompleted.on", "Completed look")) }
+    stripSpec[#stripSpec + 1] = "Rim, bloom and shadow"
+    append(stripSpec, layerRows("castRim", "Rim", "Rim size", 0, 8, 0.05))
+    local bloom, bloomSwitch, bloomSolid = layerGates("castBloom", "Bloom")
+    local shade, shadeSwitch, shadeSolid = layerGates("castShadow", "Shadow")
+    append(stripSpec, {
+        { toggle("Bloom", "castBloom.on", bloomSwitch), pick("Bloom color", "castBloom.source", OWN_COLOR, bloom),
+            color("Custom bloom color", "castBloom.custom", all(bloom, custom("castBloom.source"))) },
+        { opacity("Bloom opacity", "castBloom.alpha", bloomSolid), amount("Bloom softness", "castBloom.softness", 0, 20, 0.5, nil, bloom),
+            amount("Bloom spread", "castBloom.spread", 0, 20, 0.5, nil, bloom) },
+        { toggle("Shadow", "castShadow.on", shadeSwitch), color("Shadow color", "castShadow.color", shade),
+            opacity("Shadow opacity", "castShadow.alpha", shadeSolid) },
+        { amount("Shadow softness", "castShadow.softness", 0, 20, 0.5, nil, shade),
+            amount("Shadow spread", "castShadow.spread", 0, 20, 0.5, nil, shade), amount("Shadow X", "castShadow.x", -20, 20, 0.5, nil, shade) },
+        { amount("Shadow Y", "castShadow.y", -20, 20, 0.5, nil, shade) },
         "Leading glow and edge",
     })
-    append(ivorySpec, layerRows("castGlow", "Glow", "Glow size", 0, 60, 0.5))
-    append(ivorySpec, layerRows("castEdge", "Edge", "Edge size", 0, 8, 0.05))
-    ivorySpec[#ivorySpec + 1] = "Printed dots and burst"
-    for _, p in ipairs({ { "castDots", "Dots", "spacing", 3, 14, 0.5 }, { "castBurst", "Burst", "size", 0, 200, 1 } }) do
-        local g, name = p[1], p[2]
-        local on = both(ivoryOn, isOn(g .. ".on", name))
-        ivorySpec[#ivorySpec + 1] = { toggle(name, g .. ".on", ivoryOn), color(name .. " color", g .. ".color", on),
-            opacity(name .. " opacity", g .. ".alpha", on) }
-        ivorySpec[#ivorySpec + 1] = { amount(name .. " " .. p[3], g .. ".size", p[4], p[5], p[6], nil, on),
-            g == "castBurst" and amount("Burst speed", "castBurst.rate", 0, 30, 1, nil, on) or nil }
+    append(stripSpec, layerRows("castGlow", "Glow", "Glow size", 0, 60, 0.5))
+    append(stripSpec, layerRows("castEdge", "Edge", "Edge size", 0, 8, 0.05))
+    local function printed(g, name, size, lo, hi, step, more)
+        local on, switch, solid = layerGates(g, name)
+        return { { toggle(name, g .. ".on", switch), color(name .. " color", g .. ".color", on), opacity(name .. " opacity", g .. ".alpha", solid) },
+            { amount(name .. " " .. size, g .. ".size", lo, hi, step, nil, on), more and more(on) or nil } }
     end
-    local shatterOn = both(ivoryOn, isOn("castShatter.on", "Shatter"))
-    append(ivorySpec, {
+    stripSpec[#stripSpec + 1] = "Printed dots and burst"
+    append(stripSpec, printed("castDots", "Dots", "spacing", 3, 14, 0.5))
+    append(stripSpec, printed("castBurst", "Burst", "size", 0, 200, 1,
+        function(on) return amount("Burst speed", "castBurst.rate", 0, 30, 1, nil, on) end))
+    local shatterOn, shatterSwitch, shatterSolid = layerGates("castShatter", "Shatter")
+    append(stripSpec, {
         "Interrupt shatter",
-        { toggle("Shatter", "castShatter.on", ivoryOn), color("Slash color", "castShatter.slash", shatterOn),
+        { toggle("Shatter", "castShatter.on", shatterSwitch), color("Slash color", "castShatter.slash", shatterOn),
             color("Shard color", "castShatter.color", shatterOn) },
-        { opacity("Shatter opacity", "castShatter.alpha", shatterOn),
+        { opacity("Shatter opacity", "castShatter.alpha", shatterSolid),
             amount("Shatter size", "castShatter.size", 0, 200, 1, nil, shatterOn),
             amount("Shatter speed", "castShatter.speed", 0.25, 3, 0.05, nil, shatterOn) },
-        "Ticks, hatch and fault line",
-        { color("Tick color", "castTicks.color", ivoryOn), opacity("Tick opacity", "castTicks.alpha", ivoryOn),
-            amount("Tick size", "castTicks.size", 0, 8, 0.05, nil, ivoryOn) },
-        { toggle("Hatch", "castHatch.on", ivoryOn), color("Hatch color", "castHatch.color", both(ivoryOn, isOn("castHatch.on", "Hatch"))),
-            opacity("Hatch opacity", "castHatch.alpha", both(ivoryOn, isOn("castHatch.on", "Hatch"))) },
-        { amount("Hatch size", "castHatch.size", 0, 30, 0.5, nil, both(ivoryOn, isOn("castHatch.on", "Hatch"))) },
-        { toggle("Fault line", "castFault.on", ivoryOn), color("Fault line color", "castFault.color",
-            both(ivoryOn, isOn("castFault.on", "Fault line"))), opacity("Fault line opacity", "castFault.alpha", both(ivoryOn, isOn("castFault.on", "Fault line"))) },
-        { amount("Fault line size", "castFault.size", 0, 8, 0.05, nil, both(ivoryOn, isOn("castFault.on", "Fault line"))) },
+        "Ticks, diagonal lines and crack",
+        { color("Tick color", "castTicks.color"), opacity("Tick opacity", "castTicks.alpha"), amount("Tick size", "castTicks.size", 0, 8, 0.05) },
     })
+    append(stripSpec, printed("castHatch", "Diagonal line", "size", 0, 30, 0.5))
+    append(stripSpec, printed("castFault", "Crack", "size", 0, 8, 0.05))
 
     -- Daylight UI's interrupt flash and channel ticks reach every cast bar, so they stay on the
     -- Player's and the Target's cast pages, where they are shared settings. A page whose cast
@@ -533,11 +496,9 @@ local function build(Player, WT)
             toggle("Spell icon", "castIcon.show", castFree) },
         { pick("Bar animation", "cast.motion", MOTIONS), pick("Time shows", "castTime.format", TIME_FORMATS) },
         "Cues",
-        shared and { toggle("Show instant casts", "cast.instant", OWN) }
-            or { daylight("casts.flash", "toggle"), daylight("casts.channelTicks", "toggle"),
-                toggle("Show instant casts", "cast.instant", OWN) },
-        { pick("Instant cast direction", "cast.instantFill", INSTANT, instantOn) },
-        { color("Interrupted color", "cast.interruptedColor"), color("Can't be interrupted", "cast.lockedColor") },
+        { not shared and daylight("casts.flash", "toggle"), not shared and daylight("casts.channelTicks", "toggle"),
+            mine and toggle("Show instant casts", "cast.instant") },
+        { mine and pick("Instant cast direction", "cast.instantFill", INSTANT, instantOn) },
     }
 
     -- Who interrupted is named on every cast bar but the player's own. The setting is shared, so its
@@ -548,12 +509,10 @@ local function build(Player, WT)
             .. " class color on an interrupted cast. One setting for the target's, the focus's and party members' cast bars."),
             daylight("casts.kickColor", "toggle") }
     end
-    append(castSpec, ivorySpec)
-    castSpec[#castSpec + 1] = "Porcelain"
-    append(castSpec, lookRows("cast"))
+    append(castSpec, stripSpec)
     castSpec[#castSpec + 1] = "Texts"
-    castSpec[#castSpec + 1] = { pick("Text place", "castText.place", PLACES, ivoryOn),
-        toggle("Time in the state's color", "castTime.stateInk", ivoryOn) }
+    castSpec[#castSpec + 1] = { pick("Text place", "castText.place", PLACES),
+        toggle("Time in the state's color", "castTime.stateInk") }
     append(castSpec, textRows(function() return castText end, WT.SelectCastText,
         list({ { "castSpell", "Spell name" }, { "castTime", "Time" } })))
     append(castSpec, {
@@ -571,8 +530,8 @@ local function build(Player, WT)
         "castCompleted", "castRim", "castBloom", "castShadow", "castGlow", "castEdge", "castDots", "castBurst", "castShatter", "castTicks", "castHatch", "castFault" }
     WT.cast = B.rows(castSpec)
 
-    -- The Cast bar page's Follow global and Reset section. why: what its tooltips say while both rest.
-    function WT.actions(why) return B.actions("cast", why) end
+    -- The Cast bar page's Follow global and Reset section.
+    function WT.actions() return B.actions("cast") end
 
     -- == Swing timer ==
 
@@ -590,10 +549,15 @@ local function build(Player, WT)
         return false
     end
 
-    local JOINED = gate(function(s) return s["swing.look"] ~= "lanes" end,
-        "Applies to the Joined housing look only (Look is Two lanes).")
-    local LANES = gate(function(s) return s["swing.look"] == "lanes" end,
-        "Applies to the Two lanes look only (Look is Joined housing).")
+    local SHOWN = { "swing.main", "swing.off", "swing.ranged" }
+    local function anyGrouped(s)
+        for i, p in ipairs(HANDS) do if s[SHOWN[i]] ~= false and s[p .. ".detach"] ~= true then return true end end
+        return false
+    end
+
+    local JOINED = lookGate(function(s) return s["swing.look"] ~= "lanes" end)
+    local LANES = lookGate(function(s) return s["swing.look"] == "lanes" end)
+    local GROUPED = all(LANES, gate(anyGrouped, "Every hand stands on its own, so none is left in the group."))
     local ATTACHED = gate(function(s) return s["swing.attach"] ~= false end,
         "Applies only while the swing timer is attached to the frame; on its own, Spacing sets the gap.")
     local DETACHED = gate(function(s) return s["swing.attach"] == false end,
@@ -601,11 +565,11 @@ local function build(Player, WT)
     local SIZED = gate(function(s) return s["swing.attach"] == false or s.arrangement ~= "stack" end,
         "Applies while the swing timer is on its own, or under the side-by-side row (Arrangement).")
     local REVERSE = gate(function(s) return s["swing.look"] ~= "lanes" or s["swing.attach"] == false end,
-        "Attached two lanes fill as the frame does; applies on its own or with the Joined housing look.")
+        "Attached two lanes fill as the frame does; applies on its own or with the Joined box look.")
     local ICONS = all(LANES, gate(function(s) return s["swing.attach"] == false end,
         "Weapon icons show only while the swing timer is on its own (Attached to the frame is off)."))
     local SIGNATURE = all(LANES, gate(function(s) return s["swing.attach"] == false or anyAlone(s) end,
-        "The signature draws only on a swing timer or hand on its own."))
+        "The class line draws only on a swing timer or hand on its own."))
     local function pair(s)
         return s["swing.main"] ~= false and s["swing.off"] ~= false and s["swingMain.detach"] ~= true
             and s["swingOff.detach"] ~= true
@@ -616,15 +580,15 @@ local function build(Player, WT)
     local SEAM_SIZE = all(JOINED, gate(pair, PAIR))
     local SEAM = all(SEAM_SIZE, gate(function(s) return s["swingSeam.size"] > 0 end, "Set a Seam thickness to use this."))
     local LANE_GAP = all(LANES, gate(pair, PAIR))
-    local ACCENT = all(LANES, gate(function(s) return s["swing.attach"] ~= false end,
+    local ACCENT = all(GROUPED, gate(function(s) return s["swing.attach"] ~= false end,
         "The tracer and head draw only while the swing timer is attached to the frame."))
     local ALONE = gate(function(s) return s[hand .. ".detach"] == true end, "Turn on On its own for this hand.")
     local HAND_HEIGHT = all(ALONE, gate(function(s) return s["swing.look"] == "lanes" end,
-        "The joined housing sizes each hand by its thickness (Joined housing rows)."))
+        "The joined box sizes each hand by its thickness (Joined box rows)."))
     local HAND_ICON = all(ALONE, JOINED, gate(function(s) return s[hand .. ".showIcon"] == true end,
         "Turn on Icon for this hand to use this."))
-    local ICON_ANCHORS = list({ { "start", "Before the housing" }, { "end", "After the housing" },
-        { "above", "Above the housing" }, { "below", "Below the housing" } })
+    local ICON_ANCHORS = list({ { "start", "Before the box" }, { "end", "After the box" },
+        { "above", "Above the box" }, { "below", "Below the box" } })
     local function joinedOn(key, why) return all(JOINED, gate(function(s) return s[key] ~= false end, why)) end
     local function textShows(s, t) return ns.PlayerSwing.TextOn(s, t, anyAlone(s)) end
     local RANGE = gate(function(s) return ns.PlayerSwing.TextOn(s, "swingLabel", s["swingRanged.detach"] == true) end, "Turn on Show for the Hand name (Texts) to use this.")
@@ -632,14 +596,7 @@ local function build(Player, WT)
     local TICK = joinedOn("swingTick.on", "Turn on Tick to use this.")
     local CLEAVE = gate(function(s) return s["swing.cleaveOwn"] ~= false end, "Turn on Cleave in its own color to use this.")
 
-    -- A hand's fill color draws in the two lanes; in the joined housing it is the hand's color only
-    -- until that hand's color is set there.
-    local function handFill(prefix, label)
-        return gate(function(s) return s["swing.look"] == "lanes" or type(rawget(s, prefix .. ".pigment")) == "nil" end,
-            ("The joined housing draws this hand in its %s color (Joined housing rows)."):format(label))
-    end
-
-    local LOOKS = list({ { "joined", "Joined housing" }, { "lanes", "Two lanes" } })
+    local LOOKS = list({ { "joined", "Joined box" }, { "lanes", "Two lanes" } })
     local SINGLE = list({ { "expand", "Full width" }, { "split", "Keep its share" } })
     local PROGRESS = list({ { "fill", "Fills" }, { "drain", "Drains" } })
     local SWING_TEXT_SOURCES = list({ { "hand", "Hand color" }, { "neutral", "Default" }, { "class", "Class color" },
@@ -650,7 +607,7 @@ local function build(Player, WT)
         { toggleNative("Show swing timer", "swing.on", "swing"), toggle("Main hand", "swing.main"), toggle("Off hand", "swing.off") },
         { toggle("Ranged", "swing.ranged"), pick("Swing timer visible", "swing.visibility", VISIBLE),
             toggle("Attached to the frame", "swing.attach") },
-        { pick("Look", "swing.look", LOOKS), extent("Lane height", "swing.height", SET["swing.height"].lo, SET["swing.height"].hi, LANES),
+        { pick("Look", "swing.look", LOOKS), extent("Lane height", "swing.height", SET["swing.height"].lo, SET["swing.height"].hi, GROUPED),
             amount("Gap above", "swing.gap", 0, 10, 0.5, nil, ATTACHED) },
         { amount("Gap between hands", "swing.laneGap", 0, 20, 0.5, nil, LANE_GAP),
             extent("Swing timer width", "swing.width", SET["swing.width"].lo, SET["swing.width"].hi, SIZED),
@@ -658,19 +615,19 @@ local function build(Player, WT)
         { toggle("Grow upward", "swing.growUp", DETACHED), toggle("Fill from the right", "swing.reverse", REVERSE),
             toggle("Weapon icons", "swing.showIcon", ICONS) },
         { pick("Bar animation", "swing.motion", MOTIONS, LANES), toggle("Unfolding reveal", "swing.reveal", ATTACHED) },
-        "Joined housing",
+        "Joined box",
         { amount("Main hand share %", "swing.share", 1, 99, 1, nil, SHARE),
             amount("Split gap", "swing.splitGap", 0, 20, 0.5, nil, SHARE),
             pick("One weapon", "swing.single", SINGLE, JOINED) },
         { pick("Swing shows", "swing.progress", PROGRESS, JOINED), amount("Angle", "swing.cut", 0, 20, 0.5, nil, JOINED),
-            opacity("Pigment opacity", "swingPigment.alpha", JOINED) },
+            opacity("Bar opacity", "swingPigment.alpha", JOINED) },
         { pick("Bar texture", "swingPigment.texture", textures, JOINED) },
         { amount("Main hand thickness", "swingMain.thickness", 0.5, 20, 0.5, nil, JOINED),
             amount("Off hand thickness", "swingOff.thickness", 0.5, 20, 0.5, nil, JOINED),
             amount("Ranged thickness", "swingRanged.thickness", 0.5, 20, 0.5, nil, JOINED) },
         { color("Main hand color", "swingMain.pigment", JOINED), color("Off hand color", "swingOff.pigment", JOINED),
             color("Ranged color", "swingRanged.pigment", JOINED) },
-        { color("Well color", "swingWell.color", JOINED), opacity("Well opacity", "swingWell.alpha", JOINED),
+        { color("Background color", "swingWell.color", JOINED), opacity("Background opacity", "swingWell.alpha", JOINED),
             toggle("Hand colored outline", "swingEdge.on", JOINED) },
         { opacity("Outline opacity", "swingEdge.alpha", OUTLINE),
             amount("Outline thickness", "swingEdge.size", 0, 8, 0.05, nil, OUTLINE),
@@ -698,7 +655,7 @@ local function build(Player, WT)
         { amount("Icon X offset", handOf("iconX"), -100, 100, 0.5, nil, HAND_ICON),
             amount("Icon Y offset", handOf("iconY"), -100, 100, 0.5, nil, HAND_ICON) },
     }
-    append(swingSpec, lookRows("swing", { look = LANES, accent = ACCENT, signature = SIGNATURE, hands = handFill }))
+    append(swingSpec, laneRows(LANES, ACCENT, SIGNATURE))
     swingSpec[#swingSpec + 1] = "Texts"
     append(swingSpec, textRows(function() return swingText end, WT.SelectSwingText,
         list({ { "swingLabel", "Hand name" }, { "swingTime", "Time" } }), SWING_TEXT_SOURCES, textShows))

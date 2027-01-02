@@ -53,10 +53,10 @@ local RB = binder(function() return missing() or look() ~= "rail" end, ChatPanel
 
 -- == The rail window's settings (Style.WINDOW_RAIL_PROPS, stored under ChatPanel.RAIL_PREFIX) ==
 
-WC.LOOKS = function() return { { "rail", "Detached rail" }, { "tonal", "Header band" } } end
+WC.LOOKS = function() return { { "rail", "Floating header" }, { "tonal", "Header band" } } end
 WC.RAIL_LABELS = {
-    tab = "Tab height (px)", gap = "Gap under the rail (px)", pad = "Padding round the lines (px)",
-    ["rail.on"] = "Rail", ["rail.color"] = "Rail color", ["rail.alpha"] = "Rail opacity",
+    tab = "Tab height (px)", gap = "Gap under the header (px)", pad = "Padding round the lines (px)",
+    ["rail.on"] = "Header", ["rail.color"] = "Header color", ["rail.alpha"] = "Header opacity",
     ["body.on"] = "Body", ["body.color"] = "Body color", ["body.alpha"] = "Body opacity",
     ["border.on"] = "Border", ["border.source"] = "Border color", ["border.color"] = "Custom border color",
     ["border.alpha"] = "Border opacity", ["border.size"] = "Border thickness (px)",
@@ -68,7 +68,7 @@ WC.RAIL_LABELS = {
     ["underline.size"] = "Underline thickness (px)", ["underline.inset"] = "Underline inset (px)",
     ["underline.clear"] = "Underline lift (px)",
 }
-WC.RAIL_SECTIONS = { rail = "Rail", body = "Body", border = "Border", shadow = "Shadow", underline = "Tab underline" }
+WC.RAIL_SECTIONS = { rail = "Header", body = "Body", border = "Border", shadow = "Shadow", underline = "Tab underline" }
 WC.PIGMENTS = function() return { { "class", "Class color" }, { "graphite", "Graphite" }, { "custom", "Custom color" } } end
 
 -- A rail setting's slider step and display scale: whole percent for an opacity, a quarter px
@@ -97,7 +97,7 @@ local function boundedSlider(label, key, name, spec)
             o.disabled = function() return (off and off()) or ChatPanel.RailBare() end
             o.reason = function()
                 if not ChatPanel.RailBare() then return nil end
-                return "No rail: its height is 0, so no tabs sit above the lines. Set a rail height to place them."
+                return "No header: its height is 0, so no tabs sit above the lines. Set a height to place them."
             end
         end
         function c:Refresh()
@@ -169,8 +169,8 @@ local UNSAVED = "These settings cannot be saved now."
 -- it changes what is drawn.
 local function iconsWait()
     if missing() then return UNSAVED end
-    if look() ~= "rail" then return "The header icons are drawn on the Detached rail look; the Header band keeps Daylight UI's." end
-    if ChatPanel.RailBare() then return "No rail: its height is 0, so Daylight UI's own icons are shown." end
+    if look() ~= "rail" then return "The header icons are drawn on the Floating header look; the Header band keeps Daylight UI's." end
+    if ChatPanel.RailBare() then return "No header: its height is 0, so Daylight UI's own icons are shown." end
 end
 
 local function iconsNone()
@@ -353,14 +353,14 @@ for _, entry in ipairs({
         slider("Unread count opacity", "unreadAlpha", 0, 100, 1, 100) },
     -- The header band look's own.
     "Accents",
-    { TB.slider("Primary reach", "reach", 0, 100, 1, 100), TB.slider("Secondary reach", "secondaryReach", 0, 100, 1, 100) },
-    { TB.slider("Primary corner length", "primaryV", 0, 60), TB.slider("Secondary corner length", "secondaryV", 0, 60) },
-    { TB.slider("Primary corner weight", "cornerWeight", 1, 8), TB.slider("Secondary corner weight", "cornerWeight2", 1, 8) },
+    { TB.slider("Main corner width", "reach", 0, 100, 1, 100), TB.slider("Other corner width", "secondaryReach", 0, 100, 1, 100) },
+    { TB.slider("Main corner height", "primaryV", 0, 60), TB.slider("Other corner height", "secondaryV", 0, 60) },
+    { TB.slider("Main corner thickness", "cornerWeight", 1, 8), TB.slider("Other corner thickness", "cornerWeight2", 1, 8) },
     "Opacity",
     {
         TB.slider("Overall", "overall", 0, 100, 5, 100),
         TB.slider("Background", "background", 0, 100, 5, 100),
-        TB.slider("Supporting", "support", 0, 100, 5, 100),
+        TB.slider("Inner lines", "support", 0, 100, 5, 100),
     },
     { TB.slider("Accents", "architecture", 0, 100, 5, 100) },
     "Window border",

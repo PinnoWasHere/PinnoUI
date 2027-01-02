@@ -546,10 +546,12 @@ T.test("global text pages: the Player page's text rows are tagged, for the text 
     color.o.source.use()
     T.eq(color.o.source.state(), "global")
     near(color.o.get(), VALUES["text.value"])
+    ns.Player.Set("rail.on", false)         -- the rail shows the level in its own text
     WP.SelectText("level")
     ns.Workspace.Refresh()
     T.isnil(size.o.source.state(), "a text with no shared size has no tag")
     WP.SelectText("name")
+    ns.Player.Reset("rail.on")
 
     -- Follow global takes the texts of the page, Reset section gives them their own look back.
 

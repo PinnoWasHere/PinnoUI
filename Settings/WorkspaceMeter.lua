@@ -363,9 +363,9 @@ local function lookRows(b, defaults)
         { stopSwatch(4), stopSwatch(5) },
     }
     L.fill = {
-        { b.check("Row well", "well.on"), L.color("Row well color", "well.color", "well.on"), L.opacity("Row well opacity", "well.alpha") },
+        { b.check("Row background", "well.on"), L.color("Row background color", "well.color", "well.on"), L.opacity("Row background opacity", "well.alpha") },
         { b.check("Row fill", "fill.on"), L.opacity("Fill opacity", "fill.alpha"), L.opacity("Row text opacity", "rowText.alpha") },
-        { L.opacity("Edge emphasis", "edge") },
+        { L.opacity("Edge strength", "edge") },
     }
 
     -- The outlined body: each layer on, color, opacity and size.
@@ -391,9 +391,9 @@ local function lookRows(b, defaults)
 
     -- The Panel window style's corner lines and its flat body.
     L.accents = {
-        { b.slider("Primary reach", "reach", 0, 100, 1, 100), b.slider("Secondary reach", "secondaryReach", 0, 100, 1, 100) },
-        { b.slider("Primary corner length", "primaryV", 0, 60), b.slider("Secondary corner length", "secondaryV", 0, 60) },
-        { b.slider("Primary corner weight", "cornerWeight", 1, 8), b.slider("Secondary corner weight", "cornerWeight2", 1, 8) },
+        { b.slider("Main corner width", "reach", 0, 100, 1, 100), b.slider("Other corner width", "secondaryReach", 0, 100, 1, 100) },
+        { b.slider("Main corner height", "primaryV", 0, 60), b.slider("Other corner height", "secondaryV", 0, 60) },
+        { b.slider("Main corner thickness", "cornerWeight", 1, 8), b.slider("Other corner thickness", "cornerWeight2", 1, 8) },
     }
 
     -- The sliders of the Opacity card that not every look reads. read: whether a part of its own reads
@@ -403,7 +403,7 @@ local function lookRows(b, defaults)
         local function tracks() return L.panel() or S().rowStyle ~= "chromatic" end
         return {
             { L.opacity("Overall", "overall"), shownWhen(L.panel, L.opacity("Background", "background")),
-                shownWhen(tracks, L.opacity("Supporting", "support")) },
+                shownWhen(tracks, L.opacity("Inner lines", "support")) },
             { shownWhen(lines, L.opacity("Accents", "architecture")) },
         }
     end

@@ -206,16 +206,81 @@ local function said(units, words)
     return set(where)
 end
 
-local OWN_COLORS = keys("casts.classColor", "casts.cast", "casts.channel", "casts.interrupted", "casts.locked")
+local OWN_BAR = keys("casts.classColor", "casts.cast", "casts.channel", "casts.interrupted", "casts.locked", "casts.instant", "casts.instantFill",
+    "casts.latency", "casts.latencyColor")
 
 local function casts(key)
     if key == "casts.fill" then return said(ALL) end
-    if OWN_COLORS[key] or starts(key, "casts.customGradient.") then return said(OWN) end
+    if OWN_BAR[key] or starts(key, "casts.customGradient.") then return said(OWN) end
     if starts(key, "targetCasts.") or key == "casts.kickStyle" then return said(OTHERS) end
     if key == "casts.kickMark" then return said(ENEMY, "PenUltimate UI's cast bars have no such mark.") end
     if key == "casts.kickedByPos" then return said(OTHERS, "PenUltimate UI's cast bars say who interrupted on the bar itself.") end
     if starts(key, "focusCastbar.barFx.") then return said({ "focus" }) end
     if starts(key, "partyCastbar.barFx.") then return said({ "party" }) end
+end
+
+-- == Unit colors ==
+
+local function on(scope, path) return Daylight.Setting(scope, path) == true end
+local function anyOn(scope, paths)
+    for _, path in ipairs(paths) do if on(scope, path) then return true end end
+    return false
+end
+
+local FRAMES = {}
+for _, unit in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "party", "raid", "boss", "arena" }) do
+    FRAMES[#FRAMES + 1] = unit .. ".enabled"
+end
+
+-- The colors PenUltimate UI's unit frames have settings of their own for, and where.
+local STATES, THREATS, REACTIONS = UNITS .. "Party > States, " .. UNITS .. "Raid > States",
+    UNITS .. "Target frame > Threat and damage, " .. UNITS .. "Party > States", "General > Global appearance > Gradients"
+local COLORS = { ["colors.dead"] = STATES, ["colors.offline"] = STATES, ["colors.hostile"] = REACTIONS, ["colors.neutral"] = REACTIONS,
+    ["colors.friendly"] = REACTIONS, ["colors.threat"] = THREATS, ["colors.threatColor"] = THREATS, ["colors.threatWarn"] = THREATS }
+
+-- The heals' and shields' colors, which a unit frame reads only while its Prediction colors are Daylight UI's, and the ghost bar's pace.
+local PREDICTED = keys("colors.healColor", "colors.ownHealColor", "colors.healAbsorbColor", "colors.absorbColor", "colors.overshieldPaint",
+    "colors.overshieldColor")
+local PACE = keys("colors.ghostDrain", "colors.ghostDelay")
+local LOOKS = UNITS .. "Player frame > Appearance, " .. UNITS .. "Target frame > Appearance"
+local DRAWN_TOO = { "personal.enabled", unpack(FRAMES) }
+
+local function followed()
+    for _, unit in ipairs({ "Player", "Target", "TargetTarget", "Focus", "FocusTarget", "Pet", "Boss", "Arena" }) do
+        local I = unit == "Player" and ns.Player or ns.Player[unit]
+        if type(I) == "table" and I.Store and Daylight.Holds(unit:lower()) and I.Store()["predict.source"] == "daylight" then return true end
+    end
+    return false
+end
+
+local function colors(key)
+    local own = PREDICTED[key] or PACE[key]
+    local where = COLORS[key] or own and LOOKS
+    if not where or not Daylight.Holds("player") and not Daylight.Holds("target") and not Daylight.Holds("party") then return nil end
+    if PREDICTED[key] and followed() then return nil end
+    if not anyOn("UnitFrames", own and DRAWN_TOO or FRAMES) then return set(where) end
+    return "partly", "PenUltimate UI's unit frames have their own in /puui: " .. where .. ". This one is for the frames Daylight UI draws."
+end
+
+-- == Combo points ==
+
+local TARGET_POINTS = UNITS .. "Target frame > Combo points"
+
+-- The parts of a combo point PenUltimate UI draws on its Target frame: its ends and its empty part. With its combo points off that frame has
+-- none. The border still sizes the personal display's points.
+local POINT = keys("combo.slant", "combo.slantOuter", "combo.slantUnder", "combo.slantUnderOuter", "combo.media.barBack", "combo.empty")
+
+local function points(key)
+    if ns.Player.Target.StoodIn() ~= true then return nil end
+    if POINT[key] then
+        if (key == "combo.empty" or key == "combo.media.barBack") and ns.Personal.State() ~= "on" then
+            return "partly", "The points on your target have PenUltimate UI's in /puui: " .. TARGET_POINTS .. ". This one is for the personal display."
+        end
+        return set(TARGET_POINTS)
+    end
+    if key == "combo.border" then
+        return "partly", "The points on your target have PenUltimate UI's edge, in /puui: " .. TARGET_POINTS .. ". This one is for the personal display."
+    end
 end
 
 -- == Chat ==
@@ -268,8 +333,12 @@ local function plateAuras(key)
     end
 end
 
+-- What PenUltimate UI's points on a plate have rows of their own for: the row's width and the empty part.
+local PLATE_POINTS = keys("comboWidth", "media.comboBack")
+
 local function plates(key)
     if not ns.Plates.On() then return nil end
+    if PLATE_POINTS[key] and ns.Combo.PlateWanted() then return "hidden" end
     local rail = opt("rail", false)
     if key == "eliteDragon" then
         if rail and opt("crest", false) and opt("crestAlpha", 0) then return set(PLATES .. " > Rail") end
@@ -291,8 +360,15 @@ end
 -- corners shape PenUltimate UI's too.
 local TIP_BORDER = keys("classBorder", "borderGradient", "qualityBorder", "cardLight", "frameStyle.heavyBorder", "frameStyle.gradientBorder", "frameStyle.borderAlpha", "frameStyle.borderColor", "frameStyle.borderCustom")
 
+-- The bar under a plain tooltip. A card has one of its own.
+local TIP_BAR = keys("healthBar", "barHeight", "media.health", "media.healthBack", "barGradient")
+
 local tipIcons = iconsAt("portraits")
 local function tips(key)
+    if (TIP_BAR[key] or starts(key, "barStops.")) and Daylight.Setting("Tooltip", "style") == "rich" then
+        return "partly", "A card has a health bar of its own, in the unit's color. This one is under the plain tooltips, which the game's hidden names in "
+            .. "raids and battlegrounds still get."
+    end
     if TIP_BORDER[key] and ns.Tooltips.State() == "on" then return set("General > Global appearance > Panels") end
     return tipIcons(key)
 end
@@ -311,8 +387,12 @@ local BARS = "Combat > Action bars > Look"
 -- The rows with nothing to say while PenUltimate UI draws another: the corners of a square button, and the parts of the glow.
 local WITH = { corners = "shape", glowPx = "glowPart", glowAlpha = "glowPart", glowColor = "glowPart", glowCustom = "glowPart", glowCustom2 = "glowPart" }
 
+-- The key's color and place, which its tag decides.
+local KEY_TAG = keys("keybindColor", "keybindPos", "keybindX", "keybindY")
+
 local function bars(key)
     local field = key:match("^look%.(.+)$")
+    if KEY_TAG[field] and Daylight.ActionBars.Keyed("shape") then return set(BARS) end
     if field and Daylight.ActionBars.Rules(WITH[field] or field) then return set(BARS) end
 end
 
@@ -384,11 +464,75 @@ local function rolls(key)
     if key == "rolls.twins" then return "partly", "PenUltimate UI's cards have the tags and no line that joins them." end
 end
 
-Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.data"] = data, ["UnitFrames.castbars"] = casts, ["Chat.chat"] = chat, ["Skins.rolls"] = rolls,
+-- == Quest log ==
+
+local function journal(key)
+    if key ~= "journalOpacity" or not (ns.ModuleOn("windows") and ns.Switch("windows." .. ns.Style.WindowSwitch("journal"), true)) then return nil end
+    return set(PANELS)
+end
+
+-- == Quest tracker ==
+
+-- PenUltimate UI's box, and its badges and tags behind the headings and the zone names.
+local TRACKER = "Windows > Windows > Quest tracker"
+local function tracked() return ns.ModuleOn("windows") and ns.Switch("windows." .. ns.Style.WindowSwitch("tracker"), true) end
+
+local function tracker(key)
+    if starts(key, "frameStyle.") and tracked() then return set(PANELS) end
+end
+
+local HEADING = keys("colors.headerMode", "colors.header", "colors.headerLineMode", "colors.headerLine", "colors.zoneMode", "colors.zone")
+local function trackerColors(key)
+    if HEADING[key] and tracked() then return set(TRACKER) end
+end
+
+-- == The info panel ==
+
+-- The box of this page is the one round Daylight UI's experience bar.
+local function panel(key)
+    if starts(key, "frameStyle.") and Daylight.Holds("xpbar") then return set(XP .. " > Appearance") end
+    return box(key, "frameStyle.")
+end
+
+Rows.PAGES = { ["InfoPanel.meter"] = meters, ["InfoPanel.xp"] = xp, ["InfoPanel.data"] = data, ["UnitFrames.castbars"] = casts, ["UnitFrames.colors"] = colors, ["UnitFrames.extras"] = points, ["Chat.chat"] = chat, ["Skins.rolls"] = rolls,
     ["Nameplates.plates"] = plates, ["Nameplates.target"] = plates, ["Nameplates.bars"] = plates, ["Nameplates.cast"] = plateCasts, ["Nameplates.auras"] = plateAuras,
     ["ActionBars.bars"] = bars, ["cdm.layout"] = cooldowns, ["Buffs.buffs"] = buffs, ["Buffs.debuffs"] = buffs, ["QoL.zone"] = zone, ["QoL.flight"] = flight, ["QoL.loot"] = loot,
-    ["QoL.qol"] = function(key) return box(key, "bgFrame.") end, ["InfoPanel.panel"] = function(key) return box(key, "frameStyle.") end,
-    ["InfoPanel.map"] = minimap, ["Nameplates.friendly"] = plateIcons, ["Tooltip.tooltip"] = tips }
+    ["QoL.qol"] = function(key) return box(key, "bgFrame.") end, ["InfoPanel.panel"] = panel, ["Quests.tracker"] = tracker, ["Quests.colors"] = trackerColors,
+    ["InfoPanel.map"] = minimap, ["Quests.map"] = journal, ["Nameplates.friendly"] = plateIcons, ["Tooltip.tooltip"] = tips }
+
+-- == Gradients ==
+
+local BARS_TOO = { "personal.enabled", "druid.enabled", "healerMana.enabled" }
+
+local function power()
+    return anyOn("UnitFrames", FRAMES) or anyOn("UnitFrames", BARS_TOO) or anyOn("Nameplates", { "power", "friendly.power" })
+end
+
+local function castBars() return castsAt(ALL) == nil end
+-- A plate's cast takes its pairs while that is its fill, and the interrupt's while Interrupt colors is on. Only retail tells which cannot be interrupted.
+local function plateCast() return castBars() or Daylight.Setting("Nameplates", "castFill") == "pair" end
+local function kick() return on("UnitFrames", "casts.kickColor") or on("Nameplates", "castKickColor") end
+local function shielded() return Daylight.Retail() and kick() end
+local function swing() return not Daylight.Retail() and on("UnitFrames", "swing.enabled") end
+
+-- Mobs take the threat pairs, and combo points theirs, while that is the color picked for them.
+local function threat() return on("Nameplates", "threat") and Daylight.Setting("Nameplates", "threatFill") == "pair" end
+local function points(mode) return function() return Daylight.Setting("UnitFrames", "combo.colorMode") == mode end end
+local eachPoint = points("points")
+
+-- What draws in a pair of Daylight UI's gradients: whether any of it is on the screen. A pair not named here always may be.
+local PAIRS = { MANA = power, RAGE = power, ENERGY = power, FOCUS = power, CAST_INTERRUPTED = castBars, CAST_LOCKED = castBars,
+    CAST = plateCast, CHANNEL = plateCast, CAST_WAIT = kick, CAST_SHIELDED = shielded,
+    SWING_MAIN = swing, SWING_OFF = swing, SWING_RANGED = swing, SWING_QUEUED = swing, SWING_CLEAVE = swing,
+    TIMER_FLIGHT = function() return not ns.FlightLook.On() end,
+    THREAT_ON = threat, THREAT_WARN = threat, THREAT_LOST = threat, THREAT_OFFTANK = threat, COMBO = points("gradient") }
+for i = 1, 10 do PAIRS["COMBO_" .. i] = eachPoint end
+
+-- Whether a row of the Gradients page changes anything now.
+function Rows.PairShown(row)
+    local draws = PAIRS[Daylight.PairOf(row.item)]
+    return draws == nil or draws()
+end
 
 -- Puts the answers on the pages there are now. Again after a page comes. Portrait Icons is one gallery with no row to say it on.
 function Rows.Install()

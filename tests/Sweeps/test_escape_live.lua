@@ -21,7 +21,7 @@ T.test("escape live: the Player frame itself is as wide as before", function()
     ns.Daylight.SetOwn("player.enabled", true)
     ns.Player.Set("w", 367)
     ns.Workspace.Open("player")
-    ns.Workspace.SelectTab(2)
+    ns.Workspace.SelectTab(1)
     local box
     for _, row in ipairs(ns.Workspace.Window().page.rows) do
         for _, c in ipairs(row.controls or {}) do

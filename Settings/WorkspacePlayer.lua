@@ -1,7 +1,7 @@
 -- The player frame's pages in PenUltimate UI Settings, by player intent (settings contract 7.11):
 -- General, Layout, Content, Appearance, Visibility, and the cast bar's and swing timer's own pages
 -- (WorkspacePlayerTiming.lua). Every control is the frame's own setting
--- (Player.SETTINGS): the preset and Reset to Preset, size and scale with their resets, the text
+-- (Player.SETTINGS): size and scale with their resets, the text
 -- formats and the four extra texts, every element's look (unit contract 7.1), the signals'
 -- switches, the aura rows and the fade. Each control carries its own reset (ledger 1.9ai, 1.9bj).
 --
@@ -74,30 +74,19 @@ local function build(Player, WP)
     -- == Choices ==
 
     local function list(pairs_) return function() return pairs_ end end
-    local PRESETS = list({ { "dark", "Dark" }, { "quiet", "Quiet Class" }, { "class", "Full Class" } })
-    local ARCHITECTURES = list({ { "v2", "Study 027 V2" }, { "porcelain", "Porcelain" } })
-    local HEALTH_SOURCES = list({ { "neutral", "Neutral" }, { "class", "Class color" }, { "custom", "Custom color" },
-        { "value", "By health" } })
-    local SOURCES = list({ { "class", "Class color" }, { "neutral", "Neutral" }, { "custom", "Custom color" } })
     local TEXT_SOURCES = { { "neutral", "Default" }, { "class", "Class color" }, { "custom", "Custom color" } }
 
-    -- Under V2 a bar text is Solid ("neutral" and "custom" are one choice: the picker's default is
+    -- A bar text is Solid ("neutral" and "custom" are one choice: the picker's default is
     -- the text's Solid default), Gradient ("class"; D9) or Class (dark) ("classdark").
-    local V2_SOURCES = { { "custom", "Solid color" }, { "class", "Gradient" }, { "classdark", "Class (dark)" } }
+    local BAR_SOURCES = { { "custom", "Solid color" }, { "class", "Gradient" }, { "classdark", "Class (dark)" } }
     local POWER_SOURCES = list({ { "power", "Power type" }, { "class", "Class color" }, { "custom", "Custom color" } })
-    local BUILDS = list({ { "C", "Porcelain (formula C)" }, { "A", "Porcelain (formula A)" }, { "Flat", "Flat" } })
-    local BASES = list({ { "dark", "Dark" }, { "quiet", "Quiet" } })
-    local SIDES = list({ { "all", "All sides" }, { "topBottom", "Top and bottom" }, { "leftRight", "Left and right" },
-        { "top", "Top" }, { "bottom", "Bottom" }, { "none", "None" } })
-    local PLACES = list({ { "left", "Top left" }, { "right", "Top right" } })
     local ALIGNS = list({ { "LEFT", "Start" }, { "CENTER", "Middle" }, { "RIGHT", "End" } })
     local OUTLINES = function() return Style.OUTLINES end
     local LEVEL_COLORS = list({ { "difficulty", "Level color" }, { "white", "White" }, { "class", "Class color" },
         { "custom", "Custom color" } })
     local COMBAT = list({ { "sword", "Sword" }, { "text", "COMBAT" } })
     local REGEN = list({ { "off", "Off" }, { "on", "On" } })
-    local PREDICT = list({ { "daylight", "Daylight UI's colors" }, { "custom", "Custom colors" } })
-    local PREDICT_V2 = list({ { "custom", "PenUltimate UI's colors" }, { "daylight", "Daylight UI's colors" } })
+    local PREDICT = list({ { "custom", "PenUltimate UI's colors" }, { "daylight", "Daylight UI's colors" } })
     -- Daylight UI's wording for the heal looks and the power bar's place (Options.lua v2.8.2).
     local HEAL_LOOKS = list(ns.WorkspacePlayer.HEAL_LOOKS)
     local POWER_AT = list({ { "inside", "Inside the frame" }, { "free", "On its own (unlock to move)" } })
@@ -124,35 +113,6 @@ local function build(Player, WP)
     -- Daylight UI's wording for Visible (Fade.MODES).
     local FADES = list({ { "never", "Always" }, { "ooc", "Fade out of combat" }, { "combat", "Fade in combat" },
         { "always", "Fade until mouseover" }, { "float", "Only when something changes" } })
-
-    -- Every PenUltimate UI material and every SharedMedia bar (ledger 1.9bo). The health material keeps
-    -- its curated three first; a missing region or track shows Porcelain as its background field
-    -- and a power fill shows the material's fill file.
-    local CURATED = { "Porcelain", "SoftRelief", "Flat" }
-    local function materials()
-        local all, out, first = Media.BarChoices(), {}, {}
-        for _, key in ipairs(CURATED) do first[key] = true end
-        for _, key in ipairs(CURATED) do
-            for _, c in ipairs(all) do if c[1] == key then out[#out + 1] = c end end
-        end
-        for _, c in ipairs(all) do if not first[c[1]] then out[#out + 1] = c end end
-        return out
-    end
-    local function backs(key)
-        return function()
-            local out = Media.BarChoices()
-            for _, c in ipairs(out) do
-                if Media.Backs[c[1]] then c[3] = Media.Backs[c[1]] end
-            end
-
-            -- A pick of Porcelain by its SharedMedia name draws its fill file, so it has an entry of its own while it is the pick.
-
-            local pick = st()[key]
-            local ours = Media.Listed(pick)
-            if Media.Backs[ours] then out[#out + 1] = { pick, Media.BarName(ours) .. " fill", Media.BarFile(pick) } end
-            return out
-        end
-    end
 
     -- == Bindings for one key, a selected text's key, a color ==
 
@@ -232,25 +192,21 @@ local function build(Player, WP)
     local function colored(s) return text ~= "level" and s[text .. ".source"] == "custom" end
     local ON_BAR = {}
     for _, t in ipairs(Player.BAR_TEXTS) do ON_BAR[t] = true end
-    local function v2() return not missing() and st().architecture ~= "porcelain" end
-    local function v2Bar() return ON_BAR[text] and v2() end
-    local function textSources()
-        if v2Bar() then return V2_SOURCES end
-        return TEXT_SOURCES
-    end
+    local function onBar() return ON_BAR[text] and not missing() end
+    local function textSources() return onBar() and BAR_SOURCES or TEXT_SOURCES end
 
     -- == Text color (D9) ==
     --
-    -- Under V2 a bar text's color is one dropdown and two pickers. Solid shows one picker whose
+    -- A bar text's color is one dropdown and two pickers. Solid shows one picker whose
     -- default is the text's Solid default (the preview's, I.TextColors); a picked color stores "custom" and
-    -- wins. Gradient shows its start and end, each following the bar's pair until set. Porcelain
-    -- and the other texts keep the source dropdown and the custom color picker.
+    -- wins. Gradient shows its start and end, each following the bar's pair until set. The
+    -- other texts keep the source dropdown and the custom color picker.
 
     local function sourceKey() return text .. ".source" end
     local function textSource() return st()[sourceKey()] end
-    local function gradient() return v2Bar() and textSource() == "class" end
+    local function gradient() return onBar() and textSource() == "class" end
     local function textColors() return WP.Sample().TextColors(text, st()) end
-    local function classDark() return v2Bar() and textSource() == "classdark" end
+    local function classDark() return onBar() and textSource() == "classdark" end
 
     -- Solid from Gradient or Class (dark): the text's own color when it has one, else its Solid
     -- default ("neutral") or the global color it follows, stored only where the untouched source is another.
@@ -267,12 +223,12 @@ local function build(Player, WP)
             local b = bind(sourceKey)
             local function get()
                 local v = b.get()
-                if v2Bar() and v ~= "class" and v ~= "classdark" then return "custom" end
+                if onBar() and v ~= "class" and v ~= "classdark" then return "custom" end
                 return v
             end
             local function set(v)
                 if missing() then return end
-                if not (v2Bar() and v == "custom") then return b.set(v) end
+                if not (onBar() and v == "custom") then return b.set(v) end
                 local cur = textSource()
                 if cur ~= "class" and cur ~= "classdark" then return end
                 toSolid()
@@ -281,7 +237,7 @@ local function build(Player, WP)
             local c = Controls.Dropdown(parent, { label = "Text color", get = get, set = set, choices = textSources,
                 reset = b.reset, source = B.source(sourceKey, true), disabled = function() return missing() or text == "level" end })
             c.o.desc = function()
-                if v2Bar() then return WP.TEXT_COLOR_TIP end
+                if onBar() then return WP.TEXT_COLOR_TIP end
             end
             return c
         end
@@ -326,15 +282,15 @@ local function build(Player, WP)
         end,
     }
 
-    local NOT_BAR = "Applies to the name, health amount, health percent and class label on the Study 027 V2 body."
+    local NOT_BAR = "Applies to the name, health amount, health percent and class label."
 
-    -- The first picker: Porcelain's custom color, V2's Solid color or the gradient's start.
+    -- The first picker: a text's custom color, a bar text's Solid color or the gradient's start.
     local function textSwatch()
         return function(parent)
             local plainBind = bind(of("custom"))
             local start = endBinding("from", 2)
             local function mode()
-                if not v2Bar() then return "plain" end
+                if not onBar() then return "plain" end
                 return gradient() and "start" or "solid"
             end
             local function binding()
@@ -394,14 +350,14 @@ local function build(Player, WP)
         end
     end
 
-    -- The second picker: the gradient's end, live while a V2 bar text is Gradient.
+    -- The second picker: the gradient's end, live while a bar text is Gradient.
     local function textEndSwatch()
         return function(parent)
             local bd = endBinding("to", 3)
             local keep, hold = B.gesture(function() return { { text .. ".to" } } end)
             local c = Controls.Swatch(parent, { label = "Gradient end", keep = keep, hold = hold,
                 get = function()
-                    local v = not missing() and v2Bar() and bd.get() or nil
+                    local v = not missing() and onBar() and bd.get() or nil
                     return type(v) == "table" and v or Style.SWATCH_FALLBACK
                 end,
                 set = function(v)
@@ -417,7 +373,7 @@ local function build(Player, WP)
                 disabled = function() return not gradient() end })
             c.o.reason = function()
                 if missing() then return nil end
-                if not v2Bar() then return NOT_BAR end
+                if not onBar() then return NOT_BAR end
                 if not gradient() then return "Applies while Text color is Gradient." end
             end
             return c
@@ -442,15 +398,8 @@ local function build(Player, WP)
         end
     end
 
-    local function quiet(s) return s["tint.on"] == true end
     local function custom(key) return function(s) return s[key] == "custom" end end
-    -- Porcelain's color by health (V2's By health fill has its own rows).
-    local function byValue(s) return s["health.source"] == "value" end
-    local function sigOn(s) return s["signature.on"] ~= false end
-    local function supportOn(s) return s["signature.on"] ~= false and s["signature.support"] == true end
     local function powerOn(s) return s.showPower ~= false end
-    local function porcelain(s) return s["health.material"] ~= "Flat" end
-    local function formula(s) return s["power.build"] ~= "Flat" end
     local function predictOwn(s) return s["predict.source"] == "custom" end
 
     -- A control with a one-line description in its tooltip.
@@ -462,39 +411,9 @@ local function build(Player, WP)
         end
     end
 
-    -- Why a control is off under the other body.
-    WP.ONLY = { porcelain = "Applies to the Porcelain body only (Architecture is Study 027 V2).",
-        v2 = "Applies to the Study 027 V2 body only (Architecture is Porcelain)." }
-
-    -- A control for one body: off in place under the other, its reason in the tooltip.
-    local function only(arch, make)
-        return function(parent)
-            local c = make(parent)
-            local o, was = c.o, c.o.disabled
-            local function other() return not missing() and (v2() and "v2" or "porcelain") ~= arch end
-            o.disabled = function() return (was ~= nil and was()) or other() end
-            o.reason = function() if other() then return WP.ONLY[arch] end end
-            return c
-        end
-    end
-
-    -- Why a control is off for a unit whose frame draws no such part (Player.DRAWS; the Target
-    -- draws no resting or combat cue, druid mana, spell cost or regeneration).
-    WP.NOT_DRAWN = "The " .. (D.noun or "player frame") .. " does not draw this part."
-    local function drawn(part, make)
-        return function(parent)
-            local c = make(parent)
-            local o, was = c.o, c.o.disabled
-            local function absent() return D.draws and D.draws[part] == false end
-            o.disabled = function() return absent() or (was ~= nil and was()) end
-            local why = o.reason
-            o.reason = function()
-                if absent() then return WP.NOT_DRAWN end
-                if why then return why() end
-            end
-            return c
-        end
-    end
+    -- A control for a part this unit's frame draws (Player.DRAWS; the Target draws no resting or combat cue, druid mana,
+    -- spell cost or regeneration), or false.
+    local function drawn(part, make) return (not D.draws or D.draws[part] ~= false) and make end
 
     -- The aura rows' filters: the player's, or Daylight UI's target rows' (PlayerAuras.RULES).
     local DEBUFF_FILTERS = list({ { "all", "All" }, { "dispel", "Dispellable" } })
@@ -506,33 +425,23 @@ local function build(Player, WP)
 
     -- Why a control is off while the identity rail is on: the rail shows the name and the level in
     -- their place (owner, Option A, 2026-12-13). The stored value waits for the rail to go off.
-    WP.RAIL = { name = "The identity rail shows the name. Turn the rail off (Identity rail) to use this.",
-        classLabel = "The identity rail replaces the class label. Turn the rail off (Identity rail) to use this.",
-        level = "The identity rail shows the level. Turn the rail off (Identity rail) to use this." }
+    WP.RAIL = { name = "The name rail shows the name. Turn the rail off (Name rail) to use this.",
+        classLabel = "The name rail replaces the class label. Turn the rail off (Name rail) to use this.",
+        level = "The name rail shows the level. Turn the rail off (Name rail) to use this." }
 
     -- Off while the frame has no saved store; else what its settings say.
-    local function railOn()
+    local function railShown()
         return Layout.Peek(Player.KEY) ~= nil and Player.RailDrawn(st())
     end
 
     -- A control for a text the rail replaces: off in place while the rail is on, its reason in the
-    -- tooltip. which is the text's name, or a function giving it (nil when the rail has no say).
-    local function underRail(which, make)
+    -- tooltip. t is the text's name.
+    local function underRail(t, make)
         return function(parent)
             local c = make(parent)
             local o, was = c.o, c.o.disabled
-            local function whose()
-                local t = which
-                if type(which) == "function" then t = which() end
-                if t and railOn() then return t end
-            end
-            o.disabled = function() return whose() ~= nil or (was ~= nil and was()) end
-            local why = o.reason
-            o.reason = function()
-                local t = whose()
-                if t then return WP.RAIL[t] end
-                if why then return why() end
-            end
+            o.disabled = function() return railShown() or (was ~= nil and was()) end
+            o.reason = function() if railShown() then return WP.RAIL[t] end end
             return c
         end
     end
@@ -548,18 +457,22 @@ local function build(Player, WP)
             return c
         end
     end
-    WP.ONLY.sized = "Applies while the power bar is on its own, or attached under the side-by-side row (Arrangement)."
-    WP.ONLY.row = "Applies to the side-by-side row only (Arrangement is Stacked)."
+    WP.ONLY = { sized = "Applies while the power bar is on its own, or attached under the side-by-side row (Arrangement).",
+        row = "Applies to the side-by-side row only (Arrangement is Stacked)." }
     local function glowOwn(s) return s["auras.glowPart"] == "soft" or s["auras.glowPart"] == "neon" end
     local function glowCustom(s) return glowOwn(s) and (s["auras.glowColor"] == "custom" or s["auras.glowColor"] == "custom2") end
     local function glowCustom2(s) return glowOwn(s) and s["auras.glowColor"] == "custom2" end
 
     -- The aura look (PlayerAuras): each look's own controls.
-    local AURA_LOOKS = list({ { "paper", "Paper tags" }, { "quiet", "Quiet Helpful" }, { "daylight", "Daylight UI" } })
+    local AURA_LOOKS = list({ { "paper", "Paper tags" }, { "quiet", "Plain icons" }, { "daylight", "Daylight UI" } })
     local function auraPaper(s) return s["auras.look"] == "paper" end
     local function auraFlat(s) return not auraPaper(s) end
     local function auraQuiet(s) return s["auras.look"] == "quiet" end
     local function auraDaylight(s) return s["auras.look"] == "daylight" end
+    local function lookRow(on)
+        return function(make) return Workspace.ShownWhen(function() return on(st()) end, make) end
+    end
+    local paperRow, flatRow, quietRow, theirRow = lookRow(auraPaper), lookRow(auraFlat), lookRow(auraQuiet), lookRow(auraDaylight)
     local function haloOn(s) return auraQuiet(s) and s["auras.quietHalo"] ~= false end
     local function shadeOn(s) return auraQuiet(s) and s["auras.quietShadow"] ~= false end
     local function warnOn(s) return auraQuiet(s) and s["auras.quietExpire"] ~= false end
@@ -592,29 +505,31 @@ local function build(Player, WP)
             end }
         return get, set, reset
     end
+    -- The bar's own fade does something: its details are live.
+    local function powerFades()
+        if not ownFade() then return false end
+        local mode = powerFade("mode")
+        return mode() ~= "never"
+    end
     local function powerFadeCheck(label, field)
         return function(parent)
             local get, set, reset = powerFade(field)
             return Controls.Check(parent, { label = label, get = get, set = set, reset = reset,
-                disabled = function() return not ownFade() end })
+                disabled = function() return not powerFades() end })
         end
     end
     local function powerFadeSlider(label, field, lo, hi, step, scale)
         return function(parent)
             local get, set, reset = powerFade(field, scale)
             return Controls.Slider(parent, { label = label, min = lo, max = hi, step = step, unit = scale == 100 and "%" or nil, get = get, set = set, reset = reset,
-                keep = B.fadeKeep(field, "powerFade"), disabled = function() return not ownFade() end })
+                keep = B.fadeKeep(field, "powerFade"), disabled = function()
+                    if field == "opacity" then return not ownFade() end
+                    return not powerFades()
+                end })
         end
     end
 
     local function layer(label, key) return described(pick(label, key, ns.Layers.Choices), ns.Layers.NOTE) end
-
-    local general = rows({
-        "Preset",
-        { dropdown("Preset", "preset", PRESETS),
-            action("Reset to Preset", function() Player.ResetPart("appearance") end),
-            action("Reset everything", function() Player.ResetPart("component") end) },
-    })
 
     -- The status groups by place; a mirrored body puts the leader's at its right end and the
     -- PvP flag's at its left, so their rows name what they hold.
@@ -669,6 +584,7 @@ local function build(Player, WP)
         "Reset",
         { moverAction("Reset position", "position"), action("Reset size", function() Player.ResetPart("size") end),
             moverAction("Reset scale", "scale") },
+        { action("Reset everything", function() Player.ResetPart("component") end) },
     })
 
     local contentSpec = {
@@ -718,17 +634,12 @@ local function build(Player, WP)
     end
     local content = rows(contentSpec)
 
-    -- The health body: the architecture, then the V2 material's own rows (Workspace.MaterialRows),
-    -- live under V2. A key both bodies share (the background, the border, the health colors) has a
-    -- row in each body's place, each live under its own body.
     -- The footer's Follow global and Reset section on the Appearance page. Neither reaches the
-    -- page's other settings or another module. Both work on the V2 body only, drawn and chosen
-    -- (Links.Editable): under Porcelain, chosen in a fight too, the same keys hold Porcelain's
-    -- settings.
+    -- page's other settings or another module.
     local Links = ns.Links
     local shown = { "health", "rail", "power", "text" }
     local sections = Links.Sections(Player.KEY, shown)
-    WP.actions = B.actions(shown, WP.ONLY.v2)
+    WP.actions = B.actions(shown)
 
     -- Which of the footer's actions cover key, for its tooltip; nil when neither does.
     local function coveredBy(key)
@@ -742,13 +653,13 @@ local function build(Player, WP)
         end
     end
 
-    local body = { "Health body", { dropdown("Architecture", "architecture", ARCHITECTURES) } }
-    for _, entry in ipairs(Workspace.MaterialRows(B, "health.", "", { needs = v2, reason = WP.ONLY.v2,
+    local body = { "Health opacity", { described(opacity("Health fill opacity", "health.alpha"), "How solid the filled part is.") } }
+    for _, entry in ipairs(Workspace.MaterialRows(B, "health.", "", {
         omit = { ["plate.color"] = true, ["plate.alpha"] = true, ["plate.x"] = true, ["plate.y"] = true } })) do
-        body[#body + 1] = type(entry) == "string" and ("V2 " .. entry:lower()) or entry
+        body[#body + 1] = type(entry) == "string" and ("Health " .. entry:lower()) or entry
     end
 
-    -- The identity rail over the V2 body (Study 030 G R1): its shape, each layer's switch, color,
+    -- The identity rail over the health bar (Study 030 G R1): its shape, each layer's switch, color,
     -- opacity and size, and the level and name, each Solid or Gradient (D9) with the pickers the
     -- bar texts have.
 
@@ -756,6 +667,14 @@ local function build(Player, WP)
     local function railOn(s) return s[R .. "on"] ~= false end
     local function railIs(key, value) return function(s) return railOn(s) and s[R .. key] == value end end
     local function railLayer(layer) return function(s) return railOn(s) and s[R .. layer .. ".on"] ~= false end end
+
+    -- A rail layer's rows but its opacity: not on the page while the layer is on at opacity 0, as the look has some.
+    local function railDrawn(layer, make)
+        return Workspace.ShownWhen(function()
+            local s = st()
+            return missing() or Workspace.Over0(s[R .. layer .. ".alpha"]) or s[R .. layer .. ".on"] == false
+        end, make)
+    end
     local RAIL_SOURCES = list({ { "class", "Class color" }, { "custom", "Custom color" } })
     if D.rank then
         RAIL_SOURCES = list({ { "class", "The body's color" }, { "custom", "Custom color" } })
@@ -857,21 +776,9 @@ local function build(Player, WP)
         }
     end
 
-    -- The Target's rail stands at the body's square end, so it does not flip.
-    WP.NO_FLIP = "The name stands at the square end of the bar, so it does not flip."
-    local flipControl = toggle("Flip the rail", R .. "flip", railOn)
-    local function noFlip(make)
-        return function(parent)
-            local c = make(parent)
-            c.o.disabled = function() return true end
-            c.o.reason = function() return WP.NO_FLIP end
-            return c
-        end
-    end
-
     local rail = {
-        "Identity rail",
-        { toggle("Identity rail", R .. "on"), flipControl,
+        "Name rail",
+        { toggle("Name rail", R .. "on"), not D.rank and toggle("Flip the rail", R .. "flip", railOn),
             amount("Rail height (px)", R .. "height", 0, 60, 0.5, nil, railOn) },
         { amount("Rail X", R .. "x", -100, 100, 1, nil, railOn),
             amount("Rail Y", R .. "y", -100, 100, 1, nil, railOn) },
@@ -885,14 +792,15 @@ local function build(Player, WP)
             railLayer("border")), color("Custom rail border color", R .. "border.color", railIs("border.source", "custom")) },
         { opacity("Rail border opacity", R .. "border.alpha", railLayer("border")),
             amount("Rail border thickness (px)", R .. "border.size", 0, 8, 0.25, nil, railLayer("border")) },
-        { toggle("Rail glow", R .. "glow.on", railOn), railSource("Rail glow color", R .. "glow.source", railLayer("glow")),
-            color("Custom rail glow color", R .. "glow.color", railIs("glow.source", "custom")) },
+        { railDrawn("glow", toggle("Rail glow", R .. "glow.on", railOn)), railDrawn("glow", railSource("Rail glow color", R .. "glow.source", railLayer("glow"))),
+            railDrawn("glow", color("Custom rail glow color", R .. "glow.color", railIs("glow.source", "custom"))) },
         { opacity("Rail glow opacity", R .. "glow.alpha", railLayer("glow")),
-            amount("Rail glow size (px)", R .. "glow.size", 0, 20, 0.5, nil, railLayer("glow")),
-            amount("Rail glow softness", R .. "glow.softness", 0, 20, 0.5, nil, railLayer("glow")) },
-        { toggle("Rail divider", R .. "divider.on", railOn), color("Rail divider color", R .. "divider.color", railLayer("divider")),
+            railDrawn("glow", amount("Rail glow size (px)", R .. "glow.size", 0, 20, 0.5, nil, railLayer("glow"))),
+            railDrawn("glow", amount("Rail glow softness", R .. "glow.softness", 0, 20, 0.5, nil, railLayer("glow"))) },
+        { railDrawn("divider", toggle("Rail divider", R .. "divider.on", railOn)),
+            railDrawn("divider", color("Rail divider color", R .. "divider.color", railLayer("divider"))),
             opacity("Rail divider opacity", R .. "divider.alpha", railLayer("divider")) },
-        { amount("Rail divider thickness (px)", R .. "divider.size", 0, 8, 0.25, nil, railLayer("divider")) },
+        { railDrawn("divider", amount("Rail divider thickness (px)", R .. "divider.size", 0, 8, 0.25, nil, railLayer("divider"))) },
     }
     for _, part in ipairs({ railText("level", "Rail level"), railText("name", "Rail name") }) do
         for _, row in ipairs(part) do rail[#rail + 1] = row end
@@ -919,21 +827,11 @@ local function build(Player, WP)
         rail[#rail + 1] = { opacity("Ranked line opacity", R .. "crest.line.alpha", lineOn),
             amount("Ranked line size (px)", R .. "crest.line.size", 0, 10, 0.25, nil, lineOn) }
     end
-    for _, entry in ipairs(rail) do
-        if type(entry) == "table" then
-            for i, make in ipairs(entry) do
-                entry[i] = only("v2", make)
-                if D.rank and make == flipControl then entry[i] = noFlip(entry[i]) end
-            end
-        end
-        body[#body + 1] = entry
-    end
+    for _, entry in ipairs(rail) do body[#body + 1] = entry end
 
-    -- The predictions' own colors and opacities, one row set per body (each live under its own):
-    -- here for V2, under Colors for Porcelain (WP.PREDICTION_ROWS).
+    -- The predictions' own colors and opacities (WP.PREDICTION_ROWS).
 
-    local function predictRows(arch, choices)
-        local function o(make) return only(arch, make) end
+    local function predictRows()
         local rows = {}
         for i, spec in ipairs(ns.WorkspacePlayer.PREDICTION_ROWS) do
             local row = {}
@@ -941,7 +839,7 @@ local function build(Player, WP)
                 local kind, label, key, note = c[1], c[2], c[3], c[4]
                 local make
                 if kind == "source" then
-                    make = dropdown(label, key, choices)
+                    make = dropdown(label, key, PREDICT)
                 elseif kind == "look" then
                     make = dropdown(label, key, HEAL_LOOKS)
                 elseif kind == "color" then
@@ -949,33 +847,17 @@ local function build(Player, WP)
                 else
                     make = opacity(label, key, predictOwn)
                 end
-                if note then make = described(make, ns.WorkspacePlayer.PREDICTION_NOTES[note]) end
-                row[j] = o(make)
+                if note then
+                    make = Workspace.ShownWhen(function() return Workspace.PredictionOn(note) end,
+                        described(make, ns.WorkspacePlayer.PREDICTION_NOTES[note]))
+                end
+                row[j] = make
             end
             rows[i] = row
         end
         return rows
     end
-    -- The power strip (Study 030): its look, then the material's rows for it, live on any look but
-    -- Porcelain. The fill's colors are the Power color rows under Colors. The Porcelain stops' rows
-    -- are off in place while the strip draws the material.
-    local POWER_LOOKS = list({ { "C", "Comic strip" }, { "E", "Atmospheric Echo" }, { "A", "Original Foot" }, { "B", "Quiet Chromatic" },
-        { "D", "Recessed Current" }, { "porcelain", "Porcelain stops" } })
-    WP.ONLY.powerMaterial = "Applies to the power strip's material only (Power look is Porcelain stops)."
-    WP.ONLY.powerStops = "Applies to the Porcelain power stops only (pick Porcelain stops as the Power look)."
-    local function powerMaterial() return missing() or st()["power.look"] ~= "porcelain" end
-
-    -- A Porcelain stops control: off in place while the strip draws the material.
-    local function stopsOnly(make)
-        return function(parent)
-            local c = make(parent)
-            local o, was = c.o, c.o.disabled
-            local function other() return not missing() and st()["power.look"] ~= "porcelain" end
-            o.disabled = function() return (was ~= nil and was()) or other() end
-            o.reason = function() if other() then return WP.ONLY.powerStops end end
-            return c
-        end
-    end
+    -- The power strip (Study 030): the material's rows for it. The fill's colors are the Power color rows under Colors.
     local POWER_ENDS = { { "end", "Resource end color" }, { "auto", "Resource start color" }, { "custom", "Custom color" } }
     local POWER_RIM = { { "end", "Resource end color" }, { "class", "Resource start color" }, { "custom", "Custom color" } }
     local powerOmit = {}
@@ -984,13 +866,11 @@ local function build(Player, WP)
         for _, name in ipairs(Player.POWER_MATERIAL) do kept[name] = true end
         for _, p in ipairs(Style.MATERIAL_PROPS) do if not kept[p[1]] then powerOmit[p[1]] = true end end
     end
-    body[#body + 1] = "Power strip"
-    body[#body + 1] = { dropdown("Power look", "power.look", POWER_LOOKS) }
-    for _, entry in ipairs(Workspace.MaterialRows(B, "power.", "power.", { needs = powerMaterial, reason = WP.ONLY.powerMaterial,
+    for _, entry in ipairs(Workspace.MaterialRows(B, "power.", "power.", {
         omit = powerOmit, labelPrefix = "Power ",
-        labels = { ["missing.color"] = "Power well color", ["missing.alpha"] = "Power well opacity",
+        labels = { ["missing.color"] = "Power background color", ["missing.alpha"] = "Power background opacity",
             ["fade.alpha"] = "Spent power dots opacity", ["fade.width"] = "Spent power dots width (px)",
-            ["texture.kind"] = "Power surface", ["border.source"] = "Power rim color",
+            ["texture.kind"] = "Power texture", ["border.source"] = "Power rim color",
             ["border.color"] = "Custom power rim color", ["border.alpha"] = "Power rim opacity",
             ["border.size"] = "Power rim thickness (px)" },
         choices = { ["bloom.source"] = POWER_ENDS, ["border.source"] = POWER_RIM },
@@ -1002,54 +882,8 @@ local function build(Player, WP)
         body[#body + 1] = type(entry) == "string" and ("Power " .. entry:lower()) or entry
     end
 
-    -- The strip's own pieces (Style.POWER_PIECES): A's bridge, D's inset, inner glow and lit edge.
-    -- Each look turns its own on; every look can turn any of them on.
-
-    local function matOnly(make)
-        return function(parent)
-            local c = make(parent)
-            local o, was = c.o, c.o.disabled
-            local function other() return not powerMaterial() end
-            o.disabled = function() return (was ~= nil and was()) or other() end
-            o.reason = function() if other() then return WP.ONLY.powerMaterial end end
-            return c
-        end
-    end
-    local function piece(make, text) return matOnly(described(make, text)) end
-    local PIECE_ENDS = list({ { "end", "Resource end color" }, { "start", "Resource start color" }, { "custom", "Custom color" } })
-    local function isOn(key) return function(s) return s[key] == true end end
-    local function customOn(key) return function(s) return s[key .. ".on"] == true and s[key .. ".source"] == "custom" end end
-    local bridgeOn, insetOn, glowOn, litOn = isOn("power.bridge.on"), isOn("power.inset.on"),
-        isOn("power.innerGlow.on"), isOn("power.litEdge.on")
-    for _, row in ipairs({
-        "Power bridge",
-        { piece(toggle("Power bridge", "power.bridge.on"), "A dark band over the strip's top, from the angle to the end."),
-            matOnly(color("Power bridge color", "power.bridge.color", bridgeOn)),
-            matOnly(opacity("Power bridge opacity", "power.bridge.alpha", bridgeOn)) },
-        { matOnly(amount("Power bridge thickness (px)", "power.bridge.size", 0, 8, 0.25, nil, bridgeOn)),
-            piece(color("Power bridge line color", "power.bridge.light", bridgeOn), "The thin light line on the strip's top edge."),
-            matOnly(opacity("Power bridge line opacity", "power.bridge.lightAlpha", bridgeOn)) },
-        { matOnly(amount("Power bridge line thickness (px)", "power.bridge.lightSize", 0, 8, 0.25, nil, bridgeOn)) },
-        "Power inset",
-        { piece(toggle("Power inset fill", "power.inset.on"), "Draws the fill inside the strip, clear of its top and bottom."),
-            matOnly(amount("Power inset from top (px)", "power.inset.y", 0, 14, 0.5, nil, insetOn)),
-            matOnly(amount("Power inset height (px)", "power.inset.h", 0, 14, 0.5, nil, insetOn)) },
-        { piece(toggle("Power inner glow", "power.innerGlow.on"), "A soft glow of the fill inside the strip."),
-            matOnly(opacity("Power inner glow opacity", "power.innerGlow.alpha", glowOn)),
-            matOnly(amount("Power inner glow softness", "power.innerGlow.softness", 0, 10, 0.5, nil, glowOn)) },
-        { matOnly(pick("Power inner glow color", "power.innerGlow.source", PIECE_ENDS, glowOn)),
-            matOnly(color("Custom power inner glow color", "power.innerGlow.custom", customOn("power.innerGlow"))) },
-        { piece(toggle("Power lit edge", "power.litEdge.on"), "A bright line along the top of the fill."),
-            matOnly(opacity("Power lit edge opacity", "power.litEdge.alpha", litOn)),
-            matOnly(amount("Power lit edge thickness (px)", "power.litEdge.size", 0, 8, 0.25, nil, litOn)) },
-        { matOnly(pick("Power lit edge color", "power.litEdge.source", PIECE_ENDS, litOn)),
-            matOnly(color("Custom power lit edge color", "power.litEdge.custom", customOn("power.litEdge"))) },
-    }) do
-        body[#body + 1] = row
-    end
-
-    body[#body + 1] = "V2 predictions"
-    for _, row in ipairs(predictRows("v2", PREDICT_V2)) do body[#body + 1] = row end
+    body[#body + 1] = "Predictions"
+    for _, row in ipairs(predictRows()) do body[#body + 1] = row end
 
     -- The comic art (Eyes.lua). Its style is a name for a few of its settings; each is the player's
     -- to change after, and a mix no style names shows as Custom.
@@ -1150,12 +984,19 @@ local function build(Player, WP)
             color("Z color", "rest.color", when("rest.look", "zs")), opacity("Z opacity", "rest.alpha", when("rest.look", "zs")) } })
     end
 
-    local porcelainPredict = predictRows("porcelain", PREDICT)
-
-    -- The selected text when the rail replaces it (the name, the class label, the level).
+    -- The texts to style: those the rail replaces have their own rows with the rail.
     local RAIL_TEXTS = { name = true, classLabel = true, level = true }
-    local function railText() return RAIL_TEXTS[text] and text or nil end
-    local function styled(make) return underRail(railText, make) end
+    local function styledTexts()
+        local out = {}
+        for _, c in ipairs(WP.TEXTS) do
+            if not (RAIL_TEXTS[c[1]] and railShown()) then out[#out + 1] = c end
+        end
+        return out
+    end
+    local function styledText()
+        if RAIL_TEXTS[text] and railShown() then text = "amount" end
+        return text
+    end
     local function shadowOn(s) return s[text .. ".shadow"] == true end
 
     -- Power opacity sits under Colors; its tooltip says which of the footer's actions cover it.
@@ -1167,91 +1008,52 @@ local function build(Player, WP)
 
     local appearanceSpec = {
         "Fonts",
-        { picker("Text", list(WP.TEXTS), function() return text end, WP.SelectText),
-            styled(pick("Font", of("font"),
-                function() return Media.FontChoices(Player.TEXT[text].role == "numbers" and "numbers" or "body") end)),
-            styled(amount("Size", of("size"), 0, 60, 0.5, nil, nil, true)) },
-        { styled(pick("Outline", of("outline"), OUTLINES)), styled(toggle("Shadow", of("shadow"))),
-            styled(pick("Alignment", of("align"), ALIGNS, function() return text ~= "classLabel" end)) },
-        { styled(color("Text shadow color", of("shadowColor"), shadowOn)), styled(opacity("Text shadow opacity", of("shadowAlpha"), shadowOn)),
-            styled(amount("Text shadow X (px)", of("shadowX"), -10, 10, 1, nil, shadowOn)) },
-        { styled(amount("Text shadow Y (px)", of("shadowY"), -10, 10, 1, nil, shadowOn)) },
-        { styled(amount("X", of("x"), -200, 200, 0.5)), styled(amount("Y", of("y"), -200, 200, 0.5)),
-            styled(opacity("Text opacity", of("alpha"))) },
-        { styled(textColorPick()), styled(textSwatch()), styled(textEndSwatch()) },
-        { styled(amount("Darkness", of("dark"), 0, 100, 1, 100, classDark)) },
+        { picker("Text", styledTexts, styledText, WP.SelectText),
+            pick("Font", of("font"),
+                function() return Media.FontChoices(Player.TEXT[text].role == "numbers" and "numbers" or "body") end),
+            amount("Size", of("size"), 0, 60, 0.5, nil, nil, true) },
+        { pick("Outline", of("outline"), OUTLINES), toggle("Shadow", of("shadow")),
+            pick("Alignment", of("align"), ALIGNS, function() return text ~= "classLabel" end) },
+        { color("Text shadow color", of("shadowColor"), shadowOn), opacity("Text shadow opacity", of("shadowAlpha"), shadowOn),
+            amount("Text shadow X (px)", of("shadowX"), -10, 10, 1, nil, shadowOn) },
+        { amount("Text shadow Y (px)", of("shadowY"), -10, 10, 1, nil, shadowOn) },
+        { amount("X", of("x"), -200, 200, 0.5), amount("Y", of("y"), -200, 200, 0.5),
+            opacity("Text opacity", of("alpha")) },
+        { textColorPick(), textSwatch(), textEndSwatch() },
+        { amount("Darkness", of("dark"), 0, 100, 1, 100, classDark) },
         "Colors",
-        -- Porcelain's health color is a Transfer Seal on the Player alone (plan 2.4); other units keep the Hinge.
-        { only("porcelain", (D.player and B.seal or dropdown)("Health color", "health.source",
-            HEALTH_SOURCES)), only("porcelain", color("Neutral color", "health.neutral")),
-            only("porcelain", color("Custom health color", "health.custom", custom("health.source"))) },
-        { only("porcelain", color("Low health", "health.low", byValue)), only("porcelain", color("Half health", "health.mid", byValue)),
-            only("porcelain", color("Full health", "health.high", byValue)) },
-        { amount("Saturation %", "health.saturation", 0, 200, 5, 100), amount("Brightness %", "health.brightness", 0, 200, 5, 100),
-            only("porcelain", amount("Brightness ceiling %", "health.ceiling", 0, 100, 1, 100)) },
-        { only("porcelain", check("Class tint", "tint.on")), only("porcelain", dropdown("Tint color", "tint.source", SOURCES)),
-            only("porcelain", color("Custom tint color", "tint.custom", custom("tint.source"))) },
-        { only("porcelain", amount("Tint strength %", "tint.alpha", 0, 100, 1, 100, quiet)), only("porcelain", color("Health background color", "missing.color")),
-            only("porcelain", color("Border color", "border.color")) },
-        { only("porcelain", opacity("Border opacity", "border.alpha")), only("porcelain", dropdown("Signature color", "signature.source", SOURCES)),
-            only("porcelain", color("Custom signature color", "signature.custom", custom("signature.source"))) },
-        { only("porcelain", opacity("Signature opacity", "signature.alpha", sigOn)), dropdown("Power color", "power.source", POWER_SOURCES),
-            color("Custom power color", "power.custom", custom("power.source")) },
-        { powerAlpha, amount("Power saturation %", "power.saturation", 0, 200, 5, 100),
-            amount("Power brightness %", "power.brightness", 0, 200, 5, 100) },
-        { color("Power track color", "track.color"), opacity("Power track opacity", "track.alpha", powerOn),
-            stopsOnly(color("Power border color", "powerBorder.color")) },
-        { stopsOnly(opacity("Power border opacity", "powerBorder.alpha", powerOn)) },
-        porcelainPredict[1], porcelainPredict[2], porcelainPredict[3], porcelainPredict[4],
-        "Textures",
-        { only("porcelain", dropdown("Health material", "health.material", materials)), only("porcelain", amount("Material depth", "field.depth",
-            SET["field.depth"].lo, SET["field.depth"].hi, 1, nil, porcelain)), only("porcelain", amount("Material intensity %", "field.intensity", 0, 100, 1, 100, porcelain)) },
-        { described(opacity("Health fill opacity", "health.alpha"), "How solid the filled part is."), only("porcelain", dropdown("Health background texture", "missing.texture", backs("missing.texture"))),
-            only("porcelain", described(opacity("Health background opacity", "missing.alpha"),
-            "How solid the empty part of the health bar is. Lower lets the world show through it.")) },
-        { stopsOnly(dropdown("Power construction", "power.build", BUILDS)), stopsOnly(dropdown("Power base", "power.base", BASES)),
-            stopsOnly(slider("Power depth", "power.depth", SET["power.depth"].lo, SET["power.depth"].hi, 1)) },
-        { stopsOnly(dropdown("Power texture", "power.texture", Media.BarChoices)),
-            stopsOnly(dropdown("Power track texture", "track.texture", backs("track.texture"))) },
-        "Accents",
-        { only("porcelain", stepper("Border thickness", "border.size", SET["border.size"].lo, SET["border.size"].hi)),
-            only("porcelain", dropdown("Border sides", "border.sides", SIDES)), only("porcelain", check("Signature", "signature.on")) },
-        { only("porcelain", stepper("Signature weight", "signature.weight", SET["signature.weight"].lo, SET["signature.weight"].hi)),
-            only("porcelain", amount("Signature reach %", "signature.reach", 0, 100, 1, 100, sigOn)),
-            only("porcelain", amount("Signature leg", "signature.leg", 0, 60, 1, nil, sigOn)) },
-        { only("porcelain", dropdown("Signature placement", "signature.place", PLACES)), only("porcelain", toggle("Supporting stroke", "signature.support", sigOn)),
-            only("porcelain", opacity("Supporting stroke opacity", "signature.supportAlpha", supportOn)) },
-        { stopsOnly(stepper("Power border thickness", "powerBorder.size", SET["powerBorder.size"].lo, SET["powerBorder.size"].hi)),
-            stopsOnly(slider("Power border from", "powerBorder.min", SET["powerBorder.min"].lo, SET["powerBorder.min"].hi, 1)) },
+        { amount("Health saturation %", "health.saturation", 0, 200, 5, 100), amount("Health brightness %", "health.brightness", 0, 200, 5, 100) },
+        { dropdown("Power color", "power.source", POWER_SOURCES), color("Custom power color", "power.custom", custom("power.source")), powerAlpha },
+        { amount("Power saturation %", "power.saturation", 0, 200, 5, 100), amount("Power brightness %", "power.brightness", 0, 200, 5, 100) },
         "Aura borders",
-        { dropdown("Aura look", "auras.look", AURA_LOOKS), amount("Border size", "auras.borderPx", 0, 4, 1, nil, auraFlat),
+        { dropdown("Aura look", "auras.look", AURA_LOOKS), flatRow(amount("Border size", "auras.borderPx", 0, 4, 1)),
             dropdown("Debuff border", "auras.borderDebuff",
             list({ { "dispel", "Dispel color" }, { "wine", "Wine" }, { "plain", "Plain" } })) },
-        { color("Tag color", "auras.paperColor", auraPaper), opacity("Tag opacity", "auras.paperAlpha", auraPaper),
-            amount("Tag height (% of the icon)", "auras.paperTag", 20, 100, 1, 100, auraPaper) },
-        { color("Tag text color", "auras.paperText", auraPaper), color("Icon ink color", "auras.paperInk", auraPaper),
-            amount("Icon ink (% of the icon)", "auras.paperLine", 0, 15, 0.5, 100, auraPaper) },
-        { amount("Icon rim (% of the icon)", "auras.paperRim", 0, 20, 0.5, 100, auraPaper), color("Stack plate color", "auras.paperCountColor", auraPaper),
-            amount("Stack plate (% of the icon)", "auras.paperCount", 0, 100, 1, 100, auraPaper) },
-        { color("Closing ink color", "auras.paperDrain", auraPaper), opacity("Closing ink opacity", "auras.paperDrainAlpha", auraPaper),
-            amount("Drop in time (ms)", "auras.paperEase", 0, 600, 10, nil, auraPaper) },
+        { paperRow(color("Tag color", "auras.paperColor")), paperRow(opacity("Tag opacity", "auras.paperAlpha")),
+            paperRow(amount("Tag height (% of the icon)", "auras.paperTag", 20, 100, 1, 100)) },
+        { paperRow(color("Tag text color", "auras.paperText")), paperRow(color("Icon outline color", "auras.paperInk")),
+            paperRow(amount("Icon outline (% of the icon)", "auras.paperLine", 0, 15, 0.5, 100)) },
+        { paperRow(amount("Icon rim (% of the icon)", "auras.paperRim", 0, 20, 0.5, 100)), paperRow(color("Stack plate color", "auras.paperCountColor")),
+            paperRow(amount("Stack plate (% of the icon)", "auras.paperCount", 0, 100, 1, 100)) },
+        { paperRow(color("Time shade color", "auras.paperDrain")), paperRow(opacity("Time shade opacity", "auras.paperDrainAlpha")),
+            paperRow(amount("Drop in time (ms)", "auras.paperEase", 0, 600, 10, nil)) },
         { dropdown("Untyped debuff border", "auras.borderNoType", list({ { "wine", "Wine" }, { "plain", "Plain" } })),
-            color("Buff border color", "auras.quietEdge", auraQuiet), opacity("Buff border opacity", "auras.quietEdgeAlpha", auraQuiet) },
-        { opacity("Dispel and purge rim opacity", "auras.quietRimAlpha", auraQuiet), toggle("Aura shadow", "auras.quietShadow", auraQuiet),
-            color("Aura shadow color", "auras.quietShadowColor", shadeOn) },
-        { opacity("Aura shadow opacity", "auras.quietShadowAlpha", shadeOn), amount("Aura shadow size (px)", "auras.quietShadowPx", 0, 8, 1, nil, shadeOn),
-            color("Time and stack color", "auras.quietInk", auraQuiet) },
-        { opacity("Time and stack opacity", "auras.quietInkAlpha", auraQuiet), pick("Time and stack outline", "auras.quietOutline", OUTLINES, auraQuiet),
-            toggle("Warm time when expiring", "auras.quietExpire", auraQuiet) },
-        { color("Expiring time color", "auras.quietWarn", warnOn), amount("Expiring from (s)", "auras.quietWarnAt", 1, 30, 1, nil, warnOn),
+            quietRow(color("Buff border color", "auras.quietEdge")), quietRow(opacity("Buff border opacity", "auras.quietEdgeAlpha")) },
+        { quietRow(opacity("Dispel and purge rim opacity", "auras.quietRimAlpha")), quietRow(toggle("Aura shadow", "auras.quietShadow")),
+            quietRow(color("Aura shadow color", "auras.quietShadowColor", shadeOn)) },
+        { quietRow(opacity("Aura shadow opacity", "auras.quietShadowAlpha", shadeOn)), quietRow(amount("Aura shadow size (px)", "auras.quietShadowPx", 0, 8, 1, nil, shadeOn)),
+            quietRow(color("Time and stack color", "auras.quietInk")) },
+        { quietRow(opacity("Time and stack opacity", "auras.quietInkAlpha")), quietRow(pick("Time and stack outline", "auras.quietOutline", OUTLINES)),
+            quietRow(toggle("Warm time when expiring", "auras.quietExpire")) },
+        { quietRow(color("Expiring time color", "auras.quietWarn", warnOn)), quietRow(amount("Expiring from (s)", "auras.quietWarnAt", 1, 30, 1, nil, warnOn)),
             halo = true },
-        { pick("Buff border", "auras.borderBuff", list({ { "plain", "Plain" }, { "accent", "Accent color" },
-            { "class", "Class color" }, { "custom", "Custom color" } }), auraDaylight),
-            color("Custom buff border", "auras.borderColor", function(s) return auraDaylight(s) and s["auras.borderBuff"] == "custom" end) },
-        { pick("Buff border glow", "auras.glowPart", GLOW_PARTS, function(s) return auraDaylight(s) and s["auras.borderBuff"] == "plain" end),
-            pick("Glow color", "auras.glowColor", GLOW_COLORS, function(s) return auraDaylight(s) and glowOwn(s) end),
-            color("Glow color 1", "auras.glowCustom", function(s) return auraDaylight(s) and glowCustom(s) end) },
-        { color("Glow color 2", "auras.glowCustom2", function(s) return auraDaylight(s) and glowCustom2(s) end) },
+        { theirRow(pick("Buff border", "auras.borderBuff", list({ { "plain", "Plain" }, { "accent", "Accent color" },
+            { "class", "Class color" }, { "custom", "Custom color" } }))),
+            theirRow(color("Custom buff border", "auras.borderColor", function(s) return auraDaylight(s) and s["auras.borderBuff"] == "custom" end)) },
+        { theirRow(pick("Buff border glow", "auras.glowPart", GLOW_PARTS, function(s) return auraDaylight(s) and s["auras.borderBuff"] == "plain" end)),
+            theirRow(pick("Glow color", "auras.glowColor", GLOW_COLORS, function(s) return auraDaylight(s) and glowOwn(s) end)),
+            theirRow(color("Glow color 1", "auras.glowCustom", function(s) return auraDaylight(s) and glowCustom(s) end)) },
+        { theirRow(color("Glow color 2", "auras.glowCustom2", function(s) return auraDaylight(s) and glowCustom2(s) end)) },
     }
 
     -- The halo's and the purge color's controls only on a unit with buffs you can purge (the Target).
@@ -1261,9 +1063,9 @@ local function build(Player, WP)
         for i, row in ipairs(appearanceSpec) do
             if type(row) == "table" and row.halo then at = i end
         end
-        table.insert(appearanceSpec, at + 1, { toggle("Dispel and purge halo", "auras.quietHalo", auraQuiet),
-            opacity("Aura halo opacity", "auras.quietHaloAlpha", haloOn), amount("Aura halo size (px)", "auras.quietHaloPx", 0, 6, 1, nil, haloOn) })
-        table.insert(appearanceSpec, at + 2, { toggle("Color buffs you can purge", "auras.paperPurge", auraPaper) })
+        table.insert(appearanceSpec, at + 1, { quietRow(toggle("Dispel and purge halo", "auras.quietHalo")),
+            quietRow(opacity("Aura halo opacity", "auras.quietHaloAlpha", haloOn)), quietRow(amount("Aura halo size (px)", "auras.quietHaloPx", 0, 6, 1, nil, haloOn)) })
+        table.insert(appearanceSpec, at + 2, { paperRow(toggle("Color buffs you can purge", "auras.paperPurge")) })
     end
     for i = #body, 1, -1 do table.insert(appearanceSpec, 1, body[i]) end
     local appearance = rows(appearanceSpec)
@@ -1418,7 +1220,7 @@ local function build(Player, WP)
         -- budgets). The Target stays at native size until the live redraw is made to keep up.
     end
 
-    return { pick = pick, toggle = toggle, color = color, amount = amount, opacity = opacity, general = general, layout = layout, content = content, appearance = appearance, visibility = visibility,
+    return { pick = pick, toggle = toggle, color = color, amount = amount, opacity = opacity, layout = layout, content = content, appearance = appearance, visibility = visibility,
         icons = D.unit == "target" and rows(ns.WorkspaceIcons.Rows("target")) or nil,
         signals = D.unit == "target" and rows(ns.WorkspaceSignals.Rows({ color = color, amount = amount, opacity = opacity })) or nil, draw = drawSpecimen, drawCombo = drawCombo }
 end
@@ -1429,9 +1231,9 @@ local drawSpecimen = pages.draw
 -- What each part of a unit's preview opens (WorkspaceReveal.lua). id: the unit's page.
 local function placesOf(id)
     return {
-        health = { page = id, section = "appearance", row = "V2 fill" },
-        power = { page = id, section = "appearance", row = "Power strip" },
-        rail = { page = id, section = "appearance", row = "Identity rail" },
+        health = { page = id, section = "appearance", row = "Health fill" },
+        power = { page = id, section = "appearance", row = "Power fill" },
+        rail = { page = id, section = "appearance", row = "Name rail" },
         name = { page = id, section = "content", row = "Name" },
         cast = { page = id, section = "cast", row = "Cast bar" },
         portrait = { page = "portraits", section = id },
@@ -1534,13 +1336,12 @@ Workspace.AddModule({
     preview = { class = true, states = true, instance = WP.Preview, note = "player",
         parts = WP.PARTS },
     tabs = onRetailWithout("swing", {
-        { id = "general", label = "General", rows = pages.general, specimen = drawSpecimen },
         { id = "layout", label = "Layout", rows = pages.layout, specimen = drawSpecimen },
         { id = "content", label = "Content", rows = pages.content, specimen = drawSpecimen },
         { id = "appearance", label = "Appearance", rows = pages.appearance, specimen = drawSpecimen, actions = WP.actions },
         { id = "visibility", label = "Visibility", rows = Theirs.Rows(pages.visibility, { { "fade", "Everywhere", only = { fadeOnFlight = true } } }), specimen = drawSpecimen },
         { id = "cast", label = "Cast bar", rows = ns.WorkspacePlayerTiming.cast, specimen = drawSpecimen,
-            actions = ns.WorkspacePlayerTiming.actions(WP.ONLY.v2) },
+            actions = ns.WorkspacePlayerTiming.actions() },
         { id = "swing", label = "Swing timer", rows = ns.WorkspacePlayerTiming.swing, specimen = drawSpecimen },
         resources,
     }),
@@ -1580,16 +1381,15 @@ Workspace.AddModule({
     preview = { class = true, type = "npc", rank = true, states = true, instance = WP.Target.Preview, note = "frame",
         parts = Reveal.Unit(Reveal.One(WP.Target.Preview), WP.Target.PLACES) },
     tabs = onRetailWithout("combo", {
-        { id = "general", label = "General", rows = target.general, specimen = target.draw },
         { id = "layout", label = "Layout", rows = target.layout, specimen = target.draw },
         { id = "content", label = "Content", rows = target.content, specimen = target.draw },
         { id = "appearance", label = "Appearance", rows = target.appearance, specimen = target.draw,
             actions = WP.Target.actions },
         { id = "visibility", label = "Visibility", rows = target.visibility, specimen = target.draw },
         { id = "cast", label = "Cast bar", rows = targetTiming.cast, specimen = target.draw,
-            actions = targetTiming.actions(WP.ONLY.v2) },
+            actions = targetTiming.actions() },
         { id = "combo", label = "Combo points", rows = Theirs.Rows(ns.WorkspaceCombo.rows, { { "UnitFrames.extras", "Combo points",
-            labels = { ["combo.enabled"] = "Combo points on a unit frame" } } }), specimen = target.drawCombo,
+            labels = { ["combo.enabled"] = "Combo points on a unit frame", ["combo.empty"] = "Empty point brightness" }, without = { ["Combo point border"] = true } } }), specimen = target.drawCombo,
             preview = { class = true, type = "npc", rank = true, states = true, instance = WP.Target.ComboPreview, note = "points",
                 parts = Reveal.Unit(Reveal.One(WP.Target.ComboPreview), WP.Target.PLACES) } },
         { id = "icons", label = "Icons", rows = target.icons, specimen = target.draw,

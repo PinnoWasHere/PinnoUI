@@ -160,7 +160,7 @@ local function px(label, key, lo, hi, step, off, why, hidden)
     end
 end
 
-local PIGMENTS = function() return { { "class", "Class pigment" }, { "custom", "Custom" } } end
+local PIGMENTS = function() return { { "class", "Class color" }, { "custom", "Custom" } } end
 
 local function borderRows(title, prefix, off, why, hidden)
     local function color(parent)

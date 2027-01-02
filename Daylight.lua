@@ -393,6 +393,17 @@ function Daylight.WatchRows(answers)
     end)
 end
 
+-- The name of the pair a row of the Gradients page sets, or nil (internal Gradients.GROUPS, Keys, Label: its rows have no key).
+function Daylight.PairOf(item)
+    local G = DUI.Gradients
+    if item.type ~= "gradient" or not (fn(G, "Keys") and fn(G, "Label") and type(G.GROUPS) == "table") then return nil end
+    for _, group in ipairs(G.GROUPS) do
+        for _, key in ipairs(call(G.Keys, group.id) or {}) do
+            if call(G.Label, key) == item.label then return key end
+        end
+    end
+end
+
 -- Which frames item is for, where PenUltimate UI has a row of the same name.
 function Daylight.RowFor(item) return asks[item] and select(4, asks[item]()) end
 
@@ -2175,6 +2186,25 @@ local function answerAs(page, item, key, as)
     end) == true
 end
 
+-- Whether row has no place among PenUltimate UI's settings, which saves at path of scope and rests now when it is at rest.
+local function noPlace(row, scope, path, rests)
+    return row.shown and not row.shown(row) or Daylight.RowGone(row.item) or path and mine(scope, path) or rests and Daylight.RowHeld(row.page, row.item)
+end
+
+-- Whether row only picks which of its card's rows show, and none of them has a place for any pick.
+local function picksNone(row)
+    if row.item.type ~= "dropdown" or Rows.Setting(row) then return false end
+    local any = false
+    for _, other in ipairs(row.rows or {}) do
+        local scope, path = Rows.Setting(other)
+        if path then
+            any = true
+            if not noPlace(other, scope, path, DUI.Options.IsDisabled(other.page, other.item)) then return false end
+        end
+    end
+    return any
+end
+
 local function readRow(row)
     local O, page, item = DUI.Options, row.page, row.item
     local whose = Daylight.RowFor(item)
@@ -2187,7 +2217,7 @@ local function readRow(row)
     -- has one PenUltimate UI holds (public me.Override): a change would take it back and leave PenUltimate UI's part without it.
 
     local scope, path = Rows.Setting(row)
-    if row.shown and not row.shown(row) or Daylight.RowGone(item) or path and mine(scope, path) or info.disabled and Daylight.RowHeld(page, item) then
+    if noPlace(row, scope, path, info.disabled) or picksNone(row) then
         info.hidden = true
     end
 
@@ -2652,6 +2682,17 @@ end
 function Daylight.ActionBars.Panels()
     local B = barsNs()
     return B and B.backs or nil
+end
+
+-- Whether any bar has Daylight UI's panel behind it (internal Skin.LookFor).
+function Daylight.ActionBars.Backed()
+    local B, m = barsNs(), DUI:GetModule("ActionBars")
+    local look = B and fn(m.ns.Skin, "LookFor")
+    for _, def in ipairs(look and B.DEFS or {}) do
+        local L = call(look, def.key)
+        if type(L) == "table" and L.back == true then return true end
+    end
+    return false
 end
 
 -- Calls cb(panel) after each Daylight UI paint of a panel; nil stops it. True while hooked.
@@ -9129,11 +9170,12 @@ end
 
 local function rgb(c) return type(c) == "table" and type(c[1]) == "number" and type(c[2]) == "number" and type(c[3]) == "number" end
 
--- The first shell there is has the fields every box's look reads.
+-- The first full shell there is has the fields every box's look reads. An aura button's shell is lean: Daylight UI gives it no
+-- background (Style.lua 1459-1466).
 local function shellAsked(D)
     local S = D.Style
-    local iter, state, first = S.Shells()
-    local s = iter(state, first)
+    local iter, state, s = S.Shells()
+    repeat s = iter(state, s) until s == nil or not s.lean
     if s == nil then return true end
     return S.GetShell(s:GetParent()) == s and type(s.opts) == "table" and piece(s.bg) and piece(s.lit) and type(s.border) == "table"
         and piece(s.border.TOP) and type(s.band) == "table" and type(S.ShellLook(s)) == "table"
@@ -10325,6 +10367,19 @@ function Quests.PaintTrackerBar(bar)
     Quests.PlainBar(bar)
     q.Look.PaintBar(bar, q.Tracker.Look())
     return true
+end
+
+-- The two ends of the color the player picked for the tracker's progress bars (internal Look.BarColor; the first and last of a gradient's
+-- colors), or nil while they follow the accent.
+function Quests.BarPair()
+    local mode, q = Daylight.Setting("Quests", "colors.barMode"), questsNs()
+    if mode == nil or mode == "accent" or not (q and fn(q.Look, "BarColor")) then return nil end
+    if mode == "customGradient" and DUI.Gradients then
+        local list = call(fn(DUI.Gradients, "Stops"), (q.Tracker.Look().c or {}).barGradient)
+        if type(list) == "table" and list[1] then return { list[1], list[#list] } end
+    end
+    local r, g, b = call(q.Look.BarColor, q.Tracker.Look())
+    return r and { { r, g, b }, { r, g, b } } or nil
 end
 
 -- The bar texture and background a tracker progress bar has now (internal Style.BarFile, Style.BackFile and the

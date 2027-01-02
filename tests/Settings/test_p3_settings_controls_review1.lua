@@ -290,9 +290,9 @@ T.test("review1 seal rows: exactly the rows plan 2.4 names are Seals", function(
     print("  seals: " .. #got)
     for _, s in ipairs(got) do print("    " .. s) end
     local want = {
-        "arena / Health / Chromatic colors",
-        "focus / Health / Chromatic colors",
-        "focustarget / Health / Chromatic colors",
+        "arena / Health / Fill colors",
+        "focus / Health / Fill colors",
+        "focustarget / Health / Fill colors",
         "general / Colors / Box headers",
         "general / Colors / Title bars",
         "general / Endings / Style",
@@ -301,18 +301,17 @@ T.test("review1 seal rows: exactly the rows plan 2.4 names are Seals", function(
         "minimap / General / Map border color",
         "datatexts / Texts / Border color",
         "party / Health / Color source",
-        "pet / Health / Chromatic colors",
-        "player / Appearance / Chromatic colors",
-        "player / Appearance / Health color",
+        "pet / Health / Fill colors",
+        "player / Appearance / Fill colors",
         "portraits / General / Edge color",
         "portraits / General / Shape",
         "raid / Health / Color source",
-        "target / Appearance / Chromatic colors",
-        "targettarget / Health / Chromatic colors",
+        "target / Appearance / Fill colors",
+        "targettarget / Health / Fill colors",
         "threat / Appearance / Border color",
         "chat / Appearance / Border color",
     }
-    if os.getenv("PENULTIMATEUI_GAME") == "retail" then want[#want + 1] = "boss / Health / Chromatic colors" end
+    if os.getenv("PENULTIMATEUI_GAME") == "retail" then want[1] = "boss / Health / Fill colors" end
     table.sort(want)
     T.deq(got, want, "Seal rows")
 end)

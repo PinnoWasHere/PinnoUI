@@ -446,20 +446,20 @@ T.test("plates page: PenUltimate UI's four tabs, then Daylight UI's; every drawn
     for _, l in ipairs({ "PenUltimate UI enemy nameplates", "Body", "Daylight UI's target outline" }) do
         T.truthy(general[l], l)
     end
-    for _, l in ipairs({ "Well color", "Well opacity (%)", "Face opacity (%)", "Threat look", "Threat fill opacity (%)",
-        "Quiet track height (%)", "Hatch color", "Hatch opacity (%)", "Edge color", "Custom edge color", "Edge size (px)",
+    for _, l in ipairs({ "Background color", "Background opacity (%)", "Health bar opacity (%)", "Threat look", "Threat fill opacity (%)",
+        "Track height (%)", "Diagonal line color", "Diagonal line opacity (%)", "Edge color", "Custom edge color", "Edge size (px)",
         "Edge opacity (%)", "Bloom opacity (%)", "Bloom size (px)", "Shadow color", "Shadow opacity (%)",
         "Shadow size (px)" }) do
         T.truthy(body[l], l)
     end
-    for _, l in ipairs({ "Rail height (px)", "Rail well color", "Rail well opacity (%)", "Rail edge size (px)",
-        "Rail edge opacity (%)", "Name color", "Name opacity (%)", "Name size (px)", "Compartment width (px)",
-        "Compartment well color", "Compartment well opacity (%)", "Level color", "Level opacity (%)", "Level size (px)",
+    for _, l in ipairs({ "Rail height (px)", "Rail background color", "Rail background opacity (%)", "Rail edge size (px)",
+        "Rail edge opacity (%)", "Name color", "Name opacity (%)", "Name size (px)", "Level box width (px)",
+        "Level box background color", "Level box background opacity (%)", "Level color", "Level opacity (%)", "Level size (px)",
         "Crest size (px)", "Crest opacity (%)" }) do
         T.truthy(rail[l], l)
     end
-    for _, l in ipairs({ ns.Daylight.Plates.PointsRow(ns.WorkspacePreview.OwnClass()), "Plate fill height (% of the pip)", "Plate fill opacity (%)",
-        "Plate housing color", "Plate housing opacity (%)", "Plate edge color", "Plate edge opacity (%)",
+    for _, l in ipairs({ ns.Daylight.Plates.PointsRow(ns.WorkspacePreview.OwnClass()), "Plate fill height (% of the point)", "Plate fill opacity (%)",
+        "Plate backing color", "Plate backing opacity (%)", "Plate edge color", "Plate edge opacity (%)",
         "Plate edge size (px)", "Plate shadow color", "Plate shadow opacity (%)", "Plate shadow drop (px)" }) do
         T.truthy(combo[l], l)
     end

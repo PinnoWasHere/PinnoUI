@@ -42,10 +42,10 @@ local LANES = function() return { { "full", "Full height" }, { "overlap", "Toget
 local RIGHT = function() return { { "banked", "Finished quests" }, { "rested", "Rested XP" }, { "none", "None" } } end
 local FONTS = function() return Media.FontChoices("numbers") end
 local COLORS = function()
-    return { { "blue", "Blue" }, { "ivory", "Ivory gold" }, { "accent", "Accent color" }, { "class", "Class color" },
+    return { { "blue", "Blue" }, { "ivory", "Warm gold" }, { "accent", "Accent color" }, { "class", "Class color" },
         { "custom", "One color" } }
 end
-local LOOKS = function() return { { "comic", "Comic" }, { "current", "Chromatic Current" }, { "classic", "Material C" } } end
+local LOOKS = function() return { { "comic", "Comic" }, { "current", "Flowing" }, { "classic", "Shaded" } } end
 local BORDERS = function() return { { "class", "Class" }, { "graphite", "Graphite" }, { "custom", "Custom" } } end
 local BLOOMS = function() return { { "fill", "Fill color" }, { "custom", "Custom" } } end
 -- Daylight UI's wording for Visible (Fade.MODES), for the modes the bar's fade takes.
@@ -70,14 +70,17 @@ local function swatch(label, key, needs)
     end
 end
 
--- A control of what the comic look does not draw: it rests in that look.
-local function former(build)
-    return function(parent)
-        local c = build(parent)
-        local was = c.o.disabled
-        c.o.disabled = function() return st().look == "comic" or was ~= nil and was() end
-        return c
-    end
+-- A control shown only while on(st()) holds: what it sets is drawn then.
+local function when(on, build) return Workspace.ShownWhen(function() return on(st()) end, build) end
+
+-- One of what the comic look does not draw.
+local function former(build) return when(function(S) return S.look ~= "comic" end, build) end
+
+-- The rows of a part, shown while the part's switch key is on.
+local function of(key, ...)
+    local out = {}
+    for i, build in ipairs({ ... }) do out[i] = when(function(S) return S[key] ~= false end, build) end
+    return unpack(out)
 end
 
 local function moverKey() return Layout.MoverKey(XPBar.KEY) end
@@ -161,20 +164,24 @@ local function comic(S) return S.look == "comic" end
 local function opacity(label, key) return slider(label, key, SET[key].lo * 100, SET[key].hi * 100, 5, 100) end
 
 -- One text's color, as the Player's page words it.
-local INKS = function() return { { "custom", "Solid color" }, { "class", "Gradient" }, { "classdark", "Class (dark)" } } end
+local INKS = function()
+    return { { "custom", "Solid color" }, { "class", "Gradient" }, { "classdark", comic(st()) and "Comic look" or "Class (dark)" } }
+end
 local INK_TIP = "Class (dark): a dark shade of the color of the bar's fill under the text, set by Darkness, and light where "
     .. "the bar is empty. Until you set Darkness, a fill it would not read on gets a darker shade, or a light text. "
     .. "Solid: one color. Gradient: from its start to its end along the text, following the experience fill until you pick them."
+local COMIC_TIP = "Comic look: the color this look gives the text. Solid: one color. Gradient: from its start to its end along the text, "
+    .. "following the experience fill until you pick them."
 local function inkRows(name, label)
     local function is(source) return function(S) return S[name .. ".source"] == source end end
     local dark = SET[name .. ".dark"]
     local function source(parent)
         local c = dropdown(label .. " text color", name .. ".source", INKS)(parent)
-        c.o.desc = INK_TIP
+        c.o.desc = function() return comic(st()) and COMIC_TIP or INK_TIP end
         return c
     end
     return { source, swatch(label .. " solid color", name .. ".custom", is("custom")),
-            sliderIf(label .. " darkness", name .. ".dark", dark.lo * 100, dark.hi * 100, 1, is("classdark"), 100) },
+            former(sliderIf(label .. " darkness", name .. ".dark", dark.lo * 100, dark.hi * 100, 1, is("classdark"), 100)) },
         { swatch(label .. " gradient start", name .. ".from", is("class")), swatch(label .. " gradient end", name .. ".to", is("class")),
             opacity(label .. " text opacity", name .. ".alpha") }
 end
@@ -200,20 +207,20 @@ local appearance = rows({
     "Background",
     { swatch("Background color", "trackColor"), opacity("Background opacity", "trackAlpha") },
     "Border",
-    { check("Border", "border"), dropdown("Border color", "borderColor", BORDERS),
-        swatch("Custom border color", "borderCustom", borderCustom) },
-    { opacity("Border opacity", "borderAlpha"), slider("Border size", "borderSize", SET.borderSize.lo, SET.borderSize.hi, 0.25) },
+    { check("Border", "border"), of("border", dropdown("Border color", "borderColor", BORDERS),
+        swatch("Custom border color", "borderCustom", borderCustom)) },
+    { of("border", opacity("Border opacity", "borderAlpha"), slider("Border size", "borderSize", SET.borderSize.lo, SET.borderSize.hi, 0.25)) },
     "Bloom",
-    { former(check("Bloom", "bloom")), former(dropdown("Bloom color", "bloomColor", BLOOMS)), former(swatch("Custom bloom color", "bloomCustom", bloomCustom)) },
-    { former(opacity("Bloom opacity", "bloomAlpha")), former(slider("Bloom softness", "bloomBlur", SET.bloomBlur.lo, SET.bloomBlur.hi, 0.5)),
-        former(slider("Bloom spread", "bloomSpread", SET.bloomSpread.lo, SET.bloomSpread.hi, 0.5)) },
+    { former(check("Bloom", "bloom")), of("bloom", former(dropdown("Bloom color", "bloomColor", BLOOMS)), former(swatch("Custom bloom color", "bloomCustom", bloomCustom))) },
+    { of("bloom", former(opacity("Bloom opacity", "bloomAlpha")), former(slider("Bloom softness", "bloomBlur", SET.bloomBlur.lo, SET.bloomBlur.hi, 0.5)),
+        former(slider("Bloom spread", "bloomSpread", SET.bloomSpread.lo, SET.bloomSpread.hi, 0.5))) },
     "Shadow",
-    { check("Shadow", "shadow"), swatch("Shadow color", "shadowColor"), opacity("Shadow opacity", "shadowAlpha") },
-    { former(slider("Shadow softness", "shadowBlur", SET.shadowBlur.lo, SET.shadowBlur.hi, 0.5)),
-        slider("Shadow offset", "shadowY", SET.shadowY.lo, SET.shadowY.hi, 0.5) },
+    { check("Shadow", "shadow"), of("shadow", swatch("Shadow color", "shadowColor"), opacity("Shadow opacity", "shadowAlpha")) },
+    { of("shadow", former(slider("Shadow softness", "shadowBlur", SET.shadowBlur.lo, SET.shadowBlur.hi, 0.5)),
+        slider("Shadow offset", "shadowY", SET.shadowY.lo, SET.shadowY.hi, 0.5)) },
     "Ticks",
-    { check("Ticks", "ticks"), swatch("Tick color", "tickColor"), opacity("Tick opacity", "tickAlpha") },
-    { slider("Tick size", "tickSize", SET.tickSize.lo, SET.tickSize.hi, 0.25) },
+    { check("Ticks", "ticks"), of("ticks", swatch("Tick color", "tickColor"), opacity("Tick opacity", "tickAlpha")) },
+    { of("ticks", slider("Tick size", "tickSize", SET.tickSize.lo, SET.tickSize.hi, 0.25)) },
     "Accents",
     { former(check("Fill edge", "edge")), sliderIf("Fill strength", "intensity", SET.intensity.lo, SET.intensity.hi, 5, classic) },
 })

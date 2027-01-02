@@ -136,6 +136,7 @@ end)
 
 T.test("data bar border: search finds it by data bar and by border", function()
     local _, ns = stub.LoadPlugin({ module = true })
+    ns.Daylight.SetOwn("databar.look", "daylight")
     ns.Workspace.Open("general")
     local S = ns.Workspace.Window().search
     local function found(text)

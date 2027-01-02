@@ -47,6 +47,6 @@ end, { "chat" }, {
     { "^Visibility / ", "Daylight UI's own setting" },
     { "^Appearance / Borders and background / ", "with PenUltimate UI's windows off, the whispers' beside the chat, and none is open here" },
     { "^Appearance / Opacity / Overall", "all of the chat's", all = true }, { "^Appearance / Opacity / Accents", "all its accents'", all = true },
-    { "^Appearance / Opacity / Supporting", "the older look's tints, each the alpha that gives its color", 0.117 },
+    { "^Appearance / Opacity / Inner lines", "the older look's tints, each the alpha that gives its color", 0.117 },
     { "^Appearance / Typing field / Highlight tint", "how much of the highlight is in the ground's color; no layer of its own" },
     { "Icon opacity", "ChatIcons.lua gives the icons the value as it is" }, { "Window border opacity", "the older look's; ChatPanel.lua gives the value on" } })

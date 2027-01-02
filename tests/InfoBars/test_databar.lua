@@ -5,7 +5,7 @@ local A = require("angled")
 -- PenUltimate UI on Daylight UI's data bar (PenUltimateUI/InfoBars/DataBar.lua, WorkspaceDataBar.lua; docs/tasks/databar-page.yaml): the line's form, thickness,
 -- color and opacity, the length, the place, and Daylight UI's line back when PenUltimate UI or the bar is off or a plugin claims it.
 
-local LINE = "Line and border"
+local LINE = "Look"
 
 local function clean() T.eq(#stub.errors, 0, tostring(stub.errors[1])) end
 
@@ -444,7 +444,7 @@ T.test("data bar: opening each section of the page changes no saved setting of D
     general.frameLocks, general.frameGroups = nil, nil
     local function all() return whole(general) .. whole(w.DUI.DB.Positions()) .. whole(w.DUI:GetModule("InfoPanel").db) end
     local before = all()
-    for _, tab in ipairs({ "Bar", LINE, "Slots", "Box", "Fade" }) do
+    for _, tab in ipairs({ "Bar", LINE, "Slots", "Fade" }) do
         w:open("databar", tab)
         stub.RunTimers()
         for _, e in ipairs(w:controls()) do

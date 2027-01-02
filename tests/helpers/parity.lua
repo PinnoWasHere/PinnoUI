@@ -450,13 +450,14 @@ local function same(a, b, tol)
     return a == b
 end
 
--- The properties a and b differ in, as words. tol: px a place may differ by.
+-- The properties a and b differ in, as words. tol: px a place may differ by. A corner is where two edges meet, each up to tol
+-- off, so it may be off by twice that.
 local function unlike(a, b, tol)
     local out = {}
     if a.lost or b.lost then return { "unresolved" } end
     if a.kind ~= b.kind then return { "kind" } end
     for _, k in ipairs(FIELDS) do
-        local t = PX[k] and tol or k == "share" and SHARE or REST
+        local t = k == "corners" and 2 * tol or PX[k] and tol or k == "share" and SHARE or REST
         if not same(a[k], b[k], t) then out[#out + 1] = WORD[k] or k end
     end
     local m, n = a.masks or {}, b.masks or {}
@@ -575,6 +576,20 @@ function P.Match(a, b, tol)
     end
     restacked(both, out)
     return out
+end
+
+-- All a list of pieces shows, as one text: equal texts are drawn the same. What a setting must change (effects.lua).
+function P.Signature(pieces)
+    local t = {}
+    for i, p in ipairs(pieces) do
+        local l = { p.name:gsub("%[%d+%]", "[]"), p.kind }
+        for _, k in ipairs(FIELDS) do l[#l + 1] = show(p[k]) end
+        for _, m in ipairs(p.masks or {}) do l[#l + 1] = show(m) end
+        l[#l + 1] = p.stack and p.stack[1] .. "." .. p.stack[2] or ""
+        t[i] = table.concat(l, " ")
+    end
+    table.sort(t)
+    return table.concat(t, "\n")
 end
 
 -- Differences d as lines, at most n of them.

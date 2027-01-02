@@ -3537,7 +3537,7 @@ end
 
 -- A tracker objective's progress bar (Style.Bar): its fill in the class pair and its empty part in the
 -- track layer. Daylight UI colors the fill through the bar itself (SetStatusBarColor), which is heard as
--- a write to the fill.
+-- a write to the fill. The fill has the player's own color where one is picked (Q.BarPair).
 local fillOf = setmetatable({}, WEAK)               -- tracker bar -> its fill
 
 local function onBarColor(bar, ...)
@@ -3563,14 +3563,18 @@ end
 local function dressTrackerBar(bar)
     local t = type(bar) == "table" and Q.BarFill(bar)
     if not t then return end
-    fillOf[bar] = t
-    if not MX.HookOnce(bar, "SetStatusBarColor", onBarColor) then return end
-    local ok, file = guard(t.GetTexture, t)
-    check(keep(t, Q.PaintTrackerBar, bar))
-    mark(t, "color", "questrow", fillBack, ok and file or nil, Q.PaintTrackerBar, bar)
-    local v = values.fill
-    check(quietly(Q.PlainBar, bar))
-    check(quietly(Render.PaintPair, t, v.pair[2], v.pair[1], shown(v)))
+    if Q.BarPair() then
+        giveBack(t, "color")
+    else
+        fillOf[bar] = t
+        if not MX.HookOnce(bar, "SetStatusBarColor", onBarColor) then return end
+        local ok, file = guard(t.GetTexture, t)
+        check(keep(t, Q.PaintTrackerBar, bar))
+        mark(t, "color", "questrow", fillBack, ok and file or nil, Q.PaintTrackerBar, bar)
+        local v = values.fill
+        check(quietly(Q.PlainBar, bar))
+        check(quietly(Render.PaintPair, t, v.pair[2], v.pair[1], shown(v)))
+    end
     local back = Q.BarBack(bar)
     if back then stand(back, "questrow", qlayer("track")) end
 end

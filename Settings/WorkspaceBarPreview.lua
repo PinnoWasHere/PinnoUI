@@ -70,7 +70,7 @@ function BP.Bar() return bar end
 function BP.Icons() return icons end
 
 -- The bar and its buttons, for a click on them (WorkspaceReveal.lua).
-function BP.Panel(add) add(bar and bar.holder) end
+function BP.Panel(add) if ActionBars.Panelled() then add(bar and bar.holder) end end
 function BP.Buttons(add)
     for _, b in ipairs(bar and bar.buttons or {}) do add(b) end
 end

@@ -5,12 +5,12 @@ local stub = require("stub")
 -- its preview is dimmed with the off note under it. Edits made while off reach the store and
 -- the preview and never start the live frames.
 
--- Retail has no druid form bars and no flight timer, so no page for either. It alone has boss frames.
+-- Retail has no druid form bars, no flight timer and no carriers' frames (Carriers.STAYS), so no page for any of them. It alone has boss frames.
 local RETAIL = os.getenv("PENULTIMATEUI_GAME") == "retail"
-local GONE = RETAIL and 1 or 0
+local GONE = RETAIL and 2 or 0
 
 local function pages(list)
-    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", ""):gsub(" arena", " arena boss")) or list
+    return RETAIL and (list:gsub(" druidbars", ""):gsub(" flight", ""):gsub(" arena", " boss")) or list
 end
 
 local ORDER = pages("general profiles life allunits player target targettarget focus focustarget pet arena party raid healermana portraits totems druidbars actionbars cooldowns plates personal procs combattext buffs minimap databar datatexts xp meters"
@@ -174,7 +174,7 @@ T.test("C9: the Player's \"Show cast bar\" and \"Show swing timer\" carry their 
     -- "Show cast bar"/"Show swing timer" default on; the first click here turns each off
     -- (a no-op on the native switch, which is already false) so the next two clicks exercise
     -- the native switch's own on/off transition from a known starting point.
-    local castOn = find(ns, 6, "Show cast bar")
+    local castOn = find(ns, 5, "Show cast bar")
     -- The player frame is already live (load() turns it on), so Daylight UI's own
     -- player.enabled already reads false (PenUltimate UI stands in for it); the cast bar switch
     -- must leave that exactly as it found it.
@@ -188,7 +188,7 @@ T.test("C9: the Player's \"Show cast bar\" and \"Show swing timer\" carry their 
 
     -- Retail has no swing timer, so its page has no switch for one.
     if not RETAIL then
-        local swingOn = find(ns, 7, "Show swing timer")
+        local swingOn = find(ns, 6, "Show swing timer")
         click(swingOn)
         click(swingOn)
         T.eq(setting(DUI, "UnitFrames", "swing.enabled"), true, "stood in")
@@ -205,7 +205,7 @@ T.test("C9: the Target's \"Show cast bar\" carries its own Daylight UI switch, a
     DUI:Set("UnitFrames", "targetCastbar.enabled", false)
     ns.Workspace.Open("target")
 
-    local castOn = find(ns, 6, "Show cast bar")
+    local castOn = find(ns, 5, "Show cast bar")
     click(castOn)
     click(castOn)
     T.eq(setting(DUI, "UnitFrames", "targetCastbar.enabled"), true, "stood in")
@@ -239,7 +239,7 @@ T.test("C9: every module with a switch shows it in the header, reading its store
             T.isnil(win.switch, id .. ": no switch")
         end
     end
-    T.eq(seen, 27, "every module but Global appearance has one")
+    T.eq(seen, RETAIL and 26 or 27, "every module but Global appearance has one")
     ns.Workspace.Close()
 end)
 
@@ -282,15 +282,15 @@ T.test("C9: edits while the Player is off reach the store and the preview, never
         return layout(...)
     end
 
-    local width = find(ns, 2, "Width")
+    local width = find(ns, 1, "Width")
     T.truthy(width, "the Width control")
     local before = ns.Layout.Peek("player") and ns.Layout.Peek("player").w
     width.o.set((before or 240) + 20)
     T.eq(ns.Layout.Peek("player").w, (before or 240) + 20, "the store takes the edit")
     T.truthy(drew > 0, "the preview draws it")
 
-    -- Every control of the first seven tabs writes its own value back; none builds the live frame.
-    for tab = 1, 7 do
+    -- Every control of its tabs writes its own value back; none builds the live frame.
+    for tab = 1, #ns.Workspace.TabLabels("player") do
         ns.Workspace.SelectTab(tab)
         for _, row in ipairs(ns.Workspace.Window().page.rows) do
             for _, c in ipairs(row.controls or {}) do
@@ -337,7 +337,7 @@ T.test("header switch: one per module, no page-row copy, no label, a gap to the 
         end
         W.Close()
     end
-    T.eq(seen, 28, "the modules with a header switch")
+    T.eq(seen, RETAIL and 27 or 28, "the modules with a header switch")
 end)
 
 T.test("header switch: at the smallest window the title and switch keep the gap", function()

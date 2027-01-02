@@ -198,7 +198,7 @@ T.test("pet page: every layer it draws has its color, opacity and size, each cha
     local _, ns = load({ on = "pet", pet = beast() })
     local labels, swept = W.sweep(ns, "pet", "PenUltimate UI pet")
     for _, label in ipairs({ "PenUltimate UI pet", "Width (px)", "Height (px)", "Scale %", "Border color",
-        "Border opacity", "Border thickness (px)", "Bloom opacity", "Hatch color", "Hatch opacity (%)",
+        "Border opacity", "Border thickness (px)", "Bloom opacity", "Diagonal line color", "Diagonal line opacity (%)",
         "Name color", "Name opacity (%)", "Name size (px)", "Percent color", "Percent size (px)", "Show power",
         "Power height (px)", "Power fill opacity (%)", "Show happiness", "Happiness size (px)", "Unhappy color",
         "Content color", "Happy color", "Happiness opacity (%)" }) do

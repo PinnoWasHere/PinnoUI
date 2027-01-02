@@ -64,7 +64,7 @@ end
 T.test("search fix: Enter before the pages are read gives the keyboard back at once and still opens the row", function()
     local _, win, S = open()
     S.edit:SetFocus()
-    S.edit:SetText("target bloom softness")
+    S.edit:SetText("target crest size")
     key(S, "ENTER")
     T.falsy(S.edit:HasFocus(), "the keyboard is the game's while it waits")
     T.eq(win.shown, "general")
@@ -82,7 +82,7 @@ T.test("search fix: a pending Enter ends with the search cleared, another page p
         ns.Workspace.Pick("general")
         S.index = ns.WorkspaceSearch.NewIndex(S.o.group)
         S.edit:SetFocus()
-        S.edit:SetText("target bloom softness")
+        S.edit:SetText("target crest size")
         key(S, "ENTER")
         T.truthy(S.entered, "fixture: pending")
         act()
@@ -208,7 +208,7 @@ end
 
 T.test("search fix: the UI hidden and shown keeps the search as it was, and clearing it gives the page back whole", function()
     local ns, win, S = open("player")
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     win.scroll:SetVerticalScroll(40)
     local whole = center(win)
     T.truthy(whole:find("true true true true true 40", 1, true), "fixture: " .. whole)
@@ -231,7 +231,7 @@ end)
 T.test("search fix: a pending Enter outlives the UI hidden and shown", function()
     local _, win, S = open()
     S.edit:SetFocus()
-    S.edit:SetText("target bloom softness")
+    S.edit:SetText("target crest size")
     key(S, "ENTER")
     UIParent:Hide()
     UIParent:Show()
@@ -251,7 +251,7 @@ end)
 
 T.test("search fix: the window hidden and shown past Open has its page whole", function()
     local ns, win, S = open("player")
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     win.scroll:SetVerticalScroll(40)
     local whole = center(win)
     search(S, "opacity")
@@ -267,7 +267,7 @@ T.test("search fix: at 150 ms a frame and longer the pages are read and a pendin
     for _, dt in ipairs({ 0.15, 0.4 }) do
         local _, win, S = open()
         S.edit:SetFocus()
-        S.edit:SetText("target bloom softness")
+        S.edit:SetText("target crest size")
         key(S, "ENTER")
         local n = frames(S.driver, 400, dt)
         T.truthy(n < 400 and not S.index:Busy(), dt .. ": still reading")
@@ -291,12 +291,12 @@ end)
 
 T.test("search fix: a disabled row is found by the reason it shows, not by the description it does not", function()
     local ns, _, S = open()
-    search(S, "square end")
-    local flip
-    for _, row in ipairs(S.results) do if row.place.id == "target" and row.label == "Flip the rail" then flip = row end end
-    T.truthy(flip, "Target's Flip the rail")
+    search(S, "side-by-side row only")
+    local shut
+    for _, row in ipairs(S.results) do if row.place.id == "target" and row.label == "Gap between cast and power" then shut = row end end
+    T.truthy(shut, "Target's Gap between cast and power")
 
-    local row = found(ns, S, where(ns, flip))
+    local row = found(ns, S, where(ns, shut))
     local l
     for _, x in ipairs(S.index.tips or {}) do if x.row == row then l = x end end
     T.truthy(l, "its tooltip is read again")
@@ -307,7 +307,7 @@ T.test("search fix: a disabled row is found by the reason it shows, not by the d
     for _, r in ipairs(S.results) do T.truthy(r ~= row, "enabled, the reason is gone") end
     S.edit:SetText("zebra")
     T.eq(S.results[1], row, "and the description is there")
-    S.edit:SetText("flip the rail target")
+    S.edit:SetText("gap between cast target")
     S:Changed()
     T.eq(S.results[1], row, "a changing tooltip does not take away a row found by its name")
 end)
@@ -329,7 +329,7 @@ end)
 
 T.test("search fix: a press opens the row it was on when the list moves before the release", function()
     local ns, win, S = open()
-    search(S, "bloom softness")
+    search(S, "border opacity")
     local row, other = S.results[1], nil
     for _, r in ipairs(S.results) do if r.place.id ~= row.place.id then other = r break end end
     local b = slotOf(S, row)

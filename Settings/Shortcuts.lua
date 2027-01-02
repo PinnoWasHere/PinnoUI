@@ -23,7 +23,7 @@ Shortcuts.PLACES = {
     ["qol.bg"] = "life/battlegrounds", ["qol.bgcount"] = "life/battlegrounds", ["procs.anchor"] = "procs/every",
     ["combattext.hits"] = "combattext/messages", ["combattext.heals"] = "combattext/messages", ["combattext.notes"] = "combattext/messages",
     ["actionbars.bagBar"] = "actionbars/menus", ["actionbars.microMenu"] = "actionbars/menus", ["actionbars.totemtimers"] = "totems/timers",
-    ["unitframes.druidBars"] = "druidbars/layout", ["unitframes.personal"] = "personal/shows", ["unitframes.leader"] = "allunits/leader",
+    ["unitframes.druidBars"] = "druidbars/layout", ["unitframes.personal"] = "personal/shows", ["unitframes.leader"] = "allunits/range",
     ["unitframes.raidPets"] = "raid/pets", ["unitframes.combo"] = "target/combo", ["unitframes.pull"] = "banners/pull",
 
     ["plugin.PenUltimateUI.combattext.hurt"] = "combattext/text", ["plugin.PenUltimateUI.combattext.heal"] = "combattext/text",

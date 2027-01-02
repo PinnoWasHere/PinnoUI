@@ -54,6 +54,7 @@ function M.sweep(name, tabs)
     local ns, inst = load(name)
     inst.Set("showPower", true)
     inst.Set("showPowerText", true)
+    if tabs and not tabs.Rail then inst.Set("rail.on", false) end     -- the Text tab's name stands in the body then
     local checks, found = 0, {}
     W.visit(ns, name, function(c, tab)
         local o = c.o

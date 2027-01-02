@@ -1,5 +1,18 @@
 # PenUltimate UI 0.1.0
 
+- The Player and Target pages lost the settings that changed nothing on the comic look: the old presets, the first health body, power strip and cast bar with their colors, borders and accents, and second copies of the nameplate's combo points. A row that waits for another shows once that one is on, so a glow's size comes with the glow. What you had set is kept with your profile.
+- Every other unit frame's page, Party and Raid included, shows a setting only while it changes something: a part's colors and sizes come once the part is on. On the Boss page, Low health, the percent's own color and the Current target outline work at once, without a reload.
+- The Experience bar's page shows the settings of the look you picked, and a border's, shadow's, bloom's or tick's once it is on.
+- The Data bar page shows the settings of the look you picked, all on one Look section. Before, two sections did nothing while the comic look was on.
+- The Quest log page lost Background opacity, which changed nothing while PenUltimate UI draws that background. It follows Global appearance.
+- The quest tracker's own title, objective and progress bar colors work on PenUltimate UI's tracker, and its preview shows them. The heading and zone colors that the badges and tags cover are off the page.
+- On All unit frames, Range and Leader tools share one section, and the cast bar settings for bars Daylight UI no longer draws are gone.
+- Settings show only where they change something: the action bars' panel settings once a bar has a background, the border thickness once a button or icon wears that border, the threat window's width and scale while it stands free, and the nameplates' low health track on the plates that have one.
+- On Global appearance, Enemy nameplates and Druid bars, a layer's color, size and place come once its opacity is above 0. On the Gradients page the interrupt colors come with Interrupt colors.
+- The swing timer's and the totem timers' settings say "box" where they said "housing".
+- Retail has no PvP frames page any more: Daylight UI draws those frames there.
+- Settings have plain names: nothing is called V2, Quiet Helpful or Ivory Pulse any more.
+- Boxes, buttons, window insides and tooltips no longer lose the comic look at some logins. It could happen by chance when a buff icon was the first thing PenUltimate UI checked.
 - PenUltimate UI has an icon in the game's AddOns list, a gold P, and says what it is: "Daylight UI, but it's a comic book."
 - A new logo in the settings window and the first-time setup, over the edge of the header. The page list starts a little lower.
 - PinnoUI is called PenUltimate UI now. Your settings, frame places and shared profiles come along, also from PinlineUI. If the old addon is still on, PenUltimate UI waits and asks to turn it off.

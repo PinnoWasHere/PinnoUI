@@ -94,7 +94,7 @@ T.test("setting rows: a row of Daylight UI's pages is read once inside KeepRows 
     local DUI, ns = world()
     local D = ns.Daylight
     local row
-    for _, card in ipairs(D.Rows.Cards("InfoPanel.panel")) do
+    for _, card in ipairs(D.Rows.Cards("Chat.chat")) do
         for _, r in ipairs(card.rows) do
             local info = D.Rows.Read(r)
             if not row and info and info.type == "toggle" and not info.hidden and not info.disabled then row = r end

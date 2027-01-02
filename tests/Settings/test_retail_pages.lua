@@ -15,6 +15,7 @@ T.test("settings pages: what only Forever has is offered on Forever alone", func
     T.eq(labels(w.ns, "player")["Swing timer"] == true, not RETAIL, "Player / Swing timer")
     T.eq(labels(w.ns, "target")["Combo points"] == true, not RETAIL, "Target / Combo points")
     T.eq(listed.druidbars == true, not RETAIL, "Druid bars")
+    T.eq(listed.arena == true, not RETAIL, "PvP frames")
     T.eq(listed.flight == true, not RETAIL, "Flight timer")
 end)
 

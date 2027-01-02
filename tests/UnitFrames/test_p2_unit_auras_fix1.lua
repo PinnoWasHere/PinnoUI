@@ -102,7 +102,7 @@ local HALO = { "Dispel and purge halo", "Aura halo opacity", "Aura halo size (px
 local function labels(ns, page)
     ns.Workspace.Open(page)
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     win = ns.Workspace.Window()
     local out = {}
     for _, row in ipairs(win.page.rows) do

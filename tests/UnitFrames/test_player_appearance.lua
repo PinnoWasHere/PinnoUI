@@ -1126,7 +1126,7 @@ end)
 local function appearanceControl(ns, label)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     for _, row in ipairs(ns.Workspace.Window().page.rows) do
         for _, c in ipairs(row.controls or {}) do
             if type(c) == "table" and c.label and T.label(c) == label then return c end
@@ -1134,7 +1134,7 @@ local function appearanceControl(ns, label)
     end
 end
 
-T.test("player textures: each picker lists every PenUltimate UI material and every SharedMedia bar, health's curated three first", function()
+T.test("player textures: each picker lists every PenUltimate UI material and every SharedMedia bar", function()
     local ok, err = pcall(function()
         local _, ns = load({ before = function()
             _G.LibStub = function(name)
@@ -1150,18 +1150,12 @@ T.test("player textures: each picker lists every PenUltimate UI material and eve
         local want = {}
         for _, c in ipairs(ns.Media.BarChoices()) do want[#want + 1] = c[1] end
         T.truthy(#want >= #ns.Media.MATERIALS + 2, "materials and both bars")
-        for _, label in ipairs({ "Health material", "Health background texture", "Power texture", "Power track texture" }) do
+        for _, label in ipairs({ "Bar texture", "Power bar texture" }) do
             local c = appearanceControl(ns, label)
             T.truthy(c, label .. " is on the page")
             local got = {}
             for _, ch in ipairs(c.o.choices()) do got[ch[1]] = true end
             for _, key in ipairs(want) do T.truthy(got[key], label .. " offers " .. key) end
-        end
-        local health = appearanceControl(ns, "Health material").o.choices()
-        T.eq(health[1][1] .. " " .. health[2][1] .. " " .. health[3][1], "Porcelain SoftRelief Flat", "curated first")
-        local missing = appearanceControl(ns, "Health background texture").o.choices()
-        for _, ch in ipairs(missing) do
-            if ch[1] == "Porcelain" then T.eq(ch[3], ns.Media.Backs.Porcelain, "Porcelain previews its background field") end
         end
         ns.Workspace.Close()
     end)

@@ -741,6 +741,15 @@ local function oneColor(stops)
     return a
 end
 
+-- Whether any state of settings s fills its strip with more than one color.
+function PT.Blends(s)
+    if s["castFill.source"] == "custom" then return false end
+    for _, g in pairs(PT.STATE_GROUP) do
+        if s[g .. ".on"] ~= false and not oneColor({ s[g .. ".color1"], s[g .. ".color2"], s[g .. ".color3"] }) then return true end
+    end
+    return false
+end
+
 -- Whether an interrupt on a bar of settings s shatters.
 function PT.Shatters(s)
     return PT.Ivory(s) and onKey(s, "castShatter.on") and (s["castShatter.alpha"] or 0) > 0 and (s["castShatter.size"] or 0) > 0

@@ -40,9 +40,9 @@ local function passes(g, unit, a)
     if not cand then return true end
 
     -- A spell list reads harmful auras on an enemy and helpful ones on a friend alone
-    -- (CanApplyIdentityCandidateFilters).
+    -- (CanApplyIdentityCandidateFilters). One the game never keeps secret (a.neverSecret, as Exhaustion is) passes on anybody.
 
-    if a.harmful ~= (unit.canAssist == true) then
+    if a.neverSecret or a.harmful ~= (unit.canAssist == true) then
         if cand.excludeSpellIDs and cand.excludeSpellIDs[a.spellId] then return false end
         if cand.includeSpellIDs and not cand.includeSpellIDs[a.spellId] then return false end
     elseif cand.includeSpellIDs then

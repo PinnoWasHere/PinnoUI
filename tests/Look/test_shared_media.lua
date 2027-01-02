@@ -357,25 +357,3 @@ T.test("shared media: the Reputation preview wears the experience bar's texture"
     end)
 end)
 
-T.test("shared media: a background saved as Pinline.Porcelain keeps its fill file, and its menu shows that file", function()
-    with({}, function(_, ns)
-        local P, M = ns.Player, ns.Media
-        ns.Daylight.SetOwn("player.enabled", true)
-        P.Set("architecture", "porcelain")
-        for _, case in ipairs({ { "missing.texture", "Health background texture", "health" }, { "track.texture", "Power track texture", "power" } }) do
-            P.Set(case[1], "lsm:Pinline.Porcelain")
-            stub.RunTimers()
-            local c
-            for _, tab in ipairs({ "Health", "Power", "Appearance", "Body", "Colors" }) do c = c or openControl(ns, "player", tab, case[2]) end
-            T.truthy(c, case[2])
-            local files = {}
-            for _, ch in ipairs(c.o.choices()) do files[ch[1]] = ch[3] end
-            T.eq(files[c.o.get()], M.Bars.Porcelain, "the entry of the pick")
-            T.eq(P.Frame()[case[3]].back:GetTexture(), M.Bars.Porcelain, "drawn")
-            T.eq(files.Porcelain, M.Backs.Porcelain, "Porcelain itself is its background field")
-            P.Set(case[1], "Porcelain")
-            T.eq(count(c.o.choices())["Comic Porcelain fill"], nil, "gone once another is picked")
-        end
-        ns.Workspace.Close()
-    end)
-end)

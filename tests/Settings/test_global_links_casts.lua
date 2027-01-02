@@ -412,10 +412,7 @@ T.test("cast links: every linked setting of a cast page has a tagged row, for bo
             local other = p[3] == "castTime" and "^castSpell%." or "^castTime%."
             if k:find("^cast") and (id == "party" or not k:find(other) or k == "castTime.stateInk") then want = want + 1 end
         end
-
-        -- The fill's source is a row of each look.
-
-        T.eq(n, want + (id == "party" and 0 or 1), id .. ": a tag for each link")
+        T.eq(n, want, id .. ": a tag for each link")
         ns.Workspace.Close()
     end
 
@@ -491,6 +488,12 @@ end
 local function pairWorlds(fn)
     for _, live in ipairs({ true, false }) do
         local _, ns = load({ on = live and { "player", "target", "focus" } or {}, party = live })
+
+        -- A layer at opacity 0 has no color row.
+
+        for _, id in ipairs(IDS) do
+            for _, k in ipairs({ "castBloom", "castGlow", "castEdge" }) do put(ns, id, k .. ".alpha", 0.5) end
+        end
         fn(ns, live and "live" or "not running")
         clean()
     end

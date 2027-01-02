@@ -840,8 +840,8 @@ T.test("meter: corner legs and weights are followed settings; schema 5 drops the
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do if c and c.label then seen[T.label(c)] = true end end
     end
-    for _, l in ipairs({ "Primary reach", "Primary corner length", "Secondary corner length", "Primary corner weight",
-                         "Secondary corner weight" }) do T.truthy(seen[l], l .. " on Appearance") end
+    for _, l in ipairs({ "Main corner width", "Main corner height", "Other corner height", "Main corner thickness",
+                         "Other corner thickness" }) do T.truthy(seen[l], l .. " on Appearance") end
     ns.Workspace.Close()
 end)
 

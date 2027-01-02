@@ -78,7 +78,7 @@ for _, c in ipairs(Media.PORTRAIT_COLLECTIONS) do COLLECTIONS[#COLLECTIONS + 1] 
 COLLECTIONS = list(COLLECTIONS)
 local FALLBACKS = list({ { "face", "The game's portrait" }, { "empty", "Empty frame" }, { "hide", "No portrait" } })
 local SHAPES = list({ { "round", "Round" }, { "square", "Square" }, { "bevel", "Beveled" } })
-local EDGES = list({ { "ink", "Black ink" }, { "class", "Class color" }, { "graphite", "Graphite" }, { "ivory", "Ivory" }, { "custom", "Custom" } })
+local EDGES = list({ { "ink", "Black ink" }, { "class", "Class color" }, { "graphite", "Graphite" }, { "ivory", "Cream" }, { "custom", "Custom" } })
 local SIDES = list({ { "left", "Left" }, { "right", "Right" } })
 local ALIGNS = list({ { "top", "On the bar's top edge" }, { "center", "Centered on the bar" } })
 
@@ -86,10 +86,12 @@ local function beveled() return Portrait.Get("shape") == "bevel" end
 local function notBeveled() return not beveled() end
 local function notCustom() return Portrait.Get("edgeSource") ~= "custom" end
 
+local FRAMES = ns.Carriers.STAYS and "player, target and party frames" or "player, target, party and PvP frames"
+
 local function switch(parent)
     local get, set, reset = own("enabled")
     return Controls.Check(parent, { label = "PenUltimate UI portraits",
-        desc = "Class portraits beside PenUltimate UI's player, target, party and PvP frames. They show while those frames "
+        desc = "Class portraits beside PenUltimate UI's " .. FRAMES .. ". They show while those frames "
             .. "are on. Off takes them away.",
         get = function() return get() == true end, set = function(v) set(v == true) end, reset = reset })
 end
@@ -105,8 +107,8 @@ local general = B.rows({
     "Shape",
     { seal("Shape", "shape", SHAPES), amount("Bevel size (px)", "cut", 0.5, notBeveled),
       check("Mirror on the left", "mirror", "A portrait left of its frame cuts the opposite corners. The art is never flipped.", notBeveled) },
-    "Housing",
-    { swatch("Housing color", "housingColor"), percent("Housing opacity (%)", "housingAlpha") },
+    "Backing",
+    { swatch("Backing color", "housingColor"), percent("Backing opacity (%)", "housingAlpha") },
     "Edge",
     { seal("Edge color", "edgeSource", EDGES), swatch("Edge custom color", "edgeColor", notCustom),
       percent("Edge opacity (%)", "edgeAlpha") },
@@ -141,19 +143,23 @@ local drawTarget, targetInputs = GP.PortraitTarget()
 local drawCarriers, buildCarriers, carrierInputs = ns.WorkspaceCarriers.PreviewOf(".portraits", GP.PortraitSettings)
 local group = GP.Party("portraits.party", GP.PortraitSettings)
 
+local tabs = {
+    { id = "general", label = "General", rows = general, specimen = GP.DrawArt, build = GP.BuildArt,
+        preview = { note = "Class art and a creature, at the player's size.", parts = GP.ART_PARTS } },
+    { id = "player", label = "Player", rows = pictureRows("player", ns.Player), specimen = drawPlayer,
+        preview = playerInputs },
+    { id = "target", label = "Target", rows = pictureRows("target", ns.WorkspacePlayer.Facade(ns.Player.Target)), specimen = drawTarget,
+        preview = targetInputs },
+    GP.Tabs(group, GP.PARTY, { { id = "party", label = "Party", rows = B.rows(unitRows("party", check("Show on party members", "party"))) } })[1],
+}
+if not ns.Carriers.STAYS then
+    table.insert(tabs, 4, { id = "arena", label = "PvP frames", rows = B.rows(unitRows("arena", check("Show on the PvP frames", "arena"))), specimen = drawCarriers, build = buildCarriers,
+        preview = carrierInputs })
+end
+
 Workspace.AddModule({
     id = "portraits", label = "Portraits",
     enabled = "portraits.enabled", switch = switch,
-    subtitle = "Class portraits beside the player, target, party and PvP frames",
-    tabs = {
-        { id = "general", label = "General", rows = general, specimen = GP.DrawArt, build = GP.BuildArt,
-            preview = { note = "Class art and a creature, at the player's size.", parts = GP.ART_PARTS } },
-        { id = "player", label = "Player", rows = pictureRows("player", ns.Player), specimen = drawPlayer,
-            preview = playerInputs },
-        { id = "target", label = "Target", rows = pictureRows("target", ns.WorkspacePlayer.Facade(ns.Player.Target)), specimen = drawTarget,
-            preview = targetInputs },
-        { id = "arena", label = "PvP frames", rows = B.rows(unitRows("arena", check("Show on the PvP frames", "arena"))), specimen = drawCarriers, build = buildCarriers,
-            preview = carrierInputs },
-        GP.Tabs(group, GP.PARTY, { { id = "party", label = "Party", rows = B.rows(unitRows("party", check("Show on party members", "party"))) } })[1],
-    },
+    subtitle = "Class portraits beside the " .. FRAMES,
+    tabs = tabs,
 })

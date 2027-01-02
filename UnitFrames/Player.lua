@@ -4825,6 +4825,7 @@ function Player.New(o)
         end
         local t, alpha = f.text[name], st[name .. ".alpha"]
         Render.TextColor(t, ink, alpha)
+        if name == "percent" and D.lowHealthWarn then f.percentInk, curves.lowHealth = { ink = ink, from = from }, nil end
 
         if fades then Render.TextGradient(t, from, ink, alpha) end
 
@@ -5133,18 +5134,23 @@ function Player.New(o)
         if type(p) == "nil" then return t.percent:Hide() end
         if f.percentContrast then Render.TextColor(t.percent, percentInk(p), st["percent.alpha"]) end
         if D.lowHealthWarn then
-            -- The game's own curve colors the percent even where its value is hidden, as a
-            -- plain(p) compare never could in a real fight; only without a curve (no
-            -- C_CurveUtil) does this fall back to one, safe since plain(p) guards it.
-            if not curves.lowHealth then
-                local at = st["percent.lowAt"] / 100 + 1e-7
-                curves.lowHealth = colorCurve({ { 0, st["percent.lowColor"] }, { at, Style.COMIC.white } }, true)
+            -- The game's own curve colors the percent even where its value is hidden. Without one (no C_CurveUtil) only a
+            -- plain percent can be told low. Over the line the percent wears its own ink, a gradient's both ends.
+            local ink, from = f.percentInk.ink, f.percentInk.from
+            local ends = curves.lowHealth
+            if not ends then
+                local low, at = st["percent.lowColor"], st["percent.lowAt"] / 100 + 1e-7
+                ends = { ink = colorCurve({ { 0, low }, { at, ink } }, true), from = from and colorCurve({ { 0, low }, { at, from } }, true) }
+                curves.lowHealth = ends
             end
-            local col = healthColor(curves.lowHealth)
+            local col, first = healthColor(ends.ink), healthColor(ends.from)
+            if not col and plain(p) then
+                local low = p <= st["percent.lowAt"] and st["percent.lowColor"]
+                col, first = low or ink, not low and from or nil
+            end
             if col then
                 Render.TextColor(t.percent, col, st["percent.alpha"])
-            elseif plain(p) and p <= st["percent.lowAt"] then
-                Render.TextColor(t.percent, st["percent.lowColor"], st["percent.alpha"])
+                Render.TextGradient(t.percent, first, col, st["percent.alpha"])
             end
         end
         t.percent:SetFormattedText(st.percentSign and "%.0f%%" or "%.0f", p)

@@ -234,6 +234,7 @@ T.test("held rows: the Tooltips page, while PenUltimate UI draws the border", fu
     T.eq(ns.Tooltips.State(), "on")
     local BORDER = "classBorder borderGradient qualityBorder cardLight frameStyle.heavyBorder frameStyle.borderAlpha frameStyle.borderColor"
     all(DUI, "Tooltip.tooltip", "gray", "General > Global appearance > Panels", BORDER)
+    all(DUI, "Tooltip.tooltip", "live", "A card has a health bar of its own", "healthBar barHeight barGradient")
     all(DUI, "Tooltip.tooltip", "live", nil, "frameStyle.global frameStyle.borderPx frameStyle.cornerPx frameStyle.shadowAlpha frameStyle.windowAlpha cardWash")
     ns.Daylight.SetOwn("tooltips.enabled", false)
     settle()
@@ -280,6 +281,15 @@ T.test("held rows: the Nameplates pages", function()
     all(DUI, "Nameplates.target", "live", nil, "targetStyle")
 end)
 
+T.test("held rows: the quest log's background opacity, while PenUltimate UI draws that background", function()
+    local DUI, ns = require("quests_world").load()
+    for _, on in ipairs({ true, false }) do
+        ns.Daylight.SetOwn("windows.enabled", on)
+        settle()
+        all(DUI, "Quests.map", on and "gray" or "live", on and "Global appearance > Panels" or nil, "journalOpacity")
+    end
+end)
+
 T.test("held rows: with PenUltimate UI off every row is as Daylight UI has it", function()
     local DUI, ns = world()
     ns.Daylight.SetOwn("enabled", false)
@@ -321,4 +331,44 @@ T.test("held rows: every place the words name is a page and a section of PenUlti
         end
     end
     T.truthy(seen > 60, "rows with a place: " .. seen)
+end)
+
+T.test("held rows: the quest tracker's box and headings, while PenUltimate UI draws them", function()
+    local DUI, ns = require("quests_world").load()
+    DUI:Set("Quests", "box", true)
+    for _, mode in ipairs({ "headerMode", "headerLineMode", "zoneMode" }) do DUI:Set("Quests", "colors." .. mode, "custom") end
+    for _, on in ipairs({ true, false }) do
+        ns.Daylight.SetOwn("windows.enabled", on)
+        settle()
+        all(DUI, "Quests.tracker", on and "gray" or "live", on and "Global appearance > Panels" or nil, "frameStyle.global")
+        all(DUI, "Quests.colors", on and "gray" or "live", on and "Windows > Windows > Quest tracker" or nil, "colors.headerMode colors.header colors.headerLineMode colors.zone")
+        all(DUI, "Quests.colors", "live", nil, "colors.titleMode colors.objective colors.count colors.done colors.barMode")
+    end
+end)
+
+T.test("held rows: the info panel's box, which is Daylight UI's experience bar's", function()
+    local DUI, ns = world()
+    all(DUI, "InfoPanel.panel", "gray", "Info & Chat > Experience bar > Appearance", "frameStyle.global")
+    ns.Daylight.SetOwn("xp.enabled", false)
+    settle()
+    all(DUI, "InfoPanel.panel", "live", nil, "fade.mode")
+    local state = row(DUI, "InfoPanel.panel", "frameStyle.global")
+    T.eq(state, "live")
+end)
+
+T.test("held rows: the unit frames' colors, and those a frame reads once it has Daylight UI's prediction colors", function()
+    local DUI, ns = world()
+    DUI:Set("UnitFrames", "personal.enabled", false)
+    for _, unit in ipairs({ "player", "target", "targettarget", "focus", "focustarget", "pet", "party", "raid", "boss", "arena" }) do
+        if DUI:Get("UnitFrames", unit .. ".enabled") then DUI:Set("UnitFrames", unit .. ".enabled", false) end
+    end
+    for _, key in ipairs({ "player", "target", "party" }) do ns.Daylight.SetOwn(key .. ".enabled", true) end
+    settle()
+    local HEALS = "colors.healColor colors.absorbColor"
+    all(DUI, "UnitFrames.colors", "gray", "Unit frames > Player frame > Appearance", HEALS .. " colors.ghostDelay")
+    all(DUI, "UnitFrames.colors", "gray", "Unit frames > Party > States", "colors.dead colors.offline")
+    all(DUI, "UnitFrames.colors", "live", nil, "colors.tapped colors.overheal")
+    T.truthy(ns.Player.Target.Set("predict.source", "daylight"))
+    all(DUI, "UnitFrames.colors", "live", nil, HEALS)
+    all(DUI, "UnitFrames.colors", "gray", "Unit frames > Player frame > Appearance", "colors.ghostDelay")
 end)

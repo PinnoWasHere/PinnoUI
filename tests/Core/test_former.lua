@@ -20,6 +20,21 @@ T.test("former: a filled former default goes, so the setting follows the new one
     T.eq(next(party), nil, "nothing of the old look is left")
 end)
 
+T.test("former: a frame with the first body takes the present one, and another power strip stays", function()
+    local player = { architecture = "porcelain", ["cast.look"] = "porcelain", ["power.look"] = "porcelain" }
+    local target = { ["power.look"] = "D", ["power.inset.h"] = 9 }
+    local s = { comic = 1, instances = { player = player, target = target } }
+    local ns = world(s)
+    for _, key in ipairs({ "architecture", "cast.look", "power.look" }) do
+        T.eq(rawget(player, key), nil, key)
+        T.eq(player.retired[key], "porcelain", key .. " is kept aside")
+    end
+    T.eq(target["power.look"] .. target["power.inset.h"], "D9")
+    player.architecture = "porcelain"
+    ns.Former.Bring(s)
+    T.eq(player.architecture, "porcelain", "once for each profile")
+end)
+
 T.test("former: what the player set stays exactly", function()
     local s = { instances = { party = { ["percent.size"] = 21, width = 300 }, player = { w = 290 } },
         portraits = { partySize = 60 } }

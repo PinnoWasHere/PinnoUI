@@ -28,8 +28,8 @@ end
 local FADE = { { "^Visibility / Fade", "the whole part's; Daylight UI's fade takes it as it is" } }
 
 test("nameplates", with(parity("plates", { points = true, module = true }), function(ns) ns.Daylight.SetOwn("plates.hatch", true) end), { "plates" }, {
-    { "Well opacity", "Daylight UI's own background is back at 0%, as its description says", 1, 0.8 },
-    { "Face opacity", "Daylight UI's own health color is back at 0%, as its description says", 1, 1 },
+    { "Background opacity", "Daylight UI's own background is back at 0%, as its description says", 1, 0.8 },
+    { "Health bar opacity", "Daylight UI's own health color is back at 0%, as its description says", 1, 1 },
     { "Crest opacity", "Daylight UI's own mark is back at 0%, as its description says", 1, 1 },
     { "Threat fill opacity", "Plates.lua draws the face at it in a group" }, { "Quest color opacity", "Daylight UI's own health color is back at 0%, as with the face's", 1, 1 },
 }, nil, { "General", "Body", "Rail", "Combo points" })

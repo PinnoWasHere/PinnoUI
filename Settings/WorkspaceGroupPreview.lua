@@ -481,7 +481,7 @@ GP.PARTY = {
     health = { page = "party", section = "body", row = "Remaining health" },
     power = { page = "party", section = "power", row = "Remaining power" },
     rail = { page = "party", section = "rail", row = "Name" },
-    cast = { page = "party", section = "cast", row = "Ivory Pulse" },
+    cast = { page = "party", section = "cast", row = "Cast bar" },
     buffs = { page = "party", section = "auras", row = "Buffs" },
     debuffs = { page = "party", section = "auras", row = "Debuffs" },
     control = { page = "party", section = "auras", row = "Crowd control" },

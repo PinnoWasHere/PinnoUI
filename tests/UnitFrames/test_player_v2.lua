@@ -494,13 +494,13 @@ end
 local function appearance(ns)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     stub.RunTimers()
     win = ns.Workspace.Window()
     local out = {}
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do
-            if type(c) == "table" and labelOf(c) then out[labelOf(c)] = out[labelOf(c)] or c end
+            if type(c) == "table" and labelOf(c) and not (c.o and c.o.hidden and c.o.hidden()) then out[labelOf(c)] = out[labelOf(c)] or c end
         end
     end
     return out
@@ -510,13 +510,13 @@ end
 local function sections(ns)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     win = ns.Workspace.Window()
     local out, section = {}, nil
     for _, row in ipairs(win.page.rows) do
         if row.section then section = row.section.heading:GetText() end
         for _, c in ipairs(row.controls or {}) do
-            if type(c) == "table" and labelOf(c) then out[#out + 1] = { section, c } end
+            if type(c) == "table" and labelOf(c) and not (c.o and c.o.hidden and c.o.hidden()) then out[#out + 1] = { section, c } end
         end
     end
     return out
@@ -526,51 +526,65 @@ end
 local EDGE = { ["plate.color"] = "Combat edge color", ["plate.alpha"] = "Combat edge opacity", ["plate.x"] = "Combat edge X (px)",
     ["plate.y"] = "Combat edge Y (px)" }
 
-T.test("player v2 page: every material row is on the Appearance tab, bound to its key, in its own range", function()
+-- What turns every layer on, each in a color of its own.
+local LIT = { ["health.source"] = "custom", ["glow.source"] = "custom", ["bloom.source"] = "custom", ["border.source"] = "custom",
+    ["identity.source"] = "custom", ["tone.source"] = "custom", ["glow.strength"] = 50, ["identity.kind"] = "underline", ["texture.kind"] = "grain",
+    ["bloom.alpha"] = 0.5, ["shadow.alpha"] = 0.5, ["tone.alpha"] = 0.5, ["fade.alpha"] = 0.5, ["shine.alpha"] = 0.5, ["slant.alpha"] = 0.5,
+    ["keyline.alpha"] = 0.5, ["plate.alpha"] = 0.5, ["border.alpha"] = 0.5, ["identity.alpha"] = 0.5 }
+local FILLS = { "chromatic", "dark", "both", "value" }
+
+T.test("player v2 page: every material row is on the page once it does something, bound to its key, in its own range", function()
     local _, ns = load()
-    local c = appearance(ns)
     local W, P = ns.Workspace, ns.Player
+    local function labelFor(name) return EDGE[name] or W.MATERIAL_LABELS[name] end
+    P.Reset("glow.strength")                    -- the former look stores one
+    local first, lit = appearance(ns), {}
+    for k, v in pairs(LIT) do T.truthy(P.Set(k, v), k) end
+    for _, mode in ipairs(FILLS) do
+        T.truthy(P.Set("health.mode", mode))
+        local c = appearance(ns)
+        for _, p in ipairs(ns.Style.MATERIAL_PROPS) do
+            local ctl = c[labelFor(p[1])]
+            if ctl then
+                lit[p[1]] = true
+                T.falsy(ctl.o.disabled(), p[1] .. " live")
+                T.truthy(ctl.o.reset, p[1] .. " has a reset mark")
+                if type(p[4]) == "table" and p[4].lo then
+                    T.eq(ctl.o.min, p[4].lo * (ctl.o.max / p[4].hi), p[1] .. ": the setting's own range, nothing raised")
+                end
+            end
+        end
+    end
     for _, p in ipairs(ns.Style.MATERIAL_PROPS) do
-        local ctl = c[W.MATERIAL_LABELS[p[1]]] or c[EDGE[p[1]]]
-        T.truthy(ctl, "a control for " .. p[1])
-        T.truthy(ctl.o.reset, p[1] .. " has a reset mark")
-        if W.MATERIAL_WHEN[p[1]] then
-            T.truthy(ctl.o.disabled(), p[1] .. " waits for its condition")
-        else
-            T.falsy(ctl.o.disabled(), p[1] .. " live under V2")
-        end
-        if type(p[4]) == "table" and p[4].lo then
-            local k = ctl.o.max / p[4].hi
-            T.eq(ctl.o.min, p[4].lo * k, p[1] .. ": the setting's own range, nothing raised")
-        end
+        T.truthy(lit[p[1]], "a control for " .. p[1])
+        if not W.MATERIAL_WHEN[p[1]] then T.truthy(first[labelFor(p[1])], p[1] .. " is always there") end
     end
-    for _, kv in ipairs({ { "health.source", "custom" }, { "glow.source", "custom" }, { "bloom.source", "custom" },
-        { "border.source", "custom" }, { "identity.source", "custom" }, { "tone.source", "custom" }, { "health.mode", "value" } }) do
-        T.truthy(P.Set(kv[1], kv[2]))
-    end
-    for name in pairs(W.MATERIAL_WHEN) do
-        T.falsy(c[W.MATERIAL_LABELS[name]].o.disabled(), name .. " live once its condition holds")
-    end
-    T.truthy(c["Architecture"], "the architecture choice")
+    T.falsy(first["Vibrancy color"], "a layer at 0 has no details on the page")
+    T.truthy(first["Vibrancy %"], "but the slider that turns it on is")
+    T.falsy(first["Low health"], "nor has a fill that is not picked")
     ns.Workspace.Close()
 end)
 
 T.test("player v2 page: every layer with a color has its color control in its own section", function()
     local _, ns = load()
     local want = {
-        ["V2 fill"] = { "Chromatic colors", "Chromatic start color", "Chromatic end color", "Dark fill color",
-            "Both start color", "Both middle color", "Low health", "Half health", "Full health" },
-        ["V2 background"] = { "Health background color", "Health background opacity" },
-        ["V2 ghost"] = { "Ghost color" }, ["V2 vibrancy"] = { "Vibrancy color", "Custom vibrancy color" },
-        ["V2 bloom"] = { "Bloom color", "Custom bloom color" }, ["V2 shadow"] = { "Shadow color", "Shadow opacity" },
-        ["V2 identity stroke"] = { "Identity color", "Custom identity color" },
-        ["V2 border"] = { "Border color", "Custom border color", "Border opacity", "Hit flash color", "Heal flash color" },
-        ["V2 angle"] = { "Angle size (px)" },
+        ["Health fill"] = { "Fill colors", "Custom fill color", "Gradient end color", "Dark fill color",
+            "Three colors start", "Three colors middle", "Low health", "Half health", "Full health" },
+        ["Health background"] = { "Health background color", "Health background opacity" },
+        ["Health ghost"] = { "Ghost color" }, ["Health vibrancy"] = { "Vibrancy color", "Custom vibrancy color" },
+        ["Health bloom"] = { "Bloom color", "Custom bloom color" }, ["Health shadow"] = { "Shadow color", "Shadow opacity" },
+        ["Health class line"] = { "Class line color", "Custom class line color" },
+        ["Health border"] = { "Border color", "Custom border color", "Border opacity", "Hit flash color", "Heal flash color" },
+        ["Health angle"] = { "Angle size (px)" },
     }
     local at = {}
-    for _, e in ipairs(sections(ns)) do
-        local label = labelOf(e[2])
-        at[label] = at[label] or e[1]
+    for k, v in pairs(LIT) do T.truthy(ns.Player.Set(k, v), k) end
+    for _, mode in ipairs(FILLS) do
+        ns.Player.Set("health.mode", mode)
+        for _, e in ipairs(sections(ns)) do
+            local label = labelOf(e[2])
+            at[label] = at[label] or e[1]
+        end
     end
     for section, labels in pairs(want) do
         for _, label in ipairs(labels) do T.eq(at[label], section, label) end
@@ -578,14 +592,15 @@ T.test("player v2 page: every layer with a color has its color control in its ow
     ns.Workspace.Close()
 end)
 
-T.test("player v2 page: the V2 border's and background's color and opacity change what is drawn", function()
+T.test("player v2 page: the border's and background's color and opacity change what is drawn", function()
     local _, ns = load()
     local P, f = ns.Player, ns.Player.Frame()
     local c = appearance(ns)
     local m = f.health.material
     T.truthy(near3(f.material.border.color, ns.Style.M028.classes.DRUID[1]), "the class color by default")
-    T.truthy(c["Custom border color"].o.disabled(), "the custom color waits for its source")
+    T.falsy(c["Custom border color"], "the custom color waits for its source")
     ns.Controls.Set(c["Border color"], "custom")
+    c = appearance(ns)
     ns.Controls.Set(c["Custom border color"], { 0.2, 0.4, 0.6 })
     T.truthy(near3(f.material.border.color, { 0.2, 0.4, 0.6 }), "the border drawn in the new color")
     local shown = 0
@@ -602,44 +617,32 @@ T.test("player v2 page: the V2 border's and background's color and opacity chang
     T.truthy(near3({ f.health.back:GetVertexColor() }, { 0.3, 0.1, 0.1 }), "the well in the new color")
     ns.Controls.Set(c["Health background opacity"], 50)
     T.eq(select(4, f.health.back:GetVertexColor()), 0.5, "the well at half")
-    T.truthy(c["Custom border color"].o.reset and not c["Custom border color"].o.disabled(), "live under V2, with its reset")
+    T.truthy(c["Custom border color"].o.reset and not c["Custom border color"].o.disabled(), "live, with its reset")
     local raw = ns.Layout.Peek("player")
     T.truthy(near3(raw["border.color"], { 0.2, 0.4, 0.6 }), "the one shared key, border.color")
-    T.truthy(P.Set("architecture", "porcelain"))
-    c = appearance(ns)
-    T.truthy(c["Custom border color"].o.disabled(), "the V2 row rests under Porcelain")
-    local live = 0
-    for _, e in ipairs(sections(ns)) do
-        if labelOf(e[2]) == "Border color" and not e[2].o.disabled() then live = live + 1 end
-    end
-    T.eq(live, 1, "Porcelain's own row live, one per body")
     ns.Workspace.Close()
 end)
 
-T.test("player v2 page: each control's effect, persistence, reset, and a value kept across a switch", function()
+T.test("player v2 page: each control's effect, persistence and reset", function()
     local _, ns = load()
     local P, f = ns.Player, ns.Player.Frame()
-    local c = appearance(ns)
-    ns.Controls.Set(c["Vibrancy %"], 80)
+    local function put(label, v) ns.Controls.Set(appearance(ns)[label], v) end
+    put("Vibrancy %", 80)
     T.eq(f.material.glow, 80, "the glow drawn at 80")
     T.eq(rawget(ns.Layout.Peek("player"), "glow.strength"), 80, "stored")
-    ns.Controls.Set(c["Fill"], "both")
-    T.eq(f.material.mode, "both", "the Both fill drawn")
+    put("Fill", "both")
+    T.eq(f.material.mode, "both", "the three colors drawn")
     T.truthy(f.health.material.lo:IsShown(), "its pieces")
-    ns.Controls.Set(c["Angle size (px)"], 6)
+    put("Angle size (px)", 6)
     T.eq(f.material.cut, 6, "a 6 px angle")
-    ns.Controls.Set(c["Identity stroke"], "spine")
+    put("Class line", "spine")
     T.eq(f.material.identity.kind, "spine")
-    ns.Controls.Set(c["Ghost wait"], 1.5)
+    put("Ghost wait", 1.5)
     T.eq(P.Settings()["ghost.delay"], 1.5)
-    ns.Controls.Set(c["Architecture"], "porcelain")
-    T.falsy(c["Angle size (px)"].o.disabled() == false, "the V2 rows rest under Porcelain")
-    ns.Controls.Set(c["Architecture"], "v2")
     local st = P.Settings()
-    T.eq(st["glow.strength"], 80, "kept across the switch")
     T.eq(st["health.cut"], 6)
     T.eq(st["health.mode"], "both")
-    c["Vibrancy %"].o.reset.run()
+    appearance(ns)["Vibrancy %"].o.reset.run()
     T.isnil(rawget(ns.Layout.Peek("player"), "glow.strength"), "reset: follows its default again")
     T.eq(f.material.glow, 0, "none, as shipped")
     ns.Workspace.Close()
@@ -811,7 +814,7 @@ local function strokeAlpha(m, prefix)
     return most
 end
 
-T.test("player v2 F6: the identity stroke's opacity is the setting's, exactly", function()
+T.test("player v2 F6: the class line's opacity is the setting's, exactly", function()
     local _, ns = load()
     local P, f = ns.Player, ns.Player.Frame()
     T.truthy(P.Set("identity.weight", 2))
@@ -844,6 +847,7 @@ end)
 T.test("player v2 F8: leaving a number field unedited writes nothing; fields show their precision", function()
     local _, ns = load()
     local P = ns.Player
+    T.truthy(P.Set("texture.kind", "grain"))
     local c = appearance(ns)
     T.eq(c["Grain opacity"].field:GetText(), "6.5", "the curated 6.5% reads 6.5")
     local function snapshot()
@@ -862,13 +866,6 @@ T.test("player v2 F8: leaving a number field unedited writes nothing; fields sho
         end
     end
     T.truthy(n >= 10, "fields tried: " .. n)
-    T.truthy(P.Set("border.size", 0.5))
-    T.truthy(P.Set("architecture", "porcelain"))
-    c = appearance(ns)
-    local step = c["Border thickness"]
-    T.eq(step.field:GetText(), "0.5", "Porcelain's stepper shows 0.5")
-    step.field:GetScript("OnEditFocusLost")(step.field)
-    T.eq(P.Settings()["border.size"], 0.5, "and leaving it keeps 0.5")
     ns.Workspace.Close()
 end)
 
@@ -998,22 +995,6 @@ T.test("player v2: switching bodies back and forth mid-hold, mid-fade and mid-fl
     end)
     stub.timeTimers, stub.timeAnimations, stub.AlphaRule = nil, nil, nil
     if not ok then error(err, 0) end
-end)
-
-T.test("player v2: every Appearance control is live under its body or off in place with its reason", function()
-    local _, ns = load()
-    local P = ns.Player
-    local c = appearance(ns)
-    local function off(label) return c[label].o.disabled() end
-    T.truthy(off("Health color") and c["Health color"].o.reason():find("Porcelain"), "Porcelain's health color off, said why")
-    T.truthy(off("Signature") and off("Health material") and off("Class tint"), "Porcelain's own rows off")
-    T.falsy(off("Saturation %") or off("Brightness %") or off("Health fill opacity"), "the shared rows live")
-    T.falsy(off("Vibrancy %"), "V2's rows live")
-    T.truthy(P.Set("architecture", "porcelain"))
-    c = appearance(ns)
-    T.truthy(off("Vibrancy %") and c["Vibrancy %"].o.reason():find("V2"), "V2's rows off under Porcelain, said why")
-    T.falsy(off("Health color") or off("Signature"), "Porcelain's rows live")
-    ns.Workspace.Close()
 end)
 
 -- == The size rule (owner, 2026-12-12) ==
@@ -1160,6 +1141,7 @@ end)
 T.test("player page: the text X and Y sliders show the selected text's offset and move it live while held", function()
     local DUI, ns = load()
     local P, f = ns.Player, ns.Player.Frame()
+    T.truthy(P.Set("rail.on", false))           -- the rail shows the name in its own text
     local c = appearance(ns)
     local X, Y, pick = c["X"], c["Y"], c["Text"]
     local function at(fs) local _, _, _, x, y = fs:GetPoint(1) return x, y end
@@ -1210,17 +1192,17 @@ T.test("player page: the text X and Y sliders show the selected text's offset an
     ns.Workspace.Close()
 end)
 
-T.test("player v2 page: Chromatic colors shows Porcelain's other health sources as the class pair they draw", function()
+T.test("player v2 page: Fill colors shows a stored source of the earlier look as the class colors it draws", function()
     local _, ns = load()
     local P = ns.Player
     local c = appearance(ns)
     T.truthy(P.Set("health.source", "neutral"))
-    T.eq(c["Chromatic colors"].o.get(), "class", "neutral draws the class pair under V2")
+    T.eq(c["Fill colors"].o.get(), "class", "neutral draws the class pair")
     T.truthy(P.Set("health.source", "value"))
-    T.eq(c["Chromatic colors"].o.get(), "class")
+    T.eq(c["Fill colors"].o.get(), "class")
     local lo = ends(ns.Player.Frame().health:GetStatusBarTexture())
     T.truthy(near3(lo, ns.Style.M028.classes.DRUID[1]), "and draws it")
-    T.falsy(c["Chromatic colors"].o.reset.isDefault(), "a stored value keeps its reset mark")
+    T.falsy(c["Fill colors"].o.reset.isDefault(), "a stored value keeps its reset mark")
     ns.Workspace.Close()
 end)
 
@@ -1328,21 +1310,23 @@ T.test("player v2 predictions: own colors with secret amounts: the amounts reach
     T.near(select(2, color(p.absorbs)), 0.5, 1e-9)
 end)
 
-T.test("player v2 page: a V2 predictions section holds the source, a color and an opacity for each layer, and the heal look", function()
-    local _, ns = load()
+T.test("player v2 page: the Predictions section holds the source, a color and an opacity for each layer, and the heal look", function()
+    local DUI, ns = load()
+    DUI:Set("UnitFrames", "colors.ownHealPaint", "custom")
+    DUI:Set("UnitFrames", "colors.healAbsorbs", true)
     local want = { "Prediction colors", "Incoming heal look", "Incoming heals", "Incoming heals opacity", "Your heals",
         "Your heals opacity", "Absorbs", "Absorbs opacity", "Overshield", "Overshield opacity", "Heal absorbs",
         "Heal absorbs opacity" }
-    local live, dead = {}, {}
+    local live, seen = {}, {}
     for _, e in ipairs(sections(ns)) do
         local label = labelOf(e[2])
         local off = e[2].o.disabled and e[2].o.disabled()
-        if e[1] == "V2 predictions" then live[label] = not off end
-        if e[1] == "Colors" then dead[label] = off end
+        if e[1] == "Predictions" then live[label] = not off end
+        seen[label] = (seen[label] or 0) + 1
     end
     for _, label in ipairs(want) do
-        T.truthy(live[label], label .. ": live in V2 predictions")
-        T.truthy(dead[label] ~= false, label .. ": the Colors row is off under V2")
+        T.truthy(live[label], label .. ": live in Predictions")
+        T.eq(seen[label], 1, label .. ": one row")
     end
     local c = appearance(ns)
     ns.Controls.Set(c["Absorbs opacity"], 40)

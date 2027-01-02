@@ -224,6 +224,7 @@ T.test("target rails corrections: a stored rank source shows the body's color in
     local inst = ns.Player.Target
     local st = ns.Layout.Peek("target")
     st["rail.border.source"], st["rail.glow.source"] = "rank", "rank"
+    st["rail.glow.alpha"] = 0.5                 -- a glow at 0 has no color row
     ns.Workspace.Open("target")
     local found = {}
     local win = ns.Workspace.Window()

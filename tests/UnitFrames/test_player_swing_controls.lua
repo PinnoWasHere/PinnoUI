@@ -163,7 +163,7 @@ local SCENES = {
 local function controls(ns)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(7)
+    ns.Workspace.SelectTab(6)
     win = ns.Workspace.Window()
     local out = {}
     for _, row in ipairs(win.page.rows) do
@@ -252,7 +252,9 @@ for _, state in ipairs(STATES) do
         local bad = {}
         for _, e in ipairs(list) do
             local c = e.c
-            if c.o.disabled and c.o.disabled() then
+            if c.o.hidden and c.o.hidden() then
+                -- Not on the page in this state.
+            elseif c.o.disabled and c.o.disabled() then
                 local why = c.o.reason and c.o.reason()
                 if not (type(why) == "string" and #why > 10) then bad[#bad + 1] = e.label .. " (off, no reason)" end
                 if acts(ns, c, snapshot(ns), 1) then bad[#bad + 1] = e.label .. " (off, yet it changes the drawing)" end

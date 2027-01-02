@@ -8,20 +8,13 @@ local M = {}
 
 M.FADED = { { "Fade / Faded opacity$", "how far the whole part fades out; Daylight UI's fade takes it as it is" } }
 M.CHANNEL = {
-    { "^Cast bar / Ticks, hatch and fault line / ", "only in a channel or a failed cast; the Party's cast bar has the same painter (test_opacity_groups.lua)" },
+    { "^Cast bar / Ticks, diagonal lines and crack / ", "only in a channel or a failed cast; the Party's cast bar has the same painter (test_opacity_groups.lua)" },
     { "^Cast bar / Interrupt shatter / ", "only on an interrupted cast; the Party's cast bar has the same painter (test_opacity_groups.lua)" },
 }
-M.PORCELAIN_CAST = { { "^Cast bar / Fill / ", "the other cast look's" }, { "^Cast bar / Track and border / ", "the other cast look's" },
-    { "^Cast bar / Tracer and head / ", "the other cast look's" } }
-M.SIGNATURE = { { "^Cast bar / Signature on its own / ", "rests until the cast bar stands alone; the swing timer's has the same painter" } }
 M.GHOST = { { "[Gg]host opacity", "shows only from a hit until it has gone (test_player_v2.lua, test_player_power.lua)" } }
 M.OVERSHIELD = { { "Overshield opacity$", "the sample has none; Player.lua gives Render.ShieldGlow the value as it is" } }
 M.APPEARANCE = {
     M.GHOST[1],
-    { "^Appearance / Power inset / Power inner glow opacity", "a blur is under 1 all through; its softness is the setting beside it", 0.972 },
-    { "^Appearance / Colors / Power track opacity", "the other body's; measured there" },
-    { "^Appearance / Colors / Incoming heals opacity", "the other body's; measured there" },
-    { "^Appearance / Accents / ", "the other body's; measured there" },
 }
 
 -- One list of lists.
@@ -33,7 +26,7 @@ end
 
 local INSIDE = { { "^Text / Name inside the body", "needs the rail off; the pet's, with no rail, has the same painter" } }
 M.SECONDARY = { targettarget = M.join(M.OVERSHIELD, M.GHOST, INSIDE), focustarget = M.join(M.OVERSHIELD, M.GHOST, INSIDE), pet = M.join(M.OVERSHIELD, M.GHOST),
-    focus = M.join(M.FADED, M.OVERSHIELD, M.GHOST, M.CHANNEL, M.PORCELAIN_CAST, M.SIGNATURE, INSIDE,
+    focus = M.join(M.FADED, M.OVERSHIELD, M.GHOST, M.CHANNEL, INSIDE,
         { { "^Cast bar / Fade / Opacity", "the whole bar's; Daylight UI's fade takes it as it is" } }) }
 
 -- A world with your own heals and heal absorbs drawn, as Daylight UI's rows for them turn them on.

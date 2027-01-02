@@ -2497,8 +2497,14 @@ function Workspace.Binder(o)
                     out[#out + 1] = { note = Controls.Note(page.child, { text = entry.note }) }
                 else
                     local list = {}
-                    for i = 1, 3 do list[i] = entry[i] and entry[i](page.child) or false end
-                    out[#out + 1] = { controls = list }
+                    for i = 1, 3 do
+                        local c = entry[i] and entry[i](page.child)
+                        if c then list[#list + 1] = c end
+                    end
+                    if #list > 0 then
+                        for i = #list + 1, 3 do list[i] = false end
+                        out[#out + 1] = { controls = list }
+                    end
                 end
             end
             return out
@@ -2507,6 +2513,9 @@ function Workspace.Binder(o)
 
     return B
 end
+
+-- Stored value v draws something: a number over 0. A secret one is never compared.
+function Workspace.Over0(v) return not secret(v) and type(v) == "number" and v > 0 end
 
 -- A control made by make, shown only while on() holds: one that would change nothing takes no row.
 function Workspace.ShownWhen(on, make)
@@ -2531,16 +2540,99 @@ function Workspace.ShownRows(on, list)
     return out
 end
 
--- == The V2 material's settings (Style.MATERIAL_PROPS) ==
+-- Whether the prediction layers of note draw: your own heals while All units gives them one color, heal absorbs while
+-- its switch is on.
+function Workspace.PredictionOn(note)
+    if note == "yours" then return ns.Daylight.Setting("UnitFrames", "colors.ownHealPaint") == "custom" end
+    if note == "healAbsorbs" then return ns.Daylight.Setting("UnitFrames", "colors.healAbsorbs") == true end
+    return true
+end
+local LAYERS = { heals = { "predictHeals" }, ownHeals = { "predictHeals", "yours" }, healAbsorbs = { "predictHeals", "healAbsorbs" },
+    absorbs = { "predictAbsorbs" }, overshield = { "predictAbsorbs" } }
+
+-- == What a group's rows wait for ==
+
+-- Parts of a layer that draw without it.
+local ALONE = { alpha = true, on = true, count = true, fillAlpha = true, grain = true }
+local ROWS = { buff = true, debuff = true, cc = true, private = true }
+
+-- Whether an icon row of settings s shows times, at anchor at when given.
+local function timed(s, at)
+    for _, kind in ipairs({ "buff", "debuff", "cc" }) do
+        local anchor = s[kind .. ".anchor"] or "center"
+        if Workspace.Over0(s[kind .. ".count"]) and s[kind .. ".timer"] ~= false and (not at or anchor == at) then return true end
+    end
+    return false
+end
+
+-- Whether setting key of the Party's or a raid's settings s (specs: their kinds) changes anything as they stand: a layer's
+-- color, size and place wait for its opacity, its opacity for its size, and a part with a switch for that switch.
+function Workspace.Draws(specs, s, key)
+    local over = Workspace.Over0
+    if key:find("^cast") and key ~= "cast.on" and specs["cast.on"] and s["cast.on"] ~= true then return false end
+    if key == "auras.join" then
+        for _, kind in ipairs({ "buff", "debuff" }) do
+            if not over(s[kind .. ".count"]) or s[kind .. ".anchor"] ~= "tile" then return false end
+        end
+        return true
+    end
+    if key == "castFace.stop" then
+        for _, state in ipairs(ns.PlayerTiming.STATES) do
+            local color = ns.PlayerTiming.STATE_GROUP[state] .. ".color"
+            local a, m, z = s[color .. 1], s[color .. 2], s[color .. 3]
+            for i = 1, 3 do if a[i] ~= m[i] or m[i] ~= z[i] then return true end end
+        end
+        return false
+    end
+    if key == "auraInk.debuffTime" then return s["debuff.timer"] == true and over(s["debuff.count"]) end
+    if key == "auraInk.buffTime" then return over(s["buff.count"]) end
+    if key == "auraPaper.color" or key == "auraPaper.alpha" then return timed(s) end
+    if key == "auraPaper.tag" or key == "auraPaper.text" then return timed(s, "tile") end
+    local g, part = key:match("^(.+)%.([^.]+)$")
+    if not g then return true end
+    if g == "predict" then
+        local l = LAYERS[(part:gsub("Alpha$", ""))]
+        if not l then return s.predictHeals == true or part == "source" and s.predictAbsorbs == true end
+        return s[l[1]] == true and Workspace.PredictionOn(l[2]) and (part:find("Alpha$") ~= nil or over(s[key .. "Alpha"]))
+    end
+    if g == "auraEdge" and not over(s["buff.count"]) then return false end
+    if g == "stripe" then return over(s["fill.grain"]) end
+    if g == "rail.divider" and s["rail.level.on"] ~= true then return false end
+    if part == "dark" then return s[g .. ".source"] == "classdark" end
+    if specs[g .. ".shadow"] and part:find("^shadow.") then
+        if s[g .. ".shadow"] ~= true then return false end
+        if part ~= "shadowAlpha" and not over(s[g .. ".shadowAlpha"]) then return false end
+    end
+    if part ~= "on" and specs[g .. ".on"] == "switch" and s[g .. ".on"] ~= true then return false end
+    if ROWS[g] then
+        local n, at = s[g .. ".count"], s[g .. ".anchor"]
+        if part ~= "count" and not over(n) then return false end
+        if part == "color" then return over(s[g .. ".wellAlpha"]) end
+        if part == "side" then return at == "tile" end
+        if part == "gap" then return at ~= "center" and at ~= "corner" end
+        if (g == "cc" or g == "private") and (part == "grow" or part == "spacing") then return n > 1 end
+    end
+    if g == "dispel" and part ~= "size" then return true end
+    local function none(k)
+        local spec = specs[k]
+        return type(spec) == "table" and spec.lo == 0 and not over(s[k])
+    end
+    local faint, thin = none(g .. ".alpha"), none(g .. ".size")
+    if part == "on" and faint then return s[key] ~= true end
+    if part == "alpha" then return not thin or faint end
+    return ALONE[part] or not faint and (part == "size" or not thin)
+end
+
+-- == The body material's settings (Style.MATERIAL_PROPS) ==
 
 -- Labels, choices, sections and tooltips for the material's settings, by name. Wording for the
 -- ghost's style is Daylight UI's (Options.lua v2.8.4 colors.ghostDrain); the background's is the
 -- owner's (2026-12-12). The blurred fill at the fill's edge is the internal vibrancy (Study 028;
 -- its keys stay glow.*), the halo around the body the bloom.
 Workspace.MATERIAL_LABELS = {
-    cut = "Angle size (px)", tail = "Other end's angle (px)", mode = "Fill", source = "Chromatic colors", custom = "Chromatic start color",
-    custom2 = "Chromatic end color", dark = "Dark fill color", both1 = "Both start color",
-    both2 = "Both middle color", bothAt = "Both middle at %", low = "Low health", mid = "Half health",
+    cut = "Angle size (px)", tail = "Other end's angle (px)", mode = "Fill", source = "Fill colors", custom = "Custom fill color",
+    custom2 = "Gradient end color", dark = "Dark fill color", both1 = "Three colors start",
+    both2 = "Three colors middle", bothAt = "Three colors middle at %", low = "Low health", mid = "Half health",
     high = "Full health",
     ["missing.color"] = "Health background color", ["missing.alpha"] = "Health background opacity",
     ["ghost.on"] = "Ghost", ["ghost.color"] = "Ghost color", ["ghost.alpha"] = "Ghost opacity",
@@ -2552,9 +2644,9 @@ Workspace.MATERIAL_LABELS = {
     ["shadow.alpha"] = "Shadow opacity", ["shadow.color"] = "Shadow color", ["shadow.softness"] = "Shadow softness (px)",
     ["shadow.spread"] = "Shadow spread (px)", ["shadow.x"] = "Shadow X (px)", ["shadow.y"] = "Shadow Y (px)",
     ["fill.texture"] = "Bar texture", ["texture.kind"] = "Texture", ["texture.grainAlpha"] = "Grain opacity",
-    ["identity.kind"] = "Identity stroke", ["identity.source"] = "Identity color",
-    ["identity.custom"] = "Custom identity color", ["identity.alpha"] = "Identity opacity",
-    ["identity.weight"] = "Identity weight (px)",
+    ["identity.kind"] = "Class line", ["identity.source"] = "Class line color",
+    ["identity.custom"] = "Custom class line color", ["identity.alpha"] = "Class line opacity",
+    ["identity.weight"] = "Class line thickness (px)",
     ["tone.source"] = "Dots color", ["tone.custom"] = "Custom dots color", ["tone.alpha"] = "Dots opacity",
     ["tone.pitch"] = "Dots spacing (px)", ["fade.alpha"] = "Lost health dots opacity",
     ["fade.width"] = "Lost health dots width (px)",
@@ -2570,7 +2662,7 @@ Workspace.MATERIAL_LABELS = {
     ["border.healColor"] = "Heal flash color", ["border.healFade"] = "Heal flash fade (ms)",
 }
 Workspace.MATERIAL_CHOICES = {
-    mode = { { "solid", "Solid" }, { "chromatic", "Chromatic" }, { "dark", "Dark" }, { "both", "Both" }, { "value", "By health" } },
+    mode = { { "solid", "Solid" }, { "chromatic", "Gradient" }, { "dark", "Dark" }, { "both", "Three colors" }, { "value", "By health" } },
     source = { { "class", "Class colors" }, { "custom", "Custom colors" } },
     ["ghost.style"] = { { "drain", "Draining down" }, { "fade", "Fading out" } },
     ["glow.source"] = { { "auto", "Fill's end color" }, { "custom", "Custom color" } },
@@ -2582,13 +2674,13 @@ Workspace.MATERIAL_CHOICES = {
     ["identity.source"] = { { "auto", "Automatic" }, { "cream", "Cream" }, { "custom", "Custom color" } },
 }
 Workspace.MATERIAL_SECTIONS = { health = "Fill", missing = "Background", ghost = "Ghost", glow = "Vibrancy",
-    bloom = "Bloom", shadow = "Shadow", texture = "Texture", identity = "Identity stroke",
+    bloom = "Bloom", shadow = "Shadow", texture = "Texture", identity = "Class line",
     dots = "Printed dots", shine = "Shine", slant = "End line", keyline = "Outer line", plate = "Offset print", border = "Border" }
 Workspace.MATERIAL_SECTION_OF = { cut = "Angle", tail = "Angle" }
 Workspace.MATERIAL_TIPS = {
     cut = "The angle cut off the bar's top left end. 0 is square.",
     tail = "The angle cut off the bar's other end. 0 is square.",
-    source = "Chromatic's gradient: your class's pair, or your own start and end colors.",
+    source = "The fill's colors: the class's, or your own. Your own is also where a gradient starts.",
     ["missing.alpha"] = "How solid the empty part of the health bar is. Lower lets the world show through it.",
     ["glow.strength"] = "A soft blur of the fill inside the bar, seen past the fill's edge. 0 draws none.",
     ["bloom.alpha"] = "The soft halo around the whole bar. It stays at zero health. 0 draws none.",
@@ -2615,19 +2707,41 @@ Workspace.MATERIAL_TIPS = {
     ["border.healFade"] = "How long the heal flash takes to fade back to the border. 0 draws no flash.",
 }
 
--- What a material dropdown shows for a stored value, by name: the health color's source is
--- shared with Porcelain, whose other values draw the class pair under V2.
+-- What a material dropdown shows for a stored value, by name: every source of the
+-- health color but "custom" draws the class pair.
 Workspace.MATERIAL_SHOW = { source = function(v) return v == "custom" and "custom" or "class" end }
 
--- When a material row is live, by name: get(name) reads another of the material's settings. The
--- custom colors wait for their source, the by-health colors for the By health fill.
-local function byName(name) return function(get) return get(name) == "custom" end end
+-- When a material row shows, by name: get(name) reads another of the material's settings. A row that would change nothing
+-- now is not on the page: a layer's details while the layer is at 0 or off, a custom color while its source is another,
+-- and the colors of a fill that is not picked.
+local function drawn(key) return function(get) return Workspace.Over0(get(key)) end end
+local function switched(key) return function(get) return get(key) ~= false end end
 local function filled(mode) return function(get) return get("mode") == mode end end
+local function paired(get) return get("mode") ~= "dark" and get("mode") ~= "value" end
+local function also(on, source) return function(get) return on(get) and get(source) == "custom" end end
+local function line(get) return get("identity.kind") ~= "none" and Workspace.Over0(get("identity.alpha")) end
 Workspace.MATERIAL_WHEN = {
-    custom = byName("source"), custom2 = function(get) return get("source") == "custom" and get("mode") ~= "solid" end, ["glow.custom"] = byName("glow.source"),
-    ["bloom.custom"] = byName("bloom.source"), ["identity.custom"] = byName("identity.source"), ["border.color"] = byName("border.source"),
-    ["tone.custom"] = byName("tone.source"), low = filled("value"), mid = filled("value"), high = filled("value"),
+    source = paired, custom = also(paired, "source"),
+    custom2 = function(get) return get("source") == "custom" and get("mode") == "chromatic" end,
+    dark = filled("dark"), both1 = filled("both"), both2 = filled("both"), bothAt = filled("both"),
+    low = filled("value"), mid = filled("value"), high = filled("value"),
+    ["glow.source"] = drawn("glow.strength"), ["glow.custom"] = also(drawn("glow.strength"), "glow.source"),
+    ["texture.grainAlpha"] = function(get) return get("texture.kind") == "grain" end,
+    ["identity.alpha"] = function(get) return get("identity.kind") ~= "none" end, ["identity.weight"] = line, ["identity.source"] = line,
+    ["identity.custom"] = also(line, "identity.source"),
+    ["border.source"] = drawn("border.alpha"), ["border.color"] = also(drawn("border.alpha"), "border.source"), ["border.size"] = drawn("border.alpha"),
 }
+for switch, details in pairs({ ["ghost.on"] = "ghost.color ghost.alpha ghost.delay ghost.style",
+    ["border.damageFlash"] = "border.hitColor border.hitSize border.hitFade", ["border.healFlash"] = "border.healColor border.healFade" }) do
+    for name in details:gmatch("%S+") do Workspace.MATERIAL_WHEN[name] = switched(switch) end
+end
+for layer, details in pairs({ bloom = "softness spread source custom saturation", shadow = "color softness spread x y", tone = "source custom pitch",
+    fade = "width", shine = "color size y", slant = "color size", keyline = "color size", plate = "color x y" }) do
+    local on = drawn(layer .. ".alpha")
+    for name in details:gmatch("%a+") do
+        Workspace.MATERIAL_WHEN[layer .. "." .. name] = name == "custom" and also(on, layer .. ".source") or on
+    end
+end
 
 -- A material slider's step: whole percent for a share, a tenth of a second for the wait, 5 ms
 -- for a flash's fade, a quarter px for a stroke or a blur, whole steps otherwise.
@@ -2646,15 +2760,14 @@ Workspace.SEALS = { ["health.source"] = true }
 
 -- The material's rows for a module's page, through binder B (Workspace.Binder): a section per
 -- layer, its controls in order, each bound to its key with its reset mark. prefix and layers name
--- the keys (Style.MaterialProps). o (optional): omit, a set of names drawn elsewhere on the page;
--- needs(), false disables the rows in place (another architecture chosen), with reason in each
--- control's tooltip. A row in Workspace.MATERIAL_WHEN is also off while its condition fails.
+-- the keys (Style.MaterialProps). o (optional): omit, a set of names drawn elsewhere on the page.
+-- A row in Workspace.MATERIAL_WHEN shows only while its condition holds.
 -- A consumer's own wording, by name, comes first: labels, choices and tips; labelPrefix starts
 -- every other label. Ranges are the settings' own: 0 is in each range and hides its layer.
 function Workspace.MaterialRows(B, prefix, layers, o)
     o = o or {}
     local Controls = ns.Controls
-    local omit, needs = o.omit or {}, o.needs
+    local omit = o.omit or {}
     local labels, choiceOf, tips = o.labels or {}, o.choices or {}, o.tips or {}
     local function labelOf(name)
         if labels[name] then return labels[name] end
@@ -2664,17 +2777,16 @@ function Workspace.MaterialRows(B, prefix, layers, o)
     end
     local keyOf = {}
     for _, p in ipairs(ns.Style.MATERIAL_PROPS) do keyOf[p[1]] = (p.own and prefix or layers or "") .. p[1] end
-    local function get(name) return B.store()[keyOf[name]] end
-    local function why() if needs ~= nil and not B.missing() and not needs() then return o.reason end end
+    local function get(name)
+        local v = B.store()[keyOf[name]]
+        if not secret(v) then return v end
+    end
     local out, row, section = {}, nil, nil
     for _, p in ipairs(ns.Style.MATERIAL_PROPS) do
         local name = p[1]
         if not omit[name] then
             local key = (p.own and prefix or layers or "") .. name
             local when = Workspace.MATERIAL_WHEN[name]
-            local function off()
-                return B.missing() or (needs ~= nil and not needs()) or (when ~= nil and not when(get))
-            end
             local title = Workspace.MATERIAL_SECTION_OF[name] or Workspace.MATERIAL_SECTIONS[p[2]]
             if title ~= section then
                 section = title
@@ -2697,13 +2809,13 @@ function Workspace.MaterialRows(B, prefix, layers, o)
                     return Controls.Swatch(parent, { label = label, get = read, set = function(v) set({ v[1], v[2], v[3] }) end,
                         reset = B.reset(key), source = B.source and B.source(key), keep = B.keep and B.keep(key),
                         hold = B.hold and B.hold(key),
-                        disabled = off, reason = why })
+                        disabled = B.missing })
                 end
             elseif spec == "switch" then
                 make = function(parent)
                     local read, set = B.bind(key)
                     return Controls.Check(parent, { label = label, get = read, set = set, reset = B.reset(key),
-                        source = B.source and B.source(key), disabled = off, reason = why })
+                        source = B.source and B.source(key), disabled = B.missing })
                 end
             elseif type(spec) == "table" and spec.lo then
                 local step, scale = materialStep(name, spec)
@@ -2712,7 +2824,7 @@ function Workspace.MaterialRows(B, prefix, layers, o)
                     return Controls.Slider(parent, { label = label, min = spec.lo * (scale or 1), max = spec.hi * (scale or 1),
                         step = step, unit = scale == 100 and "%" or nil, get = read, set = set, keep = B.keep and B.keep(key),
                         reset = B.reset(key),
-                        source = B.source and B.source(key), disabled = off, reason = why })
+                        source = B.source and B.source(key), disabled = B.missing })
                 end
             else
                 local choices = choiceOf[name] or Workspace.MATERIAL_CHOICES[name] or {}
@@ -2724,15 +2836,16 @@ function Workspace.MaterialRows(B, prefix, layers, o)
                     local shown = show and function() return show(read()) end or read
                     return build(parent, { label = label, get = shown, set = set,
                         choices = list, reset = B.reset(key), source = B.source and B.source(key),
-                        disabled = off, reason = why })
+                        disabled = B.missing })
                 end
             end
             local tip = tips[name] or Workspace.MATERIAL_TIPS[name]
-            row[#row + 1] = tip and function(parent)
+            local told = tip and function(parent)
                 local c = make(parent)
                 c.o.desc = tip
                 return c
             end or make
+            row[#row + 1] = when and Workspace.ShownWhen(function() return when(get) end, told) or told
         end
     end
     return out
@@ -3169,7 +3282,7 @@ local function globalTab(sections, what)
             row[#row + 1] = make
         end
         for _, f in ipairs(sec.fonts or {}) do add(generalFont(f[1], f[2])) end
-        for _, key in ipairs(sec.keys) do add(globalRow(key)) end
+        for _, key in ipairs(sec.keys) do add(Workspace.ShownWhen(function() return ns.Links.Draws(key) end, globalRow(key))) end
     end
     local reset = { desc = "Remove every global " .. what .. " value on this page, so each setting takes its default again.",
         run = function()
@@ -3275,7 +3388,8 @@ Workspace.AddModule({
                 without = { ["Show NEW on options added since"] = true } } }) },
         { id = "borders", label = "Borders and glow", specimen = panelSample, specimenHeight = panelSamplePx, preview = { note = "unseen", parts = PARTS.panels },
             rows = theirs({ { "appearance", "Color", "Borders and shadows", "Border glow" } }) },
-        { id = "gradients", label = "Gradients", specimen = unitSample, preview = { note = "unseen", parts = PARTS.units }, rows = theirs({ { "gradients", "*" } }) },
+        { id = "gradients", label = "Gradients", specimen = unitSample, preview = { note = "unseen", parts = PARTS.units }, rows = theirs({ { "gradients", "*",
+            shown = function(row) return ns.HeldRows.PairShown(row) end } }) },
         { id = "fading", label = "Fading", specimen = unitSample, preview = { note = "unseen", parts = PARTS.units }, rows = theirs({ { "fade", "*" } }) },
         { id = "moving", label = "Moving frames", specimen = unitSample, preview = { note = "unseen", parts = PARTS.units }, rows = theirs({ { "layout", "*" } }) } },
 })

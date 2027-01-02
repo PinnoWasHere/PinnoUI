@@ -306,10 +306,10 @@ local function wanted(ns, s, set)
 end
 
 local OPTIONS = {
-    { "Face color", function(c) c["Face color"].o.set("custom") end },
-    { "Face gradient: light end", function(c) c["Face gradient: light end"].o.set({ 0.1, 0.3, 0.9 }) end },
-    { "Face gradient: dark end", function(c) c["Face gradient: dark end"].o.set({ 0.05, 0.1, 0.2 }) end },
-    { "Face opacity (%)", function(c) c["Face opacity (%)"].o.set(40) end },
+    { "Health bar color", function(c) c["Health bar color"].o.set("custom") end },
+    { "Health bar gradient: light end", function(c) c["Health bar gradient: light end"].o.set({ 0.1, 0.3, 0.9 }) end },
+    { "Health bar gradient: dark end", function(c) c["Health bar gradient: dark end"].o.set({ 0.05, 0.1, 0.2 }) end },
+    { "Health bar opacity (%)", function(c) c["Health bar opacity (%)"].o.set(40) end },
 }
 
 for _, fight in ipairs({ "solo", "grouped with aggro" }) do

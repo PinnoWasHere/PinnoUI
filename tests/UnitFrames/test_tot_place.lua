@@ -123,8 +123,8 @@ T.test("tot page: every layer it draws has its color, opacity and size, each cha
         "Percent opacity (%)", "Percent size (px)", "Caption color", "Caption opacity (%)", "Caption size (px)",
         "Border color", "Border opacity", "Border thickness (px)", "Bloom color", "Bloom opacity", "Bloom spread (px)",
         "Shadow color", "Shadow opacity", "Shadow spread (px)", "Health background color", "Health background opacity",
-        "Identity color", "Identity opacity", "Identity weight (px)", "Grain opacity", "Vibrancy %", "Angle size (px)",
-        "Hatch color", "Hatch opacity (%)", "Hatch spacing (px)", "Name rail", "Rail height (px)",
+        "Class line color", "Class line opacity", "Class line thickness (px)", "Grain opacity", "Vibrancy %", "Angle size (px)",
+        "Diagonal line color", "Diagonal line opacity (%)", "Diagonal line spacing (px)", "Name rail", "Rail height (px)",
         "Rail background color", "Rail background opacity (%)", "Rail border color", "Rail border opacity (%)",
         "Rail border thickness (px)", "Rail name color", "Rail name solid color", "Rail name opacity (%)",
         "Rail name size (px)" }) do

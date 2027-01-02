@@ -2811,7 +2811,7 @@ function Style.IdentityRailValues(st, prefix, class)
     st, prefix = st or {}, prefix or ""
     local function get(name)
         local p = IR_PROP[name]
-        if p == nil then error("no identity rail setting named " .. tostring(name), 2) end
+        if p == nil then error("no name rail setting named " .. tostring(name), 2) end
         local v = st[prefix .. name]
         if type(v) == "nil" then v = p[3] end
         return v
@@ -2969,7 +2969,6 @@ Style.PARTY_PROPS = {
     { "private.alpha", "auras", 1, SHARE },
     { "private.color", "auras", PA.well, "color" },
     { "private.wellAlpha", "auras", 0, SHARE },
-    { "private.sampleColor", "auras", Style.TINT_WHITE, "color" },
     { "dispel.size", "dispel", PA.dispel.size, { lo = 3, hi = 14 } },
     { "dispel.alpha", "dispel", 1, SHARE },
     { "dispelRim.color", "dispel", PA.dispel.ink, "color" },
@@ -4386,8 +4385,8 @@ Style.SHADES = {
     { "color.head", "Plain box headers", "The headers of boxes while Box headers is Plain.", { "30333d", "34363f" } },
     { "color.button", "Buttons", "Buttons that are not a window's main one.", { "2a2c35" }, lit = { "363944", "2b2d36" } },
     { "color.field", "Boxes you type in", "Boxes you type in, empty slots and the dark of a bar.", { "0b0c0e", "0b0d0f" } },
-    { "color.quiet", "Quiet words", "Labels and objectives.", { "bdb7a6" } },
-    { "color.off", "Words at rest", "Empty slots, missing enchants and locked talents.", { "6f6e69", "6b6d78" } },
+    { "color.quiet", "Dim text", "Labels and objectives.", { "bdb7a6" } },
+    { "color.off", "Grayed text", "Empty slots, missing enchants and locked talents.", { "6f6e69", "6b6d78" } },
     { "color.gold", "Gold", "Title tags, main buttons and quest badges.", { "ffcf49" } },
     { "color.paper", "Paper", "Name tags and zone names.", { "f5f3ea" }, stray = { "ff8dbd" } },
     { "color.good", "Green", "Ready, done and friendly.", { "6fe07a" } },

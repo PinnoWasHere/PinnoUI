@@ -182,7 +182,7 @@ T.test("cast ivory: the 10 px glow at .65 and the 1.5 px edge at .95 on the fill
     T.eq(m.last.comic.slant.size, 1.5, "edge 1.5 px")
     T.truthy(edge(ns):IsShown())
     T.falsy(a.hatch and a.hatch:IsShown(), "no hatch on a plain cast")
-    T.falsy(a.fault and a.fault:IsShown(), "no fault line")
+    T.falsy(a.fault and a.fault:IsShown(), "no crack")
 end)
 
 T.test("cast ivory: LeadGlow is the blurred 10 px box, its caps split a short chassis", function()
@@ -199,7 +199,7 @@ T.test("cast ivory: LeadGlow is the blurred 10 px box, its caps split a short ch
     T.isnil(C.LeadGlow(0, 14, 1), "size 0 is none")
 end)
 
-T.test("cast ivory: the hatch period and the fault line's place", function()
+T.test("cast ivory: the hatch period and the crack's place", function()
     local _, ns = load()
     local pw, ph = ns.Construct.HatchPeriod(6)
     T.near(pw, 6 / math.cos(math.rad(35)), 1e-9)
@@ -297,7 +297,7 @@ T.test("cast ivory: under a secret flag the comic fill's slanted end turns with 
     T.truthy(e.__vertexFromBoolean ~= nil or e.__alphaFromBoolean ~= nil, "and its slanted end with it")
 end)
 
-T.test("cast ivory: an interrupt holds the bar out in #1a2022 with the fault line and a red rim, no STOP", function()
+T.test("cast ivory: an interrupt holds the bar out in #1a2022 with the crack and a red rim, no STOP", function()
     local _, ns = load()
     startCast(ns)
     local Ca = cast(ns)
@@ -311,7 +311,7 @@ T.test("cast ivory: an interrupt holds the bar out in #1a2022 with the fault lin
     rgbNear(d, hex(ns, "f79582"), "the stops' last color")
     rgbNear(m.last.border.color, hex(ns, "f79582"), "red rim")
     local fl = m.accents.fault
-    T.truthy(fl and fl:IsShown(), "the fault line")
+    T.truthy(fl and fl:IsShown(), "the crack")
     rgbNear(fl.__vertex, hex(ns, "f79582"), "fault ink")
     T.falsy(m.accents.lead[1]:IsShown(), "no glow in a hold")
     T.eq(stub.Text(Ca.bar.time) or "", "", "no STOP")

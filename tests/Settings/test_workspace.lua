@@ -659,10 +659,10 @@ T.test("workspace: the meter page groups by intent: tabs, sections, fonts on App
         .. "Value text size, Text shadow, Class-colored names and numbers, Name color, Custom name color, Value text color, "
         .. "Header font, Header text size, Header capitals, Total label size, Total size, Share label size, Share size",
         "one familiar set with Daylight UI's name colors (1.9ah item 3), then the readout (ledger 1.9af)")
-    T.eq(tabs[4].sections[13].labels[1], "Primary reach", "Accents holds the Panel's corner lines")
+    T.eq(tabs[4].sections[13].labels[1], "Main corner width", "Accents holds the Panel's corner lines")
     T.eq(titles(tabs[6].sections), "Size, Reset")
     local opacity = table.concat(tabs[4].sections[14].labels, ", ")
-    T.eq(opacity, "Overall, Background, Supporting, Accents", "the accents' opacity reads Accents")
+    T.eq(opacity, "Overall, Background, Inner lines, Accents", "the accents' opacity reads Accents")
     checkWording("meters", tabs)
 end)
 

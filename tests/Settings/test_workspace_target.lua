@@ -7,8 +7,8 @@ local mob, load = W.mob, W.load
 -- control writes the target's store; the parts the Target does not draw are off with a reason;
 -- the rank's icon, its box and the amount have their own controls.
 
-local TABS = { "General", "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Combo points", "Icons", "Threat and damage" }
-if os.getenv("PENULTIMATEUI_GAME") == "retail" then table.remove(TABS, 7) end     -- its points are Forever's
+local TABS = { "Layout", "Content", "Appearance", "Visibility", "Cast bar", "Combo points", "Icons", "Threat and damage" }
+if os.getenv("PENULTIMATEUI_GAME") == "retail" then table.remove(TABS, 6) end     -- its points are Forever's
 
 local function labelOf(c)
     return c and ((c.label and T.label(c)) or (c.text and c.text:GetText())) or nil
@@ -25,7 +25,7 @@ local function find(ns, tab, label)
     local win = openTab(ns, tab)
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do
-            if type(c) == "table" and labelOf(c) == label then return c end
+            if type(c) == "table" and labelOf(c) == label and not (c.o and c.o.hidden and c.o.hidden()) then return c end
         end
     end
 end
@@ -37,7 +37,7 @@ local function sections(ns, tab)
     return "," .. table.concat(titles, ",") .. ","
 end
 
-T.test("target page: listed while the Target is off (D15 Q4) and once it is on, nine tabs and no swing timer", function()
+T.test("target page: listed while the Target is off (D15 Q4) and once it is on, eight tabs and no swing timer", function()
     local _, ns = load({ on = false, target = mob() })
     local off = false
     for _, id in ipairs(ns.Workspace.Listed()) do if id == "target" then off = true end end
@@ -61,8 +61,8 @@ T.test("target page: built from the player page's builders on the target's descr
     T.truthy(WP.Target and WP.Target.facade, "the Target's pages come from the same build")
     T.eq(WP.Target.facade.description, ns.Player.UNITS.target)
     T.eq(WP.Target.facade.KEY, "target")
-    local s = sections(ns, 4)
-    for _, name in ipairs({ "Identity rail", "Rail level", "Rail name", "Crest", "V2 border" }) do
+    local s = sections(ns, 3)
+    for _, name in ipairs({ "Name rail", "Rail level", "Rail name", "Crest", "Health border" }) do
         T.truthy(s:find("," .. name .. ",", 1, true), "Appearance has " .. name)
     end
     ns.Workspace.Close()
@@ -71,7 +71,7 @@ end)
 T.test("target page: its controls write the target's store, never the player's", function()
     local _, ns = load({ target = mob() })
     local before = ns.Layout.Peek("player")
-    local c = find(ns, 4, "Crest size (px)")
+    local c = find(ns, 3, "Crest size (px)")
     T.truthy(c, "the crest's size slider")
     ns.Controls.Set(c, 30)
     T.eq(rawget(ns.Layout.Peek("target"), "rail.crest.size"), 30)
@@ -79,56 +79,49 @@ T.test("target page: its controls write the target's store, never the player's",
     T.falsy(c.o.reset.isDefault())
     c.o.reset.run()
     T.truthy(c.o.reset.isDefault())
-    local amountSwitch = find(ns, 3, "Show amount")
+    local amountSwitch = find(ns, 2, "Show amount")
     T.truthy(amountSwitch, "the amount's own switch")
     ns.Controls.Set(amountSwitch, true)
     T.eq(rawget(ns.Layout.Peek("target"), "showAmount"), true)
     T.truthy(ns.Player.Target.Frame().text.amount:IsShown())
-    local others = find(ns, 3, "Most others' debuffs")
+    local others = find(ns, 2, "Most others' debuffs")
     T.truthy(others, "the others' debuff count")
-    local elite = find(ns, 4, "Elite color")
+    local elite = find(ns, 3, "Elite color")
     T.truthy(elite, "each rank's color")
     ns.Controls.Set(elite, { 0.2, 0.4, 0.6 })
     T.eq(rawget(ns.Layout.Peek("target"), "rank.elite.ink")[2], 0.4)
     ns.Workspace.Close()
 end)
 
-T.test("target page: a Normal unit has no icon, so no Normal row; the ranks, the box, the name and the flip", function()
+T.test("target page: a Normal unit has no icon, so no Normal row; the ranks, the box, the name; no flip", function()
     local _, ns = load({ target = mob() })
-    T.falsy(find(ns, 4, "Normal color"), "no Normal color")
+    T.falsy(find(ns, 3, "Normal color"), "no Normal color")
     for _, label in ipairs({ "Elite color", "Rare color", "Rare elite color", "Boss color", "Crest box", "Crest box color", "Crest box opacity",
         "Room beside the crest (px)", "Line around a ranked name", "Ranked line color", "Ranked line opacity", "Ranked line size (px)",
-        "Rail name size (px)", "Rail name color", "Rail border color", "Rail glow color", "Maximum name width (px)" }) do
-        T.truthy(find(ns, 4, label), label)
+        "Rail name size (px)", "Rail name color", "Rail border color", "Maximum name width (px)" }) do
+        T.truthy(find(ns, 3, label), label)
     end
     local D = ns.Player.Tables(ns.Player.UNITS.target).defaults
     for _, key in ipairs({ "rank.normal.ink", "rank.normal.edge", "rail.border.normalSize" }) do
         T.eq(D[key], nil, "no setting " .. key)
     end
-    T.eq(D["rail.name.size"], ns.Style.IDENTITY_RAIL.name.size, "the name at the identity rail's")
-    local flip = find(ns, 4, "Flip the rail")
-    T.truthy(flip.o.disabled(), "the rail does not flip")
-    T.eq(flip.o.reason(), ns.WorkspacePlayer.Target.NO_FLIP)
-    local border = find(ns, 4, "Rail border color")
+    T.eq(D["rail.name.size"], ns.Style.IDENTITY_RAIL.name.size, "the name at the name rail's")
+    T.falsy(find(ns, 3, "Flip the rail"), "the rail does not flip")
+    local border = find(ns, 3, "Rail border color")
     T.eq(border.o.get(), D["rail.border.source"], "the setting's own default")
     ns.Workspace.Close()
 end)
 
-T.test("target page: the parts the Target does not draw are off with the reason; the name's own rows wait for the rails off", function()
+T.test("target page: the parts the Target does not draw have no row; the name's own rows wait for the rails off", function()
     local _, ns = load({ target = mob() })
     for _, label in ipairs({ "Resting", "Druid mana in forms", "Spell cost", "Combat cue", "Mana regeneration" }) do
-        local c = find(ns, 3, label)
-        T.truthy(c, label)
-        T.truthy(c.o.disabled(), label .. " off")
-        T.eq(c.o.reason(), ns.WorkspacePlayer.Target.NOT_DRAWN, label .. " says why")
+        T.falsy(find(ns, 2, label), label)
     end
-    local name = find(ns, 3, "Show name")
+    local name = find(ns, 2, "Show name")
     T.truthy(name.o.disabled(), "the name rail shows the name")
     T.eq(name.o.reason(), ns.WorkspacePlayer.Target.RAIL.name)
-    local instant = find(ns, 6, "Show instant casts")
-    T.truthy(instant.o.disabled(), "the player's own instant light")
-    T.truthy(type(instant.o.reason) == "function" and instant.o.reason(), "with its reason")
-    local reverse = find(ns, 6, "Fill from the right")
+    T.falsy(find(ns, 5, "Show instant casts"), "the instant light is the player's own")
+    local reverse = find(ns, 5, "Fill from the right")
     T.falsy(reverse.o.disabled(), "the mirrored bar's direction is selectable")
     ns.Workspace.Close()
 end)
@@ -139,7 +132,7 @@ T.test("target page: the player's page keeps its own controls and selections", f
     ns.Player.Apply()
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    T.eq(#T.sections(win), 7, "the player still has its swing timer tab")
+    T.eq(#T.sections(win), 6, "the player still has its swing timer tab")
     ns.Workspace.Close()
     T.truthy(ns.WorkspacePlayer.SelectText ~= ns.WorkspacePlayer.Target.SelectText, "selections apart")
 end)

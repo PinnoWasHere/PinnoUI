@@ -207,7 +207,7 @@ T.test("focus page: every layer it draws has its color, opacity and size, each c
     local labels, swept = W.sweep(ns, "focus", "PenUltimate UI focus")
     for _, label in ipairs({ "PenUltimate UI focus", "Width (px)", "Height (px)", "Scale %",
         "Border color", "Border opacity", "Border thickness (px)", "Bloom opacity", "Shadow opacity",
-        "Health background color", "Hatch color", "Hatch opacity (%)", "Hatch spacing (px)", "Name rail",
+        "Health background color", "Diagonal line color", "Diagonal line opacity (%)", "Diagonal line spacing (px)", "Name rail",
         "Rail background color", "Rail border opacity (%)", "Rail border thickness (px)", "Rail name color",
         "Rail name opacity (%)", "Rail name size (px)", "Percent color", "Percent opacity (%)", "Percent size (px)",
         "Show power", "Power height (px)", "Power color", "Power fill opacity (%)", "Power background color",

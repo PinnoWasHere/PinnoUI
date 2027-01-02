@@ -508,11 +508,38 @@ local function healers(settings)
     end
 end
 
+-- The first body, cast bar and power bar are gone from the settings window, whose controls do not reach them. A frame that
+-- had one takes the present one, once for each profile; what it had is kept in its store's retired. A power strip of
+-- another look keeps it: the controls work on every strip. The mark, settings.looks, is saved with the settings.
+local RETIRED = { "architecture", "cast.look", "power.look" }
+
+local function retire(t)
+    for _, k in ipairs(RETIRED) do
+        if not secret(rawget(t, k)) and rawget(t, k) == "porcelain" then
+            local kept = rawget(t, "retired")
+            kept = type(kept) == "table" and kept or {}
+            kept[k] = "porcelain"
+            rawset(t, "retired", kept)
+            rawset(t, k, nil)
+        end
+    end
+end
+
+local function looks(settings)
+    if rawget(settings, "looks") == 1 then return end
+    local all = rawget(settings, "instances")
+    for _, t in next, type(all) == "table" and not secret(all) and all or {} do
+        if type(t) == "table" and not secret(t) then retire(t) end
+    end
+    rawset(settings, "looks", 1)
+end
+
 -- settings: PenUltimate UI's in one profile. The mark, settings.comic, is saved with them.
 function Former.Bring(settings)
     if type(settings) ~= "table" or secret(settings) then return end
     if rawget(settings, "start") == nil then rawset(settings, "start", START) end
     healers(settings)
+    looks(settings)
     if rawget(settings, "comic") == 1 then return end
 
     -- A nameplate set reads the plates' own source, so it goes first.

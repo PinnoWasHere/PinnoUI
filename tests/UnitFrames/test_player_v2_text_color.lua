@@ -250,7 +250,7 @@ end
 local function find(ns, label)
     ns.Workspace.Open("player")
     local win = ns.Workspace.Window()
-    ns.Workspace.SelectTab(4)
+    ns.Workspace.SelectTab(3)
     stub.RunTimers()
     win = ns.Workspace.Window()
     for _, row in ipairs(win.page.rows) do
@@ -313,12 +313,6 @@ T.test("v2 color page: Solid and Gradient, with the pickers each choice needs", 
     drop.o.set("custom")
     T.eq(P.Settings()["percent.source"], "custom", "Solid with a picked color: that color")
     T.eq(type(drop.o.desc), "function", "the dropdown explains the choices")
-    T.truthy(drop.o.desc():find("Gradient"), "under V2")
-
-    P.Set("architecture", "porcelain")
-    labels = {}
-    for _, c in ipairs(drop.o.choices()) do labels[#labels + 1] = c[2] end
-    T.eq(table.concat(labels, ","), "Default,Class color,Custom color", "Porcelain keeps its choices")
-    T.truthy(find(ns, "Custom text color"), "and its picker")
+    T.truthy(drop.o.desc():find("Gradient"))
     ns.Workspace.Close()
 end)

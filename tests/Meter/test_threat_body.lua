@@ -228,24 +228,24 @@ T.test("threat body: Settings: the look's controls show or act only where they h
     ns.Controls.Set(body, 40)
     T.near(rawget(st, "body.alpha"), 0.4, 1e-9)
     T.near(inst.p.body.housing.last.well.alpha, 0.4, 1e-9, "the body draws it")
-    local well = W.control(ns, 4, "Row well opacity")
+    local well = W.control(ns, 4, "Row background opacity")
     T.truthy(W.live(well), "the well on Full gradient rows")
     ns.Threat.Set("rowStyle", "thin")
     ns.Workspace.Refresh()
-    well = W.control(ns, 4, "Row well opacity")
+    well = W.control(ns, 4, "Row background opacity")
     T.falsy(W.live(well), "no well on Thin Track")
     T.truthy(type(well.o.reason()) == "string" and well.o.reason():find("Full gradient", 1, true), "its reason")
     T.truthy(W.live(W.control(ns, 4, "Row text opacity")), "row text opacity in every style")
     ns.Threat.Set("windowStyle", "panel")
     body = W.control(ns, 4, "Body opacity")
     T.falsy(body.frame:IsShown(), "no body on the panel")
-    T.truthy(W.control(ns, 4, "Primary corner weight").frame:IsShown(), "the panel's corners")
+    T.truthy(W.control(ns, 4, "Main corner thickness").frame:IsShown(), "the panel's corners")
 
     -- Resets: the curated value back, the key unstored.
     ns.Threat.Set("windowStyle", nil)
     body = W.control(ns, 4, "Body opacity")
     T.truthy(body.frame:IsShown(), "the body again")
-    for _, label in ipairs({ "Primary reach", "Secondary corner weight", "Background", "Accents" }) do
+    for _, label in ipairs({ "Main corner width", "Other corner thickness", "Background", "Accents" }) do
         T.falsy(W.control(ns, 4, label).frame:IsShown(), label .. ": the outlined window draws none of it")
     end
     T.falsy(W.live(W.control(ns, 4, "Custom border color")), "the custom color waits for Custom")

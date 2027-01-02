@@ -85,10 +85,12 @@ local function outlined() return st().windowStyle == "rail" end
 local function panel() return not outlined() end
 local function chromatic() return st().rowStyle == "chromatic" end
 local function docked() return Threat.DOCKS[st().dock] == true end
+local function free() return not docked() or Threat.Placement(st()).mode == "free" end
 local function beside() return st().dock == "left" or st().dock == "right" end
 local function tabbed() return docked() and st()["tab.on"] ~= false end
 local CHROMATIC = "Full gradient rows draw this. Pick it under Row style."
 local DOCKED = "A docked window uses this. Placement is Free window."
+local FREE = "A free window uses this. A docked one takes its scale, and below its width too, from the meter window."
 local BESIDE = "A window docked left or right uses this. Docked below, it takes the meter's width."
 local TABBED = "The edge tab uses this. Turn on Edge tab, on a docked window."
 
@@ -140,16 +142,16 @@ local window = rows({
 local layout = rows({
     "Size and scale",
     {
-        slider("Width", "w", Threat.MIN_W, Threat.MAX_W),
+        when(slider("Width", "w", Threat.MIN_W, Threat.MAX_W), free, FREE),
         stepper("Rows", "rows", Threat.MIN_ROWS, Threat.MAX_ROWS),
-        function(parent)
+        when(function(parent)
             return Controls.Slider(parent, { label = "Scale %", min = 50, max = 200, step = 5, disabled = missing,
                 get = function() return Daylight.Mover.PieceScale(moverKey()) * 100 end,
                 set = function(v) Daylight.Mover.SetPieceScale(moverKey(), v / 100); changed() end,
                 keep = Workspace.ScaleKeep(moverKey, changed),
                 reset = { isDefault = function() return math.abs(Daylight.Mover.PieceScale(moverKey()) - 1) < 1e-6 end,
                     run = function() Threat.ResetPart("scale"); changed() end } })
-        end,
+        end, free, FREE),
     },
     "Window",
     { dropdown("Window style", "windowStyle", ns.WorkspaceMeter.WINDOW_STYLES) },
@@ -224,14 +226,14 @@ local appearance = rows(joined({
     -- Full Chromatic rows, as the meter's: the well under each row, the fill and the row text.
     "Row fill",
     {
-        when(check("Row well", "well.on"), chromatic, CHROMATIC),
-        when(color("Row well color", "well.color"), function() return chromatic() and st()["well.on"] ~= false end,
-            "Full gradient rows with Row well on draw this."),
-        when(opacity("Row well opacity", "well.alpha"), chromatic, CHROMATIC),
+        when(check("Row background", "well.on"), chromatic, CHROMATIC),
+        when(color("Row background color", "well.color"), function() return chromatic() and st()["well.on"] ~= false end,
+            "Full gradient rows with Row background on draw this."),
+        when(opacity("Row background opacity", "well.alpha"), chromatic, CHROMATIC),
     },
     { check("Row fill", "fill.on"), when(opacity("Fill opacity", "fill.alpha"), chromatic, CHROMATIC),
         opacity("Row text opacity", "rowText.alpha") },
-    { slider("Edge emphasis", "edge", 0, 100, 5, 100) },
+    { slider("Edge strength", "edge", 0, 100, 5, 100) },
     -- The outlined body, the meter's: each layer on, color, opacity and size.
     "Outlined window",
 }, shownRows(outlined, {
@@ -245,15 +247,15 @@ local appearance = rows(joined({
 }), {
     "Accents",
 }, shownRows(panel, {
-    { slider("Primary reach", "reach", 0, 100, 1, 100), slider("Secondary reach", "secondaryReach", 0, 100, 1, 100) },
-    { slider("Primary corner length", "primaryV", 0, 60), slider("Secondary corner length", "secondaryV", 0, 60) },
-    { slider("Primary corner weight", "cornerWeight", 1, 8), slider("Secondary corner weight", "cornerWeight2", 1, 8) },
+    { slider("Main corner width", "reach", 0, 100, 1, 100), slider("Other corner width", "secondaryReach", 0, 100, 1, 100) },
+    { slider("Main corner height", "primaryV", 0, 60), slider("Other corner height", "secondaryV", 0, 60) },
+    { slider("Main corner thickness", "cornerWeight", 1, 8), slider("Other corner thickness", "cornerWeight2", 1, 8) },
 }), {
     "Opacity",
     {
         slider("Overall", "overall", 0, 100, 5, 100),
         shownWhen(panel, slider("Background", "background", 0, 100, 5, 100)),
-        shownWhen(function() return panel() or not chromatic() end, slider("Supporting", "support", 0, 100, 5, 100)),
+        shownWhen(function() return panel() or not chromatic() end, slider("Inner lines", "support", 0, 100, 5, 100)),
     },
     { shownWhen(panel, slider("Accents", "architecture", 0, 100, 5, 100)) },
 }))

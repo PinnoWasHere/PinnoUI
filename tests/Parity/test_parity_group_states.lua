@@ -43,6 +43,7 @@ T.test("parity: a fight holds back none of what the Party's and Raid's aura rows
             w:key("buff.count", 3)
             w:key("debuff.count", 2)
             w:key("auraLook.style", "quiet")                -- the look that takes the text sizes
+            w:key("debuff.timer", true)
         end })
         w:open(w.id, "Auras")
         same(w, "before")

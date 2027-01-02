@@ -139,8 +139,8 @@ end)
 
 T.test("slider art: every slider draws the same parts at the same sizes, whatever its range and value", function()
     local ns, parent = load()
-    local a = fuse(ns, parent, 56, 300, { label = "Quiet track height (%)" })
-    local b = fuse(ns, parent, 0.9, 300, { label = "Face opacity (%)", min = 0, max = 1, step = 0.01 })
+    local a = fuse(ns, parent, 56, 300, { label = "Track height (%)" })
+    local b = fuse(ns, parent, 0.9, 300, { label = "Health bar opacity (%)", min = 0, max = 1, step = 0.01 })
     for _, k in ipairs({ "ink", "face" }) do
         T.deq({ rect(a.gripView, k).w, rect(a.gripView, k).h }, { rect(b.gripView, k).w, rect(b.gripView, k).h }, k)
     end

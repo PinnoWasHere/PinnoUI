@@ -39,6 +39,23 @@ for _, version in ipairs({ "3.4", "3.4.9", "3.5", "3.5.2" }) do
     end)
 end
 
+T.test("fit: an aura button's shell, which has no background, never costs the boxes or the tooltips their look", function()
+    local DUI, ns = F.load({ version = "3.5.2" })
+    local S = DUI.Style
+    S.Shell(CreateFrame("Button", nil, UIParent), { lean = true })
+    local full, order = {}, {}
+    for s in S.Shells() do table.insert(s.lean and order or full, s) end
+    T.truthy(#order > 0 and #full > 0, "both kinds are there")
+    for _, s in ipairs(full) do order[#order + 1] = s end
+    S.Shells = function()
+        local i = 0
+        return function() i = i + 1 return order[i] end
+    end
+    DUI.API.minor = DUI.API.minor + 1                -- every part is judged afresh
+    T.eq(off(ns), "")
+    noErrors()
+end)
+
 for _, version in ipairs({ "3.6.0", "4.0.0" }) do
     T.test("fit: " .. version .. " with nothing changed keeps the look; the secure bag slots alone wait, and one line says so", function()
         local DUI, ns = F.load({ version = version })

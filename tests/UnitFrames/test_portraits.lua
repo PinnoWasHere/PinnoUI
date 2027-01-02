@@ -254,11 +254,12 @@ T.test("portraits: each layer's controls on the page change the drawing and rese
     end
     ns.Workspace.Close()
     for _, label in ipairs({ "PenUltimate UI portraits", "Art style", "Without class art", "Shape", "Bevel size (px)",
-        "Mirror on the left", "Housing color", "Housing opacity (%)", "Edge color", "Edge opacity (%)",
+        "Mirror on the left", "Backing color", "Backing opacity (%)", "Edge color", "Edge opacity (%)",
         "Edge thickness (px)", "Portrait", "Portrait layer", "Size (px)", "Gap (px)", "Artwork opacity (%)", "Portrait X",
-        "Portrait Y", "Side", "Height", "Show on the PvP frames", "Show on party members", "Artwork tint" }) do
+        "Portrait Y", "Side", "Height", "Show on party members", "Artwork tint" }) do
         T.truthy(labels[label], "a control: " .. label)
     end
+    T.eq(labels["Show on the PvP frames"] ~= nil, os.getenv("PENULTIMATEUI_GAME") ~= "retail", "retail has no PvP frames of ours")
     T.truthy(swept >= 30, "swept " .. swept)
     T.eq(table.concat(stub.errors, "\n"), "")
 end)

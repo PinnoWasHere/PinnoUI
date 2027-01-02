@@ -383,6 +383,10 @@ T.test("threat dock: Settings: placement, width, slide and tab controls, live wh
     local color, alpha = W.control(ns, 2, "Tab color"), W.control(ns, 2, "Tab opacity")
     for _, c in ipairs({ width, slide, tab, color, alpha }) do T.truthy(c and W.live(c), c and T.label(c)) end
     T.eq(slide.o.get(), 200, "shown in ms")
+    for _, label in ipairs({ "Width", "Scale %" }) do
+        T.falsy(W.live(W.control(ns, 2, label)), label .. " waits while docked")
+        T.truthy(W.control(ns, 2, label).o.reason():find("free window", 1, true), label .. ": its reason")
+    end
     ns.Controls.Set(width, 260)
     T.eq(rawget(st, "dockW"), 260)
     T.eq(inst.p.w, ns.Layout.Px(260, ns.Threat.Dock().s), "the docked width drawn")
@@ -395,6 +399,7 @@ T.test("threat dock: Settings: placement, width, slide and tab controls, live wh
     T.falsy(W.live(W.control(ns, 2, "Docked width")), "below takes the meter's width")
     T.truthy(W.control(ns, 2, "Docked width").o.reason():find("meter's width", 1, true))
     ns.Controls.Set(W.control(ns, 2, "Placement"), "free")
+    for _, label in ipairs({ "Width", "Scale %" }) do T.truthy(W.live(W.control(ns, 2, label)), label .. " works while free") end
     for _, label in ipairs({ "Slide time (ms)", "Edge tab", "Docked width" }) do
         local c = W.control(ns, 2, label)
         T.falsy(W.live(c), label .. " off while free")

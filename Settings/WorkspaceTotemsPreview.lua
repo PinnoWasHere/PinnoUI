@@ -111,7 +111,7 @@ TP.PARTS = {
     part("timers", "Time left", function(add, _, p) add(p.time) end),
     part("look", "Paper tags", function(add, h) add(h.host) end),
     part("look", "Paper tags", function(add, h) add(h.paper and h.paper.tag) end),
-    part("look", "Housing edge", function(add, h) add(h.frame) end),
+    part("look", "Box edge", function(add, h) add(h.frame) end),
     part("look", "Element strip", function(add, h) add(h.pigment) end),
     part("look", "Element glow", function(add, h)
         for _, side in ipairs({ "top", "bottom", "left", "right" }) do add(h.glow and h.glow[side]) end

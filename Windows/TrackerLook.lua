@@ -301,21 +301,32 @@ local function done(f, q)
     if not Q.Ease("quests:done:" .. tostring(f.key), 0, 1, not same, step) then step(1) end
 end
 
--- The words under a title in the quiet color, while Daylight UI does not color them by progress.
+-- Whether the titles have Daylight UI's colors: by level, or the one color the player picked.
+function Look.TheirTitles(v) return (v or K.values).levelTitles or ns.Daylight.Setting("Quests", "colors.titleMode") == "one" end
+
+-- The color of the words named key ("objective", "count", "done") under a title, or nil for Daylight UI's: by progress, or the color the player picked.
+function Look.WordInk(key, v)
+    if (v or K.values).levelTitles or ns.Daylight.Setting("Quests", "objColors") ~= "plain" or not ns.Daylight.IsDefault("Quests", "colors." .. key) then return nil end
+    return INK.quiet
+end
+
 local QUIET = { obj = true, text = true, turnin = true, waypoint = true }
 
 local function words(f)
-    if K.values.levelTitles or ns.Daylight.Setting("Quests", "objColors") ~= "plain" then return end
+    local objective, done, count = Look.WordInk("objective"), Look.WordInk("done"), Look.WordInk("count")
     for _, l in pairs(f.lines) do
         if QUIET[l.kind] and l.label then
-            color(l.label, INK.quiet)
-            if l.count then color(l.count, INK.quiet) end
+            local ink = objective
+            if l.kind == "obj" and l.last and l.last.done then ink = done end
+            if ink then color(l.label, ink) end
+            if l.count and count then color(l.count, count) end
         end
     end
 end
 
 local function titleInk(q)
-    if q.state == "failed" or K.values.levelTitles then return nil end
+    if q.state == "failed" or Look.TheirTitles() then return nil end
+    if q.focus and ns.Daylight.Setting("Quests", "colors.focusTitle") == true then return nil end
     return q.state == "ready" and INK.ready or INK.title
 end
 

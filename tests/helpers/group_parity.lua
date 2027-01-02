@@ -1,7 +1,9 @@
+local H = require("pu_harness")
 local stub = require("stub")
 local P = require("parity")
 local Client = require("aura_client")
 local U = require("unit_parity")
+local Effects = require("effects")
 
 -- The Party, Raid and Portraits pages under the parity comparer (parity.lua, D17). The live party and
 -- raid run in the fake game on the previews' own fixtures, read from the fixture tables, and every
@@ -115,6 +117,7 @@ local function header(h)
     h:RegisterEvent("GROUP_ROSTER_UPDATE")
     h:SetScript("OnEvent", function() update(h) end)
 end
+G.Header = header
 
 -- == The members ==
 --
@@ -377,7 +380,7 @@ function W:auras(m)
             end
             out[#out + 1] = { id = (harmful and 10000 or 0) + i, icon = ns.Media.AURA_SAMPLE[a.icon], left = a.left, dur = a.dur,
                 spellId = a.heal and G.HEAL or 900000 + i, control = a.control == true, count = a.count, harmful = harmful, dispel = a.dispel, mine = a.mine == true, heal = a.heal == true, boss = a.boss == true,
-                iCanDispel = harmful and a.cure == true, purge = false }
+                iCanDispel = harmful and a.cure == true, purge = false, neverSecret = self.neverSecret }
         end
     end
     return { auras = out, canAssist = true }
@@ -562,6 +565,13 @@ G.KNOWN = {
             local white = a and a[1] == 1 and a[2] == 1 and a[3] == 1
             if d.name:find("^m%d+%.private%[%d+%]%.sample$") and white and b and math.abs(a[4] - b[4]) < 0.002 then return { color = true } end
         end },
+    { name = "Daylight UI's border under a Paper tag", said = "out of combat",
+        why = "the tag's ink covers it, so the live one is not drawn again for a new color (GroupHeader.lua, follow)",
+        excuse = function(w, _, d)
+            local x = d.a and d.a.region
+            local paper = (w.raid and w.ns.Raid or w.ns.Party).Settings()["auraLook.style"] == "paper"
+            if paper and x and d.name:find("%.debuffs%[%d+%]%.kids%[%d+%]$") and x:GetDrawLayer() == "BACKGROUND" then return { color = true } end
+        end },
     { name = "a cast in a fight", said = "out of combat",
         why = "the client keeps a member's spell from addons in a fight, so the live channel has no ticks then" },
     { name = "a member out of range", said = "in range", why = "it is the same tile, dimmed; both sides are in range" },
@@ -596,6 +606,7 @@ function W:diff()
     Client.Update(units)
     private(ns, private_)
     local out = {}
+    self.sides = { live = {}, preview = {} }
 
     -- With raid frames used in a party the live party is not drawn (Party.Why), so there is nothing to compare.
     if not self.raid and #list == 0 and self.DUI:Get("UnitFrames", "raid.showInParty") == true then return out end
@@ -620,7 +631,9 @@ function W:diff()
     end
     local live = P.Pieces(side(ns, list, "live"))
     self.live = live
-    for _, d in ipairs(P.Match(live, P.Pieces(side(ns, list, "preview")))) do
+    local preview = P.Pieces(side(ns, list, "preview"))
+    self.sides = { live = live, preview = preview }
+    for _, d in ipairs(P.Match(live, preview)) do
         out[#out + 1] = U.excused(self, self.id, d, G.KNOWN)
     end
     return out
@@ -685,28 +698,72 @@ local function dark(w)
     end
 end
 
+-- What a raid as it ships shows none of, with no buffs: swept with both rows shown.
+local WITH_BUFFS = {}
+for _, l in ipairs({ "Buff outline color", "Buff outline opacity (%)", "Buff outline size", "Time and stack text color", "Time and stack text opacity (%)",
+    "Buff time size", "Aura font", "Aura font outline", "Stack size", "Tag color", "Tag opacity (%)", "Tag height (%)", "Tag text color", "Stack plate color",
+    "Stack plate (%)" }) do
+    WITH_BUFFS[l] = true
+end
+
+-- The sections of a raid's Auras page with a file of their own.
+-- The cast bar's states, which take the longest.
+local CASTS = { ["Cast bar"] = true, Cast = true, Channel = true, ["Non-interruptible"] = true, Interrupted = true, Completed = true }
+local ONE_ICON = { ["Crowd control"] = true, ["Private auras"] = true }
+local ICON_OR_ROWS = { ["Crowd control"] = true, ["Private auras"] = true, Buffs = true, Debuffs = true }
+
 G.SWEEPS = {
-    { part = "party1", tabs = { "General", "Health", "Edges", "States", "Rail", "Power" } },
-    { part = "party2", tabs = { "Cast", "Prediction", "Dispel" } },
-    { part = "party3", tabs = { "Auras" } },
-    { part = "party3", tabs = { "Health" }, setup = dark, as = "dark text" },
-    { part = "party4", tabs = { "General", "Health", "Edges", "States", "Rail", "Power" }, setup = own, as = "yourself, custom colors" },
+    { part = "party1", tabs = { "General", "Health", "Edges" } },
+    { part = "party8", tabs = { "States", "Rail", "Power" } },
+    { part = "party2", tabs = { "Cast" } },
+    { part = "party12", tabs = { "Prediction", "Dispel" }, setup = healRows, as = "your heals" },
+    { part = "party3", tabs = { "Auras" }, without = ONE_ICON, as = "but the single icons" },
+    { part = "party12", tabs = { "Auras" }, only = ONE_ICON, as = "the single icons" },
+    { part = "party7", tabs = { "Health" }, setup = dark, as = "dark text" },
+    { part = "party4", tabs = { "General", "Health", "Edges" }, setup = own, as = "yourself, custom colors" },
+    { part = "party9", tabs = { "States", "Rail", "Power" }, setup = own, as = "yourself, custom colors" },
     { part = "party6", tabs = { "Icons" } },
-    { part = "party5", tabs = { "Cast", "Prediction", "Dispel" }, setup = own, as = "yourself, custom colors" },
-    { part = "party3", page = "portraits", tabs = { "Party" } },
+    { part = "party5", tabs = { "Cast" }, setup = own, only = CASTS, as = "yourself, custom colors, the states" },
+    { part = "party11", tabs = { "Cast" }, setup = own, without = CASTS, as = "yourself, custom colors, but the states" },
+    { part = "party10", tabs = { "Prediction", "Dispel" }, setup = own, as = "yourself, custom colors" },
+    { part = "party7", page = "portraits", tabs = { "Party" } },
     { part = "raid1", raid = true, tabs = { "General", "Health", "Edges", "Text", "States", "Power" } },
-    { part = "raid2", raid = true, tabs = { "Prediction", "Auras", "Dispel" } },
+    { part = "raid2", raid = true, tabs = { "Auras" }, left = WITH_BUFFS, without = ONE_ICON, as = "but the single icons" },
+    { part = "raid7", raid = true, tabs = { "Auras" }, left = WITH_BUFFS, only = ONE_ICON, as = "the single icons" },
+    { part = "raid6", raid = true, tabs = { "Prediction", "Dispel" }, setup = healRows, as = "your heals" },
     { part = "raid3", raid = true, tabs = { "Health", "Edges", "Text", "Power", "Prediction" }, setup = all, as = "custom colors" },
-    { part = "raid3", raid = true, tabs = { "Text" }, setup = dark, as = "dark text" },
+    { part = "raid8", raid = true, tabs = { "Text" }, setup = dark, as = "dark text" },
     { part = "raid5", raid = true, tabs = { "Icons" } },
-    { part = "raid4", raid = true, tabs = { "Auras" }, setup = icons, as = "both rows shown" },
+    { part = "raid4", raid = true, tabs = { "Auras" }, setup = icons, only = { Buffs = true }, as = "both rows shown, the buffs' own settings" },
+    { part = "raid10", raid = true, tabs = { "Auras" }, setup = icons, only = { Debuffs = true }, as = "both rows shown, the debuffs' own settings" },
+    { part = "raid9", raid = true, tabs = { "Auras" }, setup = icons, without = ICON_OR_ROWS, as = "both rows shown, how their icons look" },
+    { part = "raid8", raid = true, tabs = { "Auras" }, setup = icons, only = ONE_ICON, as = "both rows shown, the single icons" },
 }
 
+-- Settings that only pick what the rows below them set.
+local PICKERS = { ["Raid size"] = true }
+
+-- Settings a test of their own holds to a change (test_parity_group_effects.lua): each shows only in a fight, as an
+-- icon or a cast comes or ends, with a spell list, in a party, or once two
+-- other settings are changed.
+local LATER = {}
+for _, l in ipairs({ "Show leader crown in combat", "Show role icon in combat", "Burst speed", "Slash color", "Shard color", "Shatter speed",
+    "Drop in time (ms)", "Buff hide list", "Buff show-only list", "Debuff hide list", "Crowd control hide list", "Use raid frames in a party",
+    "Buffs and debuffs", "Debuff time size" }) do
+    LATER[l] = true
+end
+G.LATER = LATER
+local EFFECTS = { scenes = {}, later = LATER }
+
 -- Runs sweep p in a world of its own. Returns the world.
-function G.sweep(p)
+function G.sweep(p, effects)
     local w = G.load({ raid = p.raid, page = p.page })
+    w.effects = effects
     w.missed = {}
-    if p.setup then p.setup(w) end
+    if p.setup then
+        p.setup(w)
+        w.ns.Workspace.Refresh()     -- stored past the open page
+    end
     for _, tab in ipairs(p.tabs) do
         w:open(w.id, tab)
         local twice = {}
@@ -720,11 +777,14 @@ function G.sweep(p)
 
         -- PenUltimate UI's groups have no big defensives, so Daylight UI's lists for them show with its own frames alone.
 
-        local function taken(e) return e.label ~= "Copy from" and e.section ~= "Big defensives" end
+        local function taken(e)
+            return e.label ~= "Copy from" and e.section ~= "Big defensives" and (not p.only or p.only[e.section] == true)
+                and not (p.without and p.without[e.section])
+        end
         local done = w:sweep(w.id, { only = taken })
         for _, e in ipairs(w:controls()) do
             local at = e.section .. " / " .. e.label
-            if taken(e) and not done[at] then w.missed[#w.missed + 1] = tab .. " / " .. at end
+            if taken(e) and not done[at] and not LATER[e.label] and not (p.left and p.left[e.label]) then w.missed[#w.missed + 1] = tab .. " / " .. at end
         end
     end
     return w
@@ -795,6 +855,14 @@ function G.held(w, tabs)
                     compare("the subject at step " .. i, P.Pieces(w:drawn(true)), steps[i].subject)
                 end
                 o.set(was)
+
+                -- A sample that plays as its setting changes (the interrupt's shatter) ends before the next slider.
+
+                for _ = 1, 20 do
+                    for _, d in ipairs(H.OnUpdateFrames()) do
+                        if d.ours and d.frame.__scripts.OnUpdate == d.fn then d.fn(d.frame, 0.1) end
+                    end
+                end
             end
         end
     end
@@ -933,10 +1001,13 @@ function G.register(part)
         if p.part == part then
             local what = ("%s %s%s"):format(p.page or p.raid and "raid" or "party", table.concat(p.tabs, ", "), p.as and ", " .. p.as or "")
             T.test(("parity: every control of %s (%d)"):format(what, i), function()
-                local w = G.sweep(p)
+                local effects = Effects.New(EFFECTS)
+                local w = G.sweep(p, effects)
                 T.truthy(w.count > 2, "it swept something")
                 T.eq(table.concat(w.missed, "; "), "", "a control was never reached")
                 U.clean(w, what)
+                effects:save(p.setup and p.as)
+                T.eq(effects:dead(setmetatable({}, { __index = function(_, l) return PICKERS[l] or p.left and p.left[l] end })), "", "a setting changes nothing on the frame")
             end)
         end
     end

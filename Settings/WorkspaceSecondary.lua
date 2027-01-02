@@ -13,6 +13,22 @@ local REF = Player.REF
 local WS = {}
 ns.WorkspaceSecondary = WS
 
+-- The switch each part of a unit frame waits for, by the start of its keys.
+local NEEDS = { { "^percent", "showPercent" }, { "^name%.", "showName" }, { "^powerText%.", "showPowerText" }, { "^powerText%.", "showPower" }, { "^showPowerText$", "showPower" }, { "^power%.", "showPower" },
+    { "^powerHeight$", "showPower" }, { "^gap$", "showPower" }, { "^rail%..+%.", "rail.on" }, { "^aggro%.", "showThreat" }, { "^caption%.", "caption.show" } }
+
+-- Whether setting key of instance inst changes anything as its settings stand (Workspace.Draws). The name inside the body
+-- makes way for the name rail.
+function WS.Draws(inst, key)
+    local s, specs = (inst.Settings()), Player.Tables(inst.description).settings
+    if (key == "showName" or key:find("^name%.")) and s["rail.on"] == true then return false end
+    if key:find("^power%.ghost%.") and not Player.GhostOn(true) then return false end
+    for _, n in ipairs(NEEDS) do
+        if key ~= n[2] and key:find(n[1]) and s[n[2]] ~= true then return false end
+    end
+    return Workspace.Draws(specs, s, key)
+end
+
 -- The page's binder on instance inst, and its helpers: st(), missing() (the settings cannot be
 -- stored: controls rest in place; a frame that is off still takes them, D15 Q4), changed(),
 -- tables().
@@ -27,6 +43,13 @@ function WS.Binder(inst)
         set = function(key, v) return inst.Set(key, v) end, redraw = inst.Redraw, link = inst.key })
     P.inst = inst
 
+    -- make's control, shown only while key changes something.
+    function P.when(key, make) return Workspace.ShownWhen(function() return WS.Draws(inst, key) end, make) end
+    for _, kind in ipairs({ "slider", "check", "dropdown" }) do
+        local build = P.B[kind]
+        P.B[kind] = function(label, key, ...) return P.when(key, build(label, key, ...)) end
+    end
+
     -- A size in units shown in reference px; an opacity in %.
     function P.px(label, key, lo, hi, step) return P.B.slider(label, key, lo, hi, step or 1, REF) end
     function P.ref(label, key, lo, hi, step) return P.B.slider(label, key, lo, hi, step or 1) end
@@ -34,11 +57,11 @@ function WS.Binder(inst)
 
     function P.swatch(label, key)
         local get, set = P.B.bind(key)
-        return function(parent)
+        return P.when(key, function(parent)
             return Controls.Swatch(parent, { label = label, get = get, set = function(v) set({ v[1], v[2], v[3] }) end,
                 keep = P.B.keep(key), hold = P.B.hold(key), reset = P.B.reset(key), source = P.B.source(key),
                 disabled = P.missing })
-        end
+        end)
     end
 
     function P.dropdown(label, key, choices)
@@ -102,9 +125,9 @@ function WS.Body(P, omit)
     local B = P.B
     local rows = { "Health fill", { B.slider("Health fill opacity (%)", "health.alpha", 0, 100, 1, 100) } }
     for _, row in ipairs(Workspace.MaterialRows(B, "health.", "", { omit = omit })) do rows[#rows + 1] = row end
-    rows[#rows + 1] = "Hatch"
-    rows[#rows + 1] = { P.swatch("Hatch color", "hatch.color"), P.opacity("Hatch opacity (%)", "hatch.alpha"),
-        P.ref("Hatch spacing (px)", "hatch.pitch", 2, 24, 0.5) }
+    rows[#rows + 1] = "Diagonal lines"
+    rows[#rows + 1] = { P.swatch("Diagonal line color", "hatch.color"), P.opacity("Diagonal line opacity (%)", "hatch.alpha"),
+        P.ref("Diagonal line spacing (px)", "hatch.pitch", 2, 24, 0.5) }
     return rows
 end
 
@@ -218,8 +241,9 @@ function WS.InkRows(P, title, name, solid, ends, dark)
             disabled = function() return missing() or not classDark() end })
     end
 
-    return { pick, ink, gradientEnd(title .. " gradient start", "from", 1) },
-        { gradientEnd(title .. " gradient end", "to", 2) }, dark and { darkness } or nil
+    local function when(make, key) return P.when(name .. "." .. key, make) end
+    return { when(pick, "source"), when(ink, "custom"), when(gradientEnd(title .. " gradient start", "from", 1), "from") },
+        { when(gradientEnd(title .. " gradient end", "to", 2), "to") }, dark and { when(darkness, "dark") } or nil
 end
 
 -- A bar text's ink rows: its Solid default, gradient and, for a text on the fill (o.dark), its
@@ -333,7 +357,9 @@ function WS.PredictionRows(P)
             else
                 make = resting(P.opacity(label, key), daylight, "Prediction colors is Daylight UI's.")
             end
-            if note then make = described(make, WP.PREDICTION_NOTES[note]) end
+            if note then
+                make = Workspace.ShownWhen(function() return Workspace.PredictionOn(note) end, described(make, WP.PREDICTION_NOTES[note]))
+            end
             row[j] = make
         end
         rows[#rows + 1] = row
@@ -375,14 +401,14 @@ local function powerEnd(P, label, key, at, other)
             P.changed()
         end,
     }
-    return function(parent)
+    return P.when(key, function(parent)
         return Controls.Swatch(parent, { label = label, keep = keep, hold = hold, reset = reset, disabled = P.missing,
             get = function() return custom() and not (at == 2 and solid()) and P.st()[key] or shown(at) end,
             set = function(v)
                 local g = hold()
                 if g then g.set(v) end
             end })
-    end
+    end)
 end
 
 function WS.PowerRows(P)

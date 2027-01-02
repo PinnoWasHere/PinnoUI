@@ -25,7 +25,7 @@ M.RESTS = {
     chat = { ["Second panel / Second chat panel"] = "Daylight UI's own switch, which names no default" },
     plates = { ["Special mobs / Settings for"] = "it picks which rows show" },
     party = { ["Targets / Settings for"] = "it picks which rows show" },
-    allunits = { ["Range / Range spell"] = "the test's character has one spell to pick", ["Cast bars / Settings for"] = "it picks which rows show" },
+    allunits = { ["Range and leader tools / Range spell"] = "the test's character has one spell to pick", ["Range and leader tools / Settings for"] = "it picks which rows show" },
     cooldowns = { ["Layout / Talent set 1 cooldown layout"] = "the test's character has no layouts to pick",
         ["Layout / Talent set 2 cooldown layout"] = "the test's character has no layouts to pick",
         ["Icons / Use my layout on this character"] = "each character's own switch, which names no default",

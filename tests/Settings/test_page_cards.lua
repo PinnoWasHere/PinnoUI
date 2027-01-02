@@ -221,7 +221,7 @@ T.test("page cards: a row scrolled to is drawn before those above it", function(
     stub.RunTimers()
     C.LATER_MS = -1
     local win = W.Window()
-    W.SelectTab(4)
+    W.SelectTab(3)
     local first, last
     for _, row in ipairs(win.page.rows) do
         for _, c in ipairs(row.controls or {}) do

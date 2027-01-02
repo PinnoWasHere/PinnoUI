@@ -212,7 +212,7 @@ T.test("scale: the window draws each text and row at its token", function()
     local function P(n) return ns.Layout.Px(n, s) end
     local K, S, R = ns.Style.KIT, ns.Style.SHEET, ns.WorkspaceSpine.ROW
     -- Layout's sliders; a General font change lays the window out again in full.
-    ns.Workspace.SelectTab(2)
+    ns.Workspace.SelectTab(1)
     stub.RunTimers()
     local got = fonts(ns, function() ns.Workspace.GeneralChanged() end)
     T.eq(got[win.crumb], P(S.group.text), "the page's group")
@@ -286,7 +286,7 @@ T.test("scale: at the smallest window nothing clips, at UI scales 0.64, 0.5333 a
         -- The sections inside the strip, those with no room under More.
         local last = win.sections.slots[win.sections.shown + (#win.sections.hidden > 0 and 1 or 0)]
         T.truthy(select(4, last:GetPoint(1)) / ns.Geometry.Px(last:GetParent(), 1) + last.w <= pl.strip.w, label .. ": the sections inside the strip")
-        T.eq(win.sections.slots[1].text:GetText(), "General", label .. ": the first section")
+        T.eq(win.sections.slots[1].text:GetText(), "Layout", label .. ": the first section")
 
         -- No room beside the preview: its inputs stand in the box under Preview options.
         T.isnil(pl.aside, label .. ": no inputs beside it")
@@ -298,7 +298,7 @@ T.test("scale: at the smallest window nothing clips, at UI scales 0.64, 0.5333 a
         T.eq(point, "BOTTOMRIGHT", label .. ": it hangs from the window's corner")
         T.truthy(cy >= 0 and cy / ns.Geometry.Px(f, 1) + r.h <= P(ns.Style.SHEET.foot), label .. ": inside the footer")
         -- The status line ends before the footer's leftmost part, on the page with every action.
-        W.SelectTab(4)
+        W.SelectTab(3)
         T.truthy(win.actions.follow.frame:IsShown() and win.actions.reset.frame:IsShown(), label .. ": both actions show")
         local left = win.actions.follow.frame
         local _, _, _, bx = left:GetPoint(1)

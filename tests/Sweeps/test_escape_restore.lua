@@ -48,7 +48,8 @@ local function swatch()
         ns.Workspace.SelectTab(tab)
         for _, row in ipairs(ns.Workspace.Window().page.rows or {}) do
             for _, c in ipairs(row.controls or {}) do
-                if type(c) == "table" and c.kind == "swatch" and c.o.key and c.o.keep and not (c.o.disabled and c.o.disabled()) then return ns, c, DUI end
+                if type(c) == "table" and c.kind == "swatch" and c.o.key and c.o.keep and not (c.o.disabled and c.o.disabled())
+                    and not (c.o.hidden and c.o.hidden()) then return ns, c, DUI end
             end
         end
     end

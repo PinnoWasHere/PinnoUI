@@ -69,7 +69,7 @@ T.test("power: under V2 the strip draws E on the material, with no stops and no 
     T.eq(r.grain, S.R1.grain.alpha, "grain on")
     T.eq(r.glow, 0, "no vibrancy")
     T.eq(r.ghostOn, false, "the material's own ghost off")
-    T.eq(r.identity.kind, "none", "no identity stroke")
+    T.eq(r.identity.kind, "none", "no class line")
     T.truthy(m.bloom.on and m.shadow.on, "bloom and shadow drawn")
     T.eq(r.w .. "x" .. r.h, f.pg.W .. "x" .. f.pg.P, "the strip's size stays as laid out today")
     T.near(r.scale, f.pg.k / R, 1e-12, "reference px through the frame's scale")

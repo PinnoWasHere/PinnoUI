@@ -1647,13 +1647,13 @@ local function memberRows(S)
         end
         -- Rows and wells stand over every health layer at any anchor. A live icon, three levels
         -- over its host, and its sweep stay under a private icon and the dispel cue. The crowd control
-        -- icon stands over the member's own texts too.
+        -- icon stands over the member's own texts and the other rows' times too.
         local base = f.health:GetFrameLevel()
         if not secret(base) and type(base) == "number" then
             local top = base + Render.MATERIAL_LEVELS.flash
             S.rows:SetFrameLevel(top)
             S.wells:SetFrameLevel(top + 1)
-            S.over:SetFrameLevel(top + 3)
+            S.over:SetFrameLevel(top + 5)
         end
         S.st, S.fx, S.plan, S.rail = st, fx, planOn(st, f.frame), f.rail.frame
         S.sampled = fx ~= nil and fx.auraRow == nil

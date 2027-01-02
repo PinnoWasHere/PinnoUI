@@ -54,7 +54,7 @@ T.test("kicked by: the Target's bar names who interrupted in their class color, 
     kick(c, "target", KICKER)
     T.truthy(c.state.holding and c.holder:IsShown(), "the bar holds")
     T.eq(stub.Text(c.bar.label), "Kicked by " .. ns.Style.TextCode(ns.Style.ClassTextColor("MAGE"), "Valeera"))
-    T.truthy(c.bar.mat.accents.fault:IsShown(), "the fault line stays")
+    T.truthy(c.bar.mat.accents.fault:IsShown(), "the crack stays")
     clean()
 end)
 
