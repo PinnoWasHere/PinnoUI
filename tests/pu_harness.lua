@@ -437,7 +437,7 @@ function H.IsPluginFile(source)
         pluginFiles[toc] = set
     end
     local path = tostring(source):gsub("^@", ""):gsub("\\", "/"):gsub("^%./", "")
-    return set[path] == true or H.ROOT == "" and path:sub(1, 8) == "PenUltimateUI/" and set[path:sub(9)] == true
+    return set[path] == true or H.ROOT == "" and set[path:match("^PenUltimateUI/(.*)") or ""] == true
 end
 
 -- Each OnUpdate script's source, looked up once.
